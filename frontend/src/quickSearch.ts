@@ -1,0 +1,74 @@
+/** What the quick search (components/QuickSearch.tsx) can jump to, and which of it a query finds. */
+import { normalize, searchMatches } from "./fuzzy.ts";
+import { isStoryClass } from "./reference/links.ts";
+import type { ReferenceData } from "./reference/types";
+import type { Route } from "./routes";
+
+export interface SearchEntry {
+  /** What it is, as the results show it ("Class", "Page"). */
+  kind: string;
+  name: string;
+  /** Another name it is also found by (a character's full name). */
+  also?: string;
+  route: Route;
+}
+
+export interface SearchSources {
+  /** The pages that can be opened now. */
+  pages: { id: Route["page"]; label: string }[];
+  /** The loaded run's Roster (empty with none loaded). */
+  units: { key: string; name: string; full_name?: string | null }[];
+  data: ReferenceData | null;
+  /** The "Story classes" spoiler: off, they stay unfindable, as in the Archive. */
+  storyClasses: boolean;
+}
+
+export function searchEntries({ pages, units, data, storyClasses }: SearchSources): SearchEntry[] {
+  const entries: SearchEntry[] = [
+    ...pages.map((p) => ({ kind: "Page", name: p.label, route: { page: p.id } })),
+    ...units.map((u) => ({ kind: "Roster", name: u.name, also: u.full_name ?? undefined, route: { page: "roster" as const, id: u.key } })),
+  ];
+  if (!data) return entries;
+  const entry = (kind: string, name: string, tab: string, by: "id" | "q", id: string = name): SearchEntry =>
+    ({ kind, name, route: { page: "archive", tab, [by]: id } });
+  entries.push(
+    ...data.characters.map((c) => ({ ...entry("Character", c.name, "characters", "id", c.key), also: c.full_name })),
+    ...data.classes.filter((c) => storyClasses || !isStoryClass(c.name)).map((c) => entry("Class", c.name, "classes", "id")),
+    ...data.crests.map((c) => entry("Crest", c.name, "crests", "id")),
+    ...(data.battalions ?? []).map((b) => entry("Battalion", b.name, "battalions", "id")),
+    ...data.combat_arts.map((a) => entry("Combat art", a.name, "arts", "q")),
+    // As the Abilities tab: unused entries are left out.
+    ...data.abilities.filter((a) => !/^on hold$/i.test(a.description)).map((a) => entry("Ability", a.name, "abilities", "q")),
+    ...data.magic.map((m) => entry("Magic", m.name, "magic", "q")),
+    ...data.items.map((i) => (i.kind === "Weapon" ? entry("Weapon", i.name, "weapons", "q") : entry("Item", i.name, "items", "q"))),
+  );
+  // An art several weapons have, or an item listed twice, is one result.
+  const seen = new Set<string>();
+  return entries.filter((e) => {
+    const key = `${e.kind}\n${e.name}\n${e.route.id ?? ""}`;
+    if (!e.name || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+/** How well a name answers the query: lower is better. */
+function rank(query: string, name: string): number {
+  const n = normalize(name);
+  if (n === query) return 0;
+  if (n.startsWith(query)) return 1;
+  if (n.includes(` ${query}`)) return 2;
+  return n.includes(query) ? 3 : 4;
+}
+
+/** The entries a query finds, best first; entries that rank alike keep their order. With no query, the pages. */
+export function findEntries(entries: SearchEntry[], query: string, limit = 30): SearchEntry[] {
+  const q = normalize(query);
+  if (!q) return entries.filter((e) => e.kind === "Page");
+  return entries
+    .filter((e) => searchMatches(q, e.name, e.also))
+    .map((e) => ({ e, at: rank(q, e.name) }))
+    .sort((a, b) => a.at - b.at)
+    .slice(0, limit)
+    .map(({ e }) => e);
+}

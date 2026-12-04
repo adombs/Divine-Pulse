@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Quick search: press Ctrl+K (⌘K on macOS), or choose Search in the sidebar, then type a name to go straight to a page, a unit on the Roster or an Archive entry. Story classes stay hidden unless you reveal them.
+
 ## 1.5.3 (2026-11-24)
 
 - Game save backups are snapshots: each one holds every save slot, the autosave, the suspend save and the system file as they were at one moment, and restoring one puts all of them back together. They're in Settings → Game Saves (moved from General), listed newest first with which saves changed.
