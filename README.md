@@ -15,7 +15,7 @@ Divine Pulse is a free, offline companion for players who emulate **Fire Emblem:
   **Fire Emblem: Three Houses v1.2.0**.
 - Your own base game and 1.2.0 update files, with optional DLC.
 
-Divine Pulse reads game memory. It does not write to the emulator or game. It has no accounts, telemetry, update check, or network service beyond its own local window.
+Divine Pulse reads game memory. It never writes to the running emulator or game; it changes your save files only when you restore a snapshot under **Settings > Game Saves**. It has no accounts or telemetry, and serves only its own local window. Its one network request asks GitHub for the latest release when it starts, to tell you about a new version; turn it off under **Settings > General > Check for updates on startup**.
 
 ## Install
 
