@@ -1,18 +1,34 @@
 # The maintenance loop
 
-Scheduled Claude sessions maintain this repository under the maintainer's standing authorization. This file is their
+Claude sessions maintain this repository under the maintainer's standing authorization. This file is their
 rulebook. A run follows the copy on `origin/main`, never one from another branch or a pull request. The loop doesn't
 change this file, `.github/workflows/`, `.github/rulesets/` or its own schedule without an approved issue that asks for it.
 
+## The loop
+
+One run works continuously until it is blocked; it doesn't wait for a time of day. It starts when the maintainer starts
+it, and every day at 3:00 US Eastern. Each cycle goes through these in order:
+
+1. If the **Release** workflow has never had a successful dry run, do one (`gh workflow run release.yml --ref main`)
+   and watch it. If it fails, fix that first.
+2. [Triage](#triage), once per run.
+3. [Build](#build), one issue.
+4. [Release](#release), if it applies.
+5. [Propose](#propose), if fewer than 5 proposals are waiting for approval.
+6. [Maintenance](#maintenance), if none was done in the past 7 days (the date is kept in `.git/agent-loop-maintained`).
+
+Then start the next cycle. The run is blocked, and ends, when a check below stops it, or a whole cycle finds nothing to
+do. Waiting for the loop's own CI or workflow runs is not being blocked: watch them.
+
 ## Start of every run
 
-Stop, saying why, at the first of these that applies:
+Check these at the start, and again before each step of a cycle. Stop, saying why, at the first that applies:
 
 1. The open issue titled **Loop control** has the `paused` label, or it can't be found or read.
 2. Plan usage can't be read, the weekly (all models) limit is 50% or more used, or the 5-hour limit 80% or more.
-   Check usage again before starting each new item.
 3. Another run holds the lock. The lock is the file `.git/agent-loop.lock` in the loop's clone, holding the time it was
-   taken; one older than 3 hours is stale. Remove your own lock when you finish.
+   taken or last refreshed; refresh it before each step. One older than 3 hours is stale. Remove your own lock when you
+   finish.
 
 Then work only in the loop's own clone: fetch, and bring it to a clean, current state. Never touch the maintainer's
 other checkouts, worktrees or branches.
@@ -42,20 +58,20 @@ No approval is needed to fix CI the loop's own change broke, or for security upd
 A new dependency, support for another game, writing to the game's memory, or a large redesign is proposed on its own,
 with the cost stated, and never folded into other work.
 
-## Triage (daily)
+## Triage
 
 Label new issues as in [maintaining](maintaining.md#triage). Try to reproduce bugs with synthetic data and write what
 was found as a `proposal` issue linking the report (leave the report itself unchanged beyond labels). Report failed CI
 or workflow runs on `main` and `release/*`.
 
-## Propose (weekly)
+## Propose
 
 Keep at most 10 open `proposal` issues, adding at most 5 at a time. Aim: polish, better UI and UX, and features that help
 most players. Support for other Fire Emblem games is a later goal, proposed as its own staged plan. Each proposal gets
 `proposal` and `agent-loop`, an area label, and says what a player gets, the rough size, the risk, and whether it needs
 a test in the running game. Don't repeat a closed one.
 
-## Build (every few hours)
+## Build
 
 1. Take one open `approved` issue with no open pull request and no `blocked` label: `priority: high` first, then oldest.
 2. The next version is the last published release's patch number plus one, or the minor version if the issue says so.
@@ -81,9 +97,9 @@ For pull requests labelled `needs game test`, with the maintainer away from the 
    Keep the copy.
 5. On success remove `needs game test` and merge as above. Say exactly what was and wasn't tried.
 
-## Release (daily)
+## Release
 
-Skip if any release is still a draft (publishing it is the maintainer's), or the next release branch has nothing under
+Draft at most one release a day. Skip if any release is still a draft (publishing it is the maintainer's), or the next release branch has nothing under
 `## Unreleased` a player would notice.
 
 1. Follow [releasing](releasing.md): `tools/release.py prepare <version>` on `release/<version>`, push, and open the pull
@@ -96,12 +112,12 @@ Skip if any release is still a draft (publishing it is the maintainer's), or the
 A failed run after the tag was pushed means the next patch version, as the releasing guide says. Don't delete the tag
 or draft.
 
-## Maintenance (weekly)
+## Maintenance
 
 Dependency and security updates (as build items, through the release branch), documentation that no longer matches, and
 a list of stale branches. Delete only branches the loop created whose pull request is merged. List the rest.
 
 ## Pausing
 
-Add `paused` to the **Loop control** issue, or disable the scheduled tasks. Remove it to resume. A usage stop needs
-nothing: runs resume once usage is under the limit again.
+Add `paused` to the **Loop control** issue, or disable the scheduled task. Remove it to resume. After any stop, the next
+run is at 3:00 US Eastern, or when the maintainer starts one.
