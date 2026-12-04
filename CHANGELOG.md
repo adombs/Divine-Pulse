@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 1.5.4 (2026-12-04)
+
 - Quick search: press Ctrl+K (⌘K on macOS), or choose Search in the sidebar, then type a name to go straight to a page, a unit on the Roster or an Archive entry. Story classes stay hidden unless you reveal them.
 
 ## 1.5.3 (2026-11-24)
