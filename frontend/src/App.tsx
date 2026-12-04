@@ -8,6 +8,8 @@ import { useBattleSync } from "./useBattleSync";
 import { Home } from "./components/Home";
 import { Icon } from "./components/Icon";
 import { Sidebar } from "./components/Sidebar";
+import { QuickSearch } from "./components/QuickSearch";
+import { keyLabel, IS_MAC } from "./platform";
 import "./components/sidebar-motion.css";
 import { DuplicateEvent, refreshDuplicates, restoreDuplicates, setDuplicateRun } from "./duplicateBattles";
 import { Toasts, useToasts } from "./components/Toasts";
@@ -329,6 +331,10 @@ export default function App() {
   }, [activeRunId, battleActive, goNav, loadRecording, loaded, page, recording?.id, routeId]);
 
   const [reopenSavePrompt, setReopenSavePrompt] = useState(0);
+  const [searching, setSearching] = useState(false);
+  const openSearch = useCallback(() => setSearching(true), []);
+  const closeSearch = useCallback(() => setSearching(false), []);
+  const searchKeys = keyLabel([IS_MAC ? "Cmd" : "Ctrl", "K"]);
   const switchRun = async (id: string) => {
     await bootstrap.switchRun(id);
     battleSync.setRun(id);
@@ -395,6 +401,12 @@ export default function App() {
               {p.id === "battle" && battle && <span className="live-dot" title="Battle in progress" />}
             </button>
           ))}
+          <button type="button" className="side-tab" onClick={openSearch} title={`Search (${searchKeys})`} aria-label="Search" aria-haspopup="dialog">
+            <span className="side-diamond">
+              <Icon name={CONCEPT_ICON.search} />
+            </span>
+            <span className="side-label">Search</span>
+          </button>
         </nav>
         <div className="side-foot">
           {importJob?.state === "running" && <button type="button" className="link-btn auto-status" title={`Importing game files ${importJob.done}/${importJob.total}`} aria-label={`Importing game files${importJob.total > 0 ? ` ${importJob.done}/${importJob.total}` : ""}; open Game files`} onClick={() => nav.go({ page: "settings", tab: "game-files" })}>
@@ -413,6 +425,14 @@ export default function App() {
           )}
         </div>
       </Sidebar>
+
+      <QuickSearch
+        open={searching}
+        onOpen={openSearch}
+        onClose={closeSearch}
+        pages={pages.filter((p) => p.id !== "battle" || battleAvailable)}
+        units={loaded ? roster : []}
+      />
 
       <main className="sheet">
         <GameAssetAlert onGameFiles={() => nav.go({ page: "settings", tab: "game-files" })} />
