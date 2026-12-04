@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Drag an exported run, ruleset, battles or plans file onto the Runs page to import it.
+
 ## 1.5.4 (2026-12-04)
 
 - Quick search: press Ctrl+K (⌘K on macOS), or choose Search in the sidebar, then type a name to go straight to a page, a unit on the Roster or an Archive entry. Story classes stay hidden unless you reveal them.

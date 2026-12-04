@@ -4,6 +4,7 @@ import { ToastState } from "./Toasts";
 import { Modal } from "./Modal";
 import { PlansTransfer } from "./PlansTransfer";
 import { mergeRules, readRulesetFile, rulesetFile, type Rule } from "../ruleset";
+import { kindOfExport } from "../fileDrop";
 import "./run-transfer.css";
 
 type Mode = "import" | "export";
@@ -12,8 +13,8 @@ const KIND_LABEL: Record<TransferKind, string> = { run: "run", battles: "battles
 type WebviewApi = { save_export?: (filename: string, jsonContent: string) => Promise<boolean> };
 
 /** Runs → Import/Export: a whole run, some of its battles, its ruleset or its plans (PlansTransfer.tsx), as a JSON file. `kind` and `runId` open it on
- * one of them (the Ruleset section's own Import and Export). */
-export function RunTransfer({ mode, runs, toasts, onClose, kind: initialKind = null, runId: initialRunId }: { mode: Mode; runs: RunSummary[]; toasts: ToastState; onClose: () => void; kind?: TransferKind | null; runId?: string }) {
+ * one of them (the Ruleset section's own Import and Export); `dropped` opens it on a file dragged onto the page. */
+export function RunTransfer({ mode, runs, toasts, onClose, kind: initialKind = null, runId: initialRunId, dropped }: { dropped?: File; mode: Mode; runs: RunSummary[]; toasts: ToastState; onClose: () => void; kind?: TransferKind | null; runId?: string }) {
   const [kind, setKind] = useState<TransferKind | null>(initialKind);
   const [runId, setRunId] = useState(initialRunId ?? runs[0]?.id ?? "");
   /** A ruleset read from a file, waiting to be added to or to replace the run's rules. */
@@ -25,6 +26,26 @@ export function RunTransfer({ mode, runs, toasts, onClose, kind: initialKind = n
   const [working, setWorking] = useState(false);
   const [loadingBattles, setLoadingBattles] = useState(false);
   const file = useRef<HTMLInputElement>(null);
+  /** The dropped file once read: a run imports at once, anything else waits for the run it goes into. */
+  const [droppedPayload, setDroppedPayload] = useState<{ payload: unknown } | null>(null);
+  const droppedRead = useRef(false);
+  useEffect(() => {
+    if (!dropped || droppedRead.current) return;
+    droppedRead.current = true;
+    setWorking(true);
+    (async () => {
+      const payload: unknown = JSON.parse(await dropped.text());
+      const found = kindOfExport(payload);
+      setKind(found);
+      if (found === "run") await importRun(payload);
+      else setDroppedPayload({ payload });
+    })()
+      .catch((error: Error) => {
+        toasts.push({ kind: "error", title: "Couldn't import " + dropped.name, body: error instanceof SyntaxError ? "The file isn't JSON." : error.message });
+        onClose();
+      })
+      .finally(() => setWorking(false));
+  }, [dropped]);
   useEffect(() => {
     if (kind !== "battles" || mode !== "export" || !runId) return;
     let current = true;
@@ -54,9 +75,13 @@ export function RunTransfer({ mode, runs, toasts, onClose, kind: initialKind = n
   };
   const readFile = async (selectedFile?: File) => {
     if (!selectedFile || !kind) return;
+    await importPayload(async () => JSON.parse(await selectedFile.text()) as unknown);
+  };
+  const importPayload = async (read: () => Promise<unknown>) => {
+    if (!kind) return;
     setWorking(true);
     try {
-      const payload: unknown = JSON.parse(await selectedFile.text());
+      const payload = await read();
       if (kind === "run") {
         await importRun(payload);
       } else if (kind === "ruleset") {
@@ -115,9 +140,9 @@ export function RunTransfer({ mode, runs, toasts, onClose, kind: initialKind = n
     <label>New run name<input value={newName} maxLength={60} disabled={working} onChange={(event) => setNewName(event.target.value)} /></label>
     <button type="button" className="btn primary" disabled={working || !newName.trim()} onClick={() => void resolveConflict({ name: newName.trim() })}>Import with new name</button>
     <button type="button" className="btn danger" disabled={working} onClick={() => void resolveConflict({ name: conflict.name, overwrite: true })}>Overwrite existing run</button>
-    <button type="button" className="btn" disabled={working} onClick={() => setConflict(null)}>Back</button>
+    <button type="button" className="btn" disabled={working} onClick={() => (dropped ? onClose() : setConflict(null))}>{dropped ? "Cancel" : "Back"}</button>
   </Modal>;
-  if (kind === "plans") return <PlansTransfer mode={mode} runs={runs} toasts={toasts} onClose={onClose} runId={runId} onBack={initialKind ? undefined : () => setKind(null)} />;
+  if (kind === "plans") return <PlansTransfer mode={mode} runs={runs} toasts={toasts} onClose={onClose} runId={runId} initialFile={dropped} onBack={initialKind || dropped ? undefined : () => setKind(null)} />;
   if (pendingRules) {
     const target = runs.find((r) => r.id === runId);
     const added = mergeRules(pendingRules.current, pendingRules.incoming).length - pendingRules.current.length;
@@ -128,6 +153,15 @@ export function RunTransfer({ mode, runs, toasts, onClose, kind: initialKind = n
       <button type="button" className="btn" disabled={working} onClick={() => setPendingRules(null)}>Back</button>
     </Modal>;
   }
+  if (dropped) return <Modal open onClose={() => { if (!working) onClose(); }} title={kind ? `Import ${KIND_LABEL[kind]}` : "Import data"} className="run-transfer-modal">
+    <p>{dropped.name}</p>
+    {droppedPayload && <>
+      <label>Import into run<select disabled={working} value={runId} onChange={(e) => setRunId(e.target.value)}>{runs.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select></label>
+      {!runId && <p>Create a run first.</p>}
+      <button type="button" className="btn primary" disabled={working || !runId} onClick={() => void importPayload(async () => droppedPayload.payload)}>{working ? "Importing…" : "Import"}</button>
+    </>}
+    <button type="button" className="btn" disabled={working} onClick={onClose}>Cancel</button>
+  </Modal>;
   return <Modal open onClose={() => { if (!working) onClose(); }} title={`${mode === "import" ? "Import" : "Export"} ${kind ? KIND_LABEL[kind] : "data"}`} className="run-transfer-modal">
     {!kind ? <div className="run-transfer-options"><button className="btn" onClick={() => setKind("run")}>Runs</button><button className="btn" onClick={() => setKind("battles")}>Battles</button><button className="btn" onClick={() => setKind("ruleset")}>Rulesets</button><button className="btn" onClick={() => setKind("plans")}>Plans</button></div> : <>
       {mode === "import" && kind === "run" ? <p>Choose a run JSON file to import.</p> : <label>{mode === "import" ? (kind === "ruleset" ? "Import into run" : "Run") : "Run"}<select disabled={working} value={runId} onChange={(e) => setRunId(e.target.value)}>{runs.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select></label>}
