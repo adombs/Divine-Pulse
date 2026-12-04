@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The Roster opens the way you left it: the sorted column and direction, and Displayed or Base stats.
 - Drag an exported run, ruleset, battles or plans file onto the Runs page to import it.
 
 ## 1.5.4 (2026-12-04)
