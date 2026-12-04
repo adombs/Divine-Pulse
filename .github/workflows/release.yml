@@ -1,0 +1,125 @@
+# Builds the release files on Windows, macOS and Linux and drafts the release, as docs/releasing.md describes. Started by
+# hand on main, after the release pull request is merged. It never publishes the draft. With dry_run (the default) it
+# only builds and checks: nothing is tagged or uploaded.
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to draft, e.g. 1.5.4 (not used by a dry run)
+        required: false
+        type: string
+      dry_run:
+        description: Build and check only
+        required: true
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  dry-run:
+    if: inputs.dry_run
+    name: dry run (${{ matrix.label }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, label: Windows }
+          - { os: macos-latest, label: macOS }
+          - { os: ubuntu-22.04, label: Linux, display: xvfb-run -a }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+      - name: Allow developer tools (macOS)
+        if: runner.os == 'macOS'
+        run: sudo DevToolsSecurity -enable
+      - name: Install the libraries Qt uses (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb libegl1 libgl1 libxcb-cursor0 libxkbcommon-x11-0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-render-util0 libxcb-shape0 libxcb-xinerama0 libnss3 libasound2 libxcomposite1 libxdamage1 libxrandr2 libxtst6 libxkbfile1
+      - name: Build
+        run: ${{ matrix.display }} python tools/build.py
+      - name: Release checks
+        run: python tools/release.py check
+      - name: Smoke test
+        run: ${{ matrix.display }} python tools/smoke_app.py --port 8799
+
+  # One after another: the first tags the commit and creates the draft, the others add their files to it.
+  windows:
+    if: ${{ !inputs.dry_run }}
+    name: draft (Windows)
+    runs-on: windows-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps: &finalize
+      - name: Require main and a version
+        if: github.ref != 'refs/heads/main' || inputs.version == ''
+        run: exit 1
+      # The credentials stay: release.py pushes the tag.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+      - name: Allow developer tools (macOS)
+        if: runner.os == 'macOS'
+        run: sudo DevToolsSecurity -enable
+      - name: Install the libraries Qt uses (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb libegl1 libgl1 libxcb-cursor0 libxkbcommon-x11-0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-render-util0 libxcb-shape0 libxcb-xinerama0 libnss3 libasound2 libxcomposite1 libxdamage1 libxrandr2 libxtst6 libxkbfile1
+          echo "DISPLAY_WRAPPER=xvfb-run -a" >> "$GITHUB_ENV"
+      - name: Tagger
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+      - name: Build and add to the draft
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: $DISPLAY_WRAPPER python tools/release.py finalize "$VERSION"
+      - name: Smoke test
+        shell: bash
+        run: $DISPLAY_WRAPPER python tools/smoke_app.py --port 8799
+
+  macos:
+    needs: windows
+    name: draft (macOS)
+    runs-on: macos-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps: *finalize
+
+  linux:
+    needs: macos
+    name: draft (Linux)
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps: *finalize
