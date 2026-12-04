@@ -1,0 +1,8 @@
+/* A window near the top, so it doesn't jump about as the results change in number. */
+.modal.quick-search { width: min(34rem, 100%); align-self: flex-start; }
+.quick-search .modal-body { display: flex; flex-direction: column; gap: 0.6rem; overflow: hidden; }
+.quick-search .quick-search-input { width: 100%; max-width: none; box-sizing: border-box; flex: none; }
+.quick-search-results { list-style: none; margin: 0; padding: 0; max-height: min(22rem, 55dvh); overflow: auto; scrollbar-width: thin; }
+.quick-search-results li { display: flex; justify-content: space-between; gap: 1rem; padding: 0.35rem 0.6rem; cursor: pointer; border-radius: 3px; }
+.quick-search-results li[aria-selected="true"] { background: var(--row); box-shadow: inset 0 0 0 1px var(--row-border); }
+.quick-search-results .muted { white-space: nowrap; }
