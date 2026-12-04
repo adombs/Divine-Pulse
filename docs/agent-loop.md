@@ -14,7 +14,7 @@ it, and every day at 3:00 US Eastern. Each cycle goes through these in order:
 2. [Triage](#triage), once per run.
 3. [Build](#build), one issue.
 4. [Release](#release), if it applies.
-5. [Propose](#propose), if fewer than 5 proposals are waiting for approval.
+5. [Propose](#propose), if fewer than 5 proposals are waiting for a decision.
 6. [Maintenance](#maintenance), if none was done in the past 7 days (the date is kept in `.git/agent-loop-maintained`).
 
 Then start the next cycle. The run is blocked, and ends, when a check below stops it, or a whole cycle finds nothing to
@@ -50,7 +50,8 @@ write what is needed in the run's final message, send a notification, and move o
 
 ## Approval
 
-Work needs the `approved` label on its issue. The loop never adds, removes or restores `approved` or `paused`. Before
+Work needs the `approved` label on its issue. `rejected` turns a proposal down: the loop never builds it or proposes it
+again. The loop never adds, removes or restores `approved`, `rejected` or `paused`. Before
 acting on `approved`, check in the issue's timeline (`gh api repos/{owner}/{repo}/issues/N/timeline`) that `adombs` added
 it and that the title and body haven't been edited since by anyone else.
 
@@ -66,10 +67,11 @@ or workflow runs on `main` and `release/*`.
 
 ## Propose
 
-Keep at most 10 open `proposal` issues, adding at most 5 at a time. Aim: polish, better UI and UX, and features that help
+Always keep at least 5 proposals waiting for a decision: open `proposal` issues with neither `approved` nor `rejected`.
+As the maintainer approves or rejects them, add new ones, at most 5 at a time, and keep at most 10 waiting. Aim: polish, better UI and UX, and features that help
 most players. Support for other Fire Emblem games is a later goal, proposed as its own staged plan. Each proposal gets
 `proposal` and `agent-loop`, an area label, and says what a player gets, the rough size, the risk, and whether it needs
-a test in the running game. Don't repeat a closed one.
+a test in the running game. Don't repeat a closed or rejected one.
 
 ## Build
 
