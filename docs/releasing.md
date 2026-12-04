@@ -37,7 +37,13 @@ or later on Apple silicon; the Linux program requires glibc 2.35 and a desktop s
 
 ## Checklist
 
-1. **Authorization and changelog.** A maintainer must authorize a release before starting. Ordinary code and docs
+Steps 2 and 4 can run on GitHub instead of three computers: after the release PR merges, the **Release** workflow
+(`gh workflow run release.yml --ref main -f version=0.2.0 -f dry_run=false`) runs `finalize` and the smoke test on
+Windows, macOS and Linux in turn. Without `dry_run=false` it only builds and checks.
+
+1. **Authorization and changelog.** A maintainer must authorize a release before starting; the
+   [maintenance loop](agent-loop.md) has a standing authorization to prepare and draft releases, not to publish them.
+   Ordinary code and docs
    changes go through a release branch and a pull request to `main`. Write what changed under `## Unreleased`
    in `CHANGELOG.md` (pull requests can add to it as they go).
 2. **Prerequisites.** Releases are built on Windows, on a Mac (Apple silicon) and on Linux (Ubuntu 22.04). On each, install Python 3.12+,
