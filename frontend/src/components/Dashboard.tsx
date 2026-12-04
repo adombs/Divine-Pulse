@@ -44,6 +44,7 @@ import { MarkMenu, UnitMarks } from "./MarkMenu";
 import { validMarks, type Mark } from "../marks";
 import { deathText } from "../deaths";
 import { SCORE_EXPLANATION, fmtScore } from "../score";
+import { readRosterView, type RosterView } from "../rosterView";
 
 type SortKey = "name" | "ebst" | "score" | ValueKey;
 type Mode = "base" | "displayed";
@@ -105,6 +106,19 @@ function useCompare(): [CompareState, (v: CompareState) => void] {
   return [value, update];
 }
 
+const VIEW_KEY = "divine-pulse-roster-view";
+const DEFAULT_VIEW: RosterView<SortKey> = { sort: { key: "ebst", dir: -1 }, mode: "displayed" };
+
+function savedView(): RosterView<SortKey> {
+  let raw: string | null = null;
+  try {
+    raw = localStorage.getItem(VIEW_KEY);
+  } catch {
+    /* storage unavailable */
+  }
+  return readRosterView(raw, ["name", ...NUMERIC_COLS.map((c) => c.key)], DEFAULT_VIEW);
+}
+
 // The in-game stat bars fill at roughly this value.
 const BAR_MAX = 60;
 
@@ -126,8 +140,16 @@ interface Props {
 }
 
 export function Dashboard({ run, units, flashKey, part2, onGoToRuns, toasts }: Props) {
-  const { sort, header: sortHeader } = useSort<SortKey>({ key: "ebst", dir: -1 }, ["name"]);
-  const [mode, setMode] = useState<Mode>("displayed");
+  const [view] = useState(savedView);
+  const { sort, header: sortHeader } = useSort<SortKey>(view.sort, ["name"]);
+  const [mode, setMode] = useState<Mode>(view.mode);
+  useEffect(() => {
+    try {
+      localStorage.setItem(VIEW_KEY, JSON.stringify({ sort, mode }));
+    } catch {
+      /* storage unavailable */
+    }
+  }, [sort, mode]);
   const [filter, setFilter] = useState("");
   const nav = useNav();
   const selected = nav.route.id ?? null;
