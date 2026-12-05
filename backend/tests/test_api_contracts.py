@@ -338,3 +338,24 @@ def test_a_plan_for_a_character_off_the_roster_is_kept_until_they_join(tmp_path)
         client.put(f"/api/runs/{run_id}/plans/lorenz", json={"notes": "maybe"})
         client.put(f"/api/runs/{run_id}/plans/lorenz", json={})
         assert client.get(f"/api/runs/{run_id}/plans").json() == {"plans": {}}
+
+
+def test_new_run_copies_another_runs_rules_and_plans(tmp_path):
+    from app.domain.runs import Rule
+    from app.domain.units import Unit, UnitPlan
+
+    app = create_app(tmp_path, background=False)
+    with TestClient(app, base_url="http://127.0.0.1") as client:
+        source = client.post("/api/runs", json={"name": "First Try"}).json()["id"]
+        app.state.store.set_ruleset(source, [Rule(name="No resets", description="")])
+        app.state.store.set_plan(source, "waiting", UnitPlan(notes="later"))
+        app.state.store.put_unit(source, "joined", Unit(name="Made Up", plan=UnitPlan(notes="now")))
+
+        copy = client.post("/api/runs", json={"name": "Retry", "copy_from": source}).json()["id"]
+        new = app.state.store.get(copy)
+        assert [r.name for r in new.ruleset] == ["No resets"]
+        assert {k: p.notes for k, p in new.plans.items()} == {"waiting": "later", "joined": "now"}
+        assert new.units == {}
+
+        assert client.post("/api/runs", json={"name": "Other", "copy_from": "missing"}).status_code == 404
+        assert len(client.get("/api/runs").json()["runs"]) == 2

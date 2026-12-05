@@ -93,9 +93,19 @@ class BackendOperations:
     def list_runs(self) -> tuple[list[RunSummary], str | None]:
         return self.runs.list(), self.settings.get().active_run_id
 
-    def create_run(self, name: str) -> RunSummary:
+    def create_run(self, name: str, copy_from: str | None = None) -> RunSummary:
         self._unique_name(name)
+        try:  # looked up first: an unknown source creates nothing
+            source = self.runs.get(copy_from) if copy_from else None
+        except MissingRecord as exc:
+            raise RunMissing from exc
         run = self.runs.create(name)
+        if source:
+            self.runs.set_ruleset(run.id, source.ruleset)
+            # The new run has no roster yet, so a unit's plan waits with the others until that unit joins.
+            plans = {**source.plans, **{k: u.plan for k, u in source.units.items() if u.plan != UnitPlan()}}
+            for key, plan in plans.items():
+                self.runs.set_plan(run.id, key, plan)
         if not self.settings.get().active_run_id:
             self.settings.update(active_run_id=run.id)
         self.events.publish("runs_changed")

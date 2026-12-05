@@ -76,3 +76,6 @@
 .runs-page .runs-deleted ul { list-style: none; margin: 0.5rem 0 0; padding: 0; }
 .runs-page .runs-deleted li { display: flex; align-items: center; justify-content: space-between; gap: 0.8rem; padding: 0.55rem 0; border-bottom: 1px solid var(--line); }
 .runs-page .runs-deleted li > div { display: grid; min-width: 0; overflow-wrap: anywhere; }
+
+.runs-page .runs-copy-from { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.runs-page .runs-copy-from select { flex: 1 1 12rem; min-width: 0; }

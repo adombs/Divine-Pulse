@@ -25,6 +25,7 @@ interface Props {
 export function Runs({ runs, activeRunId, onActivate, toasts }: Props) {
   const nav = useNav();
   const [name, setName] = useState("");
+  const [copyFrom, setCopyFrom] = useState("");
   const newError = name.trim() ? runNameError(name, runs) : null;
   const current = runs.find((r) => r.id === nav.route.id) ?? runs.find((r) => r.id === activeRunId) ?? runs[0] ?? null;
   const active = runs.find((r) => r.id === activeRunId);
@@ -68,8 +69,9 @@ export function Runs({ runs, activeRunId, onActivate, toasts }: Props) {
     e.preventDefault();
     if (!name.trim() || newError) return;
     try {
-      const run = await api.createRun(cleanText(name));
+      const run = await api.createRun(cleanText(name), runs.some((r) => r.id === copyFrom) ? copyFrom : undefined);
       setName("");
+      setCopyFrom("");
       toasts.push({ kind: "ok", title: `Created "${run.name}"` });
     } catch (err) {
       toasts.push({ kind: "error", title: "Couldn't create the run", body: (err as Error).message });
@@ -104,6 +106,15 @@ export function Runs({ runs, activeRunId, onActivate, toasts }: Props) {
             </button>
           </div>
           {newError && <p id="new-run-error" className="field-hint error" role="status">{newError}</p>}
+          {runs.length > 0 && (
+            <label className="runs-copy-from">
+              Copy rules and plans from
+              <select value={copyFrom} onChange={(e) => setCopyFrom(e.target.value)}>
+                <option value="">No run</option>
+                {runs.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+              </select>
+            </label>
+          )}
           <div className="runs-transfer-actions">
             <button className="btn" type="button" onClick={() => setTransfer("import")}>Import</button>
             <button className="btn" type="button" onClick={() => setTransfer("export")}>Export</button>

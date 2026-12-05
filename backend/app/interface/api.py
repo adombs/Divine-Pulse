@@ -29,6 +29,7 @@ from .inputs import (
     PlanIn,
     RestoreIn,
     RulesetIn,
+    NewRun,
     RunName,
     SaveSnapshotIn,
     SettingsIn,
@@ -155,8 +156,8 @@ def list_runs(request: Request) -> RunsOut:
 
 
 @router.post("/runs")
-def create_run(body: RunName, request: Request) -> RunSummary:
-    return _call(_state(request).operations.create_run, body.name)
+def create_run(body: NewRun, request: Request) -> RunSummary:
+    return _call(_state(request).operations.create_run, body.name, body.copy_from)
 
 
 @router.get("/runs/deleted")
