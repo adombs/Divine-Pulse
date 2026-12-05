@@ -58,3 +58,21 @@ def test_deleting_twice_keeps_both_and_unknown_entries_are_refused(tmp_path):
     for entry in ("missing-20260101-000000", "../test-route"):
         with pytest.raises(NotFound):
             runs.restore_deleted(entry)
+
+
+def test_erase_removes_the_run_and_its_battles_for_good(tmp_path):
+    runs, battles = _stores(tmp_path)
+    run = runs.create("Test Route")
+    battles.add(_battle(run.id))
+    entry = _delete(runs, battles, run.id)
+    kept = _delete(runs, battles, runs.create("Other Route").id)
+
+    runs.erase_deleted(entry)
+
+    assert [r.entry for r in runs.deleted()] == [kept]
+    assert not (tmp_path / "battles" / "deleted" / entry).exists()
+    with pytest.raises(NotFound):
+        runs.restore_deleted(entry)
+    for bad in (entry, "missing-20260101-000000", "../test-route"):
+        with pytest.raises(NotFound):
+            runs.erase_deleted(bad)

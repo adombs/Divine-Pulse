@@ -707,6 +707,7 @@ export const api = {
   deleteRun: (id: string) => request<void>("DELETE", `/runs/${enc(id)}`),
   deletedRuns: () => request<DeletedRun[]>("GET", "/runs/deleted"),
   restoreRun: (entry: string) => request<RunSummary>("POST", `/runs/deleted/${enc(entry)}/restore`),
+  eraseDeletedRun: (entry: string) => request<void>("DELETE", `/runs/deleted/${enc(entry)}`),
   activateRun: (id: string) => request<void>("POST", `/runs/${enc(id)}/activate`),
 
   /** The run's self-imposed rules, in order; saving replaces them all. */

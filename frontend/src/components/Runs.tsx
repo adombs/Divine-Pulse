@@ -149,7 +149,7 @@ export function Runs({ runs, activeRunId, onActivate, toasts }: Props) {
   );
 }
 
-/** Runs deleted earlier, newest first, each with a way back; nothing shows while there are none. */
+/** Runs deleted earlier, newest first, each with a way back, or erased for good after a question; nothing shows while there are none. */
 function DeletedRuns({ runs, toasts }: { runs: RunSummary[]; toasts: ToastState }) {
   const nav = useNav();
   const [deleted, setDeleted] = useState<DeletedRun[]>([]);
@@ -178,6 +178,23 @@ function DeletedRuns({ runs, toasts }: { runs: RunSummary[]; toasts: ToastState 
     }
   };
 
+  const erase = async (r: DeletedRun) => {
+    const battles = r.battle_count ? ` and its ${plural(r.battle_count, "battle")}` : "";
+    if (!confirm(`Erase deleted run "${r.name}"${battles} for good?
+
+This can't be undone: it can no longer be restored.`)) return;
+    setRestoring(true);
+    try {
+      await api.eraseDeletedRun(r.entry);
+      setDeleted((list) => list.filter((d) => d.entry !== r.entry));
+      toasts.push({ kind: "ok", title: `Erased "${r.name}"` });
+    } catch (err) {
+      toasts.push({ kind: "error", title: "Couldn't erase the run", body: (err as Error).message });
+    } finally {
+      setRestoring(false);
+    }
+  };
+
   if (deleted.length === 0) return null;
   return (
     <details className="runs-deleted">
@@ -191,9 +208,14 @@ function DeletedRuns({ runs, toasts }: { runs: RunSummary[]; toasts: ToastState 
                 {plural(r.unit_count, "unit")}, {plural(r.battle_count, "battle")}, deleted {new Date(r.deleted_at).toLocaleDateString()}
               </span>
             </div>
-            <button type="button" className="btn small" disabled={restoring} aria-label={`Restore ${r.name}`} onClick={() => restore(r.entry)}>
-              Restore
-            </button>
+            <span className="runs-deleted-actions">
+              <button type="button" className="btn small" disabled={restoring} aria-label={`Restore ${r.name}`} onClick={() => restore(r.entry)}>
+                Restore
+              </button>
+              <button type="button" className="btn small danger" disabled={restoring} aria-label={`Erase ${r.name} for good`} title="Erase for good, with its battles" onClick={() => erase(r)}>
+                Erase
+              </button>
+            </span>
           </li>
         ))}
       </ul>
