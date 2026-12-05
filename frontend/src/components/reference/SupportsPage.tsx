@@ -26,6 +26,21 @@ interface Props {
   part2: boolean;
 }
 
+// What the player chose here, kept between visits. Byleth is saved only once picked, so until then the run's shows.
+const CHOICES_KEY = "divine-pulse-supports";
+
+function readChoices(): Partial<Filters> {
+  try {
+    const saved = JSON.parse(localStorage.getItem(CHOICES_KEY) ?? "{}") as Partial<Filters> | null;
+    return {
+      ...(saved?.byleth === "M" || saved?.byleth === "F" ? { byleth: saved.byleth } : {}),
+      ...(typeof saved?.endingsOnly === "boolean" ? { endingsOnly: saved.endingsOnly } : {}),
+    };
+  } catch {
+    return {};
+  }
+}
+
 export function SupportsPage(props: Props) {
   return <SupportsContent {...props} />;
 }
@@ -39,7 +54,17 @@ function SupportsContent({ units, part2 }: Props) {
   // All Pairings comes first; By Character opens from links (or a picked person) as before.
   const tab: Tab = nav.route.tab === "character" || nav.route.tab === "gifts" ? nav.route.tab : nav.route.id ? "character" : "matrix";
   const setTab = (t: Tab) => nav.go({ page: "supports", tab: t });
-  const [filters, setFilters] = useState<Filters>({ byleth: runBylethGender(units), endingsOnly: false });
+  const [choices, setChoices] = useState(readChoices);
+  const filters: Filters = { byleth: choices.byleth ?? runBylethGender(units), endingsOnly: choices.endingsOnly ?? false };
+  const setFilters = (next: Filters) => {
+    const kept = { ...choices, endingsOnly: next.endingsOnly, ...(next.byleth !== filters.byleth ? { byleth: next.byleth } : {}) };
+    setChoices(kept);
+    try {
+      localStorage.setItem(CHOICES_KEY, JSON.stringify(kept));
+    } catch {
+      // Storage unavailable: the choice lasts until the page is left.
+    }
+  };
   // "Byleth" (from links) means whichever Byleth is shown.
   // The id comes from the URL or a link: accept a misspelt or differently cased name too.
   const rawSelected =
