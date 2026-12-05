@@ -6,6 +6,7 @@
 - The All battles window keeps its sort and filters between visits; the search starts empty.
 - Export Team reopens with each run's unit order, including one arranged by hand, and the units left out. Units who joined since are included.
 - The Characters page reopens on the values you last chose: growth rates, base stats or max stats.
+- Erase a deleted run for good, with its battles, from Deleted runs on the Runs page. It asks first, since an erased run can't be restored.
 
 ## 1.5.4 (2026-12-04)
 

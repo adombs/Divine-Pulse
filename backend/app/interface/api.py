@@ -170,6 +170,11 @@ def restore_run(entry: str, request: Request) -> RunSummary:
     return _call(_state(request).operations.restore_run, entry)
 
 
+@router.delete("/runs/deleted/{entry}")
+def erase_deleted_run(entry: str, request: Request) -> None:
+    _call(_state(request).operations.erase_deleted_run, entry)
+
+
 @router.patch("/runs/{run_id}")
 def rename_run(run_id: str, body: RunName, request: Request) -> None:
     _call(_state(request).operations.rename_run, run_id, body.name)

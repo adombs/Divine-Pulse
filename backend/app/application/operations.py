@@ -153,6 +153,12 @@ class BackendOperations:
     def deleted_runs(self) -> list[DeletedRun]:
         return self.runs.deleted()
 
+    def erase_deleted_run(self, entry: str) -> None:
+        try:
+            self.runs.erase_deleted(entry)
+        except MissingRecord as exc:
+            raise RunMissing from exc
+
     def restore_run(self, entry: str) -> RunSummary:
         try:
             run = self.runs.restore_deleted(entry)
