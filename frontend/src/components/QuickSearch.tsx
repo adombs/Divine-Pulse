@@ -5,7 +5,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useNav } from "../nav";
 import { IS_MAC } from "../platform";
-import { findEntries, searchEntries, type SearchSources } from "../quickSearch";
+import { findEntries, rememberPick, searchEntries, type SearchSources } from "../quickSearch";
 import { useReference } from "../reference/types";
 import { useSpoiler } from "../spoilers";
 import { ErrorBoundary } from "./ErrorBoundary";
@@ -13,6 +13,18 @@ import { Modal } from "./Modal";
 import "./quick-search.css";
 
 type Props = Pick<SearchSources, "pages" | "units">;
+
+// The last few entries picked, listed first while nothing is typed. Kept in the window's storage.
+const RECENT_KEY = "divine-pulse-quick-search-recent";
+
+function readRecent(): string[] {
+  try {
+    const saved = JSON.parse(localStorage.getItem(RECENT_KEY) ?? "[]") as unknown;
+    return Array.isArray(saved) ? saved.filter((r): r is string => typeof r === "string") : [];
+  } catch {
+    return [];
+  }
+}
 
 function Results({ pages, units, onClose }: Props & { onClose: () => void }) {
   const nav = useNav();
@@ -24,7 +36,8 @@ function Results({ pages, units, onClose }: Props & { onClose: () => void }) {
   const list = useRef<HTMLUListElement>(null);
   const id = useId();
   const entries = useMemo(() => searchEntries({ pages, units, data, storyClasses }), [pages, units, data, storyClasses]);
-  const found = useMemo(() => findEntries(entries, query), [entries, query]);
+  const [recent] = useState(readRecent);
+  const found = useMemo(() => findEntries(entries, query, undefined, recent), [entries, query, recent]);
   const current = Math.min(at, found.length - 1);
 
   // After the window has taken the focus itself.
@@ -39,6 +52,11 @@ function Results({ pages, units, onClose }: Props & { onClose: () => void }) {
   const open = (index: number) => {
     const entry = found[index];
     if (!entry) return;
+    try {
+      localStorage.setItem(RECENT_KEY, JSON.stringify(rememberPick(recent, entry)));
+    } catch {
+      // Storage unavailable: the pick isn't remembered.
+    }
     onClose();
     nav.go(entry.route);
   };

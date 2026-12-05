@@ -2,7 +2,7 @@
 import { normalize, searchMatches } from "./fuzzy.ts";
 import { isStoryClass } from "./reference/links.ts";
 import type { ReferenceData } from "./reference/types";
-import type { Route } from "./routes";
+import { toHash, type Route } from "./routes.ts";
 
 export interface SearchEntry {
   /** What it is, as the results show it ("Class", "Page"). */
@@ -61,10 +61,31 @@ function rank(query: string, name: string): number {
   return n.includes(query) ? 3 : 4;
 }
 
-/** The entries a query finds, best first; entries that rank alike keep their order. With no query, the pages. */
-export function findEntries(entries: SearchEntry[], query: string, limit = 30): SearchEntry[] {
+/** How many recent picks the search keeps and lists. */
+export const RECENT_LIMIT = 5;
+
+/** What a recent pick is kept as: the kind and where it leads. */
+export function entryId(entry: SearchEntry): string {
+  return `${entry.kind} ${toHash(entry.route)}`;
+}
+
+/** The recent picks after picking `entry`: it comes first, once, and the oldest beyond the limit go. */
+export function rememberPick(recent: string[], entry: SearchEntry): string[] {
+  const id = entryId(entry);
+  return [id, ...recent.filter((r) => r !== id)].slice(0, RECENT_LIMIT);
+}
+
+/**
+ * The entries a query finds, best first; entries that rank alike keep their order. With no query, the recent picks
+ * that can still be found (a unit no longer on the Roster, or a class hidden again, is left out), then the pages.
+ */
+export function findEntries(entries: SearchEntry[], query: string, limit = 30, recent: string[] = []): SearchEntry[] {
   const q = normalize(query);
-  if (!q) return entries.filter((e) => e.kind === "Page");
+  if (!q) {
+    const byId = new Map(entries.map((e) => [entryId(e), e]));
+    const picked = recent.slice(0, RECENT_LIMIT).flatMap((id) => byId.get(id) ?? []);
+    return [...picked, ...entries.filter((e) => e.kind === "Page" && !picked.includes(e))];
+  }
   return entries
     .filter((e) => searchMatches(q, e.name, e.also))
     .map((e) => ({ e, at: rank(q, e.name) }))
