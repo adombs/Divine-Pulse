@@ -8,7 +8,7 @@
 import { CONCEPT_ICON } from "../icons/concepts";
 import { FormEvent, KeyboardEvent, ReactNode, useEffect, useId, useRef, useState } from "react";
 import { About, api, LABELS, SaveBackupStatus, SaveFolderBackups, SaveSnapshot, Settings } from "../api";
-import { DEFAULT_CONFIG, EBST_TYPES, EbstConfig, OTHER_KEYS } from "../ebst";
+import { DEFAULT_CONFIG, EBST_TYPES, EbstConfig, EbstType, multiplierOf, MultiplierKey, OTHER_KEYS } from "../ebst";
 import { SPOILER_CATEGORIES, SpoilerCategory, setAllSpoilers, useSpoilers } from "../spoilers";
 import { ToastState } from "./Toasts";
 import { Segmented, Switch } from "./ui";
@@ -252,6 +252,33 @@ function SpoilerSection() {
   );
 }
 
+/** A multiplier of 0 or more; what's typed is kept until the box is left, and only a usable number is taken. */
+function MultiplierInput({ label, value, onChange }: { label: string; value: number; onChange: (v: number) => void }) {
+  const [draft, setDraft] = useState<string | null>(null);
+  return (
+    <span className="ebst-multiplier">
+      <span aria-hidden>×</span>
+      <input
+        type="number"
+        min={0}
+        step="any"
+        inputMode="decimal"
+        aria-label={label}
+        value={draft ?? String(value)}
+        onChange={(e) => {
+          setDraft(e.target.value);
+          const typed = e.target.valueAsNumber;
+          if (Number.isFinite(typed) && typed >= 0) onChange(typed);
+        }}
+        onBlur={() => setDraft(null)}
+      />
+    </span>
+  );
+}
+
+/** The offense and defense stats, which only follow their type: whether `physical` or `magical` can be counted. */
+const countsUnder = (type: EbstType, own: "physical" | "magical") => type === "auto" || type === "flex" || type === own;
+
 function EbstSection({ runId, toasts }: { runId: string | null; toasts: ToastState }) {
   const [config, setConfig] = useState<EbstConfig>(DEFAULT_CONFIG);
   const [loading, setLoading] = useState(true);
@@ -281,6 +308,13 @@ function EbstSection({ runId, toasts }: { runId: string | null; toasts: ToastSta
       setSaving(false);
     }
   };
+  const multiplier = (key: MultiplierKey, label: string) => (
+    <MultiplierInput
+      label={label}
+      value={multiplierOf(config, key)}
+      onChange={(value) => setConfig((old) => ({ ...old, multipliers: { ...old.multipliers, [key]: value } }))}
+    />
+  );
   return (
     <>
       <Group
@@ -298,16 +332,34 @@ function EbstSection({ runId, toasts }: { runId: string | null; toasts: ToastSta
           </Row>
         ))}
       </Group>
-      <Group title="Also count">
-        {OTHER_KEYS.map((key) => (
+      <Group title="Stats and multipliers" note="Str, Mag, Def and Res follow the types above. Under Flex, only the Flex multiplier counts.">
+        {([
+          ["str", config.offense, "physical"],
+          ["mag", config.offense, "magical"],
+          ["def", config.defense, "physical"],
+          ["res", config.defense, "magical"],
+        ] as const).map(([key, type, own]) => (
           <Row key={key} label={LABELS[key]}>
-            <Switch
-              checked={config.stats.includes(key)}
-              label={`Include ${LABELS[key]} in eBST`}
-              onChange={(on) => setConfig((old) => ({ ...old, stats: OTHER_KEYS.filter((k) => k === key ? on : old.stats.includes(k)) }))}
-            />
+            <span className="ebst-stat">
+              <Switch checked={countsUnder(type, own)} disabled onChange={() => {}} label={`${LABELS[key]} in eBST, set by the type`} />
+              {multiplier(key, `${LABELS[key]} multiplier`)}
+            </span>
           </Row>
         ))}
+        {OTHER_KEYS.map((key) => (
+          <Row key={key} label={LABELS[key]}>
+            <span className="ebst-stat">
+              <Switch
+                checked={config.stats.includes(key)}
+                label={`Include ${LABELS[key]} in eBST`}
+                onChange={(on) => setConfig((old) => ({ ...old, stats: OTHER_KEYS.filter((k) => k === key ? on : old.stats.includes(k)) }))}
+              />
+              {multiplier(key, `${LABELS[key]} multiplier`)}
+            </span>
+          </Row>
+        ))}
+        <Row label="Offense Flex">{multiplier("off_flex", "Offense Flex multiplier")}</Row>
+        <Row label="Defense Flex">{multiplier("def_flex", "Defense Flex multiplier")}</Row>
       </Group>
       <div className="set-apply">
         <button type="button" className="btn primary" disabled={saving} onClick={apply}>{saving ? "Applying…" : "Apply to all units"}</button>

@@ -13,7 +13,7 @@ from pydantic import AfterValidator, BaseModel, ConfigDict, Field, field_validat
 
 from ..domain.text import clean_text
 from ..domain.settings import DuplicateBattles, MemoryReader, WindowMode
-from ..domain.ebst import OTHER_KEYS, EbstType, ordered_others
+from ..domain.ebst import OTHER_KEYS, EbstType, Multiplier, MultiplierKey, ordered_others
 from ..domain.units import (
     PLAN_ABILITIES_MAX, PLAN_ARTS_MAX, PLAN_EQUIPMENT_MAX, PLAN_LIST_MAX, PLAN_NAME_LEN, PLAN_NOTES_LEN, SkillKey, SkillRank,
     MAX_MARKS, SupportRank, UnitMark,
@@ -138,6 +138,8 @@ class EbstIn(Body):
     offense: EbstType | None = None
     defense: EbstType | None = None
     stats: list[str] | None = Field(None, max_length=len(OTHER_KEYS))
+    # Replaces them all; one left out is 1.
+    multipliers: dict[MultiplierKey, Multiplier] | None = None
 
     @field_validator("stats")
     @classmethod
@@ -151,7 +153,7 @@ class EbstIn(Body):
 
     @model_validator(mode="after")
     def _something(self) -> EbstIn:
-        if self.offense is None and self.defense is None and self.stats is None:
+        if self.offense is None and self.defense is None and self.stats is None and self.multipliers is None:
             raise ValueError("Give an offense or defense type, or the stats to count")
         return self
 

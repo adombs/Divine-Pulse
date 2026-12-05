@@ -345,6 +345,7 @@ class RunStore:
                         "ebst_offense": run.ebst_default.offense,
                         "ebst_defense": run.ebst_default.defense,
                         "ebst_stats": list(run.ebst_default.stats),
+                        "ebst_multipliers": dict(run.ebst_default.multipliers),
                     }
                     # A character planned before joining brings that plan along.
                     planned = run.plans.pop(key, None)
@@ -396,6 +397,7 @@ class RunStore:
                 unit.ebst_offense = config.offense
                 unit.ebst_defense = config.defense
                 unit.ebst_stats = list(config.stats)
+                unit.ebst_multipliers = dict(config.multipliers)
             self._save(run)
 
     def set_plan(self, run_id: str, key: str, plan: UnitPlan) -> None:

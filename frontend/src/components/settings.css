@@ -166,3 +166,7 @@
 .snap-compare dd strong { font: 600 1.02rem/1.3 var(--display); color: var(--ink); }
 .snap-compare dd span { font: 0.86rem/1.4 var(--ui); color: var(--ink-soft); }
 .snap-confirm-actions { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 0.4rem; }
+
+.set-control .ebst-stat { display: flex; align-items: center; gap: 0.9rem; }
+.set-control .ebst-multiplier { display: inline-flex; align-items: center; gap: 0.3rem; }
+.set-control .ebst-multiplier input { width: 5rem; }

@@ -99,7 +99,7 @@ def test_unit_response_loads_legacy_saved_fields_and_emits_current_defaults(tmp_
         assert unit["key"] == "byleth"
         assert unit["source"] == "manual"
         assert "portrait_gender" not in unit
-        assert unit["ebst_effective"] == {"offense": "auto", "defense": "auto", "stats": ["hp", "spd"]}
+        assert unit["ebst_effective"] == {"offense": "auto", "defense": "auto", "stats": ["hp", "spd"], "multipliers": {}}
         assert unit["combat_arts"] == []
         assert unit["skills"] == {}
         assert unit["base_values"] == {

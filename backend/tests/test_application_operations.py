@@ -191,7 +191,7 @@ def test_partial_ebst_changes_preserve_unmentioned_fields(operations):
     )
 
     result = ops.set_run_ebst(created.id, {"defense": "flex"})
-    assert result.model_dump() == {"offense": "physical", "defense": "flex", "stats": ["hp", "dex"]}
+    assert result.model_dump() == {"offense": "physical", "defense": "flex", "stats": ["hp", "dex"], "multipliers": {}}
     unit_result = ops.set_unit_ebst(created.id, "felix", {"stats": ["cha"]})
     assert unit_result.ebst_offense == "physical"
     assert unit_result.ebst_defense == "magical"
