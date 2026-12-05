@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Removing a rule from a run's ruleset shows Undo, which puts the rule back where it was.
+- The All battles window keeps its sort and filters between visits; the search starts empty.
 
 ## 1.5.4 (2026-12-04)
 
