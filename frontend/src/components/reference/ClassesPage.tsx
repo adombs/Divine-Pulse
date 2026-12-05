@@ -124,6 +124,41 @@ function ClassSprite({ c, index, units, data, size }: { c: GameClass; index: Spr
 const TIER_OPTIONS = TIERS.map((t) => [t, <TierLabel key={t} tier={t} />] as const);
 const GENDERS = GENDER_OPTIONS;
 
+type Gender = "Male" | "Female";
+
+// The Values view, tiers and genders last chosen, kept between visits. The search starts empty.
+const CHOICES_KEY = "divine-pulse-classes-choices";
+
+interface Choices {
+  view: View;
+  tiers: Tier[];
+  genders: Gender[];
+}
+
+function readChoices(): Choices {
+  const fallback: Choices = { view: "growths", tiers: [], genders: [] };
+  try {
+    const saved = JSON.parse(localStorage.getItem(CHOICES_KEY) ?? "{}") as Partial<Record<keyof Choices, unknown>> | null;
+    const list = <T,>(value: unknown, known: readonly T[]): T[] =>
+      Array.isArray(value) ? known.filter((k) => value.includes(k)) : [];
+    return {
+      view: typeof saved?.view === "string" && Object.hasOwn(VIEW_LABEL, saved.view) ? (saved.view as View) : fallback.view,
+      tiers: list(saved?.tiers, TIERS),
+      genders: list<Gender>(saved?.genders, ["Male", "Female"]),
+    };
+  } catch {
+    return fallback;
+  }
+}
+
+function saveChoices(choices: Choices) {
+  try {
+    localStorage.setItem(CHOICES_KEY, JSON.stringify(choices));
+  } catch {
+    // Storage unavailable: the choices last until the page is left.
+  }
+}
+
 export type ClassesTab = "classes" | "arts" | "abilities" | "magic" | "weapons" | "items";
 
 /** The Archive's tab counts for the classes and gear tabs (ArchivePage.tsx draws the header). */
@@ -183,9 +218,18 @@ function ClassTable({ data, units, part2 }: { data: ReferenceData } & Props) {
   const nav = useNav();
   const [showStoryClasses] = useSpoiler("storyClasses");
   const availableClasses = data.classes.filter((c) => showStoryClasses || !isStoryClass(c.name));
-  const [view, setView] = useState<View>("growths");
-  const [tiers, setTiers] = useState<Tier[]>([]);
-  const [genders, setGenders] = useState<("Male" | "Female")[]>([]);
+  const [choices, setChoices] = useState<Choices>(readChoices);
+  const { view, tiers, genders } = choices;
+  // An updater, so two changes in one go (Clear: tiers, then genders) both count.
+  const choose = (change: Partial<Choices>) =>
+    setChoices((now) => {
+      const next = { ...now, ...change };
+      saveChoices(next);
+      return next;
+    });
+  const setView = (next: View) => choose({ view: next });
+  const setTiers = (next: Tier[]) => choose({ tiers: next });
+  const setGenders = (next: Gender[]) => choose({ genders: next });
   const [filter, setFilter] = useState("");
   const selected = nav.route.id ?? null;
   const select = (name: string) => nav.go({ page: "archive", tab: "classes", id: name });
