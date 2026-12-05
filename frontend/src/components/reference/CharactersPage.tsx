@@ -56,6 +56,18 @@ type SortKey = "name" | "house" | StatKey | "total";
 
 const VIEW_LABEL: Record<View, string> = { growths: "Growth Rates", bases: "Base Stats", maxes: "Max Stats" };
 
+// The Values view last chosen, kept between visits.
+const VIEW_KEY = "divine-pulse-characters-view";
+
+function readView(): View {
+  try {
+    const saved = localStorage.getItem(VIEW_KEY);
+    return saved !== null && Object.hasOwn(VIEW_LABEL, saved) ? (saved as View) : "growths";
+  } catch {
+    return "growths";
+  }
+}
+
 interface Props {
   units: Unit[];
   part2: boolean;
@@ -68,7 +80,15 @@ export function CharacterTable({ data, units, part2 }: { data: ReferenceData } &
   const [showIdentities] = useSpoiler("identities");
   const [showStoryClasses] = useSpoiler("storyClasses");
   const [peopleCount, clearPeople] = usePeopleFilterCount(["affiliation", "run", "status"]);
-  const [view, setView] = useState<View>("growths");
+  const [view, setViewState] = useState<View>(readView);
+  const setView = (next: View) => {
+    setViewState(next);
+    try {
+      localStorage.setItem(VIEW_KEY, next);
+    } catch {
+      // Storage unavailable: the choice lasts until the page is left.
+    }
+  };
   const [filter, setFilter] = useState("");
   const [withClass, setWithClass] = useState("");
   const selected = nav.route.id ?? null;
