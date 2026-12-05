@@ -29,12 +29,13 @@ from .inputs import (
     PlanIn,
     RestoreIn,
     RulesetIn,
+    NewRun,
     RunName,
     SaveSnapshotIn,
     SettingsIn,
 )
 from ..domain.ebst import EbstConfig
-from ..domain.runs import RunSummary
+from ..domain.runs import DeletedRun, RunSummary
 from ..domain.runs import Rule, Run
 from ..domain.units import UnitPlan
 from ..domain.battle import Battle
@@ -155,8 +156,18 @@ def list_runs(request: Request) -> RunsOut:
 
 
 @router.post("/runs")
-def create_run(body: RunName, request: Request) -> RunSummary:
-    return _call(_state(request).operations.create_run, body.name)
+def create_run(body: NewRun, request: Request) -> RunSummary:
+    return _call(_state(request).operations.create_run, body.name, body.copy_from)
+
+
+@router.get("/runs/deleted")
+def list_deleted_runs(request: Request) -> list[DeletedRun]:
+    return _state(request).operations.deleted_runs()
+
+
+@router.post("/runs/deleted/{entry}/restore")
+def restore_run(entry: str, request: Request) -> RunSummary:
+    return _call(_state(request).operations.restore_run, entry)
 
 
 @router.patch("/runs/{run_id}")

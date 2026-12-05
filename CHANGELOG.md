@@ -4,7 +4,14 @@
 
 ## 1.5.4 (2026-12-04)
 
+- Fog of war (The Magdred Ambush and other battles in fog): an enemy out of your units' sight isn't shown on the map, in the replay, in the unit lists or in the outlook's threats until you can see it or the fog clears, as in the game. Torches count. Hidden enemies still count in the battle's statistics.
+- eBST can weigh stats: set a multiplier for each stat and for offense and defense Flex in Settings → eBST, then Apply to all units. Str, Mag, Def and Res are listed there too, following the offense and defense types.
+- The Supports page reopens with the Byleth and the endings-only choice you last picked.
+- A new run can start with another run's ruleset and unit plans: choose it under "Copy rules and plans from" on the Runs page.
+- Restore a deleted run from Deleted runs on the Runs page, with its roster and battle history. Runs deleted before this version come back without their battles, which were erased then.
 - Quick search: press Ctrl+K (⌘K on macOS), or choose Search in the sidebar, then type a name to go straight to a page, a unit on the Roster or an Archive entry. Story classes stay hidden unless you reveal them.
+- The Roster opens the way you left it: the sorted column and direction, and Displayed or Base stats.
+- Drag an exported run, ruleset, battles or plans file onto the Runs page to import it.
 
 ## 1.5.3 (2026-11-24)
 

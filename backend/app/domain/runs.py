@@ -83,6 +83,16 @@ class BestUnit(BaseModel):
     score: int = 0  # its run score
 
 
+class DeletedRun(BaseModel):
+    """A run in runs/deleted/ that can be brought back; `entry` names its file there."""
+
+    entry: str
+    name: str
+    deleted_at: datetime
+    unit_count: int
+    battle_count: int = 0
+
+
 class RunSummary(BaseModel):
     id: str
     name: str

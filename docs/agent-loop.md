@@ -76,10 +76,11 @@ a test in the running game. Don't repeat a closed or rejected one.
 ## Build
 
 1. Take one open `approved` issue with no open pull request and no `blocked` label: `priority: high` first, then oldest.
-2. The next version is the last published release's patch number plus one, or the minor version if the issue says so.
-   Use the branch `release/<version>`, creating it from `main` if needed.
+2. All work goes into one version until the maintainer says to change the version number: never start a new one for
+   an issue, or because the current one already has a draft. Use the branch `release/<version>` for that version (the
+   one the app's version files name), creating it from `main` if needed.
 3. Work on `<type>/<issue>-<description>` from that branch, as [contributing](../.github/CONTRIBUTING.md) describes:
-   change, tests, a `CHANGELOG.md` line under `## Unreleased`, local checks. Verify UI changes in the running app with a
+   change, tests, a `CHANGELOG.md` line in that version's section (`## Unreleased` before it has one), local checks. Verify UI changes in the running app with a
    scratch `DIVINE_PULSE_DATA_DIR`. Review the diff before opening the pull request.
 4. Open the pull request into the release branch, with `Closes #N` and the label `agent-loop`.
 5. If it needs the running game, add `needs game test` and leave it open. Otherwise squash-merge it once every check
@@ -101,8 +102,7 @@ For pull requests labelled `needs game test`, with the maintainer away from the 
 
 ## Release
 
-Draft at most one release a day. Skip if any release is still a draft (publishing it is the maintainer's), or the next release branch has nothing under
-`## Unreleased` a player would notice.
+Prepare or draft a release only when the maintainer asks for it.
 
 1. Follow [releasing](releasing.md): `tools/release.py prepare <version>` on `release/<version>`, push, and open the pull
    request to `main`. Squash-merge it once every check passes.
@@ -111,7 +111,7 @@ Draft at most one release a day. Skip if any release is still a draft (publishin
 4. Check the draft lists the installer, portable ZIP, macOS ZIP, Linux tar.gz and `SHA256SUMS.txt`, then notify the
    maintainer that it is ready to try and publish.
 
-A failed run after the tag was pushed means the next patch version, as the releasing guide says. Don't delete the tag
+A failed run after the tag was pushed needs the maintainer's decision, since it takes a new version. Don't delete the tag
 or draft.
 
 ## Maintenance

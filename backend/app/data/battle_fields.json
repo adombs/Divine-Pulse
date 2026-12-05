@@ -11,6 +11,8 @@
     "map": "0x16312c",
     "quest": "0x1536ff",
     "cursor_x": "0xdb0c4",
-    "cursor_y": "0xdb0c8"
+    "cursor_y": "0xdb0c8",
+    "fog": "0xdb511",
+    "lit_tiles": "0xdeb20"
   }
 }

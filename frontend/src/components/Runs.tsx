@@ -1,6 +1,6 @@
 import { CONCEPT_ICON } from "../icons/concepts";
 import { FormEvent, useEffect, useMemo, useState } from "react";
-import { api, Battle, RunSummary } from "../api";
+import { api, Battle, DeletedRun, RunSummary } from "../api";
 import { ToastState } from "./Toasts";
 import { Icon, IconButton } from "./Icon";
 import { useNav } from "../nav";
@@ -12,6 +12,7 @@ import { BattleFacts, BattleKindChip, RunTotals } from "./battle/BattleList";
 import { countedBattles } from "./battle/rosterRule";
 import { RunTransfer } from "./RunTransfer";
 import { RulesetSection } from "./Ruleset";
+import { carriesFiles } from "../fileDrop";
 import "./runs.css";
 
 interface Props {
@@ -24,17 +25,53 @@ interface Props {
 export function Runs({ runs, activeRunId, onActivate, toasts }: Props) {
   const nav = useNav();
   const [name, setName] = useState("");
+  const [copyFrom, setCopyFrom] = useState("");
   const newError = name.trim() ? runNameError(name, runs) : null;
   const current = runs.find((r) => r.id === nav.route.id) ?? runs.find((r) => r.id === activeRunId) ?? runs[0] ?? null;
   const active = runs.find((r) => r.id === activeRunId);
   const [transfer, setTransfer] = useState<"import" | "export" | null>(null);
+  const [dropped, setDropped] = useState<File | null>(null);
+  const [dragging, setDragging] = useState(false);
+
+  // A file dragged anywhere over the window imports it, unless a window is already open over the page.
+  useEffect(() => {
+    let leaving = 0;
+    const accepts = (e: DragEvent) => carriesFiles(e) && !document.querySelector(".modal-backdrop");
+    const over = (e: DragEvent) => {
+      if (!accepts(e)) return;
+      e.preventDefault();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = "copy";
+      // dragover repeats while the file is over the window, so silence means it left or the drag was cancelled.
+      window.clearTimeout(leaving);
+      leaving = window.setTimeout(() => setDragging(false), 200);
+      setDragging(true);
+    };
+    const drop = (e: DragEvent) => {
+      if (!accepts(e)) return;
+      e.preventDefault();
+      window.clearTimeout(leaving);
+      setDragging(false);
+      const files = e.dataTransfer?.files;
+      if (files?.length === 1) setDropped(files[0]);
+      else if (files?.length) toasts.push({ kind: "error", title: "Drop one file at a time" });
+    };
+    // Capture, so these answer before the window-wide guard in fileDrop.ts.
+    window.addEventListener("dragover", over, true);
+    window.addEventListener("drop", drop, true);
+    return () => {
+      window.clearTimeout(leaving);
+      window.removeEventListener("dragover", over, true);
+      window.removeEventListener("drop", drop, true);
+    };
+  }, [toasts]);
 
   const create = async (e: FormEvent) => {
     e.preventDefault();
     if (!name.trim() || newError) return;
     try {
-      const run = await api.createRun(cleanText(name));
+      const run = await api.createRun(cleanText(name), runs.some((r) => r.id === copyFrom) ? copyFrom : undefined);
       setName("");
+      setCopyFrom("");
       toasts.push({ kind: "ok", title: `Created "${run.name}"` });
     } catch (err) {
       toasts.push({ kind: "error", title: "Couldn't create the run", body: (err as Error).message });
@@ -43,6 +80,7 @@ export function Runs({ runs, activeRunId, onActivate, toasts }: Props) {
 
   return (
     <section className="runs-page">
+      {dragging && <div className="runs-drop" role="status">Drop the file to import it</div>}
       <PageHeader
         title="Runs"
         status={active && <span>Active: {active.name}</span>}
@@ -68,12 +106,22 @@ export function Runs({ runs, activeRunId, onActivate, toasts }: Props) {
             </button>
           </div>
           {newError && <p id="new-run-error" className="field-hint error" role="status">{newError}</p>}
+          {runs.length > 0 && (
+            <label className="runs-copy-from">
+              Copy rules and plans from
+              <select value={copyFrom} onChange={(e) => setCopyFrom(e.target.value)}>
+                <option value="">No run</option>
+                {runs.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+              </select>
+            </label>
+          )}
           <div className="runs-transfer-actions">
             <button className="btn" type="button" onClick={() => setTransfer("import")}>Import</button>
             <button className="btn" type="button" onClick={() => setTransfer("export")}>Export</button>
           </div>
         </form>
         {transfer && <RunTransfer mode={transfer} runs={runs} toasts={toasts} onClose={() => setTransfer(null)} />}
+        {dropped && <RunTransfer mode="import" dropped={dropped} runs={runs} toasts={toasts} onClose={() => setDropped(null)} />}
         {runs.length === 0 ? (
           <EmptyState title="No runs yet">Name your playthrough above to create it.</EmptyState>
         ) : (
@@ -95,8 +143,61 @@ export function Runs({ runs, activeRunId, onActivate, toasts }: Props) {
             ))}
           </RowList>
         )}
+        <DeletedRuns runs={runs} toasts={toasts} />
       </MasterDetail>
     </section>
+  );
+}
+
+/** Runs deleted earlier, newest first, each with a way back; nothing shows while there are none. */
+function DeletedRuns({ runs, toasts }: { runs: RunSummary[]; toasts: ToastState }) {
+  const nav = useNav();
+  const [deleted, setDeleted] = useState<DeletedRun[]>([]);
+  const [restoring, setRestoring] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    api.deletedRuns().then(
+      (loaded) => { if (!cancelled) setDeleted(loaded); },
+      () => { if (!cancelled) setDeleted([]); },
+    );
+    return () => { cancelled = true; };
+  }, [runs]);
+
+  const restore = async (entry: string) => {
+    setRestoring(true);
+    try {
+      const run = await api.restoreRun(entry);
+      setDeleted((list) => list.filter((r) => r.entry !== entry));
+      toasts.push({ kind: "ok", title: `Restored "${run.name}"` });
+      nav.go({ page: "runs", id: run.id });
+    } catch (err) {
+      toasts.push({ kind: "error", title: "Couldn't restore the run", body: (err as Error).message });
+    } finally {
+      setRestoring(false);
+    }
+  };
+
+  if (deleted.length === 0) return null;
+  return (
+    <details className="runs-deleted">
+      <summary>Deleted runs ({deleted.length})</summary>
+      <ul>
+        {deleted.map((r) => (
+          <li key={r.entry}>
+            <div>
+              <strong>{r.name}</strong>
+              <span className="muted small">
+                {plural(r.unit_count, "unit")}, {plural(r.battle_count, "battle")}, deleted {new Date(r.deleted_at).toLocaleDateString()}
+              </span>
+            </div>
+            <button type="button" className="btn small" disabled={restoring} aria-label={`Restore ${r.name}`} onClick={() => restore(r.entry)}>
+              Restore
+            </button>
+          </li>
+        ))}
+      </ul>
+    </details>
   );
 }
 
@@ -146,7 +247,7 @@ function RunCard({ run, runs, active, onActivate, toasts }: { run: RunSummary; r
   };
 
   const remove = async () => {
-    if (!confirm(`Delete run "${run.name}" and its ${run.unit_count} units?\n\nThe file is moved to data/runs/deleted/, not erased.`)) return;
+    if (!confirm(`Delete run "${run.name}" and its ${run.unit_count} units?\n\nYou can restore it, with its battles, from Deleted runs on this page.`)) return;
     try {
       await api.deleteRun(run.id);
       toasts.push({ kind: "info", title: `Deleted "${run.name}"` });

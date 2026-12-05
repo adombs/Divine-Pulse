@@ -221,7 +221,7 @@ def test_deleting_a_run_removes_its_discarded_battles(client):
     file_battle(client, battle("b2", run_id=run_id))
     side = client.app_state.battles._discarded_path(run_id)
     assert side.exists()
-    client.app_state.battles.delete_run(run_id)
+    client.app_state.battles.delete_run(run_id, "kept-20260101-000000")
     assert not side.exists()
 
 

@@ -14,7 +14,7 @@ from uuid import uuid4
 from ..domain import duplicates
 from ..domain.text import normalize
 from ..domain.ebst import EbstConfig
-from ..domain.runs import Rule, Run, RunSummary
+from ..domain.runs import DeletedRun, Rule, Run, RunSummary
 from ..domain.membership import on_roster
 from ..domain.units import Unit, UnitPlan
 from .death_links import relink_deaths
@@ -93,9 +93,19 @@ class BackendOperations:
     def list_runs(self) -> tuple[list[RunSummary], str | None]:
         return self.runs.list(), self.settings.get().active_run_id
 
-    def create_run(self, name: str) -> RunSummary:
+    def create_run(self, name: str, copy_from: str | None = None) -> RunSummary:
         self._unique_name(name)
+        try:  # looked up first: an unknown source creates nothing
+            source = self.runs.get(copy_from) if copy_from else None
+        except MissingRecord as exc:
+            raise RunMissing from exc
         run = self.runs.create(name)
+        if source:
+            self.runs.set_ruleset(run.id, source.ruleset)
+            # The new run has no roster yet, so a unit's plan waits with the others until that unit joins.
+            plans = {**source.plans, **{k: u.plan for k, u in source.units.items() if u.plan != UnitPlan()}}
+            for key, plan in plans.items():
+                self.runs.set_plan(run.id, key, plan)
         if not self.settings.get().active_run_id:
             self.settings.update(active_run_id=run.id)
         self.events.publish("runs_changed")
@@ -131,14 +141,27 @@ class BackendOperations:
 
     def delete_run(self, run_id: str) -> None:
         try:
-            self.runs.delete(run_id)
+            entry = self.runs.delete(run_id)
         except MissingRecord as exc:
             raise RunMissing from exc
-        self.battles.delete_run(run_id)
+        self.battles.delete_run(run_id, entry)
         if self.settings.get().active_run_id == run_id:
             remaining = self.runs.list()
             self.settings.update(active_run_id=remaining[0].id if remaining else None)
         self.events.publish("runs_changed")
+
+    def deleted_runs(self) -> list[DeletedRun]:
+        return self.runs.deleted()
+
+    def restore_run(self, entry: str) -> RunSummary:
+        try:
+            run = self.runs.restore_deleted(entry)
+        except MissingRecord as exc:
+            raise RunMissing from exc
+        if not self.settings.get().active_run_id:
+            self.settings.update(active_run_id=run.id)
+        self.events.publish("runs_changed")
+        return self.get_run(run.id)
 
     def activate_run(self, run_id: str) -> None:
         try:

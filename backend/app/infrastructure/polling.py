@@ -38,6 +38,7 @@ from .game_assets import game_assets
 from . import game_tables
 from ..gamemem.battle import FlagWatch
 from ..gamemem.combat import movement, weapon_kind
+from ..gamemem.fog import fogged
 from ..gamemem.fe3h import EQUIPPED_WEAPON, ROSTER_SIZE, GameMemory, GameMemoryError, Snapshot, decode_dead, decode_player_birthday, decode_player_name, decode_roster, save_fingerprint
 from ..gamemem.readers import emulators_for
 from ..gamemem.recorder import BattleRecorder
@@ -554,17 +555,21 @@ class Scanner:
         self._log_flag_changes(pool, data, located.get("turn"))
         history = getattr(self.memory, "battle_history", None)
         read = history(pool) if history and pool else None
+        lit_of = getattr(self.memory, "battle_lit", None)
+        lit = lit_of() if lit_of and pool else None  # the tiles your side sees while the fog of war is up
         # Everything the sample is made of. Between two reads nothing in the game usually changed (most are
         # between actions), and then the sample is the one just made: working it out again is most of a read's cost.
         revision = self.store.revision(run_id)
-        key = (snapshot, tuple(pool), located, read, id(data), revision)
+        key = (snapshot, tuple(pool), located, read, lit, id(data), revision)
         if revision is not None and self._sample_made is not None and self._sample_made[0] == key:
             return self._sample_made[1]
-        sample = self._build_sample(snapshot, run_id, data, pool, located, read)
+        sample = self._build_sample(snapshot, run_id, data, pool, located, read, lit)
         self._sample_made = (key, sample)
         return sample
 
-    def _build_sample(self, snapshot: Snapshot, run_id: str, data: GameData, pool: list, located: dict, read) -> BattleSample:
+    def _build_sample(
+        self, snapshot: Snapshot, run_id: str, data: GameData, pool: list, located: dict, read, lit=None
+    ) -> BattleSample:
         try:
             run = self.store.get(run_id)
             units = run.units
@@ -783,6 +788,8 @@ class Scanner:
                 if (u.off_map or _stand_in(u)) and not u.army and u.character not in own and u.team != 0
             ),
             quest=located.get("quest"),
+            # Out of your units' sight in a battle with fog of war: kept and counted, just not shown.
+            fogged=fogged(on_map, lit),
         )
 
     def _log_flag_changes(self, pool: list, data: GameData, turn: int | None) -> None:

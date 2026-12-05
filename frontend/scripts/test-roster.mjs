@@ -1,6 +1,20 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { onRoster, rosterUnits } from "../src/roster.ts";
+import { readRosterView } from "../src/rosterView.ts";
+
+const fallback = { sort: { key: "ebst", dir: -1 }, mode: "displayed" };
+const read = (saved) => readRosterView(saved, ["name", "ebst", "str"], fallback);
+
+test("the Roster opens the way it was left", () => {
+  const left = { sort: { key: "str", dir: 1 }, mode: "base" };
+  assert.deepEqual(read(JSON.stringify(left)), left);
+});
+
+test("a missing column or unreadable view falls back to the default", () => {
+  assert.deepEqual(read(JSON.stringify({ sort: { key: "gone", dir: 1 }, mode: "base" })), { sort: fallback.sort, mode: "base" });
+  for (const raw of [null, "nope", "{}", "3"]) assert.deepEqual(read(raw), fallback);
+});
 
 const death = { battle_id: null, battle_name: "", scenario: null, turn: null, step: null, t: null, manual: false };
 

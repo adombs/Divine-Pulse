@@ -210,7 +210,7 @@ export function boardNow(battle: Battle): Board {
     pieces.push({ id: armyId(u.key), name: u.name, army: true, x: u.x!, y: u.y!, span: mapSpan(u), hp: u.hp, max: u.now.hp, down: u.hp !== null && u.hp <= 0, class_name: u.class_name, weapon: battleWeapon(u), sprite: armySprite(u), object: false });
   }
   for (const e of Object.values(battle.enemy_stats ?? {})) {
-    if (e.left || !onMap(e.x, e.y)) continue; // taken off the map
+    if (e.left || e.fogged || !onMap(e.x, e.y)) continue; // taken off the map, or hidden in the fog of war
     const down = !e.on_map || (e.hp !== null && e.hp <= 0);
     const object = isObject(e);
     pieces.push({ id: enemyId(e.slot), name: e.label, army: false, x: e.x!, y: e.y!, span: object ? 1 : mapSpan(e), hp: e.hp === null ? null : Math.max(0, e.hp), max: e.max_hp, down, class_name: object ? "" : e.class_name, weapon: battleWeapon(e), sprite: spriteOf(e), object });

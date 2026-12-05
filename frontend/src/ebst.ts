@@ -4,10 +4,12 @@
  * Offense  Auto: max(Str, Mag)  Physical: Str  Magical: Mag  Flex: (Str + Mag) / 2
  * Defense  Auto: max(Def, Res)  Physical: Def  Magical: Res  Flex: (Def + Res) / 2
  *
- *   eBST = (offense + defense + the toggled stats) / (2 + how many are toggled)
+ *   eBST = sum(value × multiplier) / sum(multiplier), over offense, defense and the toggled stats
  *
  * whichever of HP, Mv, Dex, Spd, Lck, Cha are toggled on. With HP and Spd on (the default) that
- * is (HP + offense + defense + Spd) / 4; with nothing toggled it is the average of the two types.
+ * is (HP + offense + defense + Spd) / 4; with nothing toggled it is the average of the two types. Every multiplier is 1
+ * unless the player changes it. Offense and defense take their picked stat's multiplier (Auto picks on the raw values),
+ * or their own Flex multiplier under Flex. Multipliers adding up to 0 give 0.
  */
 import type { ValueKey } from "./api";
 
@@ -24,11 +26,18 @@ export const EBST_TYPES: { id: EbstType; label: string; hint: string }[] = [
 export const OTHER_KEYS = ["hp", "mv", "dex", "spd", "lck", "cha"] as const;
 export type OtherKey = (typeof OTHER_KEYS)[number];
 
+export type MultiplierKey = "str" | "mag" | "def" | "res" | OtherKey | "off_flex" | "def_flex";
+export type Multipliers = Partial<Record<MultiplierKey, number>>;
+
 export interface EbstConfig {
   offense: EbstType;
   defense: EbstType;
   stats: OtherKey[];
+  /** One left out is 1. */
+  multipliers?: Multipliers;
 }
+
+export const multiplierOf = (cfg: EbstConfig, key: MultiplierKey) => cfg.multipliers?.[key] ?? 1;
 
 export interface EbstResult {
   ebst: number;
@@ -55,8 +64,13 @@ export function computeEbst(values: Record<ValueKey, number>, cfg: EbstConfig): 
   const [off, offUsed] = pick(values, cfg.offense, "str", "mag");
   const [def, defUsed] = pick(values, cfg.defense, "def", "res");
   const others = OTHER_KEYS.filter((k) => cfg.stats.includes(k));
-  const sum = off + def + others.reduce((s, k) => s + (values[k] ?? 0), 0);
-  const ebst = sum / (2 + others.length);
+  const parts: [number, number][] = [
+    [off, multiplierOf(cfg, cfg.offense === "flex" ? "off_flex" : (offUsed[0] as "str" | "mag"))],
+    [def, multiplierOf(cfg, cfg.defense === "flex" ? "def_flex" : (defUsed[0] as "def" | "res"))],
+    ...others.map((k): [number, number] => [values[k] ?? 0, multiplierOf(cfg, k)]),
+  ];
+  const weight = parts.reduce((s, [, m]) => s + m, 0);
+  const ebst = weight ? parts.reduce((s, [v, m]) => s + v * m, 0) / weight : 0;
   return { ebst, used: new Set<ValueKey>([...offUsed, ...defUsed, ...others]) };
 }
 

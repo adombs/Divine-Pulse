@@ -551,6 +551,22 @@ class GameMemory:
                 out[name] = struct.unpack("<i", data)[0]
         return out
 
+    def battle_lit(self) -> frozenset[tuple[int, int]] | None:
+        """The tiles your side can see while the battle's fog of war is up (gamemem/fog.py). None when it isn't: no
+        fog, the fog has cleared, outside a battle, or not readable."""
+        from .battle import fields
+        from .fog import GRID_BYTES, decode_lit
+
+        f = fields()
+        if self._process is None or not self._copies or f.fog is None or f.lit_tiles is None:
+            return None
+        base = self._main + self.GLOBALS[0]
+        flag = self._process.read(base + f.fog, 1)
+        if not flag or not flag[0]:
+            return None
+        grid = self._process.read(base + f.lit_tiles, GRID_BYTES)
+        return decode_lit(grid) if grid and len(grid) == GRID_BYTES else None
+
     def battle_terrain(self, units: list) -> tuple[int, tuple[tuple[int, ...], ...]] | None:
         """The battle's map id and terrain IDs (rows from y = 0, gamemem/terrain.py): the map the game says it is
         (globals "map"), checked against where the units stand. None outside a battle or for a map with no grid.

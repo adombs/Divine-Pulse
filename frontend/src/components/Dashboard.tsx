@@ -20,6 +20,8 @@ import { GearIcon } from "./battle/gameIcons";
 import { EquipMark } from "./EquipMark";
 import {
   computeEbst,
+  multiplierOf,
+  MultiplierKey,
   EbstConfig,
   EbstResult,
   EbstType,
@@ -44,6 +46,7 @@ import { MarkMenu, UnitMarks } from "./MarkMenu";
 import { validMarks, type Mark } from "../marks";
 import { deathText } from "../deaths";
 import { SCORE_EXPLANATION, fmtScore } from "../score";
+import { readRosterView, type RosterView } from "../rosterView";
 
 type SortKey = "name" | "ebst" | "score" | ValueKey;
 type Mode = "base" | "displayed";
@@ -67,12 +70,21 @@ const cfgFor = (u: Unit, lens: Lens) => (lens ? lens.cfgFor(u) : u.ebst_effectiv
 const resultFor = (u: Unit, mode: Mode, lens: Lens): EbstResult => computeEbst(valuesFor(u, mode), cfgFor(u, lens));
 
 const describeEbst = (cfg: EbstConfig) => {
+  const times = (key: MultiplierKey) => (multiplierOf(cfg, key) === 1 ? "" : ` ×${multiplierOf(cfg, key)}`);
+  // Under Auto and a single type the multiplier is the counted stat's own, so each is named.
+  const side = (type: EbstType, flex: MultiplierKey, physical: MultiplierKey, magical: MultiplierKey) => {
+    if (type === "flex") return times(flex);
+    if (type !== "auto") return times(type === "physical" ? physical : magical);
+    const named = [physical, magical].filter((k) => times(k)).map((k) => `${LABELS[k as ValueKey]}${times(k)}`);
+    return named.length ? ` (${named.join(", ")})` : "";
+  };
   const parts = [
-    `Offense ${typeLabel(cfg.offense)}`,
-    `Defense ${typeLabel(cfg.defense)}`,
-    ...OTHER_KEYS.filter((k) => cfg.stats.includes(k)).map((k) => LABELS[k]),
+    `Offense ${typeLabel(cfg.offense)}${side(cfg.offense, "off_flex", "str", "mag")}`,
+    `Defense ${typeLabel(cfg.defense)}${side(cfg.defense, "def_flex", "def", "res")}`,
+    ...OTHER_KEYS.filter((k) => cfg.stats.includes(k)).map((k) => `${LABELS[k]}${times(k)}`),
   ];
-  return `(${parts.join(" + ")}) ÷ ${parts.length}`;
+  const weighted = Object.keys(cfg.multipliers ?? {}).length > 0;
+  return `(${parts.join(" + ")}) ÷ ${weighted ? "the multipliers' total" : parts.length}`;
 };
 
 interface CompareState {
@@ -105,6 +117,19 @@ function useCompare(): [CompareState, (v: CompareState) => void] {
   return [value, update];
 }
 
+const VIEW_KEY = "divine-pulse-roster-view";
+const DEFAULT_VIEW: RosterView<SortKey> = { sort: { key: "ebst", dir: -1 }, mode: "displayed" };
+
+function savedView(): RosterView<SortKey> {
+  let raw: string | null = null;
+  try {
+    raw = localStorage.getItem(VIEW_KEY);
+  } catch {
+    /* storage unavailable */
+  }
+  return readRosterView(raw, ["name", ...NUMERIC_COLS.map((c) => c.key)], DEFAULT_VIEW);
+}
+
 // The in-game stat bars fill at roughly this value.
 const BAR_MAX = 60;
 
@@ -126,8 +151,16 @@ interface Props {
 }
 
 export function Dashboard({ run, units, flashKey, part2, onGoToRuns, toasts }: Props) {
-  const { sort, header: sortHeader } = useSort<SortKey>({ key: "ebst", dir: -1 }, ["name"]);
-  const [mode, setMode] = useState<Mode>("displayed");
+  const [view] = useState(savedView);
+  const { sort, header: sortHeader } = useSort<SortKey>(view.sort, ["name"]);
+  const [mode, setMode] = useState<Mode>(view.mode);
+  useEffect(() => {
+    try {
+      localStorage.setItem(VIEW_KEY, JSON.stringify({ sort, mode }));
+    } catch {
+      /* storage unavailable */
+    }
+  }, [sort, mode]);
   const [filter, setFilter] = useState("");
   const nav = useNav();
   const selected = nav.route.id ?? null;
@@ -169,7 +202,7 @@ export function Dashboard({ run, units, flashKey, part2, onGoToRuns, toasts }: P
     if (!compare.on) return null;
     return {
       name: `${typeLabel(compare.offense)} / ${typeLabel(compare.defense)}`,
-      cfgFor: (u: Unit) => ({ offense: compare.offense, defense: compare.defense, stats: u.ebst_effective.stats }),
+      cfgFor: (u: Unit) => ({ ...u.ebst_effective, offense: compare.offense, defense: compare.defense }),
     };
   }, [compare.on, compare.offense, compare.defense]);
 

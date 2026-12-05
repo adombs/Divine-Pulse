@@ -103,7 +103,8 @@ re-read cheaply. Cleared when the battle ends (level 0).
 | `0xF0` | u8 | Pool index (the history names units by it) |
 | `0xF1` | u8 | **Team**: 0 yours, 1 enemy, 2 ally, 3 third army, 4 objects (breakable walls) |
 | `0xF2` / `0xF3` | u8 / u8 | Map x / y |
-| `0xE0` | 96 bits | Status effects, a bit per ID (`fixed_data.bin` section 10). Rattled is ID 7 |
+| `0xE0` | 96 bits | Status effects, a bit per ID (`fixed_data.bin` section 10). Rattled is ID 7, Torch is ID 5 |
+| `0xED` | u8 | Torch turns left (3 on the turn it is lit, then 2, 1). See "Fog of war" below |
 | `0xF5` | u8 | Gambit uses left (battle copies only) |
 | `0xF6` | u8 | **Order** (how the AI plays it): a row of the AI order table. See below |
 | `0xF7` | 6 × u8 | The order's target: a unit (order 18) or tiles (order 11); `0xFF` = none |
@@ -149,13 +150,57 @@ action), 32 of type 10000 (setting the battle up) and 24 of type 14000 (your pha
 Seen live (3 recordings of the Mock Battle): every unit's `0xF6` matched its row, orders 1, 11 and 18 moved, and 2
 stayed put until the script changed it. Order 3 wasn't seen live.
 
+### Fog of war: which tiles are lit
+
+The game keeps both in its global data (see the table below): `0xDB511` is 1 while the battle's fog is up, and
+`0xDEB20` holds the tiles your side can see then, 32 rows of a u32 each, bit x = tile x. The tracker reads them
+(`gamemem/fog.py`, issue 209) and hides the enemy and third-army units on unlit tiles; with the flag at 0 it hides
+nothing.
+
+- **The grid** was checked in the Magdred Ambush (scenario 3, map 3, 25 × 20 tiles) on turn 2: it matched the lit area
+  the game drew tile for tile, lighting a few tiles past the map's right edge too.
+- **The flag** read 0 in two battles without fog (scenarios 64 and 82), 1 all through a recording of the Magdred
+  Ambush (turns 1-2), and 0 again on turn 5, after the Gaspard Commander (character 405) fell: the guides say the fog
+  clears then. The grid stayed as it was when the flag went to 0: by turn 5 it no longer fitted where anyone stood,
+  so it can't be trusted on its own. The next byte, `0xDB512`, was 1 in the Magdred Ambush (fog up or not) and 0 in
+  the other two: maybe "this map has fog". Not used.
+
+How the game fills the grid, as seen on turn 2: the lit tiles are exactly the union of a diamond (Manhattan distance,
+`|dx| + |dy| ≤ r`) around each of these units:
+
+- **Every on-map unit of team 0 (yours) and team 2 (allies): r = 2.** The allies count: without the green unit at
+  (19, 16), one lit tile is left unexplained. Enemies light nothing.
+- **A unit with the Torch status (ID 5): r = 2 + (turns left + 2).** The turns left are `+0xED` of its record. Byleth,
+  who lit a Torch this turn, read 3 and lit r = 7. Hilda (character 24), who lit one the turn before, read 2 and lit
+  r = 6. No other byte of the record differs between the two Torch holders and the rest of the army. This matches the
+  wiki's "+5 sight for 3 turns, 1 less each turn" (+5, +4, +3).
+
+Checked: r = 1 or 3 for the others, or other Torch radii (6/6, 7/7, 8/6, 7/5), each leave 4 to 16 tiles wrong. The
+fit with the rule above has 0 wrong of 500.
+
+Torch is also a Faith spell (spell 32, range 1-2, "expand the range of sight based on Mag"), which can be cast on
+another unit. Not seen live yet: whether it sets the same status and byte, and how Mag enters the radius (the grid
+covers it either way). The Torch item is ID 239 in memory (the inventory's u16; the imported `items.json` numbers
+items from 768 higher: 1007).
+
+Dead ends on the way: which battles have fog isn't in `fixed_scenario.bin` section 0 (no byte or bit there is shared
+by the fog battles, scenarios 3, 45, 52 and 56, and few others). A first search for the grid missed it: it looked for
+a bit per tile only in the heap (2.2 of its 2.9 GiB, before running out of memory) and for a byte per tile in the
+globals.
+
+Enemies flagged `0x20` (not on the map) can sit on lit tiles: four did on that turn, at (13, 10), (15, 6), (14, 16)
+and (20, 7), and the tracker didn't draw them. Whether the game shows them hasn't been checked; they look like the
+ambush's reinforcements.
+
 ## Battle globals (offsets from main + `0x19E4000`)
 
 | Offset | Type | Meaning |
 | --- | --- | --- |
 | `0xDB0C4` / `0xDB0C8` | i32 / i32 | Map cursor x / y |
 | `0xDB510` | u8 | Divine Pulse charges |
+| `0xDB511` | u8 | Fog of war up (1), else 0. See "Fog of war" above |
 | `0xDEE00` | u8 | Turn (0 on the Divine Pulse screen) |
+| `0xDEB20` | 32 × u32 | The tiles your side sees while the fog is up: bit x of row y |
 | `0xDE1A8` | u32 | Number of battle history entries |
 | `0xDE228` | u64 array | Switch address of each turn's first history entry |
 | `0x1536FF` | u8 | Quest the battle is for (151 or more = none) |

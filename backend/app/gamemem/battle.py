@@ -58,6 +58,10 @@ class BattleFields:
     quest: int | None = None  # u8 in the global data: the quest this battle is for (its row in the quest table); 151 for none
     cursor_x: int | None = None  # i32 each in the global data: the tile the map cursor is on
     cursor_y: int | None = None
+    # The fog of war (gamemem/fog.py): u8 in the global data, 1 while the battle's fog is up (0 once it clears, and in
+    # battles without fog), and the tiles your side can see then, a u32 per row (bit x = tile x).
+    fog: int | None = None
+    lit_tiles: int | None = None
 
     @classmethod
     def load(cls, path: Path = FIELDS_FILE) -> BattleFields:
@@ -83,6 +87,8 @@ class BattleFields:
             quest=offset(globals_.get("quest")),
             cursor_x=offset(globals_.get("cursor_x")),
             cursor_y=offset(globals_.get("cursor_y")),
+            fog=offset(globals_.get("fog")),
+            lit_tiles=offset(globals_.get("lit_tiles")),
         )
 
 

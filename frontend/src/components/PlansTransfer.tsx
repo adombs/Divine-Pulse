@@ -19,7 +19,9 @@ const plansWord = (n: number) => `${n} plan${n === 1 ? "" : "s"}`;
 /** A run's units and the plans it keeps for characters not on its roster. */
 const loadRun = (runId: string) => Promise.all([api.units(runId), api.plans(runId).then((r) => r.plans)]);
 
-export function PlansTransfer({ mode, runs, toasts, onClose, onBack, runId: initialRunId }: {
+export function PlansTransfer({ mode, runs, toasts, onClose, onBack, runId: initialRunId, initialFile }: {
+  /** A file dragged onto the Runs page, read as if chosen here. */
+  initialFile?: File;
   mode: "import" | "export";
   runs: RunSummary[];
   toasts: ToastState;
@@ -63,6 +65,8 @@ export function PlansTransfer({ mode, runs, toasts, onClose, onBack, runId: init
       if (file.current) file.current.value = "";
     }
   };
+
+  useEffect(() => { void readFile(initialFile); }, [initialFile]);
 
   const chosen = (rows ?? []).filter((r) => selected.has(r.key));
 

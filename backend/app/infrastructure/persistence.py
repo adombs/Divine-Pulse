@@ -14,13 +14,14 @@ from pydantic import TypeAdapter
 from ..domain.battle import Battle, BattleUnitStats
 from ..domain.best_unit import best_unit, unit_scores
 from ..domain.ebst import EbstConfig
-from ..domain.runs import MAIN_SCENARIOS, BestUnit, ChapterRef, RunSummary
+from ..domain.runs import MAIN_SCENARIOS, BestUnit, ChapterRef, DeletedRun, RunSummary
 from ..domain.membership import on_roster
+from ..domain.text import normalize
 from ..domain.units import Unit, UnitPlan, byleth_look, now
 from ..domain.runs import RosterSnapshot, Rule, Run, snapshot_roster
 from ..domain.saves import Place, SaveFingerprint, SaveLineage, record
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timezone
 from .saved_models import Run as SavedRun, decode_battle, decode_battles
 import json
 from .route_inference import route_of
@@ -43,6 +44,12 @@ class SavedRunSaves:
     name: str
     updated_at: datetime
     saves: SaveLineage
+
+
+RUN_NAME_MAX = 60
+# A file in runs/deleted/: the run's ID, when it was deleted (UTC) and, for a second one that second, a number.
+_DELETED = re.compile(r"[a-z0-9-]+?-(?P<when>\d{8}-\d{6})(-\d+)?")
+_BATTLE_SUFFIXES = (".json", ".active.json", ".discarded.json")
 
 
 def _slug(name: str) -> str:
@@ -81,6 +88,17 @@ def _route_snapshot(b: Battle) -> Battle:
             for u in b.units
         ],
     )
+
+
+def _renamed(content: bytes, run_id: str) -> bytes:
+    """A battle file's content with every battle belonging to `run_id`; content that can't be read is left as it is."""
+    try:
+        data = json.loads(content)
+        for battle in data if isinstance(data, list) else [data]:
+            battle["run_id"] = run_id
+    except (ValueError, TypeError):
+        return content
+    return json.dumps(data, indent=2).encode()
 
 
 class RunStore:
@@ -229,20 +247,78 @@ class RunStore:
             self._save(run)
             return run
 
-    def delete(self, run_id: str) -> None:
-        """Moves the run file into runs/deleted/ instead of erasing it."""
+    def delete(self, run_id: str) -> str:
+        """Moves the run file into runs/deleted/ instead of erasing it; returns the entry it is kept under."""
         with self._lock:
             path = self._path(run_id)
             if not path.exists():
                 raise NotFound(run_id)
             trash = self.dir / "deleted"
             trash.mkdir(exist_ok=True)
-            os.replace(path, trash / f"{run_id}-{now():%Y%m%d-%H%M%S}.json")
+            stem = f"{run_id}-{now():%Y%m%d-%H%M%S}"
+            entry, n = stem, 2
+            while (trash / f"{entry}.json").exists():
+                entry, n = f"{stem}-{n}", n + 1
+            os.replace(path, trash / f"{entry}.json")
             path.with_suffix(path.suffix + ".bak").unlink(missing_ok=True)
             self._cache.pop(run_id, None)
             self._route_evidence.pop(run_id, None)
             self._best_units.pop(run_id, None)
             self._scores.pop(run_id, None)
+            return entry
+
+    def deleted(self) -> list[DeletedRun]:
+        """The runs in runs/deleted/, the latest deletion first."""
+        with self._lock:
+            out = []
+            for path in (self.dir / "deleted").glob("*.json"):
+                stamp = _DELETED.fullmatch(path.stem)
+                if not stamp:
+                    continue
+                try:
+                    run = SavedRun.model_validate_json(path.read_text(encoding="utf-8"))
+                    when = datetime.strptime(stamp["when"], "%Y%m%d-%H%M%S").replace(tzinfo=timezone.utc)
+                except (OSError, ValueError, TypeError):
+                    log.exception("Could not read deleted run %s", path)
+                    continue
+                out.append(
+                    DeletedRun(
+                        entry=path.stem,
+                        name=run.name,
+                        deleted_at=when,
+                        unit_count=sum(map(on_roster, run.units.values())),
+                        battle_count=self.battles.count_deleted(path.stem) if self.battles else 0,
+                    )
+                )
+            out.sort(key=lambda r: (r.deleted_at, r.entry), reverse=True)
+            return out
+
+    def restore_deleted(self, entry: str) -> Run:
+        """Bring a deleted run back with the battles kept for it. It never takes the place of another run: if its ID or
+        name has been taken since, it gets a new one."""
+        with self._lock:
+            kept = self.dir / "deleted" / f"{entry}.json"
+            if not _DELETED.fullmatch(entry) or not kept.exists():
+                raise NotFound(entry)
+            run = SavedRun.model_validate_json(kept.read_text(encoding="utf-8"))
+            names = {normalize(r.name) for r in self.list()}
+            name, n = run.name, 2
+            while normalize(name) in names:
+                suffix = f" ({n})"
+                name, n = run.name[: RUN_NAME_MAX - len(suffix)].rstrip() + suffix, n + 1
+            base = _slug(run.name)
+            run_id, n = run.id, 2
+            while self._path(run_id).exists() or (self.battles and self.battles.has_files(run_id)):
+                run_id, n = f"{base}-{n}", n + 1
+            if self.battles:  # battles first, and kept aside until the run is saved: a failure loses nothing
+                self.battles.restore_run(entry, run_id)
+            self._route_evidence.pop(run_id, None)
+            run = Run.model_validate({**run.model_dump(), "id": run_id, "name": name})
+            self._save(run)
+            kept.unlink()
+            if self.battles:
+                self.battles.forget_deleted(entry)
+            return run.model_copy(deep=True)
 
     # Units
 
@@ -269,6 +345,7 @@ class RunStore:
                         "ebst_offense": run.ebst_default.offense,
                         "ebst_defense": run.ebst_default.defense,
                         "ebst_stats": list(run.ebst_default.stats),
+                        "ebst_multipliers": dict(run.ebst_default.multipliers),
                     }
                     # A character planned before joining brings that plan along.
                     planned = run.plans.pop(key, None)
@@ -320,6 +397,7 @@ class RunStore:
                 unit.ebst_offense = config.offense
                 unit.ebst_defense = config.defense
                 unit.ebst_stats = list(config.stats)
+                unit.ebst_multipliers = dict(config.multipliers)
             self._save(run)
 
     def set_plan(self, run_id: str, key: str, plan: UnitPlan) -> None:
@@ -459,18 +537,55 @@ class BattleStore:
             self._write(path, battles)
             return battle
 
-    def delete_run(self, run_id: str) -> None:
-        """Forget a deleted run's battles (a new run with the same name gets the same ID)."""
+    def delete_run(self, run_id: str, entry: str) -> None:
+        """Set a deleted run's battles aside in data/battles/deleted/<entry>/ (a new run with the same name gets the
+        same ID, so they can't stay where they are)."""
         with self._lock:
-            path = self._path(run_id)
-            path.unlink(missing_ok=True)
-            self._active_path(run_id).unlink(missing_ok=True)
-            path.with_suffix(path.suffix + ".bak").unlink(missing_ok=True)
-            active = self._active_path(run_id)
-            active.with_suffix(active.suffix + ".bak").unlink(missing_ok=True)
-            side = self._discarded_path(run_id)
-            side.unlink(missing_ok=True)
-            side.with_suffix(side.suffix + ".bak").unlink(missing_ok=True)
+            files = [p for p in self._run_files(run_id) if p.exists()]
+            if not files:
+                return
+            aside = self.dir / "deleted" / entry
+            aside.mkdir(parents=True, exist_ok=True)
+            for path in files:  # kept without the run's ID: it may come back under another
+                os.replace(path, aside / path.name.removeprefix(run_id).lstrip("."))
+
+    def has_files(self, run_id: str) -> bool:
+        return any(p.exists() for p in self._run_files(run_id))
+
+    def count_deleted(self, entry: str) -> int:
+        """The finished battles set aside for a deleted run."""
+        path = self.dir / "deleted" / entry / "json"
+        try:
+            return len(read_with_backup(path, decode_battles)) if path.exists() else 0
+        except (OSError, ValueError, TypeError):
+            log.exception("Could not load battle history %s", path)
+            return 0
+
+    def restore_run(self, entry: str, run_id: str) -> None:
+        """Copy the battles set aside for a deleted run back, as run `run_id`'s."""
+        with self._lock:
+            aside = self.dir / "deleted" / entry
+            if not aside.is_dir():
+                return  # deleted before battles were kept, or it had none
+            for path in self._run_files(run_id):
+                kept = aside / path.name.removeprefix(run_id).lstrip(".")
+                if kept.exists():
+                    atomic_write_bytes(path, _renamed(kept.read_bytes(), run_id), backup=True)
+
+    def forget_deleted(self, entry: str) -> None:
+        """Drop the set-aside copies of a run that has been restored."""
+        with self._lock:
+            aside = self.dir / "deleted" / entry
+            if not aside.is_dir():
+                return
+            for path in aside.iterdir():
+                path.unlink()
+            aside.rmdir()
+
+    def _run_files(self, run_id: str) -> list[Path]:
+        main = self._path(run_id)
+        names = [main.with_name(run_id + suffix) for suffix in _BATTLE_SUFFIXES]
+        return [*names, *(p.with_suffix(p.suffix + ".bak") for p in names)]
 
     # The battle in progress, saved so a restart of the tracker mid-battle can resume it.
 

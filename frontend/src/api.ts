@@ -443,6 +443,8 @@ export interface EnemyStats {
   on_map: boolean;
   /** Taken off the map with HP left, as last read (the story removed it, or it escaped): not drawn. */
   left?: boolean;
+  /** In the fog of war, as last read: on the map but out of your units' sight. Not drawn or listed; still counted. */
+  fogged?: boolean;
   /** Map position, as last read (a defeated unit keeps the tile it fell on). */
   x?: number | null;
   y?: number | null;
@@ -688,11 +690,23 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
 
 const enc = encodeURIComponent;
 
+/** A deleted run that can be brought back. */
+export interface DeletedRun {
+  entry: string;
+  name: string;
+  deleted_at: string;
+  unit_count: number;
+  battle_count: number;
+}
+
 export const api = {
   runs: () => request<{ runs: RunSummary[]; active_run_id: string | null }>("GET", "/runs"),
-  createRun: (name: string) => request<RunSummary>("POST", "/runs", { name }),
+  createRun: (name: string, copyFrom?: string) =>
+    request<RunSummary>("POST", "/runs", copyFrom ? { name, copy_from: copyFrom } : { name }),
   renameRun: (id: string, name: string) => request<void>("PATCH", `/runs/${enc(id)}`, { name }),
   deleteRun: (id: string) => request<void>("DELETE", `/runs/${enc(id)}`),
+  deletedRuns: () => request<DeletedRun[]>("GET", "/runs/deleted"),
+  restoreRun: (entry: string) => request<RunSummary>("POST", `/runs/deleted/${enc(entry)}/restore`),
   activateRun: (id: string) => request<void>("POST", `/runs/${enc(id)}/activate`),
 
   /** The run's self-imposed rules, in order; saving replaces them all. */
