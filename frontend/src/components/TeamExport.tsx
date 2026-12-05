@@ -1,6 +1,6 @@
 /**
  * Export Team (the Roster page's header, beside Back): two images of the units picked (all of them unless some are
- * left out), previewed as they will be saved. Overview: each unit's portrait and map sprite, stats, BST, equipment, spells, combat arts,
+ * left out; the order and those left out are kept per run), previewed as they will be saved. Overview: each unit's portrait and map sprite, stats, BST, equipment, spells, combat arts,
  * abilities, mastered classes and battalion as last read. Run statistics: each unit's combat and growth over the run's finished battles
  * (History's Character Stats, `buildRunLedger`) and its three most telling records.
  *
@@ -10,6 +10,7 @@
 import { CONCEPT_ICON } from "../icons/concepts";
 import "./team-export.css";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { readTeamExportView, type TeamExportView } from "../teamExportView";
 import { api, LABELS, type Battle, type RunSummary, type Unit, type ValueKey } from "../api";
 import { tidyAbility } from "../appearance";
 import { plural } from "../format";
@@ -110,6 +111,18 @@ const BST_STATS: ValueKey[] = ["hp", "str", "mag", "dex", "spd", "lck", "def", "
 /** The unit's base stat total: its base stats added up, without bonuses from items, abilities or battalions. */
 export const baseStatTotal = (unit: Unit) => BST_STATS.reduce((n, k) => n + (unit.base_values[k] ?? 0), 0);
 
+const viewKey = (runId: string) => `divine-pulse-team-export:${runId}`;
+
+function savedView(runId: string, units: Unit[]): TeamExportView<Exclude<OrderBy, "custom">> {
+  let raw: string | null = null;
+  try {
+    raw = localStorage.getItem(viewKey(runId));
+  } catch {
+    // Not kept; the defaults.
+  }
+  return readTeamExportView(raw, units.map((u) => u.key), ORDER_BY.map(([id]) => id), "joined:asc");
+}
+
 export function TeamExportButton({ run, units, part2 }: { run: RunSummary; units: Unit[]; part2: boolean }) {
   const [open, setOpen] = useState(false);
   return (
@@ -123,11 +136,13 @@ export function TeamExportButton({ run, units, part2 }: { run: RunSummary; units
 }
 
 function TeamExportDialog({ run, units, part2, onClose }: { run: RunSummary; units: Unit[]; part2: boolean; onClose: () => void }) {
-  const [left, setLeft] = useState<Set<string>>(new Set());
-  // The units in the order the images show them (the roster's to begin with); dragging a row moves it.
+  // The order and the units left out, as last left for this run.
+  const [view] = useState(() => savedView(run.id, units));
+  const [left, setLeft] = useState<Set<string>>(() => new Set(view.left));
   // The units in slots, row by row (`perRow` to a row) as the loadouts show them; a slot can be empty (null). They
-  // start in the roster's order; dragging a unit to another slot moves it there, or swaps it with the one there.
-  const [placed, setPlaced] = useState<(string | null)[]>(() => orderUnits(units, "joined", []));
+  // start in the order last chosen (the join order the first time); dragging a unit to another slot moves it there, or
+  // swaps it with the one there.
+  const [placed, setPlaced] = useState<(string | null)[]>(() => view.placed ?? (view.orderBy === "custom" ? orderUnits(units, "joined", []) : orderFor(units, view.orderBy, [])));
   const byKey = useMemo(() => new Map(units.map((u) => [u.key, u])), [units]);
   // How many units the loadouts put side by side (the unit list on the right is laid out the same way).
   const [perRow, setPerRow] = useState(readPerRow);
@@ -175,7 +190,14 @@ function TeamExportDialog({ run, units, part2, onClose }: { run: RunSummary; uni
   const ledger = useMemo(() => (battles ? buildRunLedger(countedBattles(battles, new Set(units.map((u) => u.key))), "characters") : null), [battles, units]);
   // Ordering every unit at once: by BST, by deployments or by when they joined (each a fresh layout with no gaps), or
   // "custom" once a unit is dragged.
-  const [orderBy, setOrderBy] = useState<OrderBy>("joined:asc");
+  const [orderBy, setOrderBy] = useState<OrderBy>(view.orderBy);
+  useEffect(() => {
+    try {
+      localStorage.setItem(viewKey(run.id), JSON.stringify({ orderBy, placed: orderBy === "custom" ? placed : null, left: [...left] }));
+    } catch {
+      // Not kept; fine.
+    }
+  }, [run.id, orderBy, placed, left]);
   // The join order needs the run's battles, so it is laid out again once they are read (unless a unit was moved by hand).
   useEffect(() => {
     if (ledger && orderBy !== "custom") setPlaced(orderFor(units, orderBy, ledger.characters));
