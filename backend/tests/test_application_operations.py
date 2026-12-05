@@ -54,6 +54,7 @@ class MemoryRuns:
         if run_id not in self.values:
             raise MissingRecord(run_id)
         del self.values[run_id]
+        return run_id
 
     def put_unit(self, run_id, key, unit):
         run = self.get(run_id)
@@ -91,7 +92,7 @@ class MemoryBattles:
     def delete(self, _run_id, _battle_id):
         raise MissingRecord
 
-    def delete_run(self, _run_id):
+    def delete_run(self, _run_id, _entry):
         pass
 
 

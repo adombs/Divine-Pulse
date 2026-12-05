@@ -4,6 +4,7 @@
 
 ## 1.5.4 (2026-12-04)
 
+- Restore a deleted run from Deleted runs on the Runs page, with its roster and battle history. Runs deleted before this version come back without their battles, which were erased then.
 - Quick search: press Ctrl+K (⌘K on macOS), or choose Search in the sidebar, then type a name to go straight to a page, a unit on the Roster or an Archive entry. Story classes stay hidden unless you reveal them.
 - The Roster opens the way you left it: the sorted column and direction, and Displayed or Base stats.
 - Drag an exported run, ruleset, battles or plans file onto the Runs page to import it.
