@@ -14,6 +14,7 @@
 - Drag an exported run, ruleset, battles or plans file onto the Runs page to import it.
 - Removing a rule from a run's ruleset shows Undo, which puts the rule back where it was.
 - The All battles window keeps its sort and filters between visits; the search starts empty.
+- The Battle Stats and Character Stats windows reopen on the section and sorted column you last chose. The search still starts empty.
 - Export Team reopens with each run's unit order, including one arranged by hand, and the units left out. Units who joined since are included.
 - The Characters page reopens on the values you last chose: growth rates, base stats or max stats.
 - Erase a deleted run for good, with its battles, from Deleted runs on the Runs page. It asks first, since an erased run can't be restored.
