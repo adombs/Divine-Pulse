@@ -1,6 +1,6 @@
 /**
  * A run's ruleset on the Runs page: its self-imposed rules in order, to add (one-click suggestions or the player's own),
- * edit, remove and reorder (drag a rule, or its arrows), each change saved at once. Share saves the ruleset as a picture at Export Team's sizes and
+ * edit, remove (with Undo) and reorder (drag a rule, or its arrows), each change saved at once. Share saves the ruleset as a picture at Export Team's sizes and
  * aspect ratios; the video export can show it as a page too (battle/RulesetPage.tsx).
  */
 import { CONCEPT_ICON } from "../icons/concepts";
@@ -9,7 +9,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { api, type RunSummary } from "../api";
 import { plural } from "../format";
 import {
-  addRule, hasRule, MAX_RULES, moveRule, removeRule, RULE_DESCRIPTION_LEN, RULE_NAME_LEN, RULE_SUGGESTIONS, ruleError, rulesetColumns,
+  addRule, hasRule, MAX_RULES, moveRule, removeRule, restoreRule, RULE_DESCRIPTION_LEN, RULE_NAME_LEN, RULE_SUGGESTIONS, ruleError, rulesetColumns,
   sanitizeRules, updateRule, type Rule,
 } from "../ruleset";
 import { elementPng, picturePixels, pictureSize } from "../exporting/snapshot";
@@ -52,6 +52,9 @@ export function RulesetSection({ run, toasts }: { run: RunSummary; toasts: Toast
   const [over, setOver] = useState<number | null>(null);
   const [sharing, setSharing] = useState(false);
   const saving = useRef(0);
+  // The rules as last shown, for an Undo that runs after other changes.
+  const latest = useRef<Rule[] | null>(null);
+  latest.current = rules;
 
   useEffect(() => {
     let live = true;
@@ -65,13 +68,16 @@ export function RulesetSection({ run, toasts }: { run: RunSummary; toasts: Toast
 
   /** Show the change at once, save it, and go back if it couldn't be saved. */
   const commit = async (next: Rule[]) => {
-    const before = rules;
+    const before = latest.current;
+    latest.current = next;
     setRules(next);
     saving.current++;
     try {
       const saved = await api.setRuleset(run.id, next);
-      setRules(sanitizeRules(saved.rules));
+      latest.current = sanitizeRules(saved.rules);
+      setRules(latest.current);
     } catch (err) {
+      latest.current = before;
       setRules(before);
       toasts.push({ kind: "error", title: "Couldn't save the ruleset", body: (err as Error).message });
     } finally {
@@ -108,6 +114,29 @@ export function RulesetSection({ run, toasts }: { run: RunSummary; toasts: Toast
     if (!draft.name.trim() || draftError || full) return;
     void commit(addRule(rules, draft));
     setDraft({ name: "", description: "" });
+  };
+  /** Remove a rule at once, with an Undo that puts it back where it was. */
+  const remove = (index: number) => {
+    const rule = rules[index];
+    void commit(removeRule(rules, index));
+    toasts.push({
+      kind: "info",
+      title: `Removed "${rule.name}"`,
+      ttl: 9000,
+      action: {
+        label: "Undo",
+        run: () => {
+          const now = latest.current;
+          if (!now) return;
+          const back = restoreRule(now, index, rule);
+          if (back.length === now.length) {
+            toasts.push({ kind: "error", title: `Couldn't put "${rule.name}" back`, body: now.length >= MAX_RULES ? `The ruleset already has ${MAX_RULES} rules.` : "The ruleset already has that rule." });
+            return;
+          }
+          void commit(back);
+        },
+      },
+    });
   };
   const saveEdit = (e: FormEvent) => {
     e.preventDefault();
@@ -168,7 +197,7 @@ export function RulesetSection({ run, toasts }: { run: RunSummary; toasts: Toast
                 <IconButton icon={CONCEPT_ICON.up} label={`Move "${rule.name}" up`} onClick={() => void commit(moveRule(rules, i, i - 1))} disabled={i === 0} />
                 <IconButton icon={CONCEPT_ICON.down} label={`Move "${rule.name}" down`} onClick={() => void commit(moveRule(rules, i, i + 1))} disabled={i === rules.length - 1} />
                 <IconButton icon={CONCEPT_ICON.edit} label={`Edit "${rule.name}"`} onClick={() => setEditing({ index: i, rule })} />
-                <IconButton icon={CONCEPT_ICON.delete} label={`Remove "${rule.name}"`} onClick={() => void commit(removeRule(rules, i))} className="danger" />
+                <IconButton icon={CONCEPT_ICON.delete} label={`Remove "${rule.name}"`} onClick={() => remove(i)} className="danger" />
               </span>
             </li>
           ))}
