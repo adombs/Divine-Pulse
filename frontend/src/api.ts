@@ -443,6 +443,8 @@ export interface EnemyStats {
   on_map: boolean;
   /** Taken off the map with HP left, as last read (the story removed it, or it escaped): not drawn. */
   left?: boolean;
+  /** In the fog of war, as last read: on the map but out of your units' sight. Not drawn or listed; still counted. */
+  fogged?: boolean;
   /** Map position, as last read (a defeated unit keeps the tile it fell on). */
   x?: number | null;
   y?: number | null;

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fog of war (The Magdred Ambush, and the paralogues Falling Short of Heaven, Legend of the Lake and Forgotten Hero): an enemy out of your units' sight isn't shown on the map, in the replay, in the unit lists or in the outlook's threats until you can see it, as in the game. Torches count, as they fade turn by turn. Hidden enemies still count in the battle's statistics.
+
 ## 1.5.4 (2026-12-04)
 
 - eBST can weigh stats: set a multiplier for each stat and for offense and defense Flex in Settings → eBST, then Apply to all units. Str, Mag, Def and Res are listed there too, following the offense and defense types.

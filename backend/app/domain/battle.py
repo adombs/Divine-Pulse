@@ -228,6 +228,9 @@ class EnemyStats(BaseModel):
     # Taken off the map with HP left, as last read: the story removed it (Tomas when he turns out to be Solon, the
     # villagers fleeing), or it escaped. Not drawn on the map.
     left: bool = False
+    # In the fog of war, as last read: on the map but out of your units' sight (gamemem/fog.py). Not drawn, listed or
+    # counted as a threat while so; it is still on the map for the battle's statistics.
+    fogged: bool = False
     weapon: str = ""  # what it fights with (combat.weapon_kind), for its map icon
     movement: int | None = None  # spaces it can move now (combat.movement), as last read; None: not known
     x: int | None = None  # map position, as last read (a defeated unit keeps the tile it fell on)
@@ -704,6 +707,8 @@ class BattleSample:
     map_id: int | None = None  # which map it's on (the import's data/maps.json), with `terrain`
     cursor: tuple[int, int] | None = None  # the tile the map cursor is on, once located
     hidden: frozenset[str] = frozenset()  # uids of other units in the pool but off the map now (scanner)
+    # Slots of the other armies' units on the map that stand in the fog of war, unseen (gamemem/fog.py).
+    fogged: frozenset[int] = frozenset()
     quest: int | None = None  # the quest the battle is for (its row in the game's quest table), once located
 
 

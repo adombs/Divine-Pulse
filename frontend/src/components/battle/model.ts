@@ -53,6 +53,11 @@ export function enemies(battle: Battle): EnemyStats[] {
   return Object.values(battle.enemy_stats ?? {}).sort((a, b) => a.slot - b.slot);
 }
 
+/** The other units the player can see: all but those in the fog of war (`fogged`), for the map and the unit lists. */
+export function seenEnemies(battle: Battle): EnemyStats[] {
+  return enemies(battle).filter((e) => !e.fogged);
+}
+
 // The timeline
 
 export type Category = "fight" | "defeat" | "move" | "support" | "growth" | "turn";

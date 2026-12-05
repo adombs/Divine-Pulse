@@ -13,7 +13,7 @@ import { Section } from "../layout";
 import { isObject } from "./map";
 import { battleWeapon } from "./unitAppearance";
 import { ACTED, adjutantFlag, armyFlags, AWAY, DEFEATED, FELL, Flag, Flags, hasFallen, lowHpFlag, Team, TeamTag, teamOf } from "./marks";
-import { armyId, enemies, enemyId, LOW_HP, people } from "./model";
+import { armyId, enemyId, LOW_HP, people, seenEnemies } from "./model";
 import { WeaponIcon } from "./gameIcons";
 import { UnitFace, useBattleNav } from "./parts";
 import { AffiliationIcon } from "../AffiliationIcon";
@@ -59,7 +59,7 @@ function rowsNow(battle: Battle): Row[] {
     id: armyId(u.key), name: u.name, team: "player", hp: u.hp, max: u.now.hp, off: !u.on_map || hasFallen(u), acted: !!u.acted, weapon: u.weapon ?? "",
     flags: armyFlags(u, risks.get(u.key), u.adjutant_of ? nameOf(u.adjutant_of) : undefined), unit: u,
   }));
-  const others: Row[] = enemies(battle)
+  const others: Row[] = seenEnemies(battle)
     .filter((e) => !isObject(e) && !e.left)
     .map((e): Row => {
       const down = !e.on_map || (e.hp !== null && e.hp <= 0);
@@ -100,7 +100,7 @@ export function UnitStatus({ battle, replay }: { battle: Battle; replay: Replay 
   const live = replay.at === null;
   const all = live ? rowsNow(battle) : rowsAt(battle, replay);
   // The teams in the battle at all, so the filter doesn't change while the replay moves.
-  const present = new Set<ListTeam>([...(battle.units.length ? (["player"] as ListTeam[]) : []), ...enemies(battle).filter((e) => !isObject(e)).map((e) => listTeam(teamOf(e)))]);
+  const present = new Set<ListTeam>([...(battle.units.length ? (["player"] as ListTeam[]) : []), ...seenEnemies(battle).filter((e) => !isObject(e)).map((e) => listTeam(teamOf(e)))]);
   const options = TEAMS.filter(([t]) => present.has(t));
   const shown = all.filter((r) => !teams.length || teams.includes(r.team));
 
