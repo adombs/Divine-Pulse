@@ -3,7 +3,7 @@
  * Each card shows the map as it ended beside the result and the key numbers.
  */
 import { CONCEPT_ICON } from "../../icons/concepts";
-import { useCallback, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { Battle, Unit } from "../../api";
 import { EmptyState, Section } from "../layout";
 import { Icon } from "../Icon";
@@ -18,6 +18,7 @@ import { isLost } from "./marks";
 import { Minimap, Zoom } from "./Minimap";
 import { countedBattle } from "./rosterRule";
 import { battleName, KINDS, KIND_LABEL, KIND_PLURAL, routeOf, searchText, type Kind } from "./scenarios";
+import { NO_BATTLE_FILTERS, readBattleListView, type BattleFilters as SavedFilters, type BattleListView, type BattleSort } from "../../battleListView";
 import "./battle-filters.css";
 import "./battle-kinds.css";
 
@@ -25,16 +26,20 @@ import "./battle-kinds.css";
 const LATEST = 3;
 const FACES = 5;
 
-type Sort = "newest" | "oldest" | "longest" | "turns";
-type Part = "any" | "1" | "2";
-type Tri = "any" | "yes" | "no";
-interface BattleFilters {
-  kinds: Kind[];
-  flawless: boolean;
-  pulse: Tri;
-  part: Part;
+type Sort = BattleSort;
+type BattleFilters = SavedFilters<Kind>;
+
+const VIEW_KEY = "divine-pulse-battle-list-view";
+
+function savedView(): BattleListView<Kind> {
+  let raw: string | null = null;
+  try {
+    raw = localStorage.getItem(VIEW_KEY);
+  } catch {
+    /* storage unavailable */
+  }
+  return readBattleListView(raw, KINDS);
 }
-const NO_BATTLE_FILTERS: BattleFilters = { kinds: [], flawless: false, pulse: "any", part: "any" };
 const KIND_OPTIONS = KINDS.map((k) => [k, KIND_PLURAL[k]] as const);
 const SORTS = [
   ["newest", "Newest"],
@@ -83,8 +88,17 @@ interface Props {
 export function BattleCards({ history, live, roster, part2, onOpenRecording, onStats }: Props) {
   const rosterKeys = useMemo(() => new Set(roster.keys()), [roster]);
   const [query, setQuery] = useState("");
-  const [filters, setFilters] = useState<BattleFilters>(NO_BATTLE_FILTERS);
-  const [sort, setSort] = useState<Sort>("newest");
+  // The sort and filters are kept between visits and sessions; the search starts empty.
+  const [view] = useState(savedView);
+  const [filters, setFilters] = useState<BattleFilters>(view.filters);
+  const [sort, setSort] = useState<Sort>(view.sort);
+  useEffect(() => {
+    try {
+      localStorage.setItem(VIEW_KEY, JSON.stringify({ sort, filters }));
+    } catch {
+      /* storage unavailable */
+    }
+  }, [sort, filters]);
   const [open, setOpen] = useState(false);
   // Stable, so the window doesn't take focus back from its search box on every keystroke.
   const close = useCallback(() => setOpen(false), []);

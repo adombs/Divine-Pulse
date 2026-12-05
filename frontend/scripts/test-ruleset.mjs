@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  addRule, ALL_SUGGESTIONS, cleanRuleText, fitScale, hasRule, MAX_RULES, mergeRules, moveRule, readRulesetFile, rulesetFile, removeRule, RULE_DESCRIPTION_LEN, RULE_NAME_LEN,
+  addRule, ALL_SUGGESTIONS, cleanRuleText, fitScale, hasRule, MAX_RULES, mergeRules, moveRule, readRulesetFile, rulesetFile, removeRule, restoreRule, RULE_DESCRIPTION_LEN, RULE_NAME_LEN,
   RULE_SUGGESTIONS, ruleError, rulesetColumns, rulesetPageMs, RULES_PAGE_MAX_MS, RULES_PAGE_MIN_MS, sanitizeRules, updateRule,
 } from "../src/ruleset.ts";
 
@@ -98,4 +98,17 @@ test("imported rules are added after the run's own, without repeats", () => {
   assert.deepEqual(mergeRules([r("A"), r("B")], [r("b"), r("C")]).map((x) => x.name), ["A", "B", "C"]);
   const many = Array.from({ length: MAX_RULES }, (_, i) => r(`R${i}`));
   assert.equal(mergeRules(many, [r("Extra")]).length, MAX_RULES);
+});
+
+test("undo puts a removed rule back where it was, unless that can't be", () => {
+  const rules = [r("A"), r("B", "Bee"), r("C")];
+  const removed = removeRule(rules, 1);
+  assert.deepEqual(restoreRule(removed, 1, r("B", "Bee")), rules);
+  // Other changes since: it still goes back, clamped into the list.
+  assert.deepEqual(restoreRule([r("A")], 5, r("B")).map((x) => x.name), ["A", "B"]);
+  assert.deepEqual(restoreRule([], 0, r("B")).map((x) => x.name), ["B"]);
+  // A rule of that name was added again, or there's no room.
+  assert.deepEqual(restoreRule([r("A"), r("b")], 1, r("B")), [r("A"), r("b")]);
+  const full = Array.from({ length: MAX_RULES }, (_, i) => r(`Rule ${i}`));
+  assert.equal(restoreRule(full, 0, r("B")).length, MAX_RULES);
 });

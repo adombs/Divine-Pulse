@@ -301,3 +301,13 @@ def test_files_not_named_as_runs_are_skipped(tmp_path):
     (tmp_path / f"{run.id} copy.json").write_bytes((tmp_path / f"{run.id}.json").read_bytes())  # Finder's Duplicate
     assert [r.id for r in store.list()] == [run.id]
     assert [r.id for r in store.save_lineages()] == [run.id]
+
+
+def test_erase_a_deleted_run(client):
+    run_id = make_run(client)
+    assert client.delete(f"/api/runs/{run_id}").status_code == 200
+    [entry] = [r["entry"] for r in client.get("/api/runs/deleted").json()]
+    assert client.delete(f"/api/runs/deleted/{entry}").status_code == 200
+    assert client.get("/api/runs/deleted").json() == []
+    assert client.delete(f"/api/runs/deleted/{entry}").status_code == 404
+    assert client.post(f"/api/runs/deleted/{entry}/restore").status_code == 404

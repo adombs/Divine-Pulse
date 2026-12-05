@@ -320,6 +320,16 @@ class RunStore:
                 self.battles.forget_deleted(entry)
             return run.model_copy(deep=True)
 
+    def erase_deleted(self, entry: str) -> None:
+        """Erase a deleted run for good, with the battles kept for it. It can't be brought back after this."""
+        with self._lock:
+            kept = self.dir / "deleted" / f"{entry}.json"
+            if not _DELETED.fullmatch(entry) or not kept.exists():
+                raise NotFound(entry)
+            kept.unlink()
+            if self.battles:
+                self.battles.forget_deleted(entry)
+
     # Units
 
     def put_unit(self, run_id: str, key: str, unit: Unit) -> None:
@@ -573,7 +583,7 @@ class BattleStore:
                     atomic_write_bytes(path, _renamed(kept.read_bytes(), run_id), backup=True)
 
     def forget_deleted(self, entry: str) -> None:
-        """Drop the set-aside copies of a run that has been restored."""
+        """Drop the set-aside copies of a run that has been restored or erased."""
         with self._lock:
             aside = self.dir / "deleted" / entry
             if not aside.is_dir():
