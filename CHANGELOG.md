@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Removing a rule from a run's ruleset shows Undo, which puts the rule back where it was.
+
 ## 1.5.4 (2026-12-04)
 
 - Fog of war (The Magdred Ambush and other battles in fog): an enemy out of your units' sight isn't shown on the map, in the replay, in the unit lists or in the outlook's threats until you can see it or the fog clears, as in the game. Torches count. Hidden enemies still count in the battle's statistics.

@@ -54,6 +54,17 @@ export function updateRule(rules: readonly Rule[], index: number, rule: Rule): R
 
 export const removeRule = (rules: readonly Rule[], index: number): Rule[] => rules.filter((_, i) => i !== index);
 
+/**
+ * The rules with a removed `rule` put back at `index` (clamped into the list), for Undo. Unchanged if it can't be: the
+ * ruleset is full, or has a rule of that name again.
+ */
+export function restoreRule(rules: readonly Rule[], index: number, rule: Rule): Rule[] {
+  if (rules.length >= MAX_RULES || ruleError(rule, rules)) return [...rules];
+  const out = [...rules];
+  out.splice(Math.max(0, Math.min(out.length, index)), 0, cleanRule(rule));
+  return out;
+}
+
 /** The rules with the one at `from` moved to `to` (both clamped into the list). */
 export function moveRule(rules: readonly Rule[], from: number, to: number): Rule[] {
   const out = [...rules];
