@@ -2,13 +2,7 @@
 
 ## Unreleased
 
-- Removing a rule from a run's ruleset shows Undo, which puts the rule back where it was.
-- The All battles window keeps its sort and filters between visits; the search starts empty.
-- Export Team reopens with each run's unit order, including one arranged by hand, and the units left out. Units who joined since are included.
-- The Characters page reopens on the values you last chose: growth rates, base stats or max stats.
-- Erase a deleted run for good, with its battles, from Deleted runs on the Runs page. It asks first, since an erased run can't be restored.
-
-## 1.5.4 (2026-12-04)
+## 1.5.4 (2026-12-05)
 
 - Fog of war (The Magdred Ambush and other battles in fog): an enemy out of your units' sight isn't shown on the map, in the replay, in the unit lists or in the outlook's threats until you can see it or the fog clears, as in the game. Torches count. Hidden enemies still count in the battle's statistics.
 - eBST can weigh stats: set a multiplier for each stat and for offense and defense Flex in Settings → eBST, then Apply to all units. Str, Mag, Def and Res are listed there too, following the offense and defense types.
@@ -18,6 +12,11 @@
 - Quick search: press Ctrl+K (⌘K on macOS), or choose Search in the sidebar, then type a name to go straight to a page, a unit on the Roster or an Archive entry. Story classes stay hidden unless you reveal them.
 - The Roster opens the way you left it: the sorted column and direction, and Displayed or Base stats.
 - Drag an exported run, ruleset, battles or plans file onto the Runs page to import it.
+- Removing a rule from a run's ruleset shows Undo, which puts the rule back where it was.
+- The All battles window keeps its sort and filters between visits; the search starts empty.
+- Export Team reopens with each run's unit order, including one arranged by hand, and the units left out. Units who joined since are included.
+- The Characters page reopens on the values you last chose: growth rates, base stats or max stats.
+- Erase a deleted run for good, with its battles, from Deleted runs on the Runs page. It asks first, since an erased run can't be restored.
 
 ## 1.5.3 (2026-11-24)
 
