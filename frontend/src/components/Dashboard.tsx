@@ -20,6 +20,8 @@ import { GearIcon } from "./battle/gameIcons";
 import { EquipMark } from "./EquipMark";
 import {
   computeEbst,
+  multiplierOf,
+  MultiplierKey,
   EbstConfig,
   EbstResult,
   EbstType,
@@ -68,12 +70,21 @@ const cfgFor = (u: Unit, lens: Lens) => (lens ? lens.cfgFor(u) : u.ebst_effectiv
 const resultFor = (u: Unit, mode: Mode, lens: Lens): EbstResult => computeEbst(valuesFor(u, mode), cfgFor(u, lens));
 
 const describeEbst = (cfg: EbstConfig) => {
+  const times = (key: MultiplierKey) => (multiplierOf(cfg, key) === 1 ? "" : ` ×${multiplierOf(cfg, key)}`);
+  // Under Auto and a single type the multiplier is the counted stat's own, so each is named.
+  const side = (type: EbstType, flex: MultiplierKey, physical: MultiplierKey, magical: MultiplierKey) => {
+    if (type === "flex") return times(flex);
+    if (type !== "auto") return times(type === "physical" ? physical : magical);
+    const named = [physical, magical].filter((k) => times(k)).map((k) => `${LABELS[k as ValueKey]}${times(k)}`);
+    return named.length ? ` (${named.join(", ")})` : "";
+  };
   const parts = [
-    `Offense ${typeLabel(cfg.offense)}`,
-    `Defense ${typeLabel(cfg.defense)}`,
-    ...OTHER_KEYS.filter((k) => cfg.stats.includes(k)).map((k) => LABELS[k]),
+    `Offense ${typeLabel(cfg.offense)}${side(cfg.offense, "off_flex", "str", "mag")}`,
+    `Defense ${typeLabel(cfg.defense)}${side(cfg.defense, "def_flex", "def", "res")}`,
+    ...OTHER_KEYS.filter((k) => cfg.stats.includes(k)).map((k) => `${LABELS[k]}${times(k)}`),
   ];
-  return `(${parts.join(" + ")}) ÷ ${parts.length}`;
+  const weighted = Object.keys(cfg.multipliers ?? {}).length > 0;
+  return `(${parts.join(" + ")}) ÷ ${weighted ? "the multipliers' total" : parts.length}`;
 };
 
 interface CompareState {
@@ -191,7 +202,7 @@ export function Dashboard({ run, units, flashKey, part2, onGoToRuns, toasts }: P
     if (!compare.on) return null;
     return {
       name: `${typeLabel(compare.offense)} / ${typeLabel(compare.defense)}`,
-      cfgFor: (u: Unit) => ({ offense: compare.offense, defense: compare.defense, stats: u.ebst_effective.stats }),
+      cfgFor: (u: Unit) => ({ ...u.ebst_effective, offense: compare.offense, defense: compare.defense }),
     };
   }, [compare.on, compare.offense, compare.defense]);
 

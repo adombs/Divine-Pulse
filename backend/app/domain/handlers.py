@@ -54,6 +54,7 @@ def apply_unit_stats(
             ebst_offense=run.ebst_default.offense,
             ebst_defense=run.ebst_default.defense,
             ebst_stats=list(run.ebst_default.stats),
+            ebst_multipliers=dict(run.ebst_default.multipliers),
         )
     )
     unit.name = name

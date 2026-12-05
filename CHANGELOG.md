@@ -4,6 +4,7 @@
 
 ## 1.5.4 (2026-12-04)
 
+- eBST can weigh stats: set a multiplier for each stat and for offense and defense Flex in Settings → eBST, then Apply to all units. Str, Mag, Def and Res are listed there too, following the offense and defense types.
 - The Supports page reopens with the Byleth and the endings-only choice you last picked.
 - A new run can start with another run's ruleset and unit plans: choose it under "Copy rules and plans from" on the Runs page.
 - Restore a deleted run from Deleted runs on the Runs page, with its roster and battle history. Runs deleted before this version come back without their battles, which were erased then.

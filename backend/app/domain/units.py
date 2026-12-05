@@ -7,7 +7,9 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
-from .ebst import DEFAULT_OTHER_KEYS, EbstConfig, EbstType, OtherKey, ordered_others
+from .ebst import (
+    DEFAULT_OTHER_KEYS, EbstConfig, EbstType, Multiplier, MultiplierKey, OtherKey, ordered_others,
+)
 from .inventory import InventoryItem
 
 STAT_KEYS = ("str", "mag", "dex", "spd", "lck", "def", "res", "cha")
@@ -140,6 +142,7 @@ class Unit(BaseModel):
     ebst_offense: EbstType = "auto"
     ebst_defense: EbstType = "auto"
     ebst_stats: list[OtherKey] = Field(default_factory=lambda: list(DEFAULT_OTHER_KEYS))
+    ebst_multipliers: dict[MultiplierKey, Multiplier] = Field(default_factory=dict)
     # Byleth's hair as the game has it now: "dark" or "green" (from the Sothis merge on); None until read from memory.
     look: Literal["dark", "green"] | None = None
     # Byleth's birthday as the player set it ("3/5", month/day); None for everyone else, and until read from memory.
@@ -158,7 +161,10 @@ class Unit(BaseModel):
     marks: list[UnitMark] = Field(default_factory=list, max_length=MAX_MARKS)
 
     def ebst_config(self) -> EbstConfig:
-        return EbstConfig(offense=self.ebst_offense, defense=self.ebst_defense, stats=ordered_others(self.ebst_stats))
+        return EbstConfig(
+            offense=self.ebst_offense, defense=self.ebst_defense, stats=ordered_others(self.ebst_stats),
+            multipliers=dict(self.ebst_multipliers),
+        )
 
     def effective_bonus(self, key: str) -> int:
         return self.manual_bonuses.get(key, self.bonuses.get(key, 0))
