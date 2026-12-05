@@ -12,10 +12,6 @@ const vite = await createServer({
   plugins: [{ name: "ledger-review-inputs", enforce: "pre", transform(source, id) {
     // Supply the portal host for server rendering; the public popup and recorded-statistics path stay real.
     if (id.endsWith("/components/Modal.tsx")) return `export function Modal({ open, title, children }) { return open ? <section aria-label={title}>{children}</section> : null; }`;
-    if (id.includes("/battle/RunStatsPopup.tsx") && id.includes("review=records")) {
-      assert.ok(source.includes('useState<LedgerPart>("combat")'));
-      return source.replace('useState<LedgerPart>("combat")', 'useState<LedgerPart>("records")');
-    }
   } }],
 });
 try {
@@ -151,13 +147,37 @@ await t.test("the popup shows the recorded damage total when a unit has none", a
   assert.match(html, /Divine Pulses<\/dt><dd>0<\/dd>/);
 });
 
+// The window's storage, holding `saved` under the Run statistics key, for the length of `render`.
+const withSavedView = (saved, render) => {
+  const had = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+  const store = new Map([["divine-pulse-run-stats-view", JSON.stringify(saved)]]);
+  Object.defineProperty(globalThis, "localStorage", { configurable: true, value: {
+    getItem: (key) => store.get(key) ?? null, setItem: (key, value) => store.set(key, String(value)) } });
+  try { return render(); } finally {
+    if (had) Object.defineProperty(globalThis, "localStorage", had); else delete globalThis.localStorage;
+  }
+};
+
 await t.test("Records renders group filtering and without footer clutter", async () => {
-  const { RunStatsPopup } = await vite.ssrLoadModule("/src/components/battle/RunStatsPopup.tsx?review=records");
-  const html = renderToStaticMarkup(h(RunStatsPopup, { kind: "characters", onClose() {}, battles: [battle("1")], error: false, onRetry() {} }));
+  const { RunStatsPopup } = await vite.ssrLoadModule("/src/components/battle/RunStatsPopup.tsx");
+  const html = withSavedView({ characters: { part: "records", sort: null } },
+    () => renderToStaticMarkup(h(RunStatsPopup, { kind: "characters", onClose() {}, battles: [battle("1")], error: false, onRetry() {} })));
   assert.match(html, /Record group<select/);
   assert.match(html, /<option value="" selected="">All records<\/option>/);
   assert.doesNotMatch(html, /Didn.t Happen|Do-over/);
   assert.doesNotMatch(html, /run-stats-footnote|Records earned/);
+});
+
+await t.test("the window reopens on the kept section and sort, and drops what no longer fits", async () => {
+  const { RunStatsPopup } = await vite.ssrLoadModule("/src/components/battle/RunStatsPopup.tsx");
+  const render = (kind) => renderToStaticMarkup(h(RunStatsPopup, { kind, onClose() {}, battles: [battle("1"), battle("2")], error: false, onRetry() {} }));
+  const kept = withSavedView({ battles: { part: "growth", sort: { key: "name", direction: "descending" } } }, () => render("battles"));
+  assert.match(kept, /aria-selected="true"[^>]*>(?:(?!<\/button>).)*Growth &amp; Supplies/);
+  assert.match(kept, /<th scope="col" aria-sort="descending"/);
+  // Records is only a Character Stats section; an unknown column leaves the default order.
+  const dropped = withSavedView({ battles: { part: "records", sort: { key: "no-such-column", direction: "ascending" } } }, () => render("battles"));
+  assert.match(dropped, /aria-selected="true"[^>]*>(?:(?!<\/button>).)*Combat/);
+  assert.doesNotMatch(dropped, /aria-sort="(ascending|descending)"/);
 });
 
 await t.test("battle comparison shows type tags beside dates using History's shared colours", async () => {
