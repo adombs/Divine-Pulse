@@ -4,6 +4,7 @@
 
 - Removing a rule from a run's ruleset shows Undo, which puts the rule back where it was.
 - The All battles window keeps its sort and filters between visits; the search starts empty.
+- Export Team reopens with each run's unit order, including one arranged by hand, and the units left out. Units who joined since are included.
 
 ## 1.5.4 (2026-12-04)
 
