@@ -1,6 +1,6 @@
 import { CONCEPT_ICON } from "../icons/concepts";
 import { FormEvent, useEffect, useMemo, useState } from "react";
-import { api, Battle, RunSummary } from "../api";
+import { api, Battle, DeletedRun, RunSummary } from "../api";
 import { ToastState } from "./Toasts";
 import { Icon, IconButton } from "./Icon";
 import { useNav } from "../nav";
@@ -132,8 +132,61 @@ export function Runs({ runs, activeRunId, onActivate, toasts }: Props) {
             ))}
           </RowList>
         )}
+        <DeletedRuns runs={runs} toasts={toasts} />
       </MasterDetail>
     </section>
+  );
+}
+
+/** Runs deleted earlier, newest first, each with a way back; nothing shows while there are none. */
+function DeletedRuns({ runs, toasts }: { runs: RunSummary[]; toasts: ToastState }) {
+  const nav = useNav();
+  const [deleted, setDeleted] = useState<DeletedRun[]>([]);
+  const [restoring, setRestoring] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    api.deletedRuns().then(
+      (loaded) => { if (!cancelled) setDeleted(loaded); },
+      () => { if (!cancelled) setDeleted([]); },
+    );
+    return () => { cancelled = true; };
+  }, [runs]);
+
+  const restore = async (entry: string) => {
+    setRestoring(true);
+    try {
+      const run = await api.restoreRun(entry);
+      setDeleted((list) => list.filter((r) => r.entry !== entry));
+      toasts.push({ kind: "ok", title: `Restored "${run.name}"` });
+      nav.go({ page: "runs", id: run.id });
+    } catch (err) {
+      toasts.push({ kind: "error", title: "Couldn't restore the run", body: (err as Error).message });
+    } finally {
+      setRestoring(false);
+    }
+  };
+
+  if (deleted.length === 0) return null;
+  return (
+    <details className="runs-deleted">
+      <summary>Deleted runs ({deleted.length})</summary>
+      <ul>
+        {deleted.map((r) => (
+          <li key={r.entry}>
+            <div>
+              <strong>{r.name}</strong>
+              <span className="muted small">
+                {plural(r.unit_count, "unit")}, {plural(r.battle_count, "battle")}, deleted {new Date(r.deleted_at).toLocaleDateString()}
+              </span>
+            </div>
+            <button type="button" className="btn small" disabled={restoring} aria-label={`Restore ${r.name}`} onClick={() => restore(r.entry)}>
+              Restore
+            </button>
+          </li>
+        ))}
+      </ul>
+    </details>
   );
 }
 
@@ -183,7 +236,7 @@ function RunCard({ run, runs, active, onActivate, toasts }: { run: RunSummary; r
   };
 
   const remove = async () => {
-    if (!confirm(`Delete run "${run.name}" and its ${run.unit_count} units?\n\nThe file is moved to data/runs/deleted/, not erased.`)) return;
+    if (!confirm(`Delete run "${run.name}" and its ${run.unit_count} units?\n\nYou can restore it, with its battles, from Deleted runs on this page.`)) return;
     try {
       await api.deleteRun(run.id);
       toasts.push({ kind: "info", title: `Deleted "${run.name}"` });
