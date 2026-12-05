@@ -18,6 +18,7 @@
 - The Characters page reopens on the values you last chose: growth rates, base stats or max stats.
 - Erase a deleted run for good, with its battles, from Deleted runs on the Runs page. It asks first, since an erased run can't be restored.
 - Deleting a recorded battle shows Undo, which puts it back in the history.
+- The Classes page reopens with the values, tiers and genders you last chose. The search still starts empty.
 
 ## 1.5.3 (2026-11-24)
 
