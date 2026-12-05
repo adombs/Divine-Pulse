@@ -145,24 +145,52 @@ function PlannerWindow({ open, onClose, start, units, runId, toasts }: {
   };
   // One save at a time, in order: an edit still on its way can't land after the plan is deleted.
   const lastSave = useRef<Promise<unknown>>(Promise.resolve());
-  const save = useCallback((plan: UnitPlan) => {
-    const send = () => (subject.kind === "unit"
-      ? api.setUnitPlan(runId, subject.key, plan).then(() => { savedPlans.set(`${runId}:${subject.key}`, plan); })
-      : api.setPlan(runId, subject.key, plan).then(() => setOffRoster((p) => ({ ...p, [subject.key]: plan }))));
+  // The plan last sent for each subject, newer than `initial` while its save is on the way.
+  const sentPlans = useRef(new Map<string, UnitPlan>());
+  const saveFor = useCallback((target: Subject, plan: UnitPlan) => {
+    sentPlans.current.set(`${target.kind}:${target.key}`, plan);
+    const send = () => (target.kind === "unit"
+      ? api.setUnitPlan(runId, target.key, plan).then(() => { savedPlans.set(`${runId}:${target.key}`, plan); })
+      : api.setPlan(runId, target.key, plan).then(() => setOffRoster((p) => ({ ...p, [target.key]: plan }))));
     const sent = lastSave.current.then(send, send);
     lastSave.current = sent;
     return sent;
-  }, [runId, subject]);
-  // An empty plan is no plan (the server forgets it).
+  }, [runId]);
+  const save = useCallback((plan: UnitPlan) => saveFor(subject, plan), [saveFor, subject]);
+  // Whoever is open now, for an Undo that comes after moving on to someone else.
+  const openSubject = useRef(subject);
+  openSubject.current = subject;
+  // An empty plan is no plan (the server forgets it). Undo saves the plan back as it was, notes included.
   const deletePlan = async () => {
     const from = body.current;
     const unsaved = from?.cancel() ?? null;
+    const target = subject;
+    const was = unsaved ?? sentPlans.current.get(`${target.kind}:${target.key}`) ?? initial;
+    const whose = name;
     setDeleting(true);
     try {
       await save({ ...EMPTY_PLAN });
       setGeneration((g) => g + 1);
       setConfirmDelete(false);
-      toasts.push({ kind: "ok", title: `Deleted ${name}’s plan` });
+      toasts.push({
+        kind: "ok",
+        title: `Deleted ${whose}’s plan`,
+        ...(was && !planIsEmpty(was) ? {
+          ttl: 9000,
+          action: {
+            label: "Undo",
+            run: () => {
+              const open = sameSubject(openSubject.current, target);
+              // An edit made since to the new, empty plan would otherwise land after the plan comes back.
+              if (open) body.current?.cancel();
+              saveFor(target, was).then(
+                () => { if (sameSubject(openSubject.current, target)) setGeneration((g) => g + 1); },
+                (error: Error) => toasts.push({ kind: "error", title: `Couldn't bring back ${whose}’s plan`, body: error.message }),
+              );
+            },
+          },
+        } : {}),
+      });
     } catch (error) {
       if (unsaved) from?.queue(unsaved);
       toasts.push({ kind: "error", title: "Couldn't delete the plan", body: (error as Error).message });
@@ -225,7 +253,7 @@ function PlannerWindow({ open, onClose, start, units, runId, toasts }: {
         </div>
       </Modal>
       <Modal open={confirmDelete} onClose={() => { if (!deleting) setConfirmDelete(false); }} title="Delete plan?" className="planner-confirm">
-        <p>Delete {name}’s plan, notes included? This can’t be undone.</p>
+        <p>Delete {name}’s plan, notes included?</p>
         <div className="planner-confirm-actions">
           <button type="button" className="btn" disabled={deleting} onClick={() => setConfirmDelete(false)}>Cancel</button>
           <button type="button" className="btn danger" disabled={deleting} onClick={() => void deletePlan()}>{deleting ? "Deleting…" : "Delete"}</button>

@@ -13,6 +13,7 @@
 - The Roster opens the way you left it: the sorted column and direction, and Displayed or Base stats.
 - Drag an exported run, ruleset, battles or plans file onto the Runs page to import it.
 - Removing a rule from a run's ruleset shows Undo, which puts the rule back where it was.
+- Deleting a plan in the Planner shows Undo, which brings the plan and its notes back.
 - The All battles window keeps its sort and filters between visits; the search starts empty.
 - Export Team reopens with each run's unit order, including one arranged by hand, and the units left out. Units who joined since are included.
 - The Characters page reopens on the values you last chose: growth rates, base stats or max stats.
