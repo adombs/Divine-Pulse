@@ -134,6 +134,10 @@ ORDER = 0xF6
 # The status effects on the unit: a bit for each of the game's 96 (fixed_data.bin section 10). Rattled is ID 7
 # (fe3h.RATTLED).
 STATUSES, STATUS_COUNT = 0xE0, 96
+# The turns a unit's Torch (status 5) has left (u8): 3 on the turn it is lit, then 2 and 1. Seen live (The Magdred
+# Ambush): 3 on Byleth, who lit one that turn, 2 on Hilda, who lit one the turn before, 0 on everyone else; the lit
+# tiles fit the sight it gives (gamemem/fog.py).
+TORCH_TURNS = 0xED
 SPELL_USES = 0x94
 SPELL_SLOTS = 12  # seen live: a 12th slot (+0x9E) dropped when Lysithea cast
 # The spell in each of those slots (u8 spell ID, as in data/spells.json; NO_SPELL = empty). Seen: Lysithea's
@@ -194,6 +198,7 @@ def decode_record(data: bytes, offset: int, army_ids: set[int], located: BattleF
         rattled=rattled(record),
         order=at(ORDER),
         statuses=_statuses(record),
+        torch_turns=at(TORCH_TURNS),
     )
 
 

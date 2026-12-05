@@ -101,13 +101,18 @@ def turn_phase(battle: Battle) -> tuple[int | None, set[str]]:
 
 def _threats(battle: Battle, spent: set[str] | None = None) -> dict[tuple[int, int], int] | None:
     """How many other units can reach each tile with an attack this enemy phase (None: positions not read). Units in
-    `spent` have already acted this phase and don't count."""
+    `spent` have already acted this phase and don't count. Units in the fog of war (EnemyStats.fogged) can't be seen,
+    so they don't count either: with only those left, nothing visible is in reach."""
     spent = spent or set()
+    if any(e.fogged and e.on_map for e in battle.enemy_stats.values()) and not any(
+        e.on_map and not e.fogged and e.side not in FRIENDLY for e in battle.enemy_stats.values()
+    ):
+        return {}
     others = [
         e
         for e in battle.enemy_stats.values()
-        if e.on_map and e.x is not None and e.y is not None and (e.hp is None or e.hp > 0) and f"e:{e.slot}" not in spent
-        and e.side not in FRIENDLY
+        if e.on_map and not e.fogged and e.x is not None and e.y is not None and (e.hp is None or e.hp > 0)
+        and f"e:{e.slot}" not in spent and e.side not in FRIENDLY
     ]
     if not others:
         return None

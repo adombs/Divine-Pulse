@@ -11,7 +11,7 @@ import { Icon } from "../Icon";
 import { faceUrl, isCharacterFace, portraitUrl } from "../../portraits";
 import { PortraitPhaseContext } from "../../appearance";
 import { countedBattle, countedBattles } from "./rosterRule";
-import { armyId, enemies, enemyId, people, timeline } from "./model";
+import { armyId, enemyId, people, seenEnemies, timeline } from "./model";
 import type { MapLook } from "./mapIcons";
 import type { CameraPan } from "./camera";
 import { MoreStatsTab } from "./MoreStatsTab";
@@ -213,7 +213,7 @@ export function BattleView(p: ViewProps) {
 
   const tabs: Tab<View>[] = [
     { id: "overview", label: "Overview" },
-    { id: "units", label: "Units", count: battle.units.length + enemies(battle).filter((e) => !isObject(e)).length },
+    { id: "units", label: "Units", count: battle.units.length + seenEnemies(battle).filter((e) => !isObject(e)).length },
     { id: "more", label: "More Stats" },
   ];
   const ended = !battle.active;

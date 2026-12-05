@@ -13,7 +13,7 @@ import { searchMatches } from "../../fuzzy";
 import { armyFlags, Flag, Flags, lowHpFlag, Team, TeamTag, teamOf } from "./marks";
 import { isObject } from "./map";
 import { countsForRun } from "./rosterRule";
-import { armyId, enemies, enemyId, hpShare, Item, tally } from "./model";
+import { armyId, enemyId, hpShare, Item, seenEnemies, tally } from "./model";
 import { WeaponIcon } from "./gameIcons";
 import { battleWeapon } from "./unitAppearance";
 import { HouseMark, Num, UnitFace } from "./parts";
@@ -108,7 +108,7 @@ export function UnitsTab({ battle, items, selected, onSelect, roster, part2 }: P
         unit: u,
       };
     }),
-    ...enemies(battle)
+    ...seenEnemies(battle)
       .filter((e) => !isObject(e))
       .map((e) => {
         const t = tally(items, enemyId(e.slot), { fights: e.combats, defeats: e.defeats });

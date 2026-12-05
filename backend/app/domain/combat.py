@@ -49,6 +49,7 @@ class BattleUnit:
     rattled: bool | None = None  # hit by a gambit: no battalion benefits (fe3h.RATTLED); None: not read
     order: int | None = None  # how the game plays it (battle.ORDER: advance, wait, hold its tile...); None: not read
     statuses: frozenset[int] = frozenset()  # IDs of the status effects on it (battle.STATUSES)
+    torch_turns: int | None = None  # turns its Torch has left (battle.TORCH_TURNS; gamemem/fog.py); None: not read
 
     @property
     def max_hp(self) -> int:

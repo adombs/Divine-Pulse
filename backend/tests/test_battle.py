@@ -947,6 +947,38 @@ def test_when_other_units_come_and_go_is_noted_for_the_replay():
     assert battle.map_presence["e:11"] == [(0, False), (2, True), (4, False)] and battle.enemy_stats[11].left
 
 
+def test_enemies_in_the_fog_are_kept_but_not_shown_or_feared():
+    # The Magdred Ambush: a soldier out of sight is still on the map and counted, just flagged, left out of the replay
+    # while it can't be seen and of the outlook's reach; once in sight it shows again.
+    from app.domain.outlook import _threats
+
+    me = ArmySample("byleth", "Byleth", "Noble", 16, dict(STATS), (), (5,), 30, 2, 2)
+
+    def record(slot, x, y):
+        return BattleUnit(0, False, 10, 0, {"hp": 30}, hp=30, x=x, y=y, slot=slot, team=1)
+
+    def step(n):
+        return HistoryStep(1, 0, n == 0, actor=None if n == 0 else "a:byleth", units=(StepUnit("a:byleth", 30, 2, 2),))
+
+    soldier = EnemySample("Soldier", 10, 50.0, 30, 30, 10, 3, 2, name="Soldier", side="enemy")
+    history = (step(0), step(1))
+    tracker = BattleTracker()
+    sample = BattleSample((me,), (soldier,), "k", 1, 3, history, units=(record(10, 3, 2),), fogged=frozenset({10}))
+    tracker.update(sample, "run", at(0))
+    battle = tracker.battle
+    stats = battle.enemy_stats[10]
+    assert (stats.fogged, stats.on_map, stats.left) == (True, True, False)
+    assert battle.enemies_start == 1
+    assert battle.map_presence == {"e:10": [(0, False)]}
+    assert _threats(battle) == {}  # nothing in sight can reach anyone
+    # In sight from the next step.
+    history = (*history, step(2))
+    tracker.update(BattleSample((me,), (soldier,), "k", 1, 3, history, units=(record(10, 3, 2),)), "run", at(1))
+    assert not battle.enemy_stats[10].fogged and battle.enemy_stats[10].on_map
+    assert battle.map_presence == {"e:10": [(0, False), (3, True)]}
+    assert _threats(battle)
+
+
 def test_every_read_shows_who_is_on_the_map_now():
     # The Remire Calamity: villagers flee in a cutscene (taken off the map, HP left); a defeated unit stays where it
     # fell; a read with no units (the pool not read) changes nothing.

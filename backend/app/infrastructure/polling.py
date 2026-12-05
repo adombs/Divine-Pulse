@@ -38,6 +38,7 @@ from .game_assets import game_assets
 from . import game_tables
 from ..gamemem.battle import FlagWatch
 from ..gamemem.combat import movement, weapon_kind
+from ..gamemem.fog import fogged
 from ..gamemem.fe3h import EQUIPPED_WEAPON, ROSTER_SIZE, GameMemory, GameMemoryError, Snapshot, decode_dead, decode_player_birthday, decode_player_name, decode_roster, save_fingerprint
 from ..gamemem.readers import emulators_for
 from ..gamemem.recorder import BattleRecorder
@@ -783,6 +784,8 @@ class Scanner:
                 if (u.off_map or _stand_in(u)) and not u.army and u.character not in own and u.team != 0
             ),
             quest=located.get("quest"),
+            # Out of your units' sight in a battle with fog of war: kept and counted, just not shown.
+            fogged=fogged(on_map, located.get("scenario")),
         )
 
     def _log_flag_changes(self, pool: list, data: GameData, turn: int | None) -> None:

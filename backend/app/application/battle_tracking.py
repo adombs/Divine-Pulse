@@ -722,7 +722,9 @@ class BattleTracker:
         assert battle is not None
         self._outlook_from = (sample, phase)
         if sample.units:
-            found = self.support.threats(list(sample.units), battle.terrain, frozenset())
+            # Units in the fog of war threaten no one as far as the player can tell: they aren't there for the outlook.
+            seen = [u for u in sample.units if u.slot not in sample.fogged]
+            found = self.support.threats(seen, battle.terrain, frozenset())
             battle.threats = {
                 sample.army_slots[slot]: UnitThreat(
                     attackers=[f"e:{a}" for a in attackers], max_damage=most, expected=expected, death=death
@@ -884,6 +886,7 @@ class BattleTracker:
                 stats.hp,
                 stats.on_map,
                 stats.left,
+                stats.fogged,
                 stats.x,
                 stats.y,
                 stats.weapon,
@@ -915,6 +918,7 @@ class BattleTracker:
                 e.hp,
             )
             stats.on_map, stats.left = e.alive, False
+            stats.fogged = e.slot in sample.fogged
             if e.weapon:
                 stats.weapon = e.weapon
             stats.movement = e.movement
@@ -942,7 +946,7 @@ class BattleTracker:
         # units read at all: the battle pool couldn't be read this time, which says nothing about who is on the map.)
         for slot, stats in battle.enemy_stats.items():
             if sample.units and slot not in read and not (stats.hp is not None and stats.hp <= 0):
-                stats.on_map, stats.left = False, True
+                stats.on_map, stats.left, stats.fogged = False, True, False
         return {slot: shown(stats) for slot, stats in battle.enemy_stats.items()} != before
 
     @staticmethod
@@ -1055,7 +1059,8 @@ class BattleTracker:
         on = {f"e:{u.slot}" for u in sample.units if not u.army and u.slot >= 0}
         # (A unit seen before that this read doesn't have at all is off the map too.)
         for uid in sorted(on | sample.hidden | (self._presence_seen if sample.units else set())):
-            visible = uid in on and uid not in sample.hidden
+            # A unit in the fog of war is left out of the replay as if off the map, for as long as it can't be seen.
+            visible = uid in on and uid not in sample.hidden and int(uid[2:]) not in sample.fogged
             marks = battle.map_presence.get(uid, [])
             if uid not in self._presence_seen:
                 self._presence_seen.add(uid)
