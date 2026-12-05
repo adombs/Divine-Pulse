@@ -51,6 +51,11 @@ class RunName(Body):
     name: _text(60, what="Run name")  # type: ignore[valid-type]
 
 
+class NewRun(RunName):
+    # Another run's ID, to start with its ruleset and plans.
+    copy_from: str | None = None
+
+
 class RuleIn(Body):
     name: _text(RULE_NAME_LEN, what="A rule's name")  # type: ignore[valid-type]
     description: _text(RULE_DESCRIPTION_LEN, required=False, what="A rule's description") = ""  # type: ignore[valid-type]

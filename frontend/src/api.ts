@@ -699,7 +699,8 @@ export interface DeletedRun {
 
 export const api = {
   runs: () => request<{ runs: RunSummary[]; active_run_id: string | null }>("GET", "/runs"),
-  createRun: (name: string) => request<RunSummary>("POST", "/runs", { name }),
+  createRun: (name: string, copyFrom?: string) =>
+    request<RunSummary>("POST", "/runs", copyFrom ? { name, copy_from: copyFrom } : { name }),
   renameRun: (id: string, name: string) => request<void>("PATCH", `/runs/${enc(id)}`, { name }),
   deleteRun: (id: string) => request<void>("DELETE", `/runs/${enc(id)}`),
   deletedRuns: () => request<DeletedRun[]>("GET", "/runs/deleted"),
