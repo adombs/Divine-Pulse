@@ -349,10 +349,25 @@ export default function App() {
   const deleteRecording = useCallback(async () => {
     if (!recording || !activeRunId || !confirm(`Delete this battle (${new Date(recording.started_at).toLocaleString()}) from the history?`)) return;
     try {
-      await api.deleteBattle(activeRunId, recording.id);
+      const run = activeRunId;
+      const id = recording.id;
+      await api.deleteBattle(run, id);
       battleSync.clearRecording();
       setBattleVersion((v) => v + 1);
       nav.go({ page: "history" }, { replace: true });
+      toasts.push({
+        kind: "info",
+        title: "Deleted the battle",
+        ttl: 9000,
+        action: {
+          label: "Undo",
+          run: () => {
+            restoreDuplicates(run, [id])
+              .then(() => setBattleVersion((v) => v + 1))
+              .catch((e) => toasts.push({ kind: "error", title: "Couldn't undo", body: (e as Error).message }));
+          },
+        },
+      });
     } catch (e) {
       toasts.push({ kind: "error", title: "Couldn't delete the battle", body: (e as Error).message });
     }
