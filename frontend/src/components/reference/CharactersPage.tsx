@@ -93,7 +93,7 @@ export function CharacterTable({ data, units, part2 }: { data: ReferenceData } &
   const [withClass, setWithClass] = useState("");
   const selected = nav.route.id ?? null;
   const select = (key: string) => nav.go({ page: "archive", tab: "characters", id: key });
-  const { sort, header } = useSort<SortKey>({ key: "house", dir: 1 }, ["name", "house"]);
+  const { sort, header } = useSort<SortKey>({ key: "house", dir: 1 }, ["name", "house"], { key: "divine-pulse-characters-sort", columns: ["name", "house", ...STAT_KEYS, "total"] });
 
   const availableClasses = data.classes.filter((c) => showStoryClasses || !isStoryClass(c.name));
   const cls = view === "growths" ? availableClasses.find((c) => c.name === withClass) : undefined;

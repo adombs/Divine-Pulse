@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readKeptList, readKeptOne } from "../src/keptChoices.ts";
+import { readKeptList, readKeptOne, readKeptSort } from "../src/keptChoices.ts";
 
 const WEAPONS = ["Sword", "Lance", "Axe"];
 
@@ -20,4 +20,15 @@ test("one saved value comes back only while it still exists", () => {
   assert.equal(readKeptOne(JSON.stringify("S"), ranks, null), null);
   assert.equal(readKeptOne("null", ranks, null), null);
   assert.equal(readKeptOne("{oops", ranks, "E"), "E");
+});
+
+test("a saved sort comes back while its column exists", () => {
+  const columns = ["name", "hp", "str"];
+  const fallback = { key: "name", dir: 1 };
+  assert.deepEqual(readKeptSort(JSON.stringify({ key: "hp", dir: -1 }), columns, fallback), { key: "hp", dir: -1 });
+  assert.deepEqual(readKeptSort(JSON.stringify({ key: "gone", dir: -1 }), columns, fallback), fallback);
+  assert.deepEqual(readKeptSort(JSON.stringify({ key: "hp", dir: 2 }), columns, fallback), fallback);
+  assert.deepEqual(readKeptSort("[]", columns, fallback), fallback);
+  assert.deepEqual(readKeptSort(null, columns, fallback), fallback);
+  assert.deepEqual(readKeptSort("{oops", columns, fallback), fallback);
 });

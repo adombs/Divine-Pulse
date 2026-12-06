@@ -3,14 +3,22 @@ import { ReactNode, useEffect, useRef, useState } from "react";
 import { StatTip } from "./ui";
 import { Icon } from "./Icon";
 import { SPOILER_CATEGORIES, SpoilerCategory, useSpoiler } from "../spoilers";
+import { keepChoice, readKeptSort, storedRaw } from "../keptChoices";
 
 export type Sort<K extends string> = { key: K; dir: 1 | -1 };
 
-/** Sortable column headers: click to sort, click again to flip. Names sort A→Z first, numbers high→low. */
-export function useSort<K extends string>(initial: Sort<K>, textKeys: K[] = []) {
-  const [sort, setSort] = useState<Sort<K>>(initial);
+/**
+ * Sortable column headers: click to sort, click again to flip. Names sort A→Z first, numbers high→low.
+ * With `keep`, the sort is kept between visits under `keep.key`; a saved column not in `keep.columns` falls back to `initial`.
+ */
+export function useSort<K extends string>(initial: Sort<K>, textKeys: K[] = [], keep?: { key: string; columns: readonly K[] }) {
+  const [sort, setSort] = useState<Sort<K>>(() => (keep ? readKeptSort(storedRaw(keep.key), keep.columns, initial) : initial));
   const toggle = (key: K) =>
-    setSort((s) => (s.key === key ? { key, dir: s.dir === 1 ? -1 : 1 } : { key, dir: textKeys.includes(key) ? 1 : -1 }));
+    setSort((s) => {
+      const next: Sort<K> = s.key === key ? { key, dir: s.dir === 1 ? -1 : 1 } : { key, dir: textKeys.includes(key) ? 1 : -1 };
+      if (keep) keepChoice(keep.key, next);
+      return next;
+    });
   const header = (key: K, label: ReactNode, opts: { title?: string; className?: string; stat?: string; note?: ReactNode } = {}) => (
     <th
       key={key}

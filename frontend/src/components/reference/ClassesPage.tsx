@@ -234,7 +234,7 @@ function ClassTable({ data, units, part2 }: { data: ReferenceData } & Props) {
   const [filter, setFilter] = useState("");
   const selected = nav.route.id ?? null;
   const select = (name: string) => nav.go({ page: "archive", tab: "classes", id: name });
-  const { sort, header } = useSort<SortKey>({ key: "tier", dir: 1 }, ["name", "tier"]);
+  const { sort, header } = useSort<SortKey>({ key: "tier", dir: 1 }, ["name", "tier"], { key: "divine-pulse-classes-sort", columns: ["name", "tier", ...COLS, "total"] });
   const sprites = useSprites();
 
   const cols = view === "growths" ? STAT_KEYS.slice() : COLS;
@@ -798,7 +798,8 @@ function ArtsTable({ data, initial }: { data: ReferenceData; initial: string }) 
     const hit = data.combat_arts.find((a) => a.name.toLowerCase() === initial.toLowerCase());
     return hit ? hit.name + hit.weapon : null;
   });
-  const { sort, header } = useSort<"name" | "weapon" | "might" | "hit" | "crit" | "cost">({ key: "weapon", dir: 1 }, ["name", "weapon"]);
+  const { sort, header } = useSort<"name" | "weapon" | "might" | "hit" | "crit" | "cost">({ key: "weapon", dir: 1 }, ["name", "weapon"],
+    { key: "divine-pulse-archive-arts-sort", columns: ["name", "weapon", "might", "hit", "crit", "cost"] });
   const weaponOptions = weaponNames.map((w) => [w, <SkillFilterLabel key={w} label={w} />] as const);
 
   // Who learns each art: characters (by skill rank), a class mastery, or a budding talent.
@@ -940,7 +941,7 @@ const ARCHIVE_FILTERS = {
 function AbilitiesTable({ data, initial }: { data: ReferenceData; initial: string }) {
   const [filter, setFilter] = useState(initial);
   const [kinds, setKinds] = useKept(ARCHIVE_FILTERS.abilities, (raw) => readKeptList(raw, KINDS.map(([k]) => k)), Boolean(initial));
-  const { sort, header } = useSort<"name" | "kind">({ key: "name", dir: 1 }, ["name", "kind"]);
+  const { sort, header } = useSort<"name" | "kind">({ key: "name", dir: 1 }, ["name", "kind"], { key: "divine-pulse-archive-abilities-sort", columns: ["name", "kind"] });
   // Leave out what a player never meets: unused entries and abilities only enemies have.
   const usable = (a: { description: string }) =>
     !/^on hold$/i.test(a.description);
@@ -997,7 +998,8 @@ function MagicTable({ data, initial }: { data: ReferenceData; initial: string })
   const [filter, setFilter] = useState(initial);
   const [schools, setSchools] = useKept<Magic["type"][]>(ARCHIVE_FILTERS.magic, (raw) => readKeptList(raw, MAGIC_SCHOOLS), Boolean(initial));
   const [open, setOpen] = useState<string | null>(initial || null);
-  const { sort, header } = useSort<"name" | "type" | "might" | "hit" | "uses">({ key: "name", dir: 1 }, ["name", "type"]);
+  const { sort, header } = useSort<"name" | "type" | "might" | "hit" | "uses">({ key: "name", dir: 1 }, ["name", "type"],
+    { key: "divine-pulse-archive-magic-sort", columns: ["name", "type", "might", "hit", "uses"] });
   const rows = data.magic.filter((spell) => (!schools.length || schools.includes(spell.type)) && searchMatches(filter, spell.name, spell.type, spell.effect))
     .sort((a, b) => Number(normalize(b.name) === normalize(filter)) - Number(normalize(a.name) === normalize(filter)) || compareValues(a[sort.key], b[sort.key]) * sort.dir);
   // The game's native selector maps dark-magic skill 7 to sprite 0x203 (exe_tables.item_sprite_id).
@@ -1046,7 +1048,8 @@ function InventoryTable({ data, initial, weapons = false }: { data: ReferenceDat
   const typeOptions = typeNames.map((t) => [t, <SkillFilterLabel key={t} label={t} />] as const);
   const kindOptions = kindNames.map((t) => [t, <FilterLabel key={t} icon={t === "Equipment" ? CONCEPT_ICON.equipment : t === "Item" ? CONCEPT_ICON.item : undefined}>{t}</FilterLabel>] as const);
   const sortKeys = weapons ? ["name", "weapon_type", "rank", "might", "hit", "crit", "weight", "range", "uses"] as const : ["name", "kind"] as const;
-  const { sort, header } = useSort<(typeof sortKeys)[number]>({ key: "name", dir: 1 }, ["name", "weapon_type", "rank", "range", "kind"] as (typeof sortKeys)[number][]);
+  const { sort, header } = useSort<(typeof sortKeys)[number]>({ key: "name", dir: 1 }, ["name", "weapon_type", "rank", "range", "kind"] as (typeof sortKeys)[number][],
+    { key: weapons ? "divine-pulse-archive-weapons-sort" : "divine-pulse-archive-items-sort", columns: sortKeys });
   const rows = data.items.filter((i) => (i.kind === "Weapon") === weapons &&
     (!weapons || ((!types.length || types.includes(i.weapon_type ?? "Other")) && withinWeaponRank(i.rank, maximumRank))) &&
     (weapons || !kinds.length || kinds.includes(i.kind)) && searchMatches(filter, i.name, i.kind, i.weapon_type ?? "", i.rank ?? "", i.effect ?? ""))
