@@ -27,6 +27,7 @@
 - The Characters, Classes and Archive tables reopen sorted by the column you last chose.
 - The battle page's Units tab keeps its side and status filters and sorted column from one battle to the next, and the Stats tab its sorted column. A kept filter shows only when the battle has that side or status.
 - Clear All Marks on the Roster shows Undo, which puts every unit's marks back.
+- The Supports page's Gifts tab reopens on the list you last looked up in, and the Pairings tab on its last layout and sort.
 
 ## 1.5.3 (2026-11-24)
 

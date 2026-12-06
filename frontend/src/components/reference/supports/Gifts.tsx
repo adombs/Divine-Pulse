@@ -3,6 +3,7 @@
  */
 import { CONCEPT_ICON } from "../../../icons/concepts";
 import { useMemo, useState } from "react";
+import { readKeptOne, useKept } from "../../../keptChoices";
 import { MonasteryPerson, SupportData } from "../../../reference/supports";
 import { KeyPortrait } from "../../ui";
 import { DetailCard, EmptyState, MasterDetail } from "../../layout";
@@ -14,6 +15,7 @@ import { CharLink } from "../../Links";
 import { Person } from "./shared";
 
 type Kind = "lost" | "gifts" | "meals";
+const KINDS: readonly Kind[] = ["lost", "gifts", "meals"];
 
 const KIND_ICON = { lost: CONCEPT_ICON.lostItem, gifts: CONCEPT_ICON.gifts, meals: CONCEPT_ICON.meals } as const;
 
@@ -39,7 +41,8 @@ interface Entry {
 }
 
 export function Gifts({ data, people, part2 }: { data: SupportData; people: Person[]; part2: boolean }) {
-  const [kind, setKind] = useState<Kind>("lost");
+  // The list last looked up in is kept between visits; the search and the picked entry start empty.
+  const [kind, setKind] = useKept<Kind>("divine-pulse-supports-gifts-kind", (raw) => readKeptOne(raw, KINDS, "lost"));
   const [q, setQ] = useState("");
   const [picked, setPicked] = useState<string | null>(null);
   const entries = Object.entries(data.people);
