@@ -21,7 +21,14 @@ export function readKeptOne<T>(raw: string | null, known: readonly T[], fallback
   return known.includes(saved as T) ? (saved as T) : fallback;
 }
 
-function storedRaw(key: string): string | null {
+/** A saved sorted column and direction, or `fallback` when the column no longer exists. */
+export function readKeptSort<K extends string>(raw: string | null, columns: readonly K[], fallback: { key: K; dir: 1 | -1 }): { key: K; dir: 1 | -1 } {
+  const saved = parse(raw) as { key?: unknown; dir?: unknown } | null;
+  if (!saved || typeof saved !== "object" || !columns.includes(saved.key as K) || (saved.dir !== 1 && saved.dir !== -1)) return fallback;
+  return { key: saved.key as K, dir: saved.dir };
+}
+
+export function storedRaw(key: string): string | null {
   try {
     return localStorage.getItem(key);
   } catch {
@@ -33,15 +40,20 @@ function storedRaw(key: string): string | null {
  * State kept under `key`: `read` turns the stored text into a value (see readKeptList, readKeptOne). With `fresh`
  * the page starts from `read(null)`, as when it opens on a linked entry, but later choices are still kept.
  */
+/** Keep `value` under `key`; when storage is unavailable it lasts until the page is left. */
+export function keepChoice(key: string, value: unknown): void {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Storage unavailable.
+  }
+}
+
 export function useKept<T>(key: string, read: (raw: string | null) => T, fresh = false): [T, (next: T) => void] {
   const [value, setValue] = useState<T>(() => read(fresh ? null : storedRaw(key)));
   const set = (next: T) => {
     setValue(next);
-    try {
-      localStorage.setItem(key, JSON.stringify(next));
-    } catch {
-      // Storage unavailable: the choice lasts until the page is left.
-    }
+    keepChoice(key, next);
   };
   return [value, set];
 }

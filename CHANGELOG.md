@@ -24,6 +24,7 @@
 - The Classes page reopens with the values, tiers and genders you last chose. The search still starts empty.
 - The Archive's Combat Arts, Abilities, Magic, Weapons and Items lists reopen with the filters you last chose. The search still starts empty, and an entry opened from a link shows unfiltered.
 - Deleting a game save snapshot in Settings → Game Saves shows Undo, which brings it back. It is erased for good shortly after.
+- The Characters, Classes and Archive tables reopen sorted by the column you last chose.
 
 ## 1.5.3 (2026-11-24)
 
