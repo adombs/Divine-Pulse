@@ -4,6 +4,7 @@
  * Divine Pulse was used; it never changes what the log shows. Picking a row sends the replay there.
  */
 import { useMemo, useState } from "react";
+import { readKeptOne, useKept } from "../../keptChoices";
 import type { Battle } from "../../api";
 import { Section } from "../layout";
 import { Segmented } from "../ui";
@@ -34,7 +35,8 @@ export function LogView({ battle, items: timeline, shown, current, onSelect, pul
   const [jumps, setJumps] = useState<{ pulse: number; n: number } | null>(null);
   // The timelines as a tree (needs the game's history positions).
   const columns = useMemo(() => timelineColumns(battle, timeline), [battle, timeline]);
-  const [layout, setLayout] = useState<"list" | "tree">("list");
+  // List or Tree, kept from one battle to the next; a battle that can't be drawn as a tree still shows the list.
+  const [layout, setLayout] = useKept<"list" | "tree">("divine-pulse-log-layout", (raw) => readKeptOne<"list" | "tree">(raw, ["list", "tree"], "list"));
   const asTree = layout === "tree" && columns !== null;
 
   const tools = (

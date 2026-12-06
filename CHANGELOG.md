@@ -29,6 +29,7 @@
 - Clear All Marks on the Roster shows Undo, which puts every unit's marks back.
 - The Supports page's Gifts tab reopens on the list you last looked up in, and the Pairings tab on its last layout and sort.
 - The battle page's More Stats tab opens on the section, graph topic and Records panel you last chose.
+- The battle log keeps the List or Tree layout you last chose from one battle to the next.
 
 ## 1.5.3 (2026-11-24)
 
