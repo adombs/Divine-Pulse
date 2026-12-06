@@ -718,8 +718,23 @@ function GameSavesSection({ toasts, id, limit, setLimit, invalid, folder, setFol
     if (!deleting) return;
     setBusy(deleting.snapshot.id);
     try {
-      await api.deleteSaveSnapshot(deleting.save.id, deleting.snapshot.id);
+      const { save, snapshot } = deleting;
+      await api.deleteSaveSnapshot(save.id, snapshot.id);
       setDeleting(null);
+      // The snapshot is set aside, not erased, while Undo is offered (the backend keeps it a little longer).
+      toasts.push({
+        kind: "info",
+        title: "Snapshot deleted",
+        ttl: 9000,
+        action: {
+          label: "Undo",
+          run: () => {
+            api.undeleteSaveSnapshot(save.id, snapshot.id)
+              .then(() => refresh())
+              .catch((e) => toasts.push({ kind: "error", title: "Couldn't undo", body: (e as Error).message }));
+          },
+        },
+      });
       await refresh();
     } catch (e) {
       toasts.push({ kind: "error", title: "Couldn't delete the snapshot", body: (e as Error).message });
@@ -878,7 +893,7 @@ function GameSavesSection({ toasts, id, limit, setLimit, invalid, folder, setFol
               {deleting.snapshot.kind === "restore"
                 ? <>This is the copy of your saves from just before a restore: the way back to them. </>
                 : deleting.snapshot.kind === "manual" ? <>You took this one with Back Up Now, so it isn't replaced automatically. </> : null}
-              Delete the snapshot of {snapshotTime(deleting.snapshot.time, true)}? This can’t be undone. Your saves themselves aren’t touched.
+              Delete the snapshot of {snapshotTime(deleting.snapshot.time, true)}? You can undo this for a few seconds. Your saves themselves aren’t touched.
             </p>
             <div className="snap-confirm-actions">
               <button type="button" className="btn" disabled={busy !== null} onClick={() => setDeleting(null)}>Cancel</button>

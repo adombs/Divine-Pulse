@@ -456,6 +456,9 @@ class BackendOperations:
     def delete_save_snapshot(self, source_id: str, snapshot_id: str) -> None:
         self._save_backups().delete(source_id, snapshot_id)
 
+    def undelete_save_snapshot(self, source_id: str, snapshot_id: str) -> dict[str, Any]:
+        return self._save_backups().undelete(source_id, snapshot_id)
+
     def _save_backups(self) -> SaveBackupOperations:
         if self.save_backups is None:
             raise RuntimeError("Game save backups aren't available here.")

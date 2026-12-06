@@ -768,4 +768,6 @@ export const api = {
   restoreSaveSnapshot: (save: string, snapshot: string) =>
     request<{ restored: SaveSnapshot; kept: SaveSnapshot | null }>("POST", "/save-backups/restore", { save, snapshot }),
   deleteSaveSnapshot: (save: string, snapshot: string) => request<void>("POST", "/save-backups/delete", { save, snapshot }),
+  /** Undo a delete: bring the snapshot back, for a short while after it was deleted. */
+  undeleteSaveSnapshot: (save: string, snapshot: string) => request<SaveSnapshot>("POST", "/save-backups/undelete", { save, snapshot }),
 };

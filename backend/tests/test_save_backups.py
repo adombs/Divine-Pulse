@@ -7,7 +7,9 @@ from app.domain.settings import Settings
 import pytest
 
 from app.infrastructure.save_backups import (
+    DELETED_FOLDER,
     LEGACY_FOLDER,
+    UNDO_SECONDS,
     TITLE_ID,
     GameRunning,
     SaveBackups,
@@ -317,6 +319,49 @@ def test_delete_removes_one_snapshot(tmp_path):
     assert backups.status()["saves"][0]["snapshots"] == []
 
 
+def test_undo_brings_a_deleted_snapshot_back_until_it_is_erased(tmp_path):
+    now = {"t": 2_000_000_000.0}
+    saves, dest, backups, _ = make(tmp_path, keep=0, clock=lambda: now["t"])
+    write(saves / "slot00", b"a", 1_000_000)
+    source = backups.status()["saves"][0]["id"]
+    snap = backups.take(source)
+    backups.delete(source, snap["id"])
+    assert (dest / DELETED_FOLDER / snap["id"]).is_dir()  # set aside, never listed
+    assert backups.status()["saves"][0]["snapshots"] == []
+    assert backups.undelete(source, snap["id"])["id"] == snap["id"]
+    assert [s["id"] for s in backups.status()["saves"][0]["snapshots"]] == [snap["id"]]
+    with pytest.raises(SnapshotError):
+        backups.undelete(source, snap["id"])  # already back
+
+    backups.delete(source, snap["id"])
+    now["t"] += UNDO_SECONDS - 1
+    backups.erase_deleted()
+    assert (dest / DELETED_FOLDER / snap["id"]).is_dir()  # Undo is still offered
+    now["t"] += 1
+    backups.erase_deleted()
+    assert not (dest / DELETED_FOLDER / snap["id"]).exists()
+    with pytest.raises(SnapshotError):
+        backups.undelete(source, snap["id"])
+    for bad in ("../x", f"../{dest.name}/{snap['id']}", ""):
+        with pytest.raises(SnapshotError):
+            backups.undelete(source, bad)
+
+
+def test_a_deleted_snapshot_is_never_counted_and_is_erased_at_the_next_start(tmp_path):
+    saves, dest, backups, _ = make(tmp_path, keep=1)
+    write(saves / "slot00", b"a", 1_000_000)
+    assert backups.back_up() == 1
+    source = backups.status()["saves"][0]["id"]
+    [first] = backups.status()["saves"][0]["snapshots"]
+    backups.delete(source, first["id"])
+    saves2, dest2, later, _ = make(tmp_path, keep=1)  # the app started again
+    write(saves / "slot00", b"b", 1_000_100)
+    assert later.back_up() == 1
+    assert not (dest / DELETED_FOLDER).exists()
+    assert not (dest / LEGACY_FOLDER).exists()  # not mistaken for 1.5.2's copies
+    assert [kind for kind, _ in snapshots(dest)] == ["Automatic"]
+
+
 def test_single_file_copies_from_1_5_2_are_moved_aside(tmp_path):
     saves, dest, backups, _ = make(tmp_path)
     old = dest / "slot00"
@@ -352,6 +397,10 @@ def test_snapshots_through_the_api(tmp_path):
         done = c.post("/api/save-backups/restore", json={"save": save["id"], "snapshot": taken["id"]}).json()
         assert (saves / "slot00").read_bytes() == b"one" and done["kept"]["kind"] == "restore"
         assert c.post("/api/save-backups/delete", json={"save": save["id"], "snapshot": "../x"}).status_code == 409
+        assert c.post("/api/save-backups/delete", json={"save": save["id"], "snapshot": taken["id"]}).status_code == 200
+        back = c.post("/api/save-backups/undelete", json={"save": save["id"], "snapshot": taken["id"]})
+        assert back.status_code == 200 and back.json()["id"] == taken["id"]
+        assert c.post("/api/save-backups/undelete", json={"save": save["id"], "snapshot": taken["id"]}).status_code == 409
         assert c.post("/api/save-backups/delete", json={"save": save["id"], "snapshot": taken["id"]}).status_code == 200
         kinds = [s["kind"] for s in c.get("/api/save-backups").json()["saves"][0]["snapshots"]]
         assert kinds == ["restore"]

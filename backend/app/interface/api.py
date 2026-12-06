@@ -447,6 +447,11 @@ def delete_save_snapshot(request: Request, body: SaveSnapshotIn) -> None:
     _snapshot_call(_state(request).operations.delete_save_snapshot, body.save, body.snapshot)
 
 
+@router.post("/save-backups/undelete")
+def undelete_save_snapshot(request: Request, body: SaveSnapshotIn) -> dict:
+    return _snapshot_call(_state(request).operations.undelete_save_snapshot, body.save, body.snapshot)
+
+
 @router.get("/events")
 async def events(request: Request) -> StreamingResponse:
     runtime = _state(request)
