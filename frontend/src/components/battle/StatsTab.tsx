@@ -28,6 +28,7 @@ import { CONCEPT_ICON } from "../../icons/concepts";
 import { deathText } from "../../deaths";
 
 type Col = "name" | "battles" | "fights" | "defeats" | "dealt" | "taken" | "healing" | "level_ups" | "left";
+const COLUMNS: Col[] = ["name", "battles", "fights", "defeats", "dealt", "taken", "healing", "level_ups", "left"];
 
 interface Props {
   history: Battle[] | null;
@@ -48,7 +49,8 @@ export function StatsTab({ history, roster, part2, selected, onSelect, onOpen, b
   const items = useMemo(() => timelines(battles), [battles]);
   const characters = useMemo(() => characterStats(battles, items), [battles, items]);
   const run = useMemo(() => runStats(battles, characters, items), [battles, characters, items]);
-  const { sort, header } = useSort<Col>({ key: "battles", dir: -1 }, ["name"]);
+  // The sorted column is kept between visits.
+  const { sort, header } = useSort<Col>({ key: "battles", dir: -1 }, ["name"], { key: "divine-pulse-battle-stats-sort", columns: COLUMNS });
   const nav = useNav();
   // (Before the early returns: hooks run on every render.)
   const shownUnit = roster.find((u) => u.key === selected && characters.some((c) => c.key === u.key));
