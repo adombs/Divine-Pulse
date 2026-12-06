@@ -6,6 +6,7 @@
 import { CONCEPT_ICON } from "../../../icons/concepts";
 import { useSpoiler } from "../../../spoilers";
 import { useMemo, useState } from "react";
+import { readKeptOne, useKept } from "../../../keptChoices";
 import type { Unit } from "../../../api";
 import { SUPPORT_RANKS, SupportData, SupportPair, hasEnding } from "../../../reference/supports";
 import { KeyPortrait } from "../../ui";
@@ -62,8 +63,9 @@ interface Row {
 export function Pairings({ data, people, part2, units, routeOk, filters, setFilters, onOpen }: Props) {
   const [showSupports] = useSpoiler("supports");
   const [peopleFilters] = usePeopleFilters();
-  const [view, setView] = useState<View>("matrix");
-  const [sort, setSort] = useState<SortKey>("rank");
+  // The layout and sort last chosen are kept between visits; the search and the picked person start empty.
+  const [view, setView] = useKept<View>("divine-pulse-supports-pairings-view", (raw) => readKeptOne<View>(raw, ["list", "matrix"], "matrix"));
+  const [sort, setSort] = useKept<SortKey>("divine-pulse-supports-pairings-sort", (raw) => readKeptOne<SortKey>(raw, ["rank", "name"], "rank"));
   const [q, setQ] = useState("");
   const [picked, setPicked] = useState<string | null>(null);
 
