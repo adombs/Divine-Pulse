@@ -19,6 +19,7 @@ import { RankIcon } from "../RankIcon";
 import { FilterLabel, GENDER_OPTIONS, SkillFilterLabel } from "../FilterLabel";
 import { StepSlider } from "../Slider";
 import { WEAPON_RANKS, withinWeaponRank, type WeaponRank } from "../../reference/weaponRanks";
+import { readKeptList, readKeptOne, useKept } from "../../keptChoices";
 import { SkillChips } from "./SkillChips";
 import {
   Character,
@@ -788,7 +789,9 @@ function PeopleRow({ people, part2, skills }: { people: Character[]; part2: bool
 
 function ArtsTable({ data, initial }: { data: ReferenceData; initial: string }) {
   const [showStoryClasses] = useSpoiler("storyClasses");
-  const [weapons, setWeapons] = useState<string[]>([]);
+  const weaponNames = [...new Set(data.combat_arts.map((a) => a.weapon))];
+  // The filters are kept between visits; an art opened from a link starts with none.
+  const [weapons, setWeapons] = useKept(ARCHIVE_FILTERS.arts, (raw) => readKeptList(raw, weaponNames), Boolean(initial));
   const [filter, setFilter] = useState(initial);
   // Opened from a link to one art: show its row expanded.
   const [open, setOpen] = useState<string | null>(() => {
@@ -796,7 +799,7 @@ function ArtsTable({ data, initial }: { data: ReferenceData; initial: string }) 
     return hit ? hit.name + hit.weapon : null;
   });
   const { sort, header } = useSort<"name" | "weapon" | "might" | "hit" | "crit" | "cost">({ key: "weapon", dir: 1 }, ["name", "weapon"]);
-  const weaponOptions = [...new Set(data.combat_arts.map((a) => a.weapon))].map((w) => [w, <SkillFilterLabel key={w} label={w} />] as const);
+  const weaponOptions = weaponNames.map((w) => [w, <SkillFilterLabel key={w} label={w} />] as const);
 
   // Who learns each art: characters (by skill rank), a class mastery, or a budding talent.
   type Learner = { who: string; how: string; skill?: SkillKey; rank?: string; charKey?: string; className?: string };
@@ -922,10 +925,21 @@ const KINDS = [
   ["personal", <FilterLabel key="personal" icon={CONCEPT_ICON.characters}>Personal</FilterLabel>],
 ] as const;
 const KIND_LABEL = { class: "Class", skill: "Skill", personal: "Personal" } as const;
+const MAGIC_SCHOOLS = ["Black", "Dark", "White"] as const;
+
+// Where each Archive list keeps its filters. The search starts empty, and an entry opened from a link starts unfiltered.
+const ARCHIVE_FILTERS = {
+  arts: "divine-pulse-archive-arts-weapons",
+  abilities: "divine-pulse-archive-abilities-kinds",
+  magic: "divine-pulse-archive-magic-schools",
+  weaponTypes: "divine-pulse-archive-weapons-types",
+  weaponRank: "divine-pulse-archive-weapons-rank",
+  items: "divine-pulse-archive-items-kinds",
+} as const;
 
 function AbilitiesTable({ data, initial }: { data: ReferenceData; initial: string }) {
   const [filter, setFilter] = useState(initial);
-  const [kinds, setKinds] = useState<("class" | "personal" | "skill")[]>([]);
+  const [kinds, setKinds] = useKept(ARCHIVE_FILTERS.abilities, (raw) => readKeptList(raw, KINDS.map(([k]) => k)), Boolean(initial));
   const { sort, header } = useSort<"name" | "kind">({ key: "name", dir: 1 }, ["name", "kind"]);
   // Leave out what a player never meets: unused entries and abilities only enemies have.
   const usable = (a: { description: string }) =>
@@ -981,13 +995,13 @@ function AbilitiesTable({ data, initial }: { data: ReferenceData; initial: strin
 
 function MagicTable({ data, initial }: { data: ReferenceData; initial: string }) {
   const [filter, setFilter] = useState(initial);
-  const [schools, setSchools] = useState<Magic["type"][]>([]);
+  const [schools, setSchools] = useKept<Magic["type"][]>(ARCHIVE_FILTERS.magic, (raw) => readKeptList(raw, MAGIC_SCHOOLS), Boolean(initial));
   const [open, setOpen] = useState<string | null>(initial || null);
   const { sort, header } = useSort<"name" | "type" | "might" | "hit" | "uses">({ key: "name", dir: 1 }, ["name", "type"]);
   const rows = data.magic.filter((spell) => (!schools.length || schools.includes(spell.type)) && searchMatches(filter, spell.name, spell.type, spell.effect))
     .sort((a, b) => Number(normalize(b.name) === normalize(filter)) - Number(normalize(a.name) === normalize(filter)) || compareValues(a[sort.key], b[sort.key]) * sort.dir);
   // The game's native selector maps dark-magic skill 7 to sprite 0x203 (exe_tables.item_sprite_id).
-  const options = (["Black", "Dark", "White"] as const).map((type) => [type, <span key={type} className="filter-label"><RefIcon src={type === "Dark" ? "images/icons/items-native/203.png" : `images/icons/magic/${type.toLowerCase()}.png`} />{type} magic</span>] as const);
+  const options = MAGIC_SCHOOLS.map((type) => [type, <span key={type} className="filter-label"><RefIcon src={type === "Dark" ? "images/icons/items-native/203.png" : `images/icons/magic/${type.toLowerCase()}.png`} />{type} magic</span>] as const);
   return <>
     <div className="toolbar">
       <SearchBox placeholder="Search spell, school or effect" value={filter} onChange={setFilter} />
@@ -1022,12 +1036,15 @@ function MagicTable({ data, initial }: { data: ReferenceData; initial: string })
 
 function InventoryTable({ data, initial, weapons = false }: { data: ReferenceData; initial: string; weapons?: boolean }) {
   const [filter, setFilter] = useState(initial);
-  const [types, setTypes] = useState<string[]>([]);
-  const [maximumRank, setMaximumRank] = useState<WeaponRank | null>(null);
-  const [kinds, setKinds] = useState<string[]>([]);
+  const typeNames = [...new Set(data.items.filter((i) => i.kind === "Weapon").map((i) => i.weapon_type ?? "Other"))].sort();
+  const kindNames = [...new Set(data.items.filter((i) => i.kind !== "Weapon").map((i) => i.kind))].sort();
+  const fresh = Boolean(initial);
+  const [types, setTypes] = useKept(ARCHIVE_FILTERS.weaponTypes, (raw) => readKeptList(raw, typeNames), fresh);
+  const [maximumRank, setMaximumRank] = useKept<WeaponRank | null>(ARCHIVE_FILTERS.weaponRank, (raw) => readKeptOne<WeaponRank | null>(raw, WEAPON_RANKS, null), fresh);
+  const [kinds, setKinds] = useKept(ARCHIVE_FILTERS.items, (raw) => readKeptList(raw, kindNames), fresh);
   const [open, setOpen] = useState<string | null>(initial || null);
-  const typeOptions = [...new Set(data.items.filter((i) => i.kind === "Weapon").map((i) => i.weapon_type ?? "Other"))].sort().map((t) => [t, <SkillFilterLabel key={t} label={t} />] as const);
-  const kindOptions = [...new Set(data.items.filter((i) => i.kind !== "Weapon").map((i) => i.kind))].sort().map((t) => [t, <FilterLabel key={t} icon={t === "Equipment" ? CONCEPT_ICON.equipment : t === "Item" ? CONCEPT_ICON.item : undefined}>{t}</FilterLabel>] as const);
+  const typeOptions = typeNames.map((t) => [t, <SkillFilterLabel key={t} label={t} />] as const);
+  const kindOptions = kindNames.map((t) => [t, <FilterLabel key={t} icon={t === "Equipment" ? CONCEPT_ICON.equipment : t === "Item" ? CONCEPT_ICON.item : undefined}>{t}</FilterLabel>] as const);
   const sortKeys = weapons ? ["name", "weapon_type", "rank", "might", "hit", "crit", "weight", "range", "uses"] as const : ["name", "kind"] as const;
   const { sort, header } = useSort<(typeof sortKeys)[number]>({ key: "name", dir: 1 }, ["name", "weapon_type", "rank", "range", "kind"] as (typeof sortKeys)[number][]);
   const rows = data.items.filter((i) => (i.kind === "Weapon") === weapons &&
@@ -1038,9 +1055,16 @@ function InventoryTable({ data, initial, weapons = false }: { data: ReferenceDat
   const options = weapons ? typeOptions : kindOptions;
   const selected = weapons ? types : kinds;
   const change = weapons ? setTypes : setKinds;
+  // Each tab clears only its own kept filters.
+  const clearFilters = () => {
+    if (weapons) {
+      setTypes([]);
+      setMaximumRank(null);
+    } else setKinds([]);
+  };
   return <>
     <div className="toolbar"><SearchBox placeholder={weapons ? "Search weapon or effect" : "Search item, equipment or effect"} value={filter} onChange={setFilter} />
-      <FilterMenu count={count} onClear={() => { setTypes([]); setMaximumRank(null); setKinds([]); }} chips={<><CheckChips options={options} value={selected} onChange={change} />{weapons && maximumRank !== null && <FilterChip onClear={() => setMaximumRank(null)}>Up to rank {maximumRank}</FilterChip>}</>}>
+      <FilterMenu count={count} onClear={clearFilters} chips={<><CheckChips options={options} value={selected} onChange={change} />{weapons && maximumRank !== null && <FilterChip onClear={() => setMaximumRank(null)}>Up to rank {maximumRank}</FilterChip>}</>}>
         {weapons ? <><CheckList label="Weapon type" columns={2} options={typeOptions} value={types} onChange={setTypes} /><fieldset className="checklist weapon-rank-filter">
           <legend>Weapon rank<button type="button" className="checklist-clear" onClick={() => setMaximumRank(null)} disabled={maximumRank === null}>Any</button></legend>
           <StepSlider bare label="Maximum weapon rank" stops={WEAPON_RANKS.length + 1} value={maximumRank === null ? WEAPON_RANKS.length : WEAPON_RANKS.indexOf(maximumRank)} onChange={(at) => setMaximumRank(WEAPON_RANKS[at] ?? null)} valueText={maximumRank === null ? "Any rank" : `Up to rank ${maximumRank}`} />
@@ -1059,6 +1083,6 @@ function InventoryTable({ data, initial, weapons = false }: { data: ReferenceDat
         <td className="chevron"><RowCaret open={expanded} /></td>
       </tr>
       {expanded && <tr className="expand-row"><td colSpan={weapons ? 10 : 3}><span className="expand-label">Details</span><span><LinkedDescription text={item.effect || item.description || item.kind} /></span></td></tr>}
-    </Fragment>; })}</tbody></table>{rows.length === 0 && <NoMatches what={weapons ? "weapons" : "items"} onReset={() => { setFilter(""); setTypes([]); setMaximumRank(null); setKinds([]); }} />}</div>
+    </Fragment>; })}</tbody></table>{rows.length === 0 && <NoMatches what={weapons ? "weapons" : "items"} onReset={() => { setFilter(""); clearFilters(); }} />}</div>
   </>;
 }
