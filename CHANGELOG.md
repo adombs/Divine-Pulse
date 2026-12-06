@@ -25,6 +25,7 @@
 - The Archive's Combat Arts, Abilities, Magic, Weapons and Items lists reopen with the filters you last chose. The search still starts empty, and an entry opened from a link shows unfiltered.
 - Deleting a game save snapshot in Settings → Game Saves shows Undo, which brings it back. It is erased for good shortly after.
 - The Characters, Classes and Archive tables reopen sorted by the column you last chose.
+- The battle page's Units tab keeps its side and status filters and sorted column from one battle to the next, and the Stats tab its sorted column. A kept filter shows only when the battle has that side or status.
 
 ## 1.5.3 (2026-11-24)
 
