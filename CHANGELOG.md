@@ -6,6 +6,7 @@
 - A recorded battle opens on the tab you last chose there: Overview, Units or More Stats.
 - The Characters page keeps the class picked under With class between visits. A class hidden by your spoiler settings isn't kept.
 - Settings opens on the section you last viewed. A link to a section, such as one from a game-file alert, still opens that section.
+- Reset to current in the Planner shows Undo, which brings the plan back as it was.
 
 ## 1.5.4 (2026-12-07)
 

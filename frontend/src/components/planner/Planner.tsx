@@ -160,6 +160,30 @@ function PlannerWindow({ open, onClose, start, units, runId, toasts }: {
   // Whoever is open now, for an Undo that comes after moving on to someone else.
   const openSubject = useRef(subject);
   openSubject.current = subject;
+  // Reset to current replaces the plan with the unit's kit (notes kept). Undo saves the plan back as it was.
+  const resetPlan = () => {
+    const target = subject;
+    const whose = name;
+    const was = body.current?.reset() ?? null;
+    setConfirm(false);
+    if (!was) return;
+    toasts.push({
+      kind: "ok",
+      title: `Reset ${whose}’s plan`,
+      ttl: 9000,
+      action: {
+        label: "Undo",
+        run: () => {
+          // An edit made since to the reset plan would otherwise land after the plan comes back.
+          if (sameSubject(openSubject.current, target)) body.current?.cancel();
+          saveFor(target, was).then(
+            () => { if (sameSubject(openSubject.current, target)) setGeneration((g) => g + 1); },
+            (error: Error) => toasts.push({ kind: "error", title: `Couldn't bring back ${whose}’s plan`, body: error.message }),
+          );
+        },
+      },
+    });
+  };
   // An empty plan is no plan (the server forgets it). Undo saves the plan back as it was, notes included.
   const deletePlan = async () => {
     const from = body.current;
@@ -249,7 +273,7 @@ function PlannerWindow({ open, onClose, start, units, runId, toasts }: {
         <p>Replace {name}’s plan with what they have now? Notes are kept.</p>
         <div className="planner-confirm-actions">
           <button type="button" className="btn" onClick={() => setConfirm(false)}>Cancel</button>
-          <button type="button" className="btn primary" onClick={() => { body.current?.reset(); setConfirm(false); }}>Reset</button>
+          <button type="button" className="btn primary" onClick={resetPlan}>Reset</button>
         </div>
       </Modal>
       <Modal open={confirmDelete} onClose={() => { if (!deleting) setConfirmDelete(false); }} title="Delete plan?" className="planner-confirm">
@@ -277,9 +301,16 @@ export function currentKit(unit: Unit): UnitPlan {
   };
 }
 
+/** Whether two plans hold the same choices, field by field. */
+function samePlan(a: UnitPlan, b: UnitPlan): boolean {
+  const keys = Object.keys({ ...EMPTY_PLAN, ...a, ...b }) as (keyof UnitPlan)[];
+  return keys.every((k) => JSON.stringify(a[k] ?? null) === JSON.stringify(b[k] ?? null));
+}
+
 /** What the window's own buttons ask of the plan it shows. */
 interface BodyHandle {
-  reset: () => void;
+  /** Replaces the plan with the unit's current kit (notes kept); returns the plan it replaced, or null if nothing changed. */
+  reset: () => UnitPlan | null;
   /** Drops the change waiting to be saved, and returns it. */
   cancel: () => UnitPlan | null;
   queue: (plan: UnitPlan) => void;
@@ -300,11 +331,14 @@ function PlannerBody({ unit, units, onRoster, initial, toasts, onStatus, handle,
     return next;
   }), [save]);
   handle.current = {
-    reset: () => setPlan((p) => {
-      const next = { ...currentKit(unit), notes: p.notes };
+    reset: () => {
+      const was = plan;
+      const next = { ...currentKit(unit), notes: was.notes };
+      if (samePlan(was, next)) return null;
+      setPlan(next);
       save.queue(next);
-      return next;
-    }),
+      return was;
+    },
     cancel: save.cancel,
     queue: save.queue,
   };
