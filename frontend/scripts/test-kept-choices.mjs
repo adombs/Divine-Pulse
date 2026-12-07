@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readKeptList, readKeptOne, readKeptSort } from "../src/keptChoices.ts";
+import { openingTab } from "../src/battleTab.ts";
 
 const WEAPONS = ["Sword", "Lance", "Axe"];
 
@@ -31,4 +32,14 @@ test("a saved sort comes back while its column exists", () => {
   assert.deepEqual(readKeptSort("[]", columns, fallback), fallback);
   assert.deepEqual(readKeptSort(null, columns, fallback), fallback);
   assert.deepEqual(readKeptSort("{oops", columns, fallback), fallback);
+});
+
+test("a recorded battle opens on the tab last chosen; links and the live battle open as before", () => {
+  const kept = JSON.stringify("more");
+  assert.equal(openingTab({ at: null, fell: null, recording: true, raw: kept }), "more");
+  assert.equal(openingTab({ at: null, fell: null, recording: true, raw: JSON.stringify("gone") }), "overview");
+  assert.equal(openingTab({ at: null, fell: null, recording: true, raw: null }), "overview");
+  assert.equal(openingTab({ at: null, fell: null, recording: false, raw: kept }), "overview");
+  assert.equal(openingTab({ at: "felix", fell: null, recording: true, raw: kept }), "units");
+  assert.equal(openingTab({ at: "felix", fell: "felix", recording: true, raw: kept }), "overview");
 });
