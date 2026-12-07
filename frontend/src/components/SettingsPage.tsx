@@ -14,6 +14,7 @@ import { ToastState } from "./Toasts";
 import { Segmented, Switch } from "./ui";
 import { AppearanceState, FONTS, TEXT_SCALE, loadFont } from "../appearance";
 import { useNav } from "../nav";
+import { keepChoice, readKeptOne, storedRaw } from "../keptChoices";
 import { IS_LINUX, IS_MAC, PLATFORM, PLATFORM_NAME, type Platform } from "../platform";
 import { PageHeader } from "./layout";
 import { Icon, IconName } from "./Icon";
@@ -52,6 +53,8 @@ const SAVES_FOUND = IS_LINUX ? "Eden's and Ryubing's" : "Eden's, Astris's and Ry
 const readerName = (id: Settings["memory_reader"], name: string) => (id === "ryujinx" && IS_LINUX ? "Ryubing / Ryujinx" : name);
 
 type SettingsTab = "game-files" | "general" | "saves" | "ebst" | "spoilers" | "appearance" | "battle-replay" | "about";
+/** The Settings section last viewed, opened when the link names none. */
+const SETTINGS_TAB_KEY = "divine-pulse-settings-tab";
 const TABS: { id: SettingsTab; label: string; icon: IconName; blurb: string }[] = [
   { id: "general", label: "General", icon: CONCEPT_ICON.settings, blurb: "Game connection and window" },
   { id: "saves", label: "Game Saves", icon: CONCEPT_ICON.archive, blurb: "Snapshots of your saves, to restore" },
@@ -389,7 +392,10 @@ interface SettingsProps {
 
 export function SettingsPage({ toasts, onSaved, appearance }: SettingsProps) {
   const nav = useNav();
-  const tab = TABS.find((t) => t.id === nav.route.tab)?.id ?? "general";
+  // A link to a section opens it; otherwise the section last viewed (General the first time).
+  const tab = TABS.find((t) => t.id === nav.route.tab)?.id
+    ?? readKeptOne<SettingsTab>(storedRaw(SETTINGS_TAB_KEY), TABS.map((t) => t.id), "general");
+  useEffect(() => keepChoice(SETTINGS_TAB_KEY, tab), [tab]);
   const setTab = (t: SettingsTab) => nav.go({ page: "settings", tab: t });
   const [settings, setSettings] = useState<Settings | null>(null);
   const [recordingLimit, setRecordingLimit] = useState("3");
