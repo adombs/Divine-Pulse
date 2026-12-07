@@ -13,7 +13,7 @@ from uuid import uuid4
 
 from ..domain import duplicates
 from ..domain.text import normalize
-from ..domain.ebst import EbstConfig
+from ..domain.ebst import EbstBackup, EbstConfig
 from ..domain.runs import DeletedRun, Rule, Run, RunSummary
 from ..domain.membership import on_roster
 from ..domain.units import Unit, UnitPlan
@@ -184,15 +184,25 @@ class BackendOperations:
         except MissingRecord as exc:
             raise RunMissing from exc
 
-    def set_run_ebst(self, run_id: str, changes: dict[str, Any]) -> EbstConfig:
+    def set_run_ebst(self, run_id: str, changes: dict[str, Any]) -> tuple[EbstConfig, EbstBackup]:
+        """Apply to all units: returns the new default and what it replaced, for Undo."""
         try:
             current = self.runs.get(run_id).ebst_default
             config = EbstConfig.model_validate({**current.model_dump(), **changes})
-            self.runs.set_ebst(run_id, config)
+            previous = self.runs.set_ebst(run_id, config)
         except MissingRecord as exc:
             raise RunMissing from exc
         self.events.publish("units_changed", {"run_id": run_id})
-        return config
+        return config, previous
+
+    def restore_run_ebst(self, run_id: str, backup: EbstBackup) -> EbstConfig:
+        """Undo Apply to all units: the default and each unit still on the roster get back what they had."""
+        try:
+            self.runs.set_ebst(run_id, backup.default, backup.units)
+        except MissingRecord as exc:
+            raise RunMissing from exc
+        self.events.publish("units_changed", {"run_id": run_id})
+        return backup.default
 
     def get_ruleset(self, run_id: str) -> list[Rule]:
         try:

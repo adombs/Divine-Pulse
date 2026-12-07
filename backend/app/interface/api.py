@@ -23,6 +23,7 @@ from ..application.operations import (
 from .inputs import (
     DuplicatesResolveIn,
     EbstIn,
+    EbstRestoreIn,
     GameDumpIn,
     GameNspsIn,
     MarksIn,
@@ -34,13 +35,13 @@ from .inputs import (
     SaveSnapshotIn,
     SettingsIn,
 )
-from ..domain.ebst import EbstConfig
+from ..domain.ebst import EbstBackup, EbstConfig
 from ..domain.runs import DeletedRun, RunSummary
 from ..domain.runs import Rule, Run
 from ..domain.units import UnitPlan
 from ..domain.battle import Battle
 from pydantic import ValidationError
-from .responses import UnitOut
+from .responses import EbstAppliedOut, UnitOut
 from .responses import PlansOut, RulesetOut, RunsOut, battle_out
 from .runtime import RuntimeView, runtime_for
 
@@ -196,12 +197,21 @@ def get_run_ebst(run_id: str, request: Request) -> EbstConfig:
 
 
 @router.put("/runs/{run_id}/ebst")
-def set_run_ebst(run_id: str, body: EbstIn, request: Request) -> EbstConfig:
-    return _call(
+def set_run_ebst(run_id: str, body: EbstIn, request: Request) -> EbstAppliedOut:
+    """Apply to all units; ``previous`` is what it replaced, for /ebst/restore."""
+    config, previous = _call(
         _state(request).operations.set_run_ebst,
         run_id,
         body.model_dump(exclude_none=True),
     )
+    return EbstAppliedOut(config=config, previous=previous)
+
+
+@router.put("/runs/{run_id}/ebst/restore")
+def restore_run_ebst(run_id: str, body: EbstRestoreIn, request: Request) -> EbstConfig:
+    """Undo Apply to all units: put back the default and the units' setups it returned as ``previous``."""
+    backup = EbstBackup(default=body.default, units=body.units)
+    return _call(_state(request).operations.restore_run_ebst, run_id, backup)
 
 
 @router.get("/runs/{run_id}/ruleset")

@@ -281,3 +281,27 @@ def test_corrupt_run_recovers_backup(tmp_path, monkeypatch):
     recovered = RunStore(tmp_path).get(run.id)
     assert recovered.name == "Test"
     assert len(notices) == 1
+
+
+def test_set_ebst_returns_what_it_replaced_and_puts_back_named_units_only(tmp_path):
+    store = RunStore(tmp_path / "runs")
+    run = store.create("Test")
+    store.apply_units(run.id, {"byleth": Unit(name="Byleth", ebst_offense="magical"), "dedue": Unit(name="Dedue")})
+    store.put_unit(run.id, "byleth", Unit(name="Byleth", ebst_offense="magical"))  # joined units take the default
+    saved = store.get(run.id)
+    old = {key: unit.ebst_config() for key, unit in saved.units.items()}
+    assert old["byleth"].offense == "magical"
+
+    previous = store.set_ebst(run.id, EbstConfig(offense="flex", multipliers={"hp": 2}))
+    assert previous.default == saved.ebst_default
+    assert previous.units == old
+    store.apply_units(run.id, {"annette": Unit(name="Annette")})  # joined after Apply
+
+    store.set_ebst(run.id, previous.default, {**previous.units, "gone": EbstConfig(offense="physical")})
+
+    after = store.get(run.id)
+    assert after.ebst_default == saved.ebst_default
+    assert after.units["byleth"].ebst_config() == old["byleth"]
+    assert after.units["dedue"].ebst_config() == old["dedue"]
+    assert after.units["annette"].ebst_config() == EbstConfig(offense="flex", multipliers={"hp": 2})
+    assert "gone" not in after.units

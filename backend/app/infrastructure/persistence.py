@@ -13,7 +13,7 @@ from pydantic import TypeAdapter
 
 from ..domain.battle import Battle, BattleUnitStats
 from ..domain.best_unit import best_unit, unit_scores
-from ..domain.ebst import EbstConfig
+from ..domain.ebst import EbstBackup, EbstConfig
 from ..domain.runs import MAIN_SCENARIOS, BestUnit, ChapterRef, DeletedRun, RunSummary
 from ..domain.membership import on_roster
 from ..domain.text import normalize
@@ -398,17 +398,31 @@ class RunStore:
             if record(run.saves, save, place, in_battle):
                 self._save(run)
 
-    def set_ebst(self, run_id: str, config: EbstConfig) -> None:
-        """Overwrite every unit and the future-unit default in one locked save."""
+    def set_ebst(
+        self, run_id: str, config: EbstConfig, units: Mapping[str, EbstConfig] | None = None
+    ) -> EbstBackup:
+        """Set the future-unit default and every unit's eBST in one locked save, and return what they were.
+
+        With ``units``, each unit named that is still on the roster gets its own setup back (Undo) and the rest keep
+        theirs; without it, every unit gets ``config``.
+        """
         with self._lock:
             run = self.get(run_id)
+            backup = EbstBackup(
+                default=run.ebst_default.model_copy(deep=True),
+                units={key: unit.ebst_config() for key, unit in run.units.items()},
+            )
             run.ebst_default = config.model_copy(deep=True)
-            for unit in run.units.values():
-                unit.ebst_offense = config.offense
-                unit.ebst_defense = config.defense
-                unit.ebst_stats = list(config.stats)
-                unit.ebst_multipliers = dict(config.multipliers)
+            for key, unit in run.units.items():
+                setup = config if units is None else units.get(key)
+                if setup is None:
+                    continue
+                unit.ebst_offense = setup.offense
+                unit.ebst_defense = setup.defense
+                unit.ebst_stats = list(setup.stats)
+                unit.ebst_multipliers = dict(setup.multipliers)
             self._save(run)
+            return backup
 
     def set_plan(self, run_id: str, key: str, plan: UnitPlan) -> None:
         """Save the plan of a character not on the roster (an empty plan forgets it), in one locked save."""

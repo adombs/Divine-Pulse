@@ -8,7 +8,7 @@ from ..domain.battle import Battle, BattleUnitStats
 from ..domain.runs import Rule, RunSummary
 from ..domain.membership import on_roster
 from ..domain.units import Unit, UnitPlan, VALUE_KEYS
-from ..domain.ebst import EbstConfig
+from ..domain.ebst import EbstBackup, EbstConfig
 from ..domain.outlook import outlook
 
 
@@ -104,3 +104,10 @@ def battle_out(battle: Battle, active: bool, route: str | None = None) -> dict:
     for unit, data in zip(battle.units, out["units"]):
         data.update(level_ups=unit.level_ups, gains=unit.gains())
     return BattleOut.model_validate(out).model_dump(mode="json", by_alias=True)
+
+
+class EbstAppliedOut(BaseModel):
+    """The run's new eBST default, and the default and units' setups it replaced (sent back to undo)."""
+
+    config: EbstConfig
+    previous: EbstBackup

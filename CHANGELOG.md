@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Apply to all units in Settings → eBST shows Undo, which gives every unit back its own eBST setup and the playthrough its previous default.
+
 ## 1.5.4 (2026-12-07)
 
 - Fog of war (The Magdred Ambush and other battles in fog): an enemy out of your units' sight isn't shown on the map, in the replay, in the unit lists or in the outlook's threats until you can see it or the fog clears, as in the game. Torches count. Hidden enemies still count in the battle's statistics.

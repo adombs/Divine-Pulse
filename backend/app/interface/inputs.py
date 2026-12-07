@@ -13,7 +13,7 @@ from pydantic import AfterValidator, BaseModel, ConfigDict, Field, field_validat
 
 from ..domain.text import clean_text
 from ..domain.settings import DuplicateBattles, MemoryReader, WindowMode
-from ..domain.ebst import OTHER_KEYS, EbstType, Multiplier, MultiplierKey, ordered_others
+from ..domain.ebst import OTHER_KEYS, EbstConfig, EbstType, Multiplier, MultiplierKey, ordered_others
 from ..domain.units import (
     PLAN_ABILITIES_MAX, PLAN_ARTS_MAX, PLAN_EQUIPMENT_MAX, PLAN_LIST_MAX, PLAN_NAME_LEN, PLAN_NOTES_LEN, SkillKey, SkillRank,
     MAX_MARKS, SupportRank, UnitMark,
@@ -156,6 +156,13 @@ class EbstIn(Body):
         if self.offense is None and self.defense is None and self.stats is None and self.multipliers is None:
             raise ValueError("Give an offense or defense type, or the stats to count")
         return self
+
+
+class EbstRestoreIn(Body):
+    """What Apply to all units replaced (its response's ``previous``), to put back. Units left out keep theirs."""
+
+    default: EbstConfig
+    units: dict[Annotated[str, Field(max_length=64)], EbstConfig] = Field(default_factory=dict, max_length=1000)
 
 
 class SettingsIn(Body):
