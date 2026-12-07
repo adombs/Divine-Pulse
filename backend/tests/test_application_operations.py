@@ -89,8 +89,8 @@ class MemoryBattles:
     def list(self, _run_id):
         return []
 
-    def delete(self, _run_id, _battle_id):
-        raise MissingRecord
+    def discard(self, _run_id, _ids):
+        return []
 
     def delete_run(self, _run_id, _entry):
         pass

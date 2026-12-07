@@ -16,6 +16,35 @@ const TOPICS: { key: LedgerPart; label: string; icon: "attack" | "growth" | "his
   { key: "combat", label: "Combat", icon: "attack" }, { key: "growth", label: "Growth & Supplies", icon: "growth" }, { key: "records", label: "Records", icon: "history" },
 ];
 const numberFormat = new Intl.NumberFormat();
+
+// The section and sorted column last chosen in each window (battles, characters), kept between visits. The sort is
+// kept by column key, so a column that no longer exists falls back to the default order. The search starts empty.
+const VIEW_KEY = "divine-pulse-run-stats-view";
+const NAME_COLUMN = "name";
+interface KeptSort { key: string; direction: LedgerSort["direction"] }
+interface KeptView { part: LedgerPart; sort: KeptSort | null }
+
+function readView(kind: LedgerKind): KeptView {
+  const fallback: KeptView = { part: "combat", sort: null };
+  try {
+    const saved = (JSON.parse(localStorage.getItem(VIEW_KEY) ?? "{}") as Record<string, Partial<KeptView> | undefined> | null)?.[kind];
+    const part = TOPICS.some((t) => t.key === saved?.part) && (kind === "characters" || saved?.part !== "records") ? saved!.part! : fallback.part;
+    const sort = saved?.sort && typeof saved.sort.key === "string" && (saved.sort.direction === "ascending" || saved.sort.direction === "descending")
+      ? { key: saved.sort.key, direction: saved.sort.direction } : null;
+    return { part, sort };
+  } catch {
+    return fallback;
+  }
+}
+
+function saveView(kind: LedgerKind, view: KeptView) {
+  try {
+    const all = JSON.parse(localStorage.getItem(VIEW_KEY) ?? "{}") as Record<string, KeptView> | null;
+    localStorage.setItem(VIEW_KEY, JSON.stringify({ ...(all && typeof all === "object" ? all : {}), [kind]: view }));
+  } catch {
+    // Storage unavailable: the choice lasts until the window is closed.
+  }
+}
 const unknown = (reason = "Not fully recorded") => <span className="run-stats-unknown" title={reason} aria-label={reason}>—</span>;
 
 export function RunStatsPopup({ kind, onClose, battles, error, onRetry }: Props) {
@@ -32,11 +61,23 @@ export function RunStatsPopup({ kind, onClose, battles, error, onRetry }: Props)
 
 function RunLedger({ kind, battles: source }: { kind: LedgerKind; battles: Battle[] }) {
   const [query, setQuery] = useState("");
-  const [part, setPart] = useState<LedgerPart>("combat");
-  const [sort, setSort] = useState<LedgerSort | null>(null);
+  const [kept, setKept] = useState(() => readView(kind));
+  const { part } = kept;
   const [recordGroup, setRecordGroup] = useState("");
   const id = useId();
   const data = useMemo(() => buildRunLedger(source, kind), [source, kind]);
+  const keep = (change: (now: KeptView) => KeptView) => setKept((now) => { const next = change(now); saveView(kind, next); return next; });
+  const setSort = (next: (old: LedgerSort | null) => LedgerSort | null) => keep((now) => {
+    const changed = next(sortOf(now));
+    return { ...now, sort: changed && { key: changed.column < 0 ? NAME_COLUMN : data.columns[now.part][changed.column].key, direction: changed.direction } };
+  });
+  // The kept sort's column, found by key: one that's gone (or saved from another version) leaves the default order.
+  function sortOf(view: KeptView): LedgerSort | null {
+    if (!view.sort) return null;
+    const column = view.sort.key === NAME_COLUMN ? -1 : data.columns[view.part].findIndex((c) => c.key === view.sort!.key);
+    return column === -1 && view.sort.key !== NAME_COLUMN ? null : { column, direction: view.sort.direction };
+  }
+  const sort = sortOf(kept);
   const { battles, run, rows, sums } = data;
   const topics = kind === "characters" ? TOPICS : TOPICS.slice(0, 2);
   const groups = [...new Set(data.columns.records.map((column) => column.group!))];
@@ -45,7 +86,7 @@ function RunLedger({ kind, battles: source }: { kind: LedgerKind; battles: Battl
   const topic = TOPICS.find((t) => t.key === part)!;
   const figures = [{ label: "Damage dealt", sum: sums.dealt, icon: CONCEPT_ICON.attack },
     { label: "Damage taken", sum: sums.taken, icon: CONCEPT_ICON.danger }, { label: "Healing given", sum: sums.healing, icon: CONCEPT_ICON.heal }, { label: "Divine Pulses", sum: { value: data.pulses }, icon: CONCEPT_ICON.pulse }];
-  const selectTopic = (next: LedgerPart) => { setPart(next); setSort(null); };
+  const selectTopic = (next: LedgerPart) => keep(() => ({ part: next, sort: null }));
   const navigateTopics = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     const next = event.key === "Home" ? 0 : event.key === "End" ? topics.length - 1 : event.key === "ArrowRight" ? (index + 1) % topics.length
       : event.key === "ArrowLeft" ? (index + topics.length - 1) % topics.length : null;
@@ -71,7 +112,7 @@ function RunLedger({ kind, battles: source }: { kind: LedgerKind; battles: Battl
         <label className="run-stats-search"><span className="sr-only">Search {kind}</span><Icon name={CONCEPT_ICON.search} /><input type="search" value={query}
           onChange={(event) => setQuery(event.target.value)} placeholder={kind === "battles" ? "Search battle or date" : "Search name or class"} /></label></div>
       <section className="run-stats-panel" id={`${id}-panel`} role="tabpanel" aria-labelledby={`${id}-${part}`}>
-        {part === "records" && <label className="run-stats-record-filter">Record group<select value={recordGroup} onChange={(event) => { setRecordGroup(event.target.value); setSort(null); }}>
+        {part === "records" && <label className="run-stats-record-filter">Record group<select value={recordGroup} onChange={(event) => { setRecordGroup(event.target.value); setSort(() => null); }}>
           <option value="">All records</option>{groups.map((group) => <option key={group}>{group}</option>)}</select></label>}
         <div className={`run-stats-table-scroll${part === "records" ? " run-records-scroll" : ""}`} tabIndex={0} role="region" aria-label={`${kind === "battles" ? "Battle" : "Character"} breakdown, scroll for more rows and columns`}>
           <table className="run-stats-table"><caption className="sr-only">Entire run {kind} · {topic.label}. Totals include every record, including search results hidden from view.</caption>

@@ -156,6 +156,10 @@ SNAPSHOT_FILE = "snapshot.json"
 LEGACY_FOLDER = "Single-file copies (1.5.2)"
 KIND_NAMES = {"auto": "Automatic", "manual": "Manual", "restore": "Before restore"}
 PARTIAL = ".partial"
+# Where a deleted snapshot waits while Undo is offered, beside the snapshots; never listed or counted.
+DELETED_FOLDER = ".deleted"
+# How long a deleted snapshot can be brought back (the page offers Undo for less); then, or at the next start, it is erased.
+UNDO_SECONDS = 30.0
 # A file being written back by a restore, until it replaces the save.
 RESTORING = ".divine-pulse-restore"
 
@@ -243,6 +247,7 @@ class SaveBackups:
         self._sleep = sleep
         self._seen: dict[Path, dict[str, tuple[int, int]]] = {}
         self._tidied: set[Path] = set()
+        self._set_aside: dict[Path, float] = {}  # deleted snapshots that Undo can bring back, and when they went
         self._keep: int | None = None
         self._lock = threading.Lock()
         self._wake = threading.Event()
@@ -298,6 +303,7 @@ class SaveBackups:
         self._wake.set()
         if self._thread is not None:
             self._thread.join(timeout=5)
+        self.erase_deleted(everything=True)
 
     def settings_changed(self) -> None:
         self._wake.set()
@@ -370,9 +376,39 @@ class SaveBackups:
                     "kept": self._record(before, snapshots) if before is not None else None}
 
     def delete(self, source_id: str, snapshot_id: str) -> None:
+        """Set a snapshot aside where undelete can bring it back for UNDO_SECONDS; it is erased after that."""
         with self._lock:
-            snapshot, _ = self._find(self.folder / _label(self._source(source_id)), snapshot_id)
-            shutil.rmtree(snapshot)
+            dest = self.folder / _label(self._source(source_id))
+            snapshot, _ = self._find(dest, snapshot_id)
+            aside = dest / DELETED_FOLDER / snapshot.name
+            if aside.exists():
+                shutil.rmtree(aside)
+            aside.parent.mkdir(exist_ok=True)
+            snapshot.rename(aside)
+            self._set_aside[aside] = self._clock()
+
+    def undelete(self, source_id: str, snapshot_id: str) -> dict[str, Any]:
+        """Undo: put a snapshot deleted in the past UNDO_SECONDS back among the others."""
+        with self._lock:
+            dest = self.folder / _label(self._source(source_id))
+            aside = dest / DELETED_FOLDER / snapshot_id
+            if aside.parent != dest / DELETED_FOLDER or aside not in self._set_aside or not aside.is_dir():
+                raise SnapshotError("That snapshot can't be brought back any more.")
+            if (dest / snapshot_id).exists():
+                raise SnapshotError("A snapshot with that name is already there.")
+            aside.rename(dest / snapshot_id)
+            del self._set_aside[aside]
+            return self._record(dest / snapshot_id, self._snapshots(dest))
+
+    def erase_deleted(self, everything: bool = False) -> None:
+        """Erase the deleted snapshots Undo is no longer offered for (all of them with `everything`)."""
+        with self._lock:
+            now = self._clock()
+            for aside, when in list(self._set_aside.items()):
+                if everything or now - when >= UNDO_SECONDS:
+                    shutil.rmtree(aside, ignore_errors=True)
+                    if not aside.exists():
+                        del self._set_aside[aside]
 
     # Worker
 
@@ -382,6 +418,10 @@ class SaveBackups:
                 self.back_up()
             except Exception:
                 log.exception("Backing up the game saves failed")
+            try:
+                self.erase_deleted()
+            except Exception:
+                log.exception("Erasing deleted save snapshots failed")
             self._wake.wait(INTERVAL)
             self._wake.clear()
 
@@ -515,7 +555,8 @@ class SaveBackups:
                 log.warning("Couldn't remove the old save snapshot %s: %s", old, exc)
 
     def _tidy(self, dest: Path) -> None:
-        """Once per run: clear unfinished snapshots, and move 1.5.2's single-file copies aside."""
+        """Once per run: clear unfinished snapshots and ones deleted before (Undo is gone with the app that offered it),
+        and move 1.5.2's single-file copies aside."""
         if dest in self._tidied or not dest.is_dir():
             return
         self._tidied.add(dest)
@@ -523,7 +564,10 @@ class SaveBackups:
             try:
                 if not child.is_dir() or child.name == LEGACY_FOLDER:
                     continue
-                if child.name.endswith(PARTIAL):
+                if child.name == DELETED_FOLDER:
+                    if not any(aside.parent == child for aside in self._set_aside):
+                        shutil.rmtree(child)
+                elif child.name.endswith(PARTIAL):
                     shutil.rmtree(child)
                 elif not (child / SNAPSHOT_FILE).exists():
                     (dest / LEGACY_FOLDER).mkdir(exist_ok=True)

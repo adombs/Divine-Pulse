@@ -173,7 +173,11 @@ def test_battle_endpoints(client):
     assert b["units"][0]["gains"] == {"str": 1}
     assert client.delete(f"/api/runs/{run_id}/battles/b1").status_code == 200
     assert client.get(f"/api/runs/{run_id}/battles").json() == []
+    assert [d.id for d in client.app_state.battles.discarded(run_id)] == ["b1"]  # set aside, so it can be undone
     assert client.delete(f"/api/runs/{run_id}/battles/b1").status_code == 404
+    assert client.post(f"/api/runs/{run_id}/battles/restore", json={"ids": ["b1"]}).status_code == 200
+    assert [b["id"] for b in client.get(f"/api/runs/{run_id}/battles").json()] == ["b1"]
+    assert client.app_state.battles.discarded(run_id) == []
 
 
 def test_deleting_a_run_deletes_its_battles(client):

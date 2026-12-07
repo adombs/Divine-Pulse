@@ -9,6 +9,7 @@
  */
 import { CONCEPT_ICON } from "../../icons/concepts";
 import { CSSProperties, KeyboardEvent, ReactNode, useMemo, useRef, useState } from "react";
+import { readKeptOne, useKept } from "../../keptChoices";
 import type { Battle } from "../../api";
 import { useNav } from "../../nav";
 import { characterKeyOfName } from "../../portraits";
@@ -35,6 +36,8 @@ type Part = "totals" | "graphs";
 type Group = "combat" | "support" | "flow" | "growth";
 const PARTS: [Part, string][] = [["totals", "Records"], ["graphs", "Graphs"]];
 const GROUPS: [Group, string][] = [["combat", "Combat"], ["support", "Support"], ["flow", "Board"], ["growth", "Growth & Supplies"]];
+// The section, graph topic and Records panel last chosen, kept from one battle to the next. The picked turn starts empty.
+const KEPT = { part: "divine-pulse-more-stats-part", group: "divine-pulse-more-stats-group", left: "divine-pulse-more-stats-left" };
 
 const DEALT: Series = { label: "Dealt", color: "var(--dealt)" };
 const TAKEN: Series = { label: "Taken", color: "var(--taken)" };
@@ -58,8 +61,8 @@ interface View {
 export function MoreStatsTab({ battle, items, seconds, history }: { battle: Battle; items: Item[]; seconds: number; history: Battle[] }) {
   const stats = useMemo(() => moreStats(battle, items), [battle, items]);
   const others = useMemo(() => history.filter((b) => b.id !== battle.id && !b.active), [history, battle.id]);
-  const [part, setPart] = useState<Part>("totals");
-  const [group, setGroup] = useState<Group>("combat");
+  const [part, setPart] = useKept<Part>(KEPT.part, (raw) => readKeptOne(raw, PARTS.map(([p]) => p), "totals"));
+  const [group, setGroup] = useKept<Group>(KEPT.group, (raw) => readKeptOne(raw, GROUPS.map(([g]) => g), "combat"));
   const [turn, setTurn] = useState<number | null>(null);
   // Kept while the window sinks away.
   const shown = useRef(1);
@@ -112,7 +115,7 @@ type Left = "standouts" | "share";
 
 function RecordsPart({ battle, seconds, stats, history }: View) {
   // Short windows show one of the two left panels at a time, picked here; taller ones show both (records.css).
-  const [left, setLeft] = useState<Left>("standouts");
+  const [left, setLeft] = useKept<Left>(KEPT.left, (raw) => readKeptOne(raw, LEFT.map(([l]) => l), "standouts"));
   const share = shareRows(stats).length > 0;
   return (
     <div className="ms-records">

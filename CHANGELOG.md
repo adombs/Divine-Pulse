@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-## 1.5.4 (2026-12-05)
+## 1.5.4 (2026-12-07)
 
 - Fog of war (The Magdred Ambush and other battles in fog): an enemy out of your units' sight isn't shown on the map, in the replay, in the unit lists or in the outlook's threats until you can see it or the fog clears, as in the game. Torches count. Hidden enemies still count in the battle's statistics.
 - eBST can weigh stats: set a multiplier for each stat and for offense and defense Flex in Settings → eBST, then Apply to all units. Str, Mag, Def and Res are listed there too, following the offense and defense types.
@@ -10,13 +10,26 @@
 - A new run can start with another run's ruleset and unit plans: choose it under "Copy rules and plans from" on the Runs page.
 - Restore a deleted run from Deleted runs on the Runs page, with its roster and battle history. Runs deleted before this version come back without their battles, which were erased then.
 - Quick search: press Ctrl+K (⌘K on macOS), or choose Search in the sidebar, then type a name to go straight to a page, a unit on the Roster or an Archive entry. Story classes stay hidden unless you reveal them.
+- Quick search lists the last few pages, units and Archive entries you picked from it before you type, then the pages.
 - The Roster opens the way you left it: the sorted column and direction, and Displayed or Base stats.
 - Drag an exported run, ruleset, battles or plans file onto the Runs page to import it.
 - Removing a rule from a run's ruleset shows Undo, which puts the rule back where it was.
+- Deleting a plan in the Planner shows Undo, which brings the plan and its notes back.
 - The All battles window keeps its sort and filters between visits; the search starts empty.
+- The Battle Stats and Character Stats windows reopen on the section and sorted column you last chose. The search still starts empty.
 - Export Team reopens with each run's unit order, including one arranged by hand, and the units left out. Units who joined since are included.
 - The Characters page reopens on the values you last chose: growth rates, base stats or max stats.
 - Erase a deleted run for good, with its battles, from Deleted runs on the Runs page. It asks first, since an erased run can't be restored.
+- Deleting a recorded battle shows Undo, which puts it back in the history.
+- The Classes page reopens with the values, tiers and genders you last chose. The search still starts empty.
+- The Archive's Combat Arts, Abilities, Magic, Weapons and Items lists reopen with the filters you last chose. The search still starts empty, and an entry opened from a link shows unfiltered.
+- Deleting a game save snapshot in Settings → Game Saves shows Undo, which brings it back. It is erased for good shortly after.
+- The Characters, Classes and Archive tables reopen sorted by the column you last chose.
+- The battle page's Units tab keeps its side and status filters and sorted column from one battle to the next, and the Stats tab its sorted column. A kept filter shows only when the battle has that side or status.
+- Clear All Marks on the Roster shows Undo, which puts every unit's marks back.
+- The Supports page's Gifts tab reopens on the list you last looked up in, and the Pairings tab on its last layout and sort.
+- The battle page's More Stats tab opens on the section, graph topic and Records panel you last chose.
+- The battle log keeps the List or Tree layout you last chose from one battle to the next.
 
 ## 1.5.3 (2026-11-24)
 

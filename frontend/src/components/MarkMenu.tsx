@@ -74,9 +74,11 @@ interface Props {
   part2: boolean;
   /** Each named unit's whole new list of marks. */
   onChange: (marks: Record<string, Mark[]>) => void;
+  /** Clear All Marks: the marks it took off, for Undo. */
+  onClearAll: (cleared: Record<string, Mark[]>) => void;
 }
 
-export function MarkMenu({ units, marksOf, part2, onChange }: Props) {
+export function MarkMenu({ units, marksOf, part2, onChange, onClearAll }: Props) {
   const [brush, setBrush] = useBrush();
   const marked = units.filter((u) => marksOf(u).length > 0);
 
@@ -142,7 +144,7 @@ export function MarkMenu({ units, marksOf, part2, onChange }: Props) {
             type="button"
             className="btn small"
             disabled={marked.length === 0}
-            onClick={() => onChange(Object.fromEntries(marked.map((u) => [u.key, []])))}
+            onClick={() => onClearAll(Object.fromEntries(marked.map((u) => [u.key, marksOf(u)])))}
           >
             Clear All Marks
           </button>

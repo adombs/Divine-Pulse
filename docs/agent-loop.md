@@ -77,8 +77,9 @@ a test in the running game. Don't repeat a closed or rejected one.
 
 1. Take one open `approved` issue with no open pull request and no `blocked` label: `priority: high` first, then oldest.
 2. All work goes into one version until the maintainer says to change the version number: never start a new one for
-   an issue, or because the current one already has a draft. Use the branch `release/<version>` for that version (the
-   one the app's version files name), creating it from `main` if needed.
+   an issue, or because the current one already has a draft. That version is the newest `release/x.y.z` branch on
+   origin (its version files name it), the one the maintainer named last: work goes there even after an older version
+   is drafted. Create a `release/<version>` branch from `main` only when the maintainer names a new version.
 3. Work on `<type>/<issue>-<description>` from that branch, as [contributing](../.github/CONTRIBUTING.md) describes:
    change, tests, a `CHANGELOG.md` line in that version's section (`## Unreleased` before it has one), local checks. Verify UI changes in the running app with a
    scratch `DIVINE_PULSE_DATA_DIR`. Review the diff before opening the pull request.

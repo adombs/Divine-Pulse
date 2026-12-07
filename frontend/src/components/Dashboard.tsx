@@ -186,6 +186,32 @@ export function Dashboard({ run, units, flashKey, part2, onGoToRuns, toasts }: P
       return left.length === Object.keys(pending).length ? pending : Object.fromEntries(left);
     });
   }, [units]);
+  // The run on screen now, for an Undo offered earlier.
+  const runOnScreen = useRef<string | null>(null);
+  runOnScreen.current = run?.id ?? null;
+  // Clear All Marks, then Undo puts back the marks each unit wore, in the run they were cleared from.
+  const clearAllMarks = (cleared: Record<string, Mark[]>) => {
+    if (!run) return;
+    const runId = run.id;
+    void saveMarks(Object.fromEntries(Object.keys(cleared).map((key) => [key, []])));
+    toasts.push({
+      kind: "info",
+      title: "Marks cleared",
+      ttl: 9000,
+      action: {
+        label: "Undo",
+        run: () => {
+          const here = runOnScreen.current === runId;
+          if (here) setPendingMarks((pending) => ({ ...pending, ...cleared }));
+          api.setMarks(runId, cleared).catch((e) => {
+            if (runOnScreen.current === runId)
+              setPendingMarks((pending) => Object.fromEntries(Object.entries(pending).filter(([key]) => !(key in cleared))));
+            toasts.push({ kind: "error", title: "Couldn't undo", body: (e as Error).message });
+          });
+        },
+      },
+    });
+  };
   const saveMarks = async (marks: Record<string, Mark[]>) => {
     if (!run) return;
     setPendingMarks((pending) => ({ ...pending, ...marks }));
@@ -328,7 +354,7 @@ export function Dashboard({ run, units, flashKey, part2, onGoToRuns, toasts }: P
               <Switch checked={compare.on} onChange={(on) => setCompare({ ...compare, on })} label="Compare as" />
             </span>
           )}
-          {units.length > 0 && <MarkMenu units={planOrder} marksOf={marksOf} part2={part2} onChange={saveMarks} />}
+          {units.length > 0 && <MarkMenu units={planOrder} marksOf={marksOf} part2={part2} onChange={saveMarks} onClearAll={clearAllMarks} />}
           <span className="toolbar-end">
             <Segmented
               label="Stat values"

@@ -5,6 +5,7 @@
  */
 import { CONCEPT_ICON } from "../../icons/concepts";
 import { useState, type ReactNode } from "react";
+import { readKeptList, useKept } from "../../keptChoices";
 import { FilterLabel } from "../FilterLabel";
 import type { Battle, BattleUnit, EnemyStats, Unit } from "../../api";
 import { CheckChips, CheckList, compareValues, FilterMenu, NoMatches, SearchBox, useSort } from "../common";
@@ -22,6 +23,7 @@ import { HpBar } from "./HpBar";
 import { deathText } from "../../deaths";
 
 type Col = "name" | "level" | "hp" | "status" | "fights" | "dealt" | "taken" | "healing" | "defeats";
+const COLUMNS: Col[] = ["name", "level", "hp", "status", "fights", "dealt", "taken", "healing", "defeats"];
 type State = "alive" | "defeated" | "left";
 
 const SIDE_OPTIONS: [Team, ReactNode][] = [
@@ -30,6 +32,9 @@ const SIDE_OPTIONS: [Team, ReactNode][] = [
   ["ally", <span className="filter-label"><span aria-hidden="true"><TeamTag team="ally" /></span>Ally Units</span>],
   ["third", <span className="filter-label"><span aria-hidden="true"><TeamTag team="third" /></span>Third Army</span>],
 ];
+// The side and status filters and the sort, kept from one battle to the next. The search starts empty.
+const KEPT = { sides: "divine-pulse-battle-units-sides", states: "divine-pulse-battle-units-states", sort: "divine-pulse-battle-units-sort" };
+
 const STATE_OPTIONS: [State, ReactNode][] = [
   ["alive", <FilterLabel icon={CONCEPT_ICON.heal}>Alive</FilterLabel>],
   ["defeated", <FilterLabel icon={CONCEPT_ICON.defeat}>Killed</FilterLabel>],
@@ -72,10 +77,10 @@ interface Props {
 
 export function UnitsTab({ battle, items, selected, onSelect, roster, part2 }: Props) {
   const risks = new Map((battle.outlook?.at_risk ?? []).map((r) => [r.key, r]));
-  const [sides, setSides] = useState<Team[]>([]);
-  const [states, setStates] = useState<State[]>([]);
+  const [keptSides, setSides] = useKept(KEPT.sides, (raw) => readKeptList(raw, SIDE_OPTIONS.map(([t]) => t)));
+  const [keptStates, setStates] = useKept(KEPT.states, (raw) => readKeptList(raw, STATE_OPTIONS.map(([s]) => s)));
   const [query, setQuery] = useState("");
-  const { sort, header } = useSort<Col>({ key: "status", dir: 1 }, ["name", "status"]);
+  const { sort, header } = useSort<Col>({ key: "status", dir: 1 }, ["name", "status"], { key: KEPT.sort, columns: COLUMNS });
 
   // Your units that died for good in this battle (the run's Roster has their death).
   // A guest that isn't on the run's roster is listed (it fought on your side) but its numbers aren't counted.
@@ -151,12 +156,15 @@ export function UnitsTab({ battle, items, selected, onSelect, roster, part2 }: P
       case "defeats": return r.defeats ?? -1;
     }
   };
-  const rows = all
-    .filter((r) => (!query || searchMatches(query, r.name, r.className)) && (!sides.length || sides.includes(r.team)) && (!states.length || states.includes(state(r))))
-    .sort((a, b) => sort.dir * compareValues(value(a, sort.key), value(b, sort.key)) || Number(b.army) - Number(a.army) || a.name.localeCompare(b.name));
   // Only the choices this battle has.
   const sideOptions = SIDE_OPTIONS.filter(([t]) => all.some((r) => r.team === t));
   const stateOptions = STATE_OPTIONS.filter(([s]) => s !== "left" || all.some((r) => state(r) === "left"));
+  // A kept filter counts only while this battle has that choice, so it always shows as a chip and never hides units unseen.
+  const sides = keptSides.filter((t) => sideOptions.some(([o]) => o === t));
+  const states = keptStates.filter((s) => stateOptions.some(([o]) => o === s));
+  const rows = all
+    .filter((r) => (!query || searchMatches(query, r.name, r.className)) && (!sides.length || sides.includes(r.team)) && (!states.length || states.includes(state(r))))
+    .sort((a, b) => sort.dir * compareValues(value(a, sort.key), value(b, sort.key)) || Number(b.army) - Number(a.army) || a.name.localeCompare(b.name));
   const shown = all.some((r) => r.id === selected) ? selected : (rows[0]?.id ?? all[0].id);
   const clear = () => {
     setSides([]);

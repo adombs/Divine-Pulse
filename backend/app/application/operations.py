@@ -335,11 +335,14 @@ class BackendOperations:
             raise RunMissing from exc
 
     def delete_battle(self, run_id: str, battle_id: str) -> None:
+        """Take a battle out of the history, setting it aside as a discarded copy so restore_battles can undo it."""
         try:
-            self.battles.delete(run_id, battle_id)
+            moved = self.battles.discard(run_id, [battle_id])
         except MissingRecord as exc:
             raise BattleMissing from exc
-        self.events.publish("battle", {"active": self.scanner.current_battle() is not None, "history": True})
+        if not moved:
+            raise BattleMissing
+        self._history_changed()
 
     def duplicate_groups(self, run_id: str) -> dict[str, Any]:
         self._require_run(run_id)
@@ -452,6 +455,9 @@ class BackendOperations:
 
     def delete_save_snapshot(self, source_id: str, snapshot_id: str) -> None:
         self._save_backups().delete(source_id, snapshot_id)
+
+    def undelete_save_snapshot(self, source_id: str, snapshot_id: str) -> dict[str, Any]:
+        return self._save_backups().undelete(source_id, snapshot_id)
 
     def _save_backups(self) -> SaveBackupOperations:
         if self.save_backups is None:

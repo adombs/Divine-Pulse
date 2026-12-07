@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { findEntries, searchEntries } from "../src/quickSearch.ts";
+import { findEntries, rememberPick, searchEntries } from "../src/quickSearch.ts";
 import { toHash } from "../src/routes.ts";
 
 // Made-up names, but for the story class, which the spoiler rule goes by.
@@ -46,4 +46,23 @@ test("a full name finds a character, an empty query offers the pages, and result
 
 test("without the game's reference data, pages and units are still found", () => {
   assert.deepEqual(names(findEntries(searchEntries({ ...sources, data: null }), "bram")), ["Bram"]);
+});
+
+test("with nothing typed, recent picks come first, then the pages", () => {
+  const entries = searchEntries(sources);
+  const pick = (recent, query) => rememberPick(recent, findEntries(entries, query)[0]);
+  let recent = pick([], "home");
+  recent = pick(recent, "bram");
+  recent = pick(recent, "tester");
+  recent = pick(recent, "home");  // picked again: first, once
+  assert.deepEqual(names(findEntries(entries, "", 30, recent)), ["Home", "Tester", "Bram", "Archive"]);
+  for (const query of ["ada", "spark", "tonic", "probe", "archive"]) recent = pick(recent, query);
+  assert.equal(recent.length, 5);
+  assert.deepEqual(names(findEntries(entries, "", 30, recent)), ["Archive", "Probe", "Tonic", "Spark", "Ada", "Home"]);
+});
+
+test("a recent pick that can't be found now is left out", () => {
+  const recent = ["Roster #/roster//u1", "Class #/archive/classes/Emperor", "Page #/archive"];
+  const now = searchEntries({ ...sources, units: [] });
+  assert.deepEqual(names(findEntries(now, "", 30, recent)), ["Archive", "Home"]);
 });
