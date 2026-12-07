@@ -15,6 +15,12 @@ export function readKeptList<T>(raw: string | null, known: readonly T[]): T[] {
   return Array.isArray(saved) ? known.filter((k) => saved.includes(k)) : [];
 }
 
+/** A saved name checked later against what exists (a class, say), or "" when none was saved. */
+export function readKeptName(raw: string | null): string {
+  const saved = parse(raw);
+  return typeof saved === "string" ? saved.slice(0, 200) : "";
+}
+
 /** The saved value if it still exists, else `fallback`. */
 export function readKeptOne<T>(raw: string | null, known: readonly T[], fallback: T): T {
   const saved = parse(raw);
