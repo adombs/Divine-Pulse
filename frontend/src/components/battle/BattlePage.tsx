@@ -26,8 +26,10 @@ import { factionOf } from "./factions";
 import { useSpoiler } from "../../spoilers";
 import { personFor, usePortraitData } from "../../persons";
 import { rosterUnits } from "../../roster";
+import { BATTLE_TAB_KEY, BattleTab, openingTab } from "../../battleTab";
+import { keepChoice, storedRaw } from "../../keptChoices";
 
-type View = "overview" | "units" | "more";
+type View = BattleTab;
 
 interface Props {
   battle: Battle | null;
@@ -123,7 +125,12 @@ export function BattleView(p: ViewProps) {
   const [showIdentities] = useSpoiler("identities");
   const [showLaterPortraits] = useSpoiler("portraits");
   const go = useNav().go;
-  const [view, setView] = useState<View>(at && !fell ? "units" : "overview");
+  const [view, setView] = useState<View>(() => openingTab({ at, fell, recording: !!recording, raw: storedRaw(BATTLE_TAB_KEY) }));
+  // A tab chosen on a recorded battle is where the next one opens.
+  const chooseView = (next: View) => {
+    setView(next);
+    if (recording) keepChoice(BATTLE_TAB_KEY, next);
+  };
   // The unit open in the character popup ("a:<key>" / "e:<slot>"), from anywhere on the page, and the one whose card
   // is beside the Units table (units opened there show in that card).
   const [unit, setUnit] = useState<string | null>(null);
@@ -250,7 +257,7 @@ export function BattleView(p: ViewProps) {
           }
           tabs={tabs}
           tab={view}
-          onTab={setView}
+          onTab={chooseView}
         />
         <div key={view} className={`battle-body view-${view} view-enter`}>
           {view === "overview" && <OverviewTab battle={battle} items={items} seconds={seconds} fell={fell} />}

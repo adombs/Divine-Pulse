@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Apply to all units in Settings → eBST shows Undo, which gives every unit back its own eBST setup and the playthrough its previous default.
+- A recorded battle opens on the tab you last chose there: Overview, Units or More Stats.
 
 ## 1.5.4 (2026-12-07)
 
