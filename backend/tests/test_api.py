@@ -315,3 +315,26 @@ def test_erase_a_deleted_run(client):
     assert client.get("/api/runs/deleted").json() == []
     assert client.delete(f"/api/runs/deleted/{entry}").status_code == 404
     assert client.post(f"/api/runs/deleted/{entry}/restore").status_code == 404
+
+
+def test_apply_ebst_to_all_units_can_be_undone(client):
+    from app.domain.units import Unit
+
+    run_id = make_run(client, "eBST undo")
+    aster = Unit(name="Aster", ebst_offense="magical", ebst_stats=["dex"])
+    client.app_state.store.put_unit(run_id, "aster", aster)
+    client.app_state.store.put_unit(run_id, "aster", aster)  # a new unit takes the default; now its own
+    applied = client.put(f"/api/runs/{run_id}/ebst", json={"offense": "flex", "multipliers": {"hp": 2}})
+    assert applied.status_code == 200
+    body = applied.json()
+    assert body["config"]["offense"] == "flex"
+    assert body["previous"]["units"]["aster"] == {"offense": "magical", "defense": "auto", "stats": ["dex"], "multipliers": {}}
+
+    restored = client.put(f"/api/runs/{run_id}/ebst/restore", json=body["previous"])
+    assert restored.status_code == 200
+    assert restored.json() == body["previous"]["default"]
+    units = {unit["key"]: unit for unit in client.get(f"/api/runs/{run_id}/units").json()}
+    assert units["aster"]["ebst_effective"] == body["previous"]["units"]["aster"]
+    bad = {**body["previous"], "units": {"aster": {"offense": "sideways"}}}
+    assert client.put(f"/api/runs/{run_id}/ebst/restore", json=bad).status_code == 422
+    assert client.put("/api/runs/missing/ebst/restore", json=body["previous"]).status_code == 404

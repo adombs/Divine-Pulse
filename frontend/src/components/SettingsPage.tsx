@@ -300,8 +300,21 @@ function EbstSection({ runId, toasts }: { runId: string | null; toasts: ToastSta
   const apply = async () => {
     setSaving(true);
     try {
-      setConfig(await api.setRunEbst(runId, config));
-      toasts.push({ kind: "ok", title: "eBST applied to all units" });
+      const { config: saved, previous } = await api.setRunEbst(runId, config);
+      setConfig(saved);
+      toasts.push({
+        kind: "ok",
+        title: "eBST applied to all units",
+        ttl: 9000,
+        action: {
+          label: "Undo",
+          run: () => {
+            api.restoreRunEbst(runId, previous)
+              .then(setConfig)
+              .catch((e) => toasts.push({ kind: "error", title: "Couldn't undo", body: (e as Error).message }));
+          },
+        },
+      });
     } catch (err) {
       toasts.push({ kind: "error", title: "Couldn't apply eBST", body: (err as Error).message });
     } finally {

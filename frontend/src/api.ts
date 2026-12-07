@@ -1,4 +1,4 @@
-import type { EbstConfig } from "./ebst";
+import type { EbstBackup, EbstConfig } from "./ebst";
 import type { Rule } from "./ruleset";
 import type { SkillKey } from "./reference/types";
 
@@ -717,7 +717,11 @@ export const api = {
   units: (runId: string) => request<Unit[]>("GET", `/runs/${enc(runId)}/units`),
   /** Change a unit's offense / defense type or which other stats count. */
   runEbst: (runId: string) => request<EbstConfig>("GET", `/runs/${enc(runId)}/ebst`),
-  setRunEbst: (runId: string, body: EbstConfig) => request<EbstConfig>("PUT", `/runs/${enc(runId)}/ebst`, body),
+  /** Apply to all units; `previous` is what it replaced, which restoreRunEbst puts back. */
+  setRunEbst: (runId: string, body: EbstConfig) =>
+    request<{ config: EbstConfig; previous: EbstBackup }>("PUT", `/runs/${enc(runId)}/ebst`, body),
+  restoreRunEbst: (runId: string, previous: EbstBackup) =>
+    request<EbstConfig>("PUT", `/runs/${enc(runId)}/ebst/restore`, previous),
   setUnitEbst: (runId: string, key: string, body: Partial<EbstConfig>) =>
     request<Unit>("PUT", `/runs/${enc(runId)}/units/${enc(key)}/ebst`, body),
   /** Replace the Roster marks of the units named ([] clears them); returns them as saved. */
