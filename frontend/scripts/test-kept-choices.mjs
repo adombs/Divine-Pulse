@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readKeptList, readKeptOne, readKeptSort } from "../src/keptChoices.ts";
+import { readKeptList, readKeptName, readKeptOne, readKeptSort } from "../src/keptChoices.ts";
 import { openingTab } from "../src/battleTab.ts";
 
 const WEAPONS = ["Sword", "Lance", "Axe"];
@@ -42,4 +42,11 @@ test("a recorded battle opens on the tab last chosen; links and the live battle 
   assert.equal(openingTab({ at: null, fell: null, recording: false, raw: kept }), "overview");
   assert.equal(openingTab({ at: "felix", fell: null, recording: true, raw: kept }), "units");
   assert.equal(openingTab({ at: "felix", fell: "felix", recording: true, raw: kept }), "overview");
+});
+
+test("a kept name reads back as text, and anything else as none", () => {
+  assert.equal(readKeptName(JSON.stringify("Wyvern Lord")), "Wyvern Lord");
+  assert.equal(readKeptName(null), "");
+  assert.equal(readKeptName("not json"), "");
+  assert.equal(readKeptName(JSON.stringify(3)), "");
 });

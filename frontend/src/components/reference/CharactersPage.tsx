@@ -9,6 +9,7 @@ import { characterPortraitKey, deadCharacterKeys, runCharacterKeys, unitForChara
 import { onRoster } from "../../roster";
 import { crestLabel, crestName } from "../../reference/crests";
 import { canonical, searchMatches } from "../../fuzzy";
+import { readKeptName, useKept } from "../../keptChoices";
 import {
   Character,
   GameClass,
@@ -90,13 +91,15 @@ export function CharacterTable({ data, units, part2 }: { data: ReferenceData } &
     }
   };
   const [filter, setFilter] = useState("");
-  const [withClass, setWithClass] = useState("");
+  // Kept between visits; a class since hidden by the spoiler setting, or gone, shows as none.
+  const [withClass, setWithClass] = useKept("divine-pulse-characters-with-class", readKeptName);
   const selected = nav.route.id ?? null;
   const select = (key: string) => nav.go({ page: "archive", tab: "characters", id: key });
   const { sort, header } = useSort<SortKey>({ key: "house", dir: 1 }, ["name", "house"], { key: "divine-pulse-characters-sort", columns: ["name", "house", ...STAT_KEYS, "total"] });
 
   const availableClasses = data.classes.filter((c) => showStoryClasses || !isStoryClass(c.name));
-  const cls = view === "growths" ? availableClasses.find((c) => c.name === withClass) : undefined;
+  const shownClass = availableClasses.find((c) => c.name === withClass);
+  const cls = view === "growths" ? shownClass : undefined;
   const inRun = useMemo(() => runCharacterKeys(units), [units]);
   const dead = useMemo(() => deadCharacterKeys(units), [units]);
   const value = (c: Character, k: StatKey) => c[view][k] + (cls ? cls.growths[k] : 0);
@@ -133,7 +136,7 @@ export function CharacterTable({ data, units, part2 }: { data: ReferenceData } &
       <div className="toolbar">
         <SearchBox placeholder="Search name, crest, ability" value={filter} onChange={setFilter} />
         <FilterMenu
-          count={peopleCount + Number(!!withClass)}
+          count={peopleCount + Number(!!shownClass)}
           onClear={() => {
             clearPeople();
             setWithClass("");
@@ -146,7 +149,7 @@ export function CharacterTable({ data, units, part2 }: { data: ReferenceData } &
           }
         >
           <PeopleFilterFields fields={["affiliation", "run", "status"]} />
-          <ClassGrowthFilter classes={availableClasses} value={availableClasses.some((c) => c.name === withClass) ? withClass : ""} onChange={setWithClass} />
+          <ClassGrowthFilter classes={availableClasses} value={shownClass ? withClass : ""} onChange={setWithClass} />
         </FilterMenu>
         <span className="toolbar-end">
           <Segmented label="Values" value={view} onChange={setView} options={(Object.keys(VIEW_LABEL) as View[]).map((v) => [v, VIEW_LABEL[v]] as const)} />
