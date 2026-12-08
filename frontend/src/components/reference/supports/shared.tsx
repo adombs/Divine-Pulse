@@ -240,8 +240,13 @@ export function FilterControls({
     <FilterMenu
       count={active}
       onClear={() => {
-        clearPeople();
-        set({ endingsOnly: false });
+        const was = filters;
+        const restorePeople = clearPeople();
+        setFilters({ ...filters, endingsOnly: false });
+        return () => {
+          restorePeople();
+          setFilters(was);
+        };
       }}
       chips={
         <>

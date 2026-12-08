@@ -20,6 +20,7 @@
 - The replay export keeps the camera mode (Dynamic or Static) and zoom you last used. A static camera still starts in the middle of each battle's map.
 - Deleting a run on the Runs page shows Undo, which brings the run back with its roster and battles, still in use if it was.
 - Editing a rule in a run's ruleset shows Undo, which puts the rule's old name and description back.
+- Clear Filters, on every page with a Filters panel, shows Undo, which puts back the filters you had set.
 
 ## 1.5.4 (2026-12-07)
 

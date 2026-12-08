@@ -138,8 +138,13 @@ export function CharacterTable({ data, units, part2 }: { data: ReferenceData } &
         <FilterMenu
           count={peopleCount + Number(!!shownClass)}
           onClear={() => {
-            clearPeople();
+            const was = withClass;
+            const restorePeople = clearPeople();
             setWithClass("");
+            return () => {
+              restorePeople();
+              setWithClass(was);
+            };
           }}
           chips={
             <>

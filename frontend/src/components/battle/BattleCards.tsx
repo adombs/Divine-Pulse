@@ -146,7 +146,11 @@ export function BattleCards({ history, live, roster, part2, onOpenRecording, onS
           <SearchBox value={query} onChange={setQuery} placeholder="Search battles, places, units" />
           <FilterMenu
             count={count}
-            onClear={() => setFilters(NO_BATTLE_FILTERS)}
+            onClear={() => {
+              const was = filters;
+              setFilters(NO_BATTLE_FILTERS);
+              return () => setFilters(was);
+            }}
             chips={
               <>
                 <CheckChips options={KIND_OPTIONS} value={filters.kinds} onChange={(kinds) => set({ kinds })} />

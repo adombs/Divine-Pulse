@@ -12,7 +12,7 @@ import { QuickSearch } from "./components/QuickSearch";
 import { keyLabel, IS_MAC } from "./platform";
 import "./components/sidebar-motion.css";
 import { DuplicateEvent, refreshDuplicates, restoreDuplicates, setDuplicateRun } from "./duplicateBattles";
-import { Toasts, useToasts } from "./components/Toasts";
+import { ToastContext, Toasts, useToasts } from "./components/Toasts";
 import { RunIcon, runIconUrl } from "./components/ui";
 import { PortraitPhaseContext, useAppearance } from "./appearance";
 import { showPart2 } from "./portraits";
@@ -387,6 +387,7 @@ export default function App() {
   if (wasGated.current) return null;
 
   return (
+    <ToastContext.Provider value={toasts}>
     <NavProvider nav={nav}>
     <PeopleFiltersContext.Provider value={peopleFilters}>
     <RunLoadedContext.Provider value={loaded}>
@@ -531,5 +532,6 @@ export default function App() {
     </RunLoadedContext.Provider>
     </PeopleFiltersContext.Provider>
     </NavProvider>
+    </ToastContext.Provider>
   );
 }

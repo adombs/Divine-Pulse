@@ -1,7 +1,8 @@
 import { CONCEPT_ICON } from "../icons/concepts";
-import { ReactNode, useEffect, useRef, useState } from "react";
+import { ReactNode, useContext, useEffect, useRef, useState } from "react";
 import { StatTip } from "./ui";
 import { Icon } from "./Icon";
+import { ToastContext } from "./Toasts";
 import { SPOILER_CATEGORIES, SpoilerCategory, useSpoiler } from "../spoilers";
 import { keepChoice, readKeptSort, storedRaw } from "../keptChoices";
 
@@ -232,7 +233,8 @@ export function SearchBox({ value, onChange, placeholder }: { value: string; onC
 
 /**
  * The Filters button used on every page: its panel holds the page's filter fields, with a "Clear filters"
- * button whenever any is on. Active filters show as chips after the button (`chips`).
+ * button whenever any is on. Active filters show as chips after the button (`chips`). When `onClear` returns a function,
+ * Clear Filters shows Undo, which calls it to put the filters back.
  */
 export function FilterMenu({
   count,
@@ -243,18 +245,23 @@ export function FilterMenu({
   small,
 }: {
   count: number;
-  onClear: () => void;
+  onClear: () => void | (() => void);
   children: ReactNode;
   chips?: ReactNode;
   label?: string;
   small?: boolean;
 }) {
+  const toasts = useContext(ToastContext);
+  const clear = () => {
+    const restore = onClear();
+    if (restore && toasts) toasts.push({ kind: "info", title: "Cleared the filters", ttl: 9000, action: { label: "Undo", run: restore } });
+  };
   return (
     <>
       <Dropdown label={label} badge={count} small={small}>
         {children}
         {count > 0 && (
-          <button type="button" className="btn small" onClick={onClear}>
+          <button type="button" className="btn small" onClick={clear}>
             Clear Filters
           </button>
         )}
