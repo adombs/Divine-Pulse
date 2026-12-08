@@ -757,7 +757,9 @@ export const api = {
     return request<RunSummary>("POST", "/runs/import" + (query.size ? "?" + query : ""), body);
   },
   exportBattles: (runId: string) => request<Record<string, unknown>>("GET", `/runs/${enc(runId)}/battles/export`),
-  importBattles: (runId: string, body: unknown) => request<{ added: number }>("POST", `/runs/${enc(runId)}/battles/import`, body),
+  importBattles: (runId: string, body: unknown) => request<{ added: number; ids: string[] }>("POST", `/runs/${enc(runId)}/battles/import`, body),
+  /** Takes these battles out of the history (Undo after an import); ids no longer there are skipped. */
+  discardBattles: (runId: string, ids: string[]) => request<{ removed: number }>("POST", `/runs/${enc(runId)}/battles/discard`, { ids }),
   deleteBattle: (runId: string, id: string) => request<void>("DELETE", `/runs/${enc(runId)}/battles/${enc(id)}`),
   duplicateBattles: (runId: string) => request<DuplicateGroups>("GET", `/runs/${enc(runId)}/battles/duplicates`),
   resolveDuplicates: (runId: string, keep: string, discard: string[]) =>
