@@ -17,6 +17,7 @@
 - The battle log's timeline view keeps the zoom you set on its slider, from one battle to the next and between visits.
 - Importing a run as a new run shows Undo, which moves it to Deleted runs. An import that overwrote a run has no Undo.
 - The replay export keeps the camera mode (Dynamic or Static) and zoom you last used. A static camera still starts in the middle of each battle's map.
+- Deleting a run on the Runs page shows Undo, which brings the run back with its roster and battles, still in use if it was.
 
 ## 1.5.4 (2026-12-07)
 

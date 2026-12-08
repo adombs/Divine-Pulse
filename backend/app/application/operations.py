@@ -139,7 +139,8 @@ class BackendOperations:
             raise RunMissing from exc
         self.events.publish("runs_changed")
 
-    def delete_run(self, run_id: str) -> None:
+    def delete_run(self, run_id: str) -> str:
+        """Delete a run and its battles; returns its Deleted runs entry, which restore_run brings back."""
         try:
             entry = self.runs.delete(run_id)
         except MissingRecord as exc:
@@ -149,6 +150,7 @@ class BackendOperations:
             remaining = self.runs.list()
             self.settings.update(active_run_id=remaining[0].id if remaining else None)
         self.events.publish("runs_changed")
+        return entry
 
     def deleted_runs(self) -> list[DeletedRun]:
         return self.runs.deleted()

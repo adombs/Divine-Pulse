@@ -200,6 +200,25 @@ def test_deleting_a_run_deletes_its_battles(client):
     assert client.get(f"/api/runs/{run_id}/battles").json() == []
 
 
+def test_undo_a_run_delete_with_the_entry_it_returns(client):
+    """The Runs page's Undo restores the deleted run, battles included, from the entry the delete answered with."""
+    from datetime import datetime, timezone
+
+    from app.battle import Battle
+
+    run_id = make_run(client, "Undo me")
+    client.app_state.battles.add(Battle(id="b1", run_id=run_id, started_at=datetime(2026, 10, 14, tzinfo=timezone.utc)))
+    deleted = client.delete(f"/api/runs/{run_id}")
+    assert deleted.status_code == 200
+    entry = deleted.json()["entry"]
+    assert [r["entry"] for r in client.get("/api/runs/deleted").json()] == [entry]
+    restored = client.post(f"/api/runs/deleted/{entry}/restore")
+    assert restored.status_code == 200
+    assert restored.json()["id"] == run_id
+    assert [b["id"] for b in client.get(f"/api/runs/{run_id}/battles").json()] == ["b1"]
+    assert client.get("/api/runs/deleted").json() == []
+
+
 def test_the_app_shares_the_launchers_settings(tmp_path):
     from app.config import SettingsStore
     from app.main import create_app
