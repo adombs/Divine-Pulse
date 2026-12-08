@@ -9,6 +9,7 @@
 - Reset to current in the Planner shows Undo, which brings the plan back as it was.
 - Importing a ruleset into a run that already has rules shows Undo, which gives the run back the rules it had.
 - Show all spoilers and Hide all spoilers in Settings → Spoilers show Undo, which puts back the choice you had made for each category.
+- The Saves restored dialog in Settings → Game Saves has Undo restore, which puts your saves back as they were just before the restore.
 
 ## 1.5.4 (2026-12-07)
 
