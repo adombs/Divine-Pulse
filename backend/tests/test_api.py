@@ -71,10 +71,18 @@ def test_run_and_battle_export_import_round_trip(client):
 
     battle_file = client.get(f"/api/runs/{source_id}/battles/export").json()
     assert battle_file["format"] == "divine-pulse-battles"
-    assert client.post(f"/api/runs/{new_id}/battles/import", json=battle_file).json() == {"added": 1}
-    assert client.post(f"/api/runs/{source_id}/battles/import", json=battle_file).json() == {"added": 1}
+    assert client.post(f"/api/runs/{new_id}/battles/import", json=battle_file).json()["added"] == 1
+    added = client.post(f"/api/runs/{source_id}/battles/import", json=battle_file).json()
+    assert added["added"] == 1 and len(added["ids"]) == 1
     copied = client.get(f"/api/runs/{source_id}/battles").json()
     assert len({battle["id"] for battle in copied}) == 2
+    assert added["ids"][0] in {battle["id"] for battle in copied} and added["ids"][0] != "battle-one"
+    # Undo takes out exactly the imported battles, and is harmless when repeated.
+    assert client.post(f"/api/runs/{source_id}/battles/discard", json={"ids": added["ids"]}).json() == {"removed": 1}
+    assert [battle["id"] for battle in client.get(f"/api/runs/{source_id}/battles").json()] == ["battle-one"]
+    assert client.post(f"/api/runs/{source_id}/battles/discard", json={"ids": added["ids"]}).json() == {"removed": 0}
+    assert client.post("/api/runs/missing/battles/discard", json={"ids": added["ids"]}).status_code == 404
+    client.post(f"/api/runs/{source_id}/battles/import", json=battle_file)
     replaced = client.post("/api/runs/import?overwrite=true", json=exported)
     assert replaced.status_code == 200 and replaced.json()["id"] == source_id
     assert len(client.get(f"/api/runs/{source_id}/battles").json()) == 1

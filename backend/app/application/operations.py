@@ -427,7 +427,8 @@ class BackendOperations:
         self.events.publish("battle", {"active": live is not None, "history": True})
         return self.get_run(imported.id)
 
-    def import_battles(self, run_id: str, battles: list[Battle]) -> int:
+    def import_battles(self, run_id: str, battles: list[Battle]) -> list[str]:
+        """Add copies of the battles to the run's history with new ids, and return those ids (Undo takes them back out)."""
         try:
             self.runs.get(run_id)
         except MissingRecord as exc:
@@ -436,7 +437,17 @@ class BackendOperations:
         if copies:
             self.battles.extend(run_id, copies)
             self.events.publish("battle", {"active": self.scanner.current_battle() is not None, "history": True})
-        return len(copies)
+        return [copy.id for copy in copies]
+
+    def discard_battles(self, run_id: str, ids: list[str]) -> int:
+        """Take these battles out of the history (Undo after an import), setting them aside like a deleted battle.
+        Ids no longer in the history are skipped; returns how many were taken out."""
+        self._require_run(run_id)
+        moved = self.battles.discard(run_id, ids)
+        if moved:
+            relink_deaths(self.runs, run_id, self.battles.list(run_id), self.events)
+            self._history_changed()
+        return len(moved)
 
     def check_memory(self) -> dict[str, Any]:
         return self.memory_check.check()

@@ -61,6 +61,7 @@ A battle's identity in a run is `(scenario, quest)`, the quest only when it is i
 | `GET /api/runs/{run_id}/battles/duplicates` | 200 `{groups: [{scenario, quest, name, best, battles: [{id, started_at, ended_at, seconds, turn, enemies_defeated, enemies_start, log_len}]}]}`; copies newest first, groups by scenario; 404 for an unknown run |
 | `POST /api/runs/{run_id}/battles/duplicates/resolve` `{keep, discard: [id]}` | moves `discard` to the discarded file and returns `{groups}`; 404 unknown run; 400 if `keep` is in `discard` or an id is not in the run's history; 422 for a bad body |
 | `POST /api/runs/{run_id}/battles/restore` `{ids: [id]}` | moves those battles from the discarded file back into the history (ordered by id) and returns `{groups}`; unknown ids are ignored; 404 unknown run |
+| `POST /api/runs/{run_id}/battles/discard` `{ids: [id]}` | moves those battles from the history to the discarded file (Undo after a battles import) and returns `{removed}`, how many moved; ids not in the history are ignored; 404 unknown run; 422 for a bad body |
 | SSE `battle` `{active, history: true}` | published on every change to the history by these routes and by `keep_best` / `keep_latest` |
 | SSE `duplicate_battles` `{run_id, name, kept, kept_turn, discarded: [id]}` | published only when `keep_best` or `keep_latest` set copies aside |
 

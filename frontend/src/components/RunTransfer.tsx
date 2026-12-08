@@ -91,7 +91,25 @@ export function RunTransfer({ mode, runs, toasts, onClose, kind: initialKind = n
         else await saveRules(incoming);
       } else {
         const result = await api.importBattles(runId, payload);
-        toasts.push({ kind: "ok", title: "Imported " + result.added + " battle" + (result.added === 1 ? "" : "s") });
+        const target = runId;
+        const plural = (n: number) => n + " battle" + (n === 1 ? "" : "s");
+        // Undo takes out exactly the battles this import added.
+        toasts.push({
+          kind: "ok",
+          title: "Imported " + plural(result.added),
+          ...(result.ids.length ? {
+            ttl: 9000,
+            action: {
+              label: "Undo",
+              run: () => {
+                api.discardBattles(target, result.ids).then(
+                  (done) => toasts.push({ kind: "ok", title: "Took out " + plural(done.removed) }),
+                  (error: Error) => toasts.push({ kind: "error", title: "Couldn't take the imported battles out", body: error.message }),
+                );
+              },
+            },
+          } : {}),
+        });
         onClose();
       }
     } catch (error) { toasts.push({ kind: "error", title: "Couldn't import " + KIND_LABEL[kind], body: (error as Error).message }); }

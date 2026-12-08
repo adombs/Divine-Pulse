@@ -367,7 +367,13 @@ def import_battles(run_id: str, body: dict, request: Request) -> dict:
         battles = [Battle.model_validate(item) for item in body["battles"]]
     except (ValidationError, TypeError, ValueError, KeyError) as exc:
         raise HTTPException(422, f"Invalid battles file: {exc}") from exc
-    return {"added": _call(_state(request).operations.import_battles, run_id, battles)}
+    ids = _call(_state(request).operations.import_battles, run_id, battles)
+    return {"added": len(ids), "ids": ids}
+
+
+@router.post("/runs/{run_id}/battles/discard")
+def discard_battles(run_id: str, body: RestoreIn, request: Request) -> dict:
+    return {"removed": _call(_state(request).operations.discard_battles, run_id, body.ids)}
 
 
 @router.get("/runs/{run_id}/battles/duplicates")
