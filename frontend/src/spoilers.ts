@@ -48,10 +48,17 @@ export function setSpoiler(category: SpoilerCategory, shown: boolean): void {
   try { localStorage.setItem(KEY, JSON.stringify(preferences)); } catch { /* Keep the choice in memory. */ }
   emit();
 }
-export function setAllSpoilers(shown: boolean): void {
-  preferences = Object.fromEntries(Object.keys(HIDDEN).map((key) => [key, shown])) as SpoilerPreferences;
+/** Sets every category at once and returns the choices it replaced, so they can be put back. */
+export function setAllSpoilers(shown: boolean): SpoilerPreferences {
+  return setSpoilers(Object.fromEntries(Object.keys(HIDDEN).map((key) => [key, shown])) as SpoilerPreferences);
+}
+/** Replaces every category's choice (Undo after Show all or Hide all) and returns the choices it replaced. */
+export function setSpoilers(next: SpoilerPreferences): SpoilerPreferences {
+  const previous = preferences;
+  preferences = { ...next };
   try { localStorage.setItem(KEY, JSON.stringify(preferences)); } catch { /* Keep the choices in memory. */ }
   emit();
+  return previous;
 }
 export function useSpoilers() {
   return { preferences: useSyncExternalStore(subscribeSpoilers, snapshot, () => HIDDEN), setSpoiler };
