@@ -9,7 +9,7 @@ import { CONCEPT_ICON } from "../icons/concepts";
 import { FormEvent, KeyboardEvent, ReactNode, useEffect, useId, useRef, useState } from "react";
 import { About, api, LABELS, SaveBackupStatus, SaveFolderBackups, SaveSnapshot, Settings } from "../api";
 import { DEFAULT_CONFIG, EBST_TYPES, EbstConfig, EbstType, multiplierOf, MultiplierKey, OTHER_KEYS } from "../ebst";
-import { SPOILER_CATEGORIES, SpoilerCategory, setAllSpoilers, useSpoilers } from "../spoilers";
+import { SPOILER_CATEGORIES, SpoilerCategory, setAllSpoilers, setSpoilers, useSpoilers } from "../spoilers";
 import { ToastState } from "./Toasts";
 import { Segmented, Switch } from "./ui";
 import { AppearanceState, FONTS, TEXT_SCALE, loadFont } from "../appearance";
@@ -227,18 +227,30 @@ function BattleReplaySection({ state }: { state: AppearanceState }) {
   );
 }
 
-function SpoilerSection() {
+function SpoilerSection({ toasts }: { toasts: ToastState }) {
   const { preferences, setSpoiler } = useSpoilers();
   const categories = Object.keys(SPOILER_CATEGORIES) as SpoilerCategory[];
   const shown = categories.filter((c) => preferences[c]).length;
+  // Show all and Hide all overwrite each category's choice; Undo puts those choices back. A click that changes nothing shows no toast.
+  const setAll = (show: boolean) => {
+    const previous = setAllSpoilers(show);
+    const changed = categories.filter((c) => previous[c] !== show).length;
+    if (!changed) return;
+    toasts.push({
+      kind: "ok",
+      title: `${show ? "Showed" : "Hid"} ${changed} spoiler categor${changed === 1 ? "y" : "ies"}`,
+      ttl: 9000,
+      action: { label: "Undo", run: () => { setSpoilers(previous); } },
+    });
+  };
   return (
     <Group
       title={`${shown} of ${categories.length} shown`}
       
       right={
         <div className="settings-actions">
-          <SpoilerButton onClick={() => setAllSpoilers(true)} label="Show all spoilers" />
-          <SpoilerButton conceal onClick={() => setAllSpoilers(false)} label="Hide all spoilers" />
+          <SpoilerButton onClick={() => setAll(true)} label="Show all spoilers" />
+          <SpoilerButton conceal onClick={() => setAll(false)} label="Hide all spoilers" />
         </div>
       }
     >
@@ -590,7 +602,7 @@ export function SettingsPage({ toasts, onSaved, appearance }: SettingsProps) {
                   limit={backupLimit} setLimit={setBackupLimit} invalid={backupsInvalid}
                   folder={saveFolder} setFolder={setSaveFolder} />
               )}
-              {tab === "spoilers" && <SpoilerSection />}
+              {tab === "spoilers" && <SpoilerSection toasts={toasts} />}
               {tab === "ebst" && <EbstSection key={settings.active_run_id} runId={settings.active_run_id} toasts={toasts} />}
               {tab === "appearance" && <AppearanceSection state={appearance} />}
               {tab === "battle-replay" && <BattleReplaySection state={appearance} />}
