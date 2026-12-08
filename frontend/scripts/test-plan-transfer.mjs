@@ -50,4 +50,6 @@ test("an imported plan lands on the character's unit, or waits for them, and say
   const entries = ["edelgard", "hubert", "lysithea", "petra"].map((key) => ({ key, name: nameOfKey(key), plan: plan({ notes: key }) }));
   const targets = planTargets(entries, units, { lysithea: plan({ notes: "kept" }) }, characterKey);
   assert.deepEqual(targets.map((t) => [t.key, t.unitKey, t.replaces]), [["edelgard", "u2", true], ["hubert", "u4", false], ["lysithea", null, true], ["petra", null, false]]);
+  // What Undo puts back: the plan there before, or none.
+  assert.deepEqual(targets.map((t) => t.previous?.notes ?? null), ["mine", null, "kept", null]);
 });

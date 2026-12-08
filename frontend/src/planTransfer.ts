@@ -116,6 +116,8 @@ export function readPlansFile(payload: unknown): PlanEntry[] {
 export interface PlanTarget extends PlanEntry {
   unitKey: string | null;
   replaces: boolean;
+  /** The plan there now, which Undo puts back (null: none). */
+  previous: UnitPlan | null;
 }
 
 export function planTargets(
@@ -127,7 +129,7 @@ export function planTargets(
   return entries.map((entry) => {
     const unit = units.find((u) => characterKey(u) === entry.key);
     return unit
-      ? { ...entry, unitKey: unit.key, replaces: !planIsEmpty(unit.plan) }
-      : { ...entry, unitKey: null, replaces: !planIsEmpty(offRoster[entry.key]) };
+      ? { ...entry, unitKey: unit.key, replaces: !planIsEmpty(unit.plan), previous: planIsEmpty(unit.plan) ? null : unit.plan! }
+      : { ...entry, unitKey: null, replaces: !planIsEmpty(offRoster[entry.key]), previous: planIsEmpty(offRoster[entry.key]) ? null : offRoster[entry.key] };
   });
 }
