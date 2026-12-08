@@ -695,7 +695,8 @@ function GameSavesSection({ toasts, id, limit, setLimit, invalid, folder, setFol
   const [status, setStatus] = useState<SaveBackupStatus | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [restoring, setRestoring] = useState<{ save: SaveFolderBackups; snapshot: SaveSnapshot } | null>(null);
-  const [restored, setRestored] = useState<{ time: string; kept: boolean } | null>(null);
+  // After a restore: when the restored saves are from, and the "Before restore" snapshot kept of the saves it replaced (Undo restore puts that back).
+  const [restored, setRestored] = useState<{ save: string; time: string; kept: SaveSnapshot | null; undone?: boolean } | null>(null);
   const [deleting, setDeleting] = useState<{ save: SaveFolderBackups; snapshot: SaveSnapshot } | null>(null);
   const [showAll, setShowAll] = useState<Record<string, boolean>>({});
   const refresh = () => api.saveBackups().then(setStatus, () => setStatus(null));
@@ -731,10 +732,26 @@ function GameSavesSection({ toasts, id, limit, setLimit, invalid, folder, setFol
     setBusy(restoring.snapshot.id);
     try {
       const done = await api.restoreSaveSnapshot(restoring.save.id, restoring.snapshot.id);
-      setRestored({ time: done.restored.time, kept: done.kept !== null });
+      setRestored({ save: restoring.save.id, time: done.restored.time, kept: done.kept });
       await refresh();
     } catch (e) {
       toasts.push({ kind: "error", title: "Couldn't restore the saves", body: (e as Error).message });
+      await refresh();
+    } finally {
+      setBusy(null);
+    }
+  };
+  // Puts back the saves the restore replaced, from its "Before restore" snapshot, through the same restore call.
+  const undoRestore = async () => {
+    if (!restored?.kept || restored.undone) return;
+    const kept = restored.kept;
+    setBusy(kept.id);
+    try {
+      await api.restoreSaveSnapshot(restored.save, kept.id);
+      setRestored({ ...restored, undone: true });
+      await refresh();
+    } catch (e) {
+      toasts.push({ kind: "error", title: "Couldn't undo the restore", body: (e as Error).message });
       await refresh();
     } finally {
       setBusy(null);
@@ -907,12 +924,22 @@ function GameSavesSection({ toasts, id, limit, setLimit, invalid, folder, setFol
         )}
         {restored && (
           <>
-            <p role="status">
-              Your saves are as they were on <strong>{snapshotTime(restored.time, true)}</strong>. Start the game and load a save to carry on.
-              {restored.kept && " The saves you had are kept as “Before restore”."}
-            </p>
+            {restored.undone ? (
+              <p role="status">Your saves are back as they were before the restore. Start the game and load a save to carry on.</p>
+            ) : (
+              <p role="status">
+                Your saves are as they were on <strong>{snapshotTime(restored.time, true)}</strong>. Start the game and load a save to carry on.
+                {restored.kept && " The saves you had are kept as “Before restore”."}
+              </p>
+            )}
+            {restored.kept && !restored.undone && gameOpen && <p className="snap-warning" role="alert"><Icon name={CONCEPT_ICON.warning} /> Close the game first to undo the restore.</p>}
             <div className="snap-confirm-actions">
-              <button type="button" className="btn primary" onClick={closeRestore}>Done</button>
+              {restored.kept && !restored.undone && (
+                <button type="button" className="btn" disabled={busy !== null || gameOpen} onClick={() => void undoRestore()}>
+                  {busy ? "Undoing…" : "Undo restore"}
+                </button>
+              )}
+              <button type="button" className="btn primary" disabled={busy !== null} onClick={closeRestore}>Done</button>
             </div>
           </>
         )}
