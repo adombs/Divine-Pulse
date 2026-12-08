@@ -9,7 +9,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { api, type RunSummary } from "../api";
 import { plural } from "../format";
 import {
-  addRule, hasRule, MAX_RULES, moveRule, removeRule, restoreRule, RULE_DESCRIPTION_LEN, RULE_NAME_LEN, RULE_SUGGESTIONS, ruleError, rulesetColumns,
+  addRule, hasRule, MAX_RULES, moveRule, removeRule, restoreRule, revertRuleEdit, RULE_DESCRIPTION_LEN, RULE_NAME_LEN, RULE_SUGGESTIONS, ruleError, rulesetColumns,
   sanitizeRules, updateRule, type Rule,
 } from "../ruleset";
 import { elementPng, picturePixels, pictureSize } from "../exporting/snapshot";
@@ -141,8 +141,30 @@ export function RulesetSection({ run, toasts }: { run: RunSummary; toasts: Toast
   const saveEdit = (e: FormEvent) => {
     e.preventDefault();
     if (!editing || editError) return;
-    void commit(updateRule(rules, editing.index, editing.rule));
+    const original = rules[editing.index];
+    const next = updateRule(rules, editing.index, editing.rule);
+    const edited = next[editing.index];
     setEditing(null);
+    if (!original || (edited.name === original.name && edited.description === original.description)) return;
+    void commit(next);
+    toasts.push({
+      kind: "ok",
+      title: `Saved "${edited.name}"`,
+      ttl: 9000,
+      action: {
+        label: "Undo",
+        run: () => {
+          const now = latest.current;
+          if (!now) return;
+          const back = revertRuleEdit(now, edited, original);
+          if (back.every((r, i) => r === now[i])) {
+            toasts.push({ kind: "error", title: `Couldn't put "${original.name}" back`, body: "The rule was changed or removed since, or another rule has that name." });
+            return;
+          }
+          void commit(back);
+        },
+      },
+    });
   };
   const drop = (to: number) => {
     if (dragging !== null && dragging !== to) void commit(moveRule(rules, dragging, to));

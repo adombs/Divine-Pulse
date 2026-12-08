@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  addRule, ALL_SUGGESTIONS, cleanRuleText, fitScale, hasRule, MAX_RULES, mergeRules, moveRule, readRulesetFile, rulesetFile, removeRule, restoreRule, RULE_DESCRIPTION_LEN, RULE_NAME_LEN,
+  addRule, ALL_SUGGESTIONS, cleanRuleText, fitScale, hasRule, MAX_RULES, mergeRules, moveRule, readRulesetFile, rulesetFile, removeRule, restoreRule, revertRuleEdit, RULE_DESCRIPTION_LEN, RULE_NAME_LEN,
   RULE_SUGGESTIONS, ruleError, rulesetColumns, rulesetPageMs, RULES_PAGE_MAX_MS, RULES_PAGE_MIN_MS, sanitizeRules, updateRule,
 } from "../src/ruleset.ts";
 
@@ -111,4 +111,20 @@ test("undo puts a removed rule back where it was, unless that can't be", () => {
   assert.deepEqual(restoreRule([r("A"), r("b")], 1, r("B")), [r("A"), r("b")]);
   const full = Array.from({ length: MAX_RULES }, (_, i) => r(`Rule ${i}`));
   assert.equal(restoreRule(full, 0, r("B")).length, MAX_RULES);
+});
+
+test("an edit is undone wherever the rule is now, unless it changed again or the old name is taken", () => {
+  const rules = [r("A"), r("B", "Bee"), r("C")];
+  const edited = updateRule(rules, 1, r("  Bravo ", "Bee!"));
+  assert.deepEqual(revertRuleEdit(edited, r("  Bravo ", "Bee!"), r("B", "Bee")), rules);
+  // Moved since: it's found where it is now.
+  const moved = moveRule(edited, 1, 0);
+  assert.deepEqual(revertRuleEdit(moved, r("Bravo", "Bee!"), r("B", "Bee")), [r("B", "Bee"), r("A"), r("C")]);
+  // Removed or edited again since: unchanged.
+  assert.deepEqual(revertRuleEdit(removeRule(edited, 1), r("Bravo", "Bee!"), r("B", "Bee")), [r("A"), r("C")]);
+  const again = updateRule(edited, 1, r("Bravo", "Other"));
+  assert.deepEqual(revertRuleEdit(again, r("Bravo", "Bee!"), r("B", "Bee")), again);
+  // Another rule took the old name: unchanged.
+  const taken = addRule(edited, r("b"));
+  assert.deepEqual(revertRuleEdit(taken, r("Bravo", "Bee!"), r("B", "Bee")), taken);
 });
