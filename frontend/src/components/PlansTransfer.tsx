@@ -4,7 +4,7 @@
  * until they join.
  */
 import { useEffect, useRef, useState } from "react";
-import { api, type RunSummary, type UnitPlan } from "../api";
+import { api, EMPTY_PLAN, type RunSummary, type UnitPlan } from "../api";
 import { planTargets, plansFile, readPlansFile, runPlanEntries, type PlanEntry, type PlanTarget, type RunPlanEntry } from "../planTransfer";
 import { characterKeyOfUnit } from "../portraits";
 import type { Unit } from "../api";
@@ -89,14 +89,30 @@ export function PlansTransfer({ mode, runs, toasts, onClose, onBack, runId: init
     if (!run || !chosen.length) return;
     setWorking(true);
     let done = 0;
+    const into = runId;
+    const save = (target: PlanTarget, plan: UnitPlan) =>
+      target.unitKey ? api.setUnitPlan(into, target.unitKey, plan) : api.setPlan(into, target.key, plan);
     try {
       for (const target of chosen as PlanTarget[]) {
-        const plan: UnitPlan = target.plan;
-        if (target.unitKey) await api.setUnitPlan(runId, target.unitKey, plan);
-        else await api.setPlan(runId, target.key, plan);
+        await save(target, target.plan);
         done++;
       }
-      toasts.push({ kind: "ok", title: `Imported ${plansWord(done)} into "${run.name}"` });
+      // Undo gives each character back the plan it had before, or none.
+      const imported = chosen as PlanTarget[];
+      toasts.push({
+        kind: "ok",
+        title: `Imported ${plansWord(done)} into "${run.name}"`,
+        ttl: 9000,
+        action: {
+          label: "Undo",
+          run: () => {
+            Promise.all(imported.map((target) => save(target, target.previous ?? EMPTY_PLAN))).then(
+              () => toasts.push({ kind: "ok", title: "Put back the plans from before the import" }),
+              (error: Error) => toasts.push({ kind: "error", title: "Couldn't put the plans back", body: error.message }),
+            ).finally(() => forgetSavedPlans(into));
+          },
+        },
+      });
       onClose();
     } catch (error) {
       toasts.push({ kind: "error", title: done ? `Imported ${plansWord(done)} of ${chosen.length}` : "Couldn't import plans", body: (error as Error).message });
