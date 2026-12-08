@@ -261,8 +261,26 @@ function RunCard({ run, runs, active, onActivate, toasts }: { run: RunSummary; r
     e.preventDefault();
     if (renaming === null || renameError) return;
     try {
-      await api.renameRun(run.id, cleanText(renaming));
+      const oldName = run.name;
+      const newName = cleanText(renaming);
+      await api.renameRun(run.id, newName);
       setRenaming(null);
+      if (newName === oldName) return;
+      // Undo puts the old name back; the server refuses it if another run has taken that name since.
+      toasts.push({
+        kind: "ok",
+        title: `Renamed "${oldName}" to "${newName}"`,
+        ttl: 9000,
+        action: {
+          label: "Undo",
+          run: () => {
+            api.renameRun(run.id, oldName).then(
+              () => toasts.push({ kind: "ok", title: `Put back the name "${oldName}"` }),
+              fail("Couldn't put the old name back"),
+            );
+          },
+        },
+      });
     } catch (err) {
       fail("Couldn't rename the run")(err);
     }
