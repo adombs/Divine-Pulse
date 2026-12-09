@@ -2,13 +2,14 @@
  * a Divine Pulse undid branches off (greyed out) where time was turned back to. Hover a path to see its actions
  * and captions; click to pin it, and the view fits its rows. All paths share the battle's first node and their common history.
  *
- * The view: about ten dots down by default, a zoom slider, drag to pan, and it centres each new action as it comes
+ * The view: about ten dots down by default (or the zoom last chosen on the slider), a zoom slider, drag to pan, and it centres each new action as it comes
  * in. Picking a Divine Pulse use replays it: the view zooms in on the moment it was used, a marker runs back along the
  * undone timeline to the moment time went back to, and the view zooms out again. */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Item, mergeHits, TimelineColumn } from "./model";
 import { ZoomSlider } from "./camera";
+import { readKeptOne, useKept } from "../../keptChoices";
 import { ItemRow } from "./parts";
 import { ancestry, buildLanes, byImportance, dots, openPath, uncovered } from "./timelineTree";
 import "./log.css";
@@ -16,6 +17,8 @@ import "./log.css";
 const IN_VIEW = 10; // dots down the view by default
 const REPLAY_IN_VIEW = 5; // and while a Divine Pulse use is replayed
 const ZOOM_LEVELS = 10; // stops on the zoom slider
+const ZOOM_STOPS = Array.from({ length: ZOOM_LEVELS }, (_, i) => i);
+const ZOOM_KEY = "divine-pulse-timeline-zoom";
 const MIN_STEP = 8; // px per history position, zoomed out all the way
 const CAPTION_WIDTH = 300; // the log row a path shows beside its dots
 const AXIS = 46; // turn labels, left of the timelines
@@ -72,7 +75,8 @@ export function Timelines({ columns, jump, current = null }: Props) {
   const open = useMemo(() => openPath(byId, selected), [byId, selected]);
   const nodes = useMemo(() => dots(lanes, open, current), [lanes, open, current]);
 
-  // Zoom: px per history position, ten dots down the view until the slider moves.
+  // Zoom: px per history position, ten dots down the view until the slider moves. The slider's stop is kept between
+  // battles and visits (the stop, not the step, so it fits any window height).
   const box = useRef<HTMLDivElement>(null);
   const [view, setView] = useState(0);
   useLayoutEffect(() => {
@@ -85,15 +89,23 @@ export function Timelines({ columns, jump, current = null }: Props) {
   }, []);
   const maxStep = Math.max(MIN_STEP * 2, view / 4);
   const fit = (n: number) => (view ? view / n : 40);
+  // The slider has ZOOM_LEVELS stops, evenly spaced on a log scale: 0 all the way out, the last all the way in.
+  const toSlider = (s: number) => Math.round((ZOOM_LEVELS - 1) * (Math.log(s / MIN_STEP) / Math.log(maxStep / MIN_STEP)));
+  const fromSlider = (v: number) => MIN_STEP * Math.pow(maxStep / MIN_STEP, v / (ZOOM_LEVELS - 1));
+  // `zoom` is set while the camera moves (a replay, fitting a path); otherwise the view is at the usual zoom.
   const [zoom, setZoom] = useState<number | null>(null);
-  const step = Math.min(maxStep, Math.max(MIN_STEP, zoom ?? fit(IN_VIEW)));
+  const [keptStop, keepStop] = useKept<number | null>(ZOOM_KEY, (raw) => readKeptOne<number | null>(raw, ZOOM_STOPS, null));
+  const usual = () => (keptStop === null ? fit(IN_VIEW) : fromSlider(keptStop));
+  const step = Math.min(maxStep, Math.max(MIN_STEP, zoom ?? usual()));
   const stepNow = useRef(step);
   stepNow.current = step;
   const dot = Math.min(14, Math.max(6, step * 0.2));
   const lane = laneWidth(step);
-  // The slider has ZOOM_LEVELS stops, evenly spaced on a log scale: 0 all the way out, the last all the way in.
-  const toSlider = (s: number) => Math.round((ZOOM_LEVELS - 1) * (Math.log(s / MIN_STEP) / Math.log(maxStep / MIN_STEP)));
-  const fromSlider = (v: number) => MIN_STEP * Math.pow(maxStep / MIN_STEP, v / (ZOOM_LEVELS - 1));
+  const zoomToStop = (v: number) => {
+    stop();
+    setZoom(null);
+    keepStop(v);
+  };
 
   // On screen: a timeline's column across, a history position down.
   const px = (fy: number, s = step) => AXIS + CAPTION_WIDTH + fy * laneWidth(s) + laneWidth(s) / 2;
@@ -158,8 +170,7 @@ export function Timelines({ columns, jump, current = null }: Props) {
   wheelBy.current = (stops) => {
     const next = Math.min(ZOOM_LEVELS - 1, Math.max(0, toSlider(stepNow.current) + stops));
     if (next === toSlider(stepNow.current)) return;
-    stop();
-    setZoom(fromSlider(next));
+    zoomToStop(next);
   };
   useEffect(() => {
     const el = box.current;
@@ -266,7 +277,7 @@ export function Timelines({ columns, jump, current = null }: Props) {
     marker.current = null;
     setFlash(`${parent.id}-${dest}`);
     if (!(await pause(PULSE_MS, id))) return;
-    if (!(await zoomTo(fit(IN_VIEW), end, end, id))) return;
+    if (!(await zoomTo(usual(), end, end, id))) return;
     camera.current = null;
     setZoom(null);
   };
@@ -278,7 +289,7 @@ export function Timelines({ columns, jump, current = null }: Props) {
     stop();
     const id = replay.current;
     const spot = { fx: Math.min(...lanes.map((l) => l.first)), fy: laneIndex.get(0) ?? 0 };
-    if (!(await zoomTo(fit(IN_VIEW), middle(el), spot, id))) return;
+    if (!(await zoomTo(usual(), middle(el), spot, id))) return;
     setFlash(`0-${byId.get(0)?.first ?? 0}`);
     camera.current = null;
     setZoom(null);
@@ -335,10 +346,7 @@ export function Timelines({ columns, jump, current = null }: Props) {
           <ZoomSlider
             stops={ZOOM_LEVELS}
             value={toSlider(step)}
-            onChange={(v) => {
-              stop();
-              setZoom(fromSlider(v));
-            }}
+            onChange={zoomToStop}
           />
         </span>
       </div>
