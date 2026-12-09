@@ -5,6 +5,7 @@
 - Apply to all units in Settings → eBST shows Undo, which gives every unit back its own eBST setup and the playthrough its previous default.
 - A recorded battle opens on the tab you last chose there: Overview, Units or More Stats.
 - The Characters page keeps the class picked under With class between visits. A class hidden by your spoiler settings isn't kept.
+- The Supports page's By character view keeps the partner sort you last chose: Rank, Name or House.
 - Settings opens on the section you last viewed. A link to a section, such as one from a game-file alert, still opens that section.
 - Reset to current in the Planner shows Undo, which brings the plan back as it was.
 - Importing a ruleset into a run that already has rules shows Undo, which gives the run back the rules it had.

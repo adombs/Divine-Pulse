@@ -5,6 +5,7 @@
 import { CONCEPT_ICON } from "../../../icons/concepts";
 import { useSpoiler } from "../../../spoilers";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { readKeptOne, useKept } from "../../../keptChoices";
 import type { Unit } from "../../../api";
 import { useReference } from "../../../reference/types";
 import { AffiliationIcon } from "../../AffiliationIcon";
@@ -125,7 +126,7 @@ export function ByCharacter({ data, people, selected, onSelect, pairsFor, routeO
   const [showSupports] = useSpoiler("supports");
   const [peopleFilters] = usePeopleFilters();
   const [open, setOpen] = useState<string | null>(null);
-  const [sort, setSort] = useState<SortKey>("rank");
+  const [sort, setSort] = useKept<SortKey>("divine-pulse-supports-character-sort", (raw) => readKeptOne<SortKey>(raw, ["rank", "name", "house"], "rank"));
   const [q, setQ] = useState("");
   const me = people.find((p) => p.name === selected) ?? people[0];
   const byName = useMemo(() => new Map(people.map((p) => [p.name, p] as const)), [people]);
