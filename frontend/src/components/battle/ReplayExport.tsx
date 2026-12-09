@@ -116,8 +116,11 @@ interface VideoReplayOptions {
   /** How units are drawn on the video's map: your units, and everyone else. */
   mine: UnitLook;
   others: UnitLook;
+  /** The camera: panning to each beat or held still, and its zoom level (an index into ZOOM_TILES). */
+  camera: CameraMode;
+  zoom: number;
 }
-const DEFAULT_REPLAY: VideoReplayOptions = { speed: 1, group: true, staggered: true, stagger: DEFAULT_STAGGER, panSpeed: DEFAULT_PAN.speed, panMargin: DEFAULT_PAN.margin, pulses: true, mine: "portraits", others: "sprites" };
+const DEFAULT_REPLAY: VideoReplayOptions = { speed: 1, group: true, staggered: true, stagger: DEFAULT_STAGGER, panSpeed: DEFAULT_PAN.speed, panMargin: DEFAULT_PAN.margin, pulses: true, mine: "portraits", others: "sprites", camera: "dynamic", zoom: DEFAULT_ZOOM };
 const isUnitLook = (v: unknown): v is UnitLook => UNIT_LOOKS.some(([look]) => look === v);
 
 function sanitizeReplay(saved: unknown): VideoReplayOptions {
@@ -133,6 +136,8 @@ function sanitizeReplay(saved: unknown): VideoReplayOptions {
     pulses: s.pulses !== false,
     mine: isUnitLook(s.mine) ? s.mine : DEFAULT_REPLAY.mine,
     others: isUnitLook(s.others) ? s.others : DEFAULT_REPLAY.others,
+    camera: s.camera === "static" ? "static" : "dynamic",
+    zoom: among(s.zoom, ZOOM_TILES.map((_, i) => i), DEFAULT_REPLAY.zoom),
   };
 }
 
@@ -447,8 +452,10 @@ function ReplayExportDialog({ battle, chron: everything, route, runName, units, 
   const setPanSpeed = (value: number) => updateReplay({ panSpeed: value });
   const setPanMargin = (value: number) => updateReplay({ panMargin: value });
   const stagger = staggered ? staggerShare : 0;
-  const [mode, setModeState] = useState<CameraMode>("dynamic");
-  const [level, setLevel] = useState(DEFAULT_ZOOM);
+  // The camera mode and zoom are kept with the replay options; where a static camera looks is the battle's own.
+  const { camera: mode, zoom: level } = options.replay;
+  const setModeState = (camera: CameraMode) => updateReplay({ camera });
+  const setLevel = (zoom: number) => updateReplay({ zoom });
   // Where a static camera looks (the middle of its view, in tiles).
   const [still, setStill] = useState<[number, number] | null>(null);
 
