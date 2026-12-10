@@ -12,7 +12,7 @@ import { battalionReference } from "../../reference/battalions";
 import { plural } from "../../format";
 import { Section } from "../layout";
 import { battleName } from "./scenarios";
-import { battalionHistory, lowEndurance, type BattalionRun } from "./battalionHistory";
+import { BATTALIONS_SECTION_ID, battalionHistory, lowEndurance, type BattalionRun } from "./battalionHistory";
 
 const CHART_H = 28;
 const BAR_W = 9;
@@ -44,6 +44,7 @@ export function BattalionsSection({ battles, onOpen }: { battles: Battle[]; onOp
   const fullOf = (run: BattalionRun) => battalionReference(ref?.battalions ?? [], run.name, run.id)?.endurance;
   const low = runs.filter((r) => lowEndurance(r, fullOf(r)));
   return (
+    <div id={BATTALIONS_SECTION_ID}>
     <Section title="Battalions" icon={CONCEPT_ICON.battalion}>
       {low.length > 0 && (
         <p className="notice battalions-low" role="status">
@@ -82,5 +83,6 @@ export function BattalionsSection({ battles, onOpen }: { battles: Battle[]; onOp
         </table>
       </div>
     </Section>
+    </div>
   );
 }

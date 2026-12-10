@@ -80,3 +80,21 @@ export function battalionHistory(battles: readonly Battle[]): BattalionRun[] {
 /** Whether a battalion's endurance is at or under `percent` of its full endurance (false when either is unknown). */
 export const lowEndurance = (run: Pick<BattalionRun, "endurance">, full: number | undefined, percent = 30): boolean =>
   run.endurance !== null && !!full && (100 * run.endurance) / full <= percent;
+
+/** The element History's Battalions section sits in, for links to it. */
+export const BATTALIONS_SECTION_ID = "history-battalions";
+
+/**
+ * Scroll History's Battalions section into view once the page shows it (it waits for the run's battles, up to 5 s),
+ * and again as the sections above it finish loading and push it down.
+ */
+export function showBattalionsSection(tries = 50): void {
+  const find = () => (typeof document === "undefined" ? null : document.getElementById(BATTALIONS_SECTION_ID));
+  const el = find();
+  if (!el) {
+    if (tries > 0) setTimeout(() => showBattalionsSection(tries - 1), 100);
+    return;
+  }
+  el.scrollIntoView({ block: "start" });
+  for (const ms of [400, 1200]) setTimeout(() => find()?.scrollIntoView({ block: "start" }), ms);
+}
