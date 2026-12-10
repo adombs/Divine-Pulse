@@ -15,6 +15,7 @@ from ..domain import duplicates
 from ..domain.text import normalize
 from ..domain.ebst import EbstBackup, EbstConfig
 from ..domain.runs import DeletedRun, Rule, Run, RunSummary
+from ..domain.records import BattleSummary, battle_summaries
 from ..domain.membership import on_roster
 from ..domain.units import Unit, UnitPlan
 from .death_links import relink_deaths
@@ -345,6 +346,17 @@ class BackendOperations:
             return self.battles.list(run_id)
         except MissingRecord as exc:
             raise RunMissing from exc
+
+    def battle_records(self) -> list[BattleSummary]:
+        """Every run's finished battles in a few fields, for personal bests across runs."""
+        out: list[BattleSummary] = []
+        for run in self.runs.list():
+            try:
+                battles = self.battles.list(run.id)
+            except MissingRecord:
+                continue
+            out.extend(battle_summaries(run.id, run.name, battles, self.battle_route))
+        return out
 
     def delete_battle(self, run_id: str, battle_id: str) -> None:
         """Take a battle out of the history, setting it aside as a discarded copy so restore_battles can undo it."""
