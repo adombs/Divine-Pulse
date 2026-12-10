@@ -5,6 +5,8 @@
 .compare-units-table tbody th[scope="row"] { font: 600 0.85rem var(--ui); color: var(--ink-soft); white-space: nowrap; }
 .compare-units-table td.num { font: 0.95rem var(--nums); font-variant-numeric: tabular-nums; }
 .compare-units-table td.best { color: var(--green); font-weight: 700; background: color-mix(in srgb, var(--green) 12%, transparent); }
+/* A star as well, so the best figure doesn't rest on colour alone (screen readers get "(best)" instead). */
+.compare-units-table td.best::after { content: " \2605" / ""; font-size: 0.75em; }
 .compare-units-table thead th { border-bottom: 1px solid var(--line); vertical-align: bottom; }
 .compare-units-who { min-width: 7.5rem; }
 .compare-units-who b { display: block; font: 600 1rem var(--display); }
