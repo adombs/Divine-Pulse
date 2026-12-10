@@ -38,6 +38,7 @@ from .inputs import (
 from ..domain.ebst import EbstBackup, EbstConfig
 from ..domain.runs import DeletedRun, RunSummary
 from ..domain.runs import Rule, Run
+from ..domain.storage import StorageReport
 from ..domain.units import UnitPlan
 from ..domain.battle import Battle
 from pydantic import ValidationError
@@ -318,6 +319,11 @@ def current_battle(request: Request) -> dict:
         if battle
         else None
     }
+
+
+@router.get("/storage")
+def storage_report(request: Request) -> StorageReport:
+    return _state(request).operations.storage_report()
 
 
 @router.get("/runs/{run_id}/battles")

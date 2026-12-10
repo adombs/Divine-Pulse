@@ -210,6 +210,11 @@ export interface UpdateStatus {
 }
 
 /** One copy of a battle that appears more than once in a run. */
+/** Settings → Storage: sizes of the data folder's parts and each run's files (GET /storage). */
+export interface StoragePart { id: string; label: string; bytes: number; files: number; note: string }
+export interface RunStorage { run_id: string; name: string; run_bytes: number; battles_bytes: number; set_aside_bytes: number }
+export interface StorageReport { folder: string; total: number; parts: StoragePart[]; runs: RunStorage[] }
+
 export interface DuplicateCopy {
   id: string;
   started_at: string;
@@ -769,6 +774,8 @@ export const api = {
   checkMemory: () => request<{ ok: boolean; message: string }>("GET", "/memory/check"),
   about: () => request<About>("GET", "/about"),
   openDataFolder: () => request<void>("POST", "/about/open-data-folder"),
+  /** How much disk space each part of the data folder and each run uses (Settings → Storage). */
+  storage: () => request<StorageReport>("GET", "/storage"),
   saveBackups: () => request<SaveBackupStatus>("GET", "/save-backups"),
   openSaveBackups: () => request<void>("POST", "/save-backups/open"),
   takeSaveSnapshot: (save: string) => request<SaveSnapshot>("POST", "/save-backups/snapshots", { save }),

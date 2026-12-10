@@ -15,10 +15,12 @@ from ..domain import duplicates
 from ..domain.text import normalize
 from ..domain.ebst import EbstBackup, EbstConfig
 from ..domain.runs import DeletedRun, Rule, Run, RunSummary
+from ..domain.storage import StorageReport
 from ..domain.membership import on_roster
 from ..domain.units import Unit, UnitPlan
 from .death_links import relink_deaths
 from .ports import (
+    StorageMeter,
     BattleRepository,
     EventPublisher,
     GameMemoryCheck,
@@ -81,6 +83,7 @@ class BackendOperations:
     updates: UpdateChecks | None = None
     save_backups: SaveBackupOperations | None = None
     launch_with_game: LaunchWithGameSync | None = None
+    storage: StorageMeter | None = None
 
     def _unique_name(self, name: str, run_id: str | None = None) -> None:
         taken = next(
@@ -345,6 +348,12 @@ class BackendOperations:
             return self.battles.list(run_id)
         except MissingRecord as exc:
             raise RunMissing from exc
+
+    def storage_report(self) -> StorageReport:
+        """How much disk space each part of the data folder and each run uses (Settings → Storage)."""
+        if self.storage is None:
+            return StorageReport(folder=str(self.data_dir), total=0, parts=[], runs=[])
+        return self.storage.measure([(r.id, r.name) for r in self.runs.list()])
 
     def delete_battle(self, run_id: str, battle_id: str) -> None:
         """Take a battle out of the history, setting it aside as a discarded copy so restore_battles can undo it."""

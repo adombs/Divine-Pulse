@@ -16,6 +16,7 @@
 - The Saves restored dialog in Settings → Game Saves has Undo restore, which puts your saves back as they were just before the restore.
 - Importing battles into a run shows Undo, which takes exactly the imported battles back out of its history.
 - Importing unit plans into a run shows Undo, which gives each character back the plan they had before, or none.
+- Settings has a Storage section: how much disk space Divine Pulse uses, part by part (runs, recorded battles, set-aside battles, deleted runs, game save backups, imported game files, logs) and run by run. It only measures; nothing is removed.
 - The Roster has a Team plan overview: each unit with a plan, the next class planned, whether they can take it now, what is still missing, and how many skill ranks, combat arts and abilities are reached. Sort by closest to done, and click a row to open that unit in the Planner.
 - Character Stats → Records keeps the Record group you picked, along with the section and sort it already kept.
 - The battle log's timeline view keeps the zoom you set on its slider, from one battle to the next and between visits.
