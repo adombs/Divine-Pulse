@@ -10,6 +10,7 @@ import { MAX_LEN, cleanText, runNameError } from "../validation";
 import { DetailCard, EmptyState, Facts, ListRow, MasterDetail, PageHeader, RowList, StatusChip } from "./layout";
 import { BattleFacts, BattleKindChip, RunTotals } from "./battle/BattleList";
 import { countedBattles } from "./battle/rosterRule";
+import { CompareRuns } from "./battle/CompareRuns";
 import { RunTransfer } from "./RunTransfer";
 import { RulesetSection } from "./Ruleset";
 import { carriesFiles } from "../fileDrop";
@@ -30,6 +31,7 @@ export function Runs({ runs, activeRunId, onActivate, toasts }: Props) {
   const current = runs.find((r) => r.id === nav.route.id) ?? runs.find((r) => r.id === activeRunId) ?? runs[0] ?? null;
   const active = runs.find((r) => r.id === activeRunId);
   const [transfer, setTransfer] = useState<"import" | "export" | null>(null);
+  const [comparing, setComparing] = useState(false);
   const [dropped, setDropped] = useState<File | null>(null);
   const [dragging, setDragging] = useState(false);
 
@@ -84,7 +86,9 @@ export function Runs({ runs, activeRunId, onActivate, toasts }: Props) {
       <PageHeader
         title="Runs"
         status={active && <span>Active: {active.name}</span>}
+        actions={runs.length >= 2 && <button type="button" className="btn small" onClick={() => setComparing(true)}>Compare runs</button>}
       />
+      {comparing && <CompareRuns runs={runs} initial={current?.id ?? null} onClose={() => setComparing(false)} />}
       <MasterDetail
         detail={current && <RunCard key={current.id} run={current} runs={runs} active={current.id === activeRunId} onActivate={onActivate} toasts={toasts} />}
       >
