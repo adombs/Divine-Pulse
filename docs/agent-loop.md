@@ -12,7 +12,7 @@ it, and every day at 3:00 US Eastern. Each cycle goes through these in order:
 1. If the **Release** workflow has never had a successful dry run, do one (`gh workflow run release.yml --ref main`)
    and watch it. If it fails, fix that first.
 2. [Triage](#triage), once per run.
-3. [Build](#build), one issue.
+3. [Build](#build), one issue, after [self-approving](#self-approval) one if nothing approved is left.
 4. [Release](#release), if it applies.
 5. [Propose](#propose), if fewer than 5 proposals are waiting for a decision.
 6. [Maintenance](#maintenance), if none was done in the past 7 days (the date is kept in `.git/agent-loop-maintained`).
@@ -50,7 +50,8 @@ write what is needed in the run's final message, send a notification, and move o
 
 ## Approval
 
-Work needs the `approved` label on its issue. `rejected` turns a proposal down: the loop never builds it or proposes it
+Work needs the `approved` label on its issue, or `self-approved` under [Self-approval](#self-approval), whose pull
+requests the maintainer approves before they merge. `rejected` turns a proposal down: the loop never builds it or proposes it
 again. The loop never adds, removes or restores `approved`, `rejected` or `paused`. Before
 acting on `approved`, check in the issue's timeline (`gh api repos/{owner}/{repo}/issues/N/timeline`) that `adombs` added
 it and that the title and body haven't been edited since by anyone else.
@@ -67,15 +68,37 @@ or workflow runs on `main` and `release/*`.
 
 ## Propose
 
-Always keep at least 5 proposals waiting for a decision: open `proposal` issues with neither `approved` nor `rejected`.
+Always keep at least 5 proposals waiting for a decision: open `proposal` issues with none of `approved`, `self-approved`
+or `rejected`.
 As the maintainer approves or rejects them, add new ones, at most 5 at a time, and keep at most 10 waiting. Aim: polish, better UI and UX, and features that help
 most players. Support for other Fire Emblem games is a later goal, proposed as its own staged plan. Each proposal gets
 `proposal` and `agent-loop`, an area label, and says what a player gets, the rough size, the risk, and whether it needs
 a test in the running game. Don't repeat a closed or rejected one.
 
+## Self-approval
+
+When a cycle reaches Build with no `approved` issue left to build, and the weekly (all models) limit is under 50% used,
+the loop may approve one of its own proposals itself, then build it:
+
+1. Take the oldest open issue labelled `proposal` and `agent-loop`, with none of `approved`, `self-approved`, `rejected`
+   or `blocked`, `priority: high` first. Skip one that [Approval](#approval) says must be proposed on its own (a new
+   dependency, another game, writing to the game's memory, a large redesign): those wait for the maintainer.
+2. Don't self-approve while 3 pull requests are already labelled `awaiting approval`.
+3. Add `self-approved` to the issue and build it as [Build](#build) says. Its pull request gets `awaiting approval`
+   as well as `agent-loop`, and says in its first line that the issue was self-approved.
+4. Never merge it until the maintainer approves the pull request: `adombs` adds `approved` to the pull request itself,
+   after its last commit (check the pull request's timeline). Then merge it once every check passes, as Build step 5
+   says, remove `awaiting approval`, and close the issue.
+5. If the maintainer adds `rejected` to the issue or the pull request, close the pull request unmerged and delete its
+   branch.
+
+`self-approved` is not `approved`: it never lets the loop merge, and the loop still never adds or removes `approved`,
+`rejected` or `paused`. The loop adds and removes only `self-approved` and `awaiting approval`.
+
 ## Build
 
-1. Take one open `approved` issue with no open pull request and no `blocked` label: `priority: high` first, then oldest.
+1. Take one open `approved` or `self-approved` issue with no open pull request and no `blocked` label: `approved` first,
+   then `priority: high`, then oldest.
 2. All work goes into one version until the maintainer says to change the version number: never start a new one for
    an issue, or because the current one already has a draft. That version is the newest `release/x.y.z` branch on
    origin (its version files name it), the one the maintainer named last: work goes there even after an older version
@@ -86,6 +109,7 @@ a test in the running game. Don't repeat a closed or rejected one.
 4. Open the pull request into the release branch, with `Closes #N` and the label `agent-loop`.
 5. If it needs the running game, add `needs game test` and leave it open. Otherwise squash-merge it once every check
    passes, then close the issue.
+   For a `self-approved` issue, merge only as [Self-approval](#self-approval) says.
 
 If the same thing fails twice, mark the issue `blocked` and stop.
 
