@@ -43,6 +43,7 @@ import { TeamExportButton } from "./TeamExport";
 import { plural } from "../format";
 import { PlannerButton } from "./planner/Planner";
 import { TeamPlanButton } from "./planner/TeamPlan";
+import { CompareUnitsButton } from "./CompareUnits";
 import { MarkMenu, UnitMarks } from "./MarkMenu";
 import { validMarks, type Mark } from "../marks";
 import { deathText } from "../deaths";
@@ -386,6 +387,20 @@ export function Dashboard({ run, units, flashKey, part2, onGoToRuns, toasts, bat
           )}
           {units.length > 0 && <MarkMenu units={planOrder} marksOf={marksOf} part2={part2} onChange={saveMarks} onClearAll={clearAllMarks} />}
           {units.length > 0 && <TeamPlanButton units={planOrder} runId={run.id} part2={part2} toasts={toasts} />}
+          {units.length > 0 && (
+            <CompareUnitsButton
+              units={planOrder}
+              runId={run.id}
+              current={current?.key ?? null}
+              part2={part2}
+              valuesOf={(u) => valuesFor(u, mode)}
+              ebstOf={(u) => resultFor(u, mode, lens).ebst}
+              fmtEbst={fmtEbst}
+              valuesLabel={mode === "base" ? "Base values" : "On screen"}
+              lensName={lens?.name ?? null}
+              battleVersion={battleVersion}
+            />
+          )}
           <span className="toolbar-end">
             <Segmented
               label="Stat values"

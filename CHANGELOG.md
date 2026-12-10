@@ -17,6 +17,7 @@
 - Importing battles into a run shows Undo, which takes exactly the imported battles back out of its history.
 - Importing unit plans into a run shows Undo, which gives each character back the plan they had before, or none.
 - The Roster has a Team plan overview: each unit with a plan, the next class planned, whether they can take it now, what is still missing, and how many skill ranks, combat arts and abilities are reached. Sort by closest to done, and click a row to open that unit in the Planner.
+- Compare units on the Roster puts two to four units side by side: stats and eBST as the Roster shows them, growth rates with their class's, skill ranks and mastered classes, and their score, defeats and damage in the run, with the best figure in each row marked.
 - Character Stats → Records keeps the Record group you picked, along with the section and sort it already kept.
 - The battle log's timeline view keeps the zoom you set on its slider, from one battle to the next and between visits.
 - Importing a run as a new run shows Undo, which moves it to Deleted runs. An import that overwrote a run has no Undo.
