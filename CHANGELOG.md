@@ -9,6 +9,7 @@
 - The Characters page keeps the class picked under With class between visits. A class hidden by your spoiler settings isn't kept.
 - The Supports page's By character view keeps the partner sort you last chose: Rank, Name or House.
 - History has a Battalions section: each battalion the run used, who led it, its level (and when it's at or near the top), the endurance it has left, and a small chart of its endurance battle by battle, with replenishing marked. Battalions low on endurance before the next battle are listed above it. A bar opens that battle.
+- A unit's Battalion panel on the Roster has Over the run, which opens History at the Battalions section.
 - Settings opens on the section you last viewed. A link to a section, such as one from a game-file alert, still opens that section.
 - The Roster's Fallen group has See how they fell: every unit the run lost, in the order they fell, with the battle, turn and who struck the blow, their class and level then, and the battles they fought before. Replay opens the battle at the fall.
 - Reset to current in the Planner shows Undo, which brings the plan back as it was.
