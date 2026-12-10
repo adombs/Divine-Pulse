@@ -5,8 +5,11 @@
  */
 import { CONCEPT_ICON } from "../icons/concepts";
 import "./ruleset.css";
-import { useEffect, useRef, useState, type FormEvent } from "react";
-import { api, type RunSummary } from "../api";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { api, type Battle, type RunSummary, type Unit } from "../api";
+import { useNav } from "../nav";
+import { checkRules, checkSummary, type RuleCheck } from "../ruleCheck";
+import { battleName } from "./battle/scenarios";
 import { plural } from "../format";
 import {
   addRule, hasRule, MAX_RULES, moveRule, removeRule, restoreRule, revertRuleEdit, RULE_DESCRIPTION_LEN, RULE_NAME_LEN, RULE_SUGGESTIONS, ruleError, rulesetColumns,
@@ -41,8 +44,41 @@ export function RulesetList({ rules, columns, width }: { rules: readonly Rule[];
 export const RULE_COLUMN_W = 420;
 export const RULE_COLUMN_GAP = 28;
 
-/** The Runs page's Ruleset section for one run. */
-export function RulesetSection({ run, toasts }: { run: RunSummary; toasts: ToastState }) {
+/**
+ * What the check of one rule found, under it: kept, or the battles that broke it (opened from here while the run is
+ * active), with what was looked at. Nothing for a rule Divine Pulse can't check but a quiet "Not checked".
+ */
+function RuleCheckMark({ check, active }: { check: RuleCheck; active: boolean }) {
+  const nav = useNav();
+  if (check.state === "unchecked") return <span className="ruleset-check unchecked" title="Divine Pulse can't see this rule in what it records">Not checked</span>;
+  if (check.state === "kept") return <span className="ruleset-check kept" title={`Checked: ${check.looked}`}><Icon name={CONCEPT_ICON.done} /> Kept</span>;
+  return (
+    <details className="ruleset-check broken">
+      <summary title={`Checked: ${check.looked}`}><Icon name={CONCEPT_ICON.warning} /> Broken in {plural(check.battles.length, "battle")}</summary>
+      <ul>
+        {check.battles.map((b) => (
+          <li key={b.id}>
+            {active ? (
+              <button type="button" className="link-btn" onClick={() => nav.go({ page: "battle", id: b.id })}>{b.title}</button>
+            ) : <b>{b.title}</b>}
+            : {b.why}
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
+/** The Runs page's Ruleset section for one run. With its battles and roster, each rule Divine Pulse can see in them is
+ * checked (ruleCheck.ts). */
+export function RulesetSection({ run, toasts, battles = null, units = null, active = false }: {
+  run: RunSummary;
+  toasts: ToastState;
+  battles?: Battle[] | null;
+  units?: Unit[] | null;
+  /** The active run: its battles open from the check's marks. */
+  active?: boolean;
+}) {
   const [rules, setRules] = useState<Rule[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [retry, setRetry] = useState(0);
@@ -52,6 +88,11 @@ export function RulesetSection({ run, toasts }: { run: RunSummary; toasts: Toast
   const [over, setOver] = useState<number | null>(null);
   const [sharing, setSharing] = useState(false);
   const saving = useRef(0);
+  const checks = useMemo(
+    () => (rules && battles && units ? checkRules(rules, battles, units, battleName) : null),
+    [rules, battles, units],
+  );
+  const summary = checks ? checkSummary(checks) : "";
   // The rules as last shown, for an Undo that runs after other changes.
   const latest = useRef<Rule[] | null>(null);
   latest.current = rules;
@@ -178,6 +219,9 @@ export function RulesetSection({ run, toasts }: { run: RunSummary; toasts: Toast
         <h2>Ruleset</h2>
         <div className="sec-head-right">
           {rules.length > 0 && <span className="muted small">{plural(rules.length, "rule")}</span>}
+          {summary && (
+            <span className={`status-chip ${checks?.some((c) => c.state === "broken") ? "bad" : "good"}`} title="Checked against the run's recorded battles">{summary}</span>
+          )}
           <button type="button" className="btn small" onClick={() => setSharing(true)} disabled={!rules.length} title={rules.length ? "Save the ruleset as an image, to share" : "Add a rule first"}>
             <Icon name={CONCEPT_ICON.share} /> Share
           </button>
@@ -214,6 +258,7 @@ export function RulesetSection({ run, toasts }: { run: RunSummary; toasts: Toast
               <span className="ruleset-text">
                 <b>{rule.name}</b>
                 {rule.description && <span>{rule.description}</span>}
+                {checks?.[i] && <RuleCheckMark check={checks[i]} active={active} />}
               </span>
               <span className="ruleset-actions">
                 <IconButton icon={CONCEPT_ICON.up} label={`Move "${rule.name}" up`} onClick={() => void commit(moveRule(rules, i, i - 1))} disabled={i === 0} />
