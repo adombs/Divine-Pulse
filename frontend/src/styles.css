@@ -1265,6 +1265,18 @@ code.path { word-break: break-all; font-size: 0.9rem; }
 .map-hp.ally .map-hp-fill { fill: rgb(102 255 82); }
 .map-hp.third .map-hp-fill { fill: rgb(255 251 133); }
 .map-hp.object .map-hp-fill { fill: #fff; }
+
+/* Colour-blind friendly palette (Settings → Appearance, appearance.ts): the green and red pairs become sky blue and
+   orange, and allies reddish purple, from the Okabe–Ito set, which stays distinct with red-green colour blindness. Your
+   own units keep their blue; the Roster's mark colours are the player's own choice and stay. */
+:root[data-palette="colour-blind"] {
+  --green: #5ab8ee;
+  --red: #f08c3a;
+  --team-ally: #d98cc2;
+}
+:root[data-palette="colour-blind"] .map-hp.enemy .map-hp-fill { fill: rgb(240 140 58); }
+:root[data-palette="colour-blind"] .map-hp.ally .map-hp-fill { fill: rgb(217 140 194); }
+:root[data-palette="colour-blind"] .map-piece.low .map-token { filter: drop-shadow(0 0 2px rgb(240 140 58 / 0.95)) drop-shadow(0 1px 1.2px rgb(0 0 0 / 0.5)); }
 /* A replay step being animated (replay.tsx): positions come from its clock, not a transition. The attack's or heal's
    badge pops in, a ring spreads where the blow lands; heals pulse on whoever is healed. */
 .minimap.animating .map-piece { transition: none; }
