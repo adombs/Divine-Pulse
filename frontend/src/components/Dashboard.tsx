@@ -2,6 +2,7 @@ import { CONCEPT_ICON } from "../icons/concepts";
 import "./character/panels.css";
 import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Icon, IconButton } from "./Icon";
+import { BeforeBattleButton } from "./BeforeBattle";
 import { api, LABELS, RunSummary, STAT_KEYS, StatKey, Unit, VALUE_KEYS, ValueKey } from "../api";
 import { characterKeyOfUnit } from "../portraits";
 import { useNav } from "../nav";
@@ -333,7 +334,12 @@ export function Dashboard({ run, units, flashKey, part2, onGoToRuns, toasts, bat
     <section className="roster-page list-page">
       <PageHeader
         title="Roster"
-        actions={<TeamExportButton run={run} units={[...sorted, ...units.filter((u) => !sorted.includes(u))]} part2={part2} />}
+        actions={
+          <>
+            {units.length > 0 && <BeforeBattleButton units={planOrder} runId={run.id} part2={part2} battleVersion={battleVersion} onOpen={(key) => setSelected(key)} />}
+            <TeamExportButton run={run} units={[...sorted, ...units.filter((u) => !sorted.includes(u))]} part2={part2} />
+          </>
+        }
         status={
           <>
             {toCheck > 0 && (

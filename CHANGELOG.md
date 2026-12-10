@@ -19,6 +19,7 @@
 - Importing unit plans into a run shows Undo, which gives each character back the plan they had before, or none.
 - The Roster has a Team plan overview: each unit with a plan, the next class planned, whether they can take it now, what is still missing, and how many skill ranks, combat arts and abilities are reached. Sort by closest to done, and click a row to open that unit in the Planner.
 - Character Stats → Records keeps the Record group you picked, along with the section and sort it already kept.
+- Before battle on the Roster lists what to sort out before deploying, unit by unit: weapons and items about to run out, no healing item, a battalion low on endurance, and a planned class whose exam is ready or whose level or skill ranks are still short. Set what counts as low at the bottom; a unit's name opens them.
 - The battle log's timeline view keeps the zoom you set on its slider, from one battle to the next and between visits.
 - Importing a run as a new run shows Undo, which moves it to Deleted runs. An import that overwrote a run has no Undo.
 - The replay export keeps the camera mode (Dynamic or Static) and zoom you last used. A static camera still starts in the middle of each battle's map.
