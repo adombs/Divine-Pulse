@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Renaming a run on the Runs page shows Undo, which puts the old name back.
 - Apply to all units in Settings → eBST shows Undo, which gives every unit back its own eBST setup and the playthrough its previous default.
 - A recorded battle opens on the tab you last chose there: Overview, Units or More Stats.
 - The Characters page keeps the class picked under With class between visits. A class hidden by your spoiler settings isn't kept.
