@@ -505,6 +505,7 @@ export default function App() {
                 version={battleVersion}
                 units={units}
                 part2={part2}
+                route={iconRoute}
                 onOpenRecording={openRecording}
               />
             )}

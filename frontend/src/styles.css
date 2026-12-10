@@ -1529,6 +1529,7 @@ code.path { word-break: break-all; font-size: 0.9rem; }
 .bc-flag { font: 600 0.68rem var(--ui); padding: 0.02rem 0.4rem; border-radius: 999px; border: 1px solid currentColor; }
 .bc-flag.pulse { color: var(--accent); }
 .bc-flag.fell { color: var(--red); }
+.bc-flag.broke { color: var(--amber); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bc-foot { margin-top: auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.3rem; }
 .bc-foot .segmented { position: relative; z-index: 2; flex: none; }
 .bc-faces { display: flex; align-items: center; padding-left: 5px; min-width: 0; }

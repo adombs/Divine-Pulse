@@ -79,6 +79,33 @@ const ROUTE_HOUSE: Record<string, string> = {
   "golden-deer": "Golden Deer", vw: "Golden Deer",
 };
 
+/**
+ * Each rule checked against a run's battles and roster (ruleCheck.ts), with what the reference data says about classes
+ * and houses; null until all three are loaded. Shared by the Runs page and History, so both judge a run the same way.
+ */
+export function useRuleChecks(rules: readonly Rule[] | null, battles: readonly Battle[] | null, units: readonly Unit[] | null, route: string | null | undefined): RuleCheck[] | null {
+  const ref = useReference();
+  const lookup = useMemo<RuleLookup>(() => {
+    const runHouse = ROUTE_HOUSE[route ?? ""] ?? null;
+    if (!ref) return { runHouse };
+    const types = new Map(ref.classes.map((c) => [c.name.toLowerCase(), c.types] as const));
+    // By the roster unit, so a renamed Byleth is still the Professor; a unit not on the roster isn't judged.
+    const roster = new Map((units ?? []).map((u) => [u.key, u] as const));
+    return {
+      classTypes: (name) => types.get(name.toLowerCase()),
+      houseOf: (u) => {
+        const unit = roster.get(u.key);
+        return unit ? houseOfCharacter(ref, characterKeyOfUnit(unit)) : undefined;
+      },
+      runHouse,
+    };
+  }, [ref, units, route]);
+  return useMemo(
+    () => (rules && battles && units ? checkRules(rules, battles, units, battleName, lookup) : null),
+    [rules, battles, units, lookup],
+  );
+}
+
 /** The Runs page's Ruleset section for one run. With its battles and roster, each rule Divine Pulse can see in them is
  * checked (ruleCheck.ts). */
 export function RulesetSection({ run, toasts, battles = null, units = null, active = false }: {
@@ -98,25 +125,7 @@ export function RulesetSection({ run, toasts, battles = null, units = null, acti
   const [over, setOver] = useState<number | null>(null);
   const [sharing, setSharing] = useState(false);
   const saving = useRef(0);
-  const ref = useReference();
-  const lookup = useMemo<RuleLookup>(() => {
-    if (!ref) return { runHouse: ROUTE_HOUSE[run.route ?? ""] ?? null };
-    const types = new Map(ref.classes.map((c) => [c.name.toLowerCase(), c.types] as const));
-    // By the roster unit, so a renamed Byleth is still the Professor; a unit not on the roster isn't judged.
-    const roster = new Map((units ?? []).map((u) => [u.key, u] as const));
-    return {
-      classTypes: (name) => types.get(name.toLowerCase()),
-      houseOf: (u) => {
-        const unit = roster.get(u.key);
-        return unit ? houseOfCharacter(ref, characterKeyOfUnit(unit)) : undefined;
-      },
-      runHouse: ROUTE_HOUSE[run.route ?? ""] ?? null,
-    };
-  }, [ref, units, run.route]);
-  const checks = useMemo(
-    () => (rules && battles && units ? checkRules(rules, battles, units, battleName, lookup) : null),
-    [rules, battles, units, lookup],
-  );
+  const checks = useRuleChecks(rules, battles, units, run.route);
   const summary = checks ? checkSummary(checks) : "";
   // The rules as last shown, for an Undo that runs after other changes.
   const latest = useRef<Rule[] | null>(null);

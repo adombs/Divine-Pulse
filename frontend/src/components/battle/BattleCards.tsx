@@ -5,6 +5,7 @@
 import { CONCEPT_ICON } from "../../icons/concepts";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { Battle, Unit } from "../../api";
+import type { BrokeRule } from "../../ruleCheck";
 import { EmptyState, Section } from "../layout";
 import { Icon } from "../Icon";
 import { FilterLabel } from "../FilterLabel";
@@ -80,12 +81,14 @@ interface Props {
   live: Battle | null;
   roster: Map<string, Unit>;
   part2: boolean;
+  /** The run's rules each battle broke, by battle id (ruleCheck.ts), or null while unknown. */
+  broke?: ReadonlyMap<string, readonly BrokeRule[]> | null;
   /** Lets the app retain a selected recording while the user visits other pages. */
   onOpenRecording?: (battle: Battle) => void;
   onStats?: () => void;
 }
 
-export function BattleCards({ history, live, roster, part2, onOpenRecording, onStats }: Props) {
+export function BattleCards({ history, live, roster, part2, broke = null, onOpenRecording, onStats }: Props) {
   const rosterKeys = useMemo(() => new Set(roster.keys()), [roster]);
   const [query, setQuery] = useState("");
   // The sort and filters are kept between visits and sessions; the search starts empty.
@@ -123,7 +126,7 @@ export function BattleCards({ history, live, roster, part2, onOpenRecording, onS
   const set = (patch: Partial<BattleFilters>) => setFilters({ ...filters, ...patch });
   const latest = history.slice(0, LATEST - (live ? 1 : 0));
   const card = (b: Battle, onOpened?: () => void) => (
-    <BattleCard key={b.id} battle={b} roster={roster} part2={part2} onOpened={onOpened} onOpenRecording={onOpenRecording} />
+    <BattleCard key={b.id} battle={b} roster={roster} part2={part2} broke={broke?.get(b.id)} onOpened={onOpened} onOpenRecording={onOpenRecording} />
   );
   return (
     <Section
@@ -226,6 +229,7 @@ function BattleCard({
   live,
   roster,
   part2,
+  broke,
   onOpened,
   onOpenRecording,
 }: {
@@ -233,6 +237,8 @@ function BattleCard({
   live?: boolean;
   roster: Map<string, Unit>;
   part2: boolean;
+  /** The run's rules this battle broke. */
+  broke?: readonly BrokeRule[];
   /** Called as the card opens its battle (closes the window it's in). */
   onOpened?: () => void;
   onOpenRecording?: (battle: Battle) => void;
@@ -275,10 +281,15 @@ function BattleCard({
           <Stat label="Killed" value={b.enemies_defeated ?? "—"} />
           <Stat label="Lv-ups" value={counted.level_ups} />
         </dl>
-        {(b.divine_pulses > 0 || fell > 0) && (
+        {(b.divine_pulses > 0 || fell > 0 || !!broke?.length) && (
           <p className="bc-flags">
             {b.divine_pulses > 0 && <span className="bc-flag pulse">{plural(b.divine_pulses, "Divine Pulse")}</span>}
             {fell > 0 && <span className="bc-flag fell">{fell} fell</span>}
+            {!!broke?.length && (
+              <span className="bc-flag broke" title={broke.map((r) => `Broke ${r.rule}: ${r.why}`).join("; ")}>
+                {broke.length === 1 ? `Broke ${broke[0].rule}` : `Broke ${broke.length} rules`}
+              </span>
+            )}
           </p>
         )}
         <div className="bc-foot">
