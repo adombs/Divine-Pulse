@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { canCheck, checkRules, checkSummary, isLord, lowManLimit } from "../src/ruleCheck.ts";
+import { brokenByBattle, canCheck, checkRules, checkSummary, isLord, lowManLimit } from "../src/ruleCheck.ts";
 
 const r = (name, description = "") => ({ name, description });
 const unit = (key, extra = {}) => ({ key, name: key[0].toUpperCase() + key.slice(1), on_map: true, ...extra });
@@ -132,4 +132,17 @@ test("the summary counts broken rules, else the checked ones kept", () => {
   assert.equal(checkSummary([{ state: "kept", looked: "" }, { state: "unchecked" }]), "The checked rule is kept");
   assert.equal(checkSummary([{ state: "kept", looked: "" }, { state: "kept", looked: "" }]), "All 2 checked rules kept");
   assert.equal(checkSummary([{ state: "broken", looked: "", battles: [] }, { state: "kept", looked: "" }]), "1 rule broken");
+});
+
+test("each battle lists the rules it broke, in the ruleset's order", () => {
+  const rules = [r("No Divine Pulse"), r("No Lance users"), r("Low man", "At most 1 unit")];
+  const battles = [
+    battle("a", 1),
+    battle("b", 2, { divine_pulses: 1, units: [unit("byleth"), unit("felix")] }),
+    battle("c", 3, { units: [unit("byleth"), unit("ashe")] }),
+  ];
+  const broke = brokenByBattle(rules, checkRules(rules, battles, [], describe));
+  assert.equal(broke.has("a"), false);
+  assert.deepEqual(broke.get("b"), [{ rule: "No Divine Pulse", why: "1 Divine Pulse" }, { rule: "Low man", why: "2 units deployed (at most 1)" }]);
+  assert.deepEqual(broke.get("c"), [{ rule: "Low man", why: "2 units deployed (at most 1)" }]);
 });

@@ -231,3 +231,19 @@ export function checkSummary(checks: readonly RuleCheck[]): string {
   if (!checked) return "";
   return checked === 1 ? "The checked rule is kept" : `All ${checked} checked rules kept`;
 }
+
+/** A rule a battle broke, and what broke it there. */
+export interface BrokeRule {
+  rule: string;
+  why: string;
+}
+
+/** The rules each battle broke, by battle id, in the ruleset's order (for History's cards). */
+export function brokenByBattle(rules: readonly Rule[], checks: readonly RuleCheck[]): Map<string, BrokeRule[]> {
+  const out = new Map<string, BrokeRule[]>();
+  checks.forEach((check, i) => {
+    if (check.state !== "broken" || !rules[i]) return;
+    for (const b of check.battles) out.set(b.id, [...(out.get(b.id) ?? []), { rule: rules[i].name, why: b.why }]);
+  });
+  return out;
+}
