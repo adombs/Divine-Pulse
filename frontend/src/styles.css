@@ -1947,6 +1947,11 @@ a[href]:is(:hover, :focus-visible), :is(.ref-link, .link-btn, .who-link):is(:hov
 /* Skill icons, coloured by aptitude (see SkillIcon.tsx). The weapon pictures are white shapes, so they fill through a mask. */
 .skill-icon { position: relative; display: inline-flex; width: 1.35em; height: 1.35em; vertical-align: -0.3em; }
 .skill-icon > svg, .skill-icon-mask { width: 100%; height: 100%; }
+/* The aptitude's mark (SkillIcon.tsx), so strengths and weaknesses don't rest on colour alone. */
+.skill-icon-mark {
+  position: absolute; right: -0.28em; bottom: -0.22em; font: 700 0.5em/1 var(--ui); color: inherit;
+  text-shadow: 0 0 2px var(--paper), 0 0 2px var(--paper);
+}
 .skill-icon-mask {
   background-color: currentColor; mask: center / contain no-repeat; -webkit-mask: center / contain no-repeat;
 }
