@@ -42,7 +42,7 @@ from ..domain.units import UnitPlan
 from ..domain.battle import Battle
 from pydantic import ValidationError
 from .responses import EbstAppliedOut, UnitOut
-from .responses import PlansOut, RulesetOut, RunsOut, battle_out
+from .responses import DeletedRunOut, PlansOut, RulesetOut, RunsOut, battle_out
 from .runtime import RuntimeView, runtime_for
 
 router = APIRouter(prefix="/api")
@@ -182,8 +182,8 @@ def rename_run(run_id: str, body: RunName, request: Request) -> None:
 
 
 @router.delete("/runs/{run_id}")
-def delete_run(run_id: str, request: Request) -> None:
-    _call(_state(request).operations.delete_run, run_id)
+def delete_run(run_id: str, request: Request) -> DeletedRunOut:
+    return DeletedRunOut(entry=_call(_state(request).operations.delete_run, run_id))
 
 
 @router.post("/runs/{run_id}/activate")

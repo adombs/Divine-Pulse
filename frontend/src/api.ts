@@ -704,7 +704,8 @@ export const api = {
   createRun: (name: string, copyFrom?: string) =>
     request<RunSummary>("POST", "/runs", copyFrom ? { name, copy_from: copyFrom } : { name }),
   renameRun: (id: string, name: string) => request<void>("PATCH", `/runs/${enc(id)}`, { name }),
-  deleteRun: (id: string) => request<void>("DELETE", `/runs/${enc(id)}`),
+  /** `entry` is where the run went in Deleted runs: restoreRun(entry) undoes the delete. */
+  deleteRun: (id: string) => request<{ entry: string }>("DELETE", `/runs/${enc(id)}`),
   deletedRuns: () => request<DeletedRun[]>("GET", "/runs/deleted"),
   restoreRun: (entry: string) => request<RunSummary>("POST", `/runs/deleted/${enc(entry)}/restore`),
   eraseDeletedRun: (entry: string) => request<void>("DELETE", `/runs/deleted/${enc(entry)}`),

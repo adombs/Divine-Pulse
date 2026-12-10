@@ -17,6 +17,12 @@ class RunsOut(BaseModel):
     active_run_id: str | None
 
 
+class DeletedRunOut(BaseModel):
+    """The Deleted runs entry a deleted run went to, for Undo."""
+
+    entry: str
+
+
 class RulesetOut(BaseModel):
     rules: list[Rule]
 

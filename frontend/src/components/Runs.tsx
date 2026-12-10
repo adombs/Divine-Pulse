@@ -270,9 +270,28 @@ function RunCard({ run, runs, active, onActivate, toasts }: { run: RunSummary; r
 
   const remove = async () => {
     if (!confirm(`Delete run "${run.name}" and its ${run.unit_count} units?\n\nYou can restore it, with its battles, from Deleted runs on this page.`)) return;
+    const name = run.name;
+    const wasActive = active;
     try {
-      await api.deleteRun(run.id);
-      toasts.push({ kind: "info", title: `Deleted "${run.name}"` });
+      const { entry } = await api.deleteRun(run.id);
+      toasts.push({
+        kind: "info",
+        title: `Deleted "${name}"`,
+        ttl: 9000,
+        action: {
+          label: "Undo",
+          run: () => {
+            api.restoreRun(entry).then(
+              (back) => {
+                // The run that was in use comes back in use, as if it had never gone.
+                if (wasActive) onActivate(back.id);
+                nav.go({ page: "runs", id: back.id });
+              },
+              (err: Error) => toasts.push({ kind: "error", title: `Couldn't bring back "${name}"`, body: err.message }),
+            );
+          },
+        },
+      });
     } catch (err) {
       fail("Couldn't delete the run")(err);
     }
