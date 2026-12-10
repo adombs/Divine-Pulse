@@ -278,8 +278,8 @@ function ClassTable({ data, units, part2 }: { data: ReferenceData } & Props) {
           <FilterMenu
             count={tiers.length + genders.length}
             onClear={() => {
-              setTiers([]);
-              setGenders([]);
+              choose({ tiers: [], genders: [] });
+              return () => choose({ tiers, genders });
             }}
             chips={
               <>
@@ -829,7 +829,7 @@ function ArtsTable({ data, initial }: { data: ReferenceData; initial: string }) 
     <>
       <div className="toolbar">
         <SearchBox placeholder="Search art, effect, who learns it" value={filter} onChange={setFilter} />
-        <FilterMenu count={weapons.length} onClear={() => setWeapons([])} chips={<CheckChips options={weaponOptions} value={weapons} onChange={setWeapons} />}>
+        <FilterMenu count={weapons.length} onClear={() => { const was = weapons; setWeapons([]); return () => setWeapons(was); }} chips={<CheckChips options={weaponOptions} value={weapons} onChange={setWeapons} />}>
           <CheckList label="Weapon" columns={2} options={weaponOptions} value={weapons} onChange={setWeapons} />
         </FilterMenu>
         <span className="muted small">{rows.length} arts</span>
@@ -962,7 +962,7 @@ function AbilitiesTable({ data, initial }: { data: ReferenceData; initial: strin
     <>
       <div className="toolbar">
         <SearchBox placeholder="Search ability, effect, source" value={filter} onChange={setFilter} />
-        <FilterMenu count={kinds.length} onClear={() => setKinds([])} chips={<CheckChips options={KINDS} value={kinds} onChange={setKinds} />}>
+        <FilterMenu count={kinds.length} onClear={() => { const was = kinds; setKinds([]); return () => setKinds(was); }} chips={<CheckChips options={KINDS} value={kinds} onChange={setKinds} />}>
           <CheckList label="Obtainable By" options={KINDS} value={kinds} onChange={setKinds} />
         </FilterMenu>
         <span className="muted small">{rows.length} abilities</span>
@@ -1007,7 +1007,7 @@ function MagicTable({ data, initial }: { data: ReferenceData; initial: string })
   return <>
     <div className="toolbar">
       <SearchBox placeholder="Search spell, school or effect" value={filter} onChange={setFilter} />
-      <FilterMenu count={schools.length} onClear={() => setSchools([])} chips={<CheckChips options={options} value={schools} onChange={setSchools} />}>
+      <FilterMenu count={schools.length} onClear={() => { const was = schools; setSchools([]); return () => setSchools(was); }} chips={<CheckChips options={options} value={schools} onChange={setSchools} />}>
         <CheckList label="School" options={options} value={schools} onChange={setSchools} />
       </FilterMenu>
       <span className="muted small">{rows.length} spells</span>
@@ -1060,10 +1060,17 @@ function InventoryTable({ data, initial, weapons = false }: { data: ReferenceDat
   const change = weapons ? setTypes : setKinds;
   // Each tab clears only its own kept filters.
   const clearFilters = () => {
+    const [wasTypes, wasRank, wasKinds] = [types, maximumRank, kinds];
     if (weapons) {
       setTypes([]);
       setMaximumRank(null);
     } else setKinds([]);
+    return () => {
+      if (weapons) {
+        setTypes(wasTypes);
+        setMaximumRank(wasRank);
+      } else setKinds(wasKinds);
+    };
   };
   return <>
     <div className="toolbar"><SearchBox placeholder={weapons ? "Search weapon or effect" : "Search item, equipment or effect"} value={filter} onChange={setFilter} />
