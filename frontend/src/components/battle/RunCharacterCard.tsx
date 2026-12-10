@@ -170,7 +170,7 @@ function FormChart({ c, onOpen }: { c: CharacterStats; onOpen: (battleId: string
 /** What the battles added to each stat, as bars on one scale, and the levels gained. */
 function GrowthBars({ c }: { c: CharacterStats }) {
   const lookup = useGrowthLookup();
-  const luck = useMemo(() => growthLuck(c.appearances.map((a) => a.unit), lookup), [c.appearances, lookup]);
+  const luck = useMemo(() => growthLuck(c.appearances.map((a) => ({ unit: a.unit, events: a.battle.events })), lookup), [c.appearances, lookup]);
   const keys = STAT_ORDER.filter((k) => c.gains[k as ValueKey]);
   const max = Math.max(1, ...keys.map((k) => Math.abs(c.gains[k as ValueKey] ?? 0)));
   return (
@@ -233,8 +233,8 @@ function LuckTable({ luck, levelUps }: { luck: ReturnType<typeof growthLuck>; le
         </tbody>
       </table>
       <p className="rc-note">
-        Expected points use the character's growth plus their class's, for each level-up in battle, up to their stat caps. Level-ups outside battle (instructing, items) aren't recorded and aren't counted, and any other stat change a battle records counts as a gain
-        {luck.skipped ? `; ${luck.skipped} level-up${luck.skipped === 1 ? "" : "s"} in a class or for a character the Archive doesn't show you are left out too` : ""}.
+        Expected points use the character's growth plus their class's, for each level-up in battle, up to their stat caps. Level-ups outside battle (instructing, items) aren't recorded and aren't counted
+        {luck.skipped ? `; ${luck.skipped} level-up${luck.skipped === 1 ? " is" : "s are"} left out too (a class or character the Archive doesn't show you, or an older recording with no level-up events)` : ""}.
       </p>
     </div>
   );

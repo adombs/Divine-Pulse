@@ -7,11 +7,18 @@
  * we model that as the game rolling again until at least one stat rises, so each stat's real chance is its own chance
  * divided by the chance that anything rises.
  *
+ * Gained points come only from the battle's level_up events (the standing timeline: undone branches are not in it).
+ * A unit's own `gains` in a battle is end values minus start values, so it also holds stat boosters, items, equipment and
+ * buffs, and is not used here.
+ *
  * What it leaves out, on purpose: only level-ups in recorded battles are known. Level-ups from instructing, items or
  * the monastery aren't recorded, and neither is where in a battle a class changed; the unit's class at the end of the
- * battle is used for all of its level-ups in it. Stat points that don't come from a level-up (some items) are in the
- * gains the battle records, so they count as luck. The cap check uses the on-screen value at the start of the battle,
+ * battle is used for all of its level-ups in it. The cap check uses the on-screen value at the start of the battle,
  * less the class's bonus, so it can be a little off when abilities or gear change that value.
+ *
+ * Counting level-ups: one level_up event can cover several levels when the game skipped readings, so a battle counts
+ * the larger of its level_up events and the unit's level_ups. A battle with level-ups but no level_up events (an older
+ * recording) can't be told apart from boosters, so it is left out and reported as skipped.
  */
 import type { ValueKey } from "./api.ts";
 import type { StatKey } from "./reference/types.ts";
@@ -39,8 +46,13 @@ export interface LuckUnit {
   class_name: string;
   level_ups: number;
   start: Partial<Record<ValueKey, number>>;
-  gains: Partial<Record<ValueKey, number>>;
 }
+
+/** A battle's event: for kind "level_up", the stat changes of that level-up. */
+export interface LuckEvent { kind: string; unit: string | null; gains: Partial<Record<ValueKey, number>> }
+
+/** A unit in one battle, with the battle's standing events (any kind; only the unit's level_up events are read). */
+export interface LuckEntry { unit: LuckUnit; events: readonly LuckEvent[] }
 
 export interface StatLuck { key: StatKey; actual: number; expected: number }
 
@@ -100,27 +112,30 @@ export function expectedGains(levelUps: number, character: Stats, cls: Stats, ro
 }
 
 /** Luck over a unit's battles (any order), or null when no level-up could be counted. */
-export function growthLuck(units: readonly LuckUnit[], lookup: GrowthLookup): Luck | null {
+export function growthLuck(entries: readonly LuckEntry[], lookup: GrowthLookup): Luck | null {
   const actual = {} as Stats;
   const expected = {} as Stats;
   for (const k of STAT_KEYS) { actual[k] = 0; expected[k] = 0; }
   let counted = 0;
   let skipped = 0;
-  for (const u of units) {
-    if (u.level_ups <= 0) continue;
+  for (const { unit: u, events } of entries) {
+    const ups = events.filter((e) => e.kind === "level_up" && e.unit === u.key);
+    const levelUps = ups.length ? Math.max(ups.length, u.level_ups) : 0;
+    if (u.level_ups > 0 && !ups.length) skipped += u.level_ups;
+    if (levelUps <= 0) continue;
     const character = lookup.character(u.name);
     const cls = lookup.classNamed(u.class_name);
-    if (!character || !cls) { skipped += u.level_ups; continue; }
+    if (!character || !cls) { skipped += levelUps; continue; }
     const room: Partial<Record<StatKey, number>> = {};
     for (const k of STAT_KEYS) {
       const shown = u.start[k];
       if (shown !== undefined) room[k] = character.maxes[k] - (shown - cls.boosts[k]);
     }
-    const gone = expectedGains(u.level_ups, character.growths, cls.growths, room);
-    counted += u.level_ups;
+    const gone = expectedGains(levelUps, character.growths, cls.growths, room);
+    counted += levelUps;
     for (const k of STAT_KEYS) {
       expected[k] += gone[k];
-      actual[k] += Math.max(0, u.gains[k] ?? 0);
+      for (const e of ups) actual[k] += Math.max(0, e.gains[k] ?? 0);
     }
   }
   if (!counted) return null;
@@ -130,9 +145,9 @@ export function growthLuck(units: readonly LuckUnit[], lookup: GrowthLookup): Lu
 }
 
 /** Luck for every unit of a run, by unit key. `battles` are the run's finished battles. */
-export function luckByUnit(battles: readonly { units: readonly LuckUnit[] }[], lookup: GrowthLookup): Map<string, Luck> {
-  const byKey = new Map<string, LuckUnit[]>();
-  for (const b of battles) for (const u of b.units) byKey.set(u.key, [...(byKey.get(u.key) ?? []), u]);
+export function luckByUnit(battles: readonly { units: readonly LuckUnit[]; events: readonly LuckEvent[] }[], lookup: GrowthLookup): Map<string, Luck> {
+  const byKey = new Map<string, LuckEntry[]>();
+  for (const b of battles) for (const u of b.units) byKey.set(u.key, [...(byKey.get(u.key) ?? []), { unit: u, events: b.events }]);
   const out = new Map<string, Luck>();
   for (const [key, list] of byKey) {
     const luck = growthLuck(list, lookup);

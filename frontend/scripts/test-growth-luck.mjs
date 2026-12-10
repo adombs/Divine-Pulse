@@ -14,7 +14,15 @@ const REF = {
   ],
 };
 const lookup = growthLookup(REF, true);
-const unit = (o = {}) => ({ key: "a", name: "Tester", class_name: "Fighter", level_ups: 1, start: {}, gains: {}, ...o });
+// One unit in one battle. `gains` are the stat changes of its level_up events: one event per level-up, the first one
+// carrying the gains (give `events` to say it another way). `boost` is a stat the battle's own end-minus-start `gains`
+// holds without any level-up (a booster item), which luck must ignore.
+const unit = ({ gains = {}, events, boost, ...o } = {}) => {
+  const u = { key: "a", name: "Tester", class_name: "Fighter", level_ups: 1, start: {}, ...o, gains: { ...gains, ...boost } };
+  const list = events ?? Array.from({ length: u.level_ups }, (_, i) => ({ kind: "level_up", unit: u.key, gains: i === 0 ? gains : {} }));
+  return { unit: u, events: list };
+};
+const asBattle = (e) => ({ units: [e.unit], events: e.events });
 
 test("a stat's chance is the character's growth plus the class's, and a growth over 100 is certain", () => {
   const c = levelUpChances(stats({ hp: 150, str: 30 }), stats({ str: 10 }));
@@ -103,7 +111,10 @@ test("a class spelled a little differently still matches, and a character is fou
 });
 
 test("every unit of a run gets its own luck, by key", () => {
-  const out = luckByUnit([{ units: [unit({ key: "a", gains: { str: 1 } }), unit({ key: "b", level_ups: 0 })] }, { units: [unit({ key: "a", gains: { hp: 1 } })] }], lookup);
+  const out = luckByUnit([
+    { units: [unit({ key: "a", gains: { str: 1 } }).unit, unit({ key: "b", level_ups: 0 }).unit], events: unit({ key: "a", gains: { str: 1 } }).events },
+    asBattle(unit({ key: "a", gains: { hp: 1 } })),
+  ], lookup);
   assert.deepEqual([...out.keys()], ["a"]);
   assert.equal(out.get("a").counted, 2);
   assert.equal(out.get("a").actual, 2);
@@ -119,4 +130,36 @@ test("the one-line summary and the kinds", () => {
   assert.equal(luckKind(0.9), "even");
   assert.equal(points(3.04), "3");
   assert.equal(points(3.46), "3.5");
+});
+
+test("only level_up events count as gained: a booster in the battle's own gains is ignored", () => {
+  const luck = growthLuck([unit({ level_ups: 2, gains: { str: 1 }, boost: { str: 2, hp: 5 } })], lookup);
+  assert.equal(luck.actual, 1);
+  assert.equal(luck.counted, 2);
+  // The booster alone, with no level-up, is not luck either.
+  assert.equal(growthLuck([unit({ level_ups: 0, boost: { str: 2 } })], lookup), null);
+});
+
+test("other events (stat_up, another unit's level-ups) are not this unit's gains", () => {
+  const events = [
+    { kind: "stat_up", unit: "a", gains: { str: 2 } },
+    { kind: "level_up", unit: "b", gains: { hp: 1 } },
+    { kind: "level_up", unit: "a", gains: { mag: 1 } },
+  ];
+  const luck = growthLuck([unit({ events })], lookup);
+  assert.equal(luck.actual, 1);
+  assert.deepEqual(luck.stats.filter((s) => s.actual).map((s) => s.key), ["mag"]);
+});
+
+test("one level_up event can cover several levels: the unit's level_ups sets the count", () => {
+  const luck = growthLuck([unit({ level_ups: 3, events: [{ kind: "level_up", unit: "a", gains: { str: 2, hp: 1 } }] })], lookup);
+  assert.equal(luck.counted, 3);
+  assert.equal(luck.actual, 3);
+});
+
+test("a recording with level-ups but no level_up events is left out, not read from the booster-prone gains", () => {
+  const luck = growthLuck([unit({ level_ups: 2, events: [], boost: { str: 2 } }), unit({ gains: { str: 1 } })], lookup);
+  assert.equal(luck.counted, 1);
+  assert.equal(luck.skipped, 2);
+  assert.equal(luck.actual, 1);
 });
