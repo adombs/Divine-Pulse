@@ -18,7 +18,7 @@ from ..domain.units import (
     PLAN_ABILITIES_MAX, PLAN_ARTS_MAX, PLAN_EQUIPMENT_MAX, PLAN_LIST_MAX, PLAN_NAME_LEN, PLAN_NOTES_LEN, SkillKey, SkillRank,
     MAX_MARKS, SupportRank, UnitMark,
 )
-from ..domain.runs import MAX_RULES, RULE_DESCRIPTION_LEN, RULE_NAME_LEN
+from ..domain.runs import MAX_RULES, RULE_DESCRIPTION_LEN, RULE_NAME_LEN, RuleCheckId
 
 
 def _text(max_len: int, *, required: bool = True, what: str = "This"):
@@ -59,6 +59,7 @@ class NewRun(RunName):
 class RuleIn(Body):
     name: _text(RULE_NAME_LEN, what="A rule's name")  # type: ignore[valid-type]
     description: _text(RULE_DESCRIPTION_LEN, required=False, what="A rule's description") = ""  # type: ignore[valid-type]
+    check: RuleCheckId | None = None
 
 
 class RulesetIn(Body):

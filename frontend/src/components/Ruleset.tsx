@@ -15,8 +15,8 @@ import { houseOfCharacter } from "./AffiliationIcon";
 import { battleName } from "./battle/scenarios";
 import { plural } from "../format";
 import {
-  addRule, hasRule, MAX_RULES, moveRule, removeRule, restoreRule, revertRuleEdit, RULE_DESCRIPTION_LEN, RULE_NAME_LEN, RULE_SUGGESTIONS, ruleError, rulesetColumns,
-  sanitizeRules, updateRule, type Rule,
+  addRule, hasRule, MAX_RULES, moveRule, removeRule, restoreRule, revertRuleEdit, RULE_CHECKS, RULE_DESCRIPTION_LEN, RULE_NAME_LEN, RULE_SUGGESTIONS, ruleCheckId,
+  ruleError, rulesetColumns, sameRule, sanitizeRules, updateRule, type Rule, type RuleCheckId,
 } from "../ruleset";
 import { elementPng, picturePixels, pictureSize } from "../exporting/snapshot";
 import { safeFilename, saveFiles } from "../exporting/save";
@@ -53,7 +53,7 @@ export const RULE_COLUMN_GAP = 28;
  */
 function RuleCheckMark({ check, active }: { check: RuleCheck; active: boolean }) {
   const nav = useNav();
-  if (check.state === "unchecked") return <span className="ruleset-check unchecked" title="Divine Pulse can't see this rule in what it records">Not checked</span>;
+  if (check.state === "unchecked") return <span className="ruleset-check unchecked" title="Not checked against the recorded battles. Edit the rule to pick a check under Checked as.">Not checked</span>;
   if (check.state === "kept") return <span className="ruleset-check kept" title={`Checked: ${check.looked}`}><Icon name={CONCEPT_ICON.done} /> Kept</span>;
   return (
     <details className="ruleset-check broken">
@@ -240,7 +240,7 @@ export function RulesetSection({ run, toasts, battles = null, units = null, acti
     const next = updateRule(rules, editing.index, editing.rule);
     const edited = next[editing.index];
     setEditing(null);
-    if (!original || (edited.name === original.name && edited.description === original.description)) return;
+    if (!original || sameRule(edited, original)) return;
     void commit(next);
     toasts.push({
       kind: "ok",
@@ -384,6 +384,17 @@ function RuleFields({ rule, onChange, autoFocus, idPrefix, placeholder }: { rule
         maxLength={RULE_DESCRIPTION_LEN + 10}
         onChange={(e) => onChange({ ...rule, description: e.target.value })}
       />
+      <label className="ruleset-check-pick" title="Which check judges this rule against the run's recorded battles">
+        <span>Checked as</span>
+        <select
+          id={`${idPrefix}-check`}
+          value={ruleCheckId(rule)}
+          onChange={(e) => onChange({ ...rule, check: e.target.value as RuleCheckId })}
+        >
+          <option value="none">Not checked</option>
+          {RULE_CHECKS.map((c) => <option key={c.id} value={c.id}>{c.rule}</option>)}
+        </select>
+      </label>
     </div>
   );
 }

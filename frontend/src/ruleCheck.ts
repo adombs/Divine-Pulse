@@ -1,12 +1,12 @@
 /**
  * A run's ruleset checked against its recorded battles: for each rule Divine Pulse can see in the data, the battles
- * that broke it. A rule is checked when its name is one of the suggestions below (matched like duplicates are: case and
- * punctuation ignored); any other rule stays "not checked". The checks are conservative: they flag only what the
+ * that broke it. A rule is checked by the check it picked (`Rule.check`), else when its name is a suggested rule's
+ * (matched like duplicates are: case and punctuation ignored); any other rule stays "not checked". The checks are conservative: they flag only what the
  * recording shows for sure, and say what they looked at. Nothing here touches the page, so it is tested on its own
  * (scripts/test-rule-check.mjs).
  */
 import type { Battle, BattleUnit, Unit } from "./api.ts";
-import { cleanRuleText, type Rule } from "./ruleset.ts";
+import { ruleCheckId, type Rule, type RuleCheckId } from "./ruleset.ts";
 
 /** How the page names a battle and what kind it is (battle/scenarios.ts `battleName`), passed in to keep this pure. */
 export type DescribeBattle = (battle: Battle) => { title: string; kind: string | null };
@@ -35,8 +35,6 @@ export type RuleCheck =
   | { state: "unchecked" }
   | { state: "kept"; looked: string }
   | { state: "broken"; looked: string; battles: BrokenIn[] };
-
-const key = (name: string) => cleanRuleText(name).toLowerCase().replace(/[^a-z0-9]+/g, "");
 
 /** Your army's units in a battle: guests (on your side without being in the army) don't count against a rule. */
 const army = (b: Battle): BattleUnit[] => b.units.filter((u) => !u.guest);
@@ -110,29 +108,29 @@ function runHouse(ctx: Context): string | null {
   return null;
 }
 
-const CHECKS: Record<string, Check> = {
-  [key("No Divine Pulse")]: perBattle(
+const CHECKS: Record<Exclude<RuleCheckId, "none">, Check> = {
+  "divine-pulse": perBattle(
     (n) => `Divine Pulse uses in ${count(n, "battle")}`,
     (b) => {
       const used = Math.max(b.divine_pulses ?? 0, b.events.filter((e) => e.kind === "divine_pulse").length);
       return used > 0 ? count(used, "Divine Pulse") : null;
     },
   ),
-  [key("No auxiliary battles")]: perBattle(
+  "auxiliary": perBattle(
     (n) => `the kind of ${count(n, "battle")}`,
     (b, ctx) => {
       const kind = ctx.describe(b).kind;
       return kind === "auxiliary" ? "an auxiliary battle" : kind === "quest" ? "a quest battle" : null;
     },
   ),
-  [key("No battalions")]: perBattle(
+  "battalions": perBattle(
     (n) => `battalions recorded in ${count(n, "battle")}`,
     (b) => {
       const with_ = deployed(b).filter((u) => typeof u.battalion === "string" && u.battalion.trim());
       return with_.length ? `${names(with_)} led a battalion` : null;
     },
   ),
-  [key("Low man")]: perBattle(
+  "low-man": perBattle(
     (n) => `units deployed in ${count(n, "battle")}`,
     (b, _ctx, rule) => {
       const limit = lowManLimit(rule);
@@ -140,7 +138,7 @@ const CHECKS: Record<string, Check> = {
       return n > limit ? `${n} units deployed (at most ${limit})` : null;
     },
   ),
-  [key("Byleth solo")]: (_rule, ctx) => {
+  "byleth-solo": (_rule, ctx) => {
     // Judged by the roster unit where there is one, so a renamed Byleth is still the Professor. The house leaders are
     // left aside: the game makes them deploy in story battles, and the rule allows what the game forces.
     const roster = new Map(ctx.units.map((u) => [u.key, u] as const));
@@ -153,7 +151,7 @@ const CHECKS: Record<string, Check> = {
       }),
     };
   },
-  [key("No flying classes")]: (_rule, ctx) => {
+  "flying": (_rule, ctx) => {
     const types = ctx.lookup.classTypes;
     if (!types) return null;
     return {
@@ -165,7 +163,7 @@ const CHECKS: Record<string, Check> = {
       }),
     };
   },
-  [key("House only")]: (_rule, ctx) => {
+  "house-only": (_rule, ctx) => {
     const houseOf = ctx.lookup.houseOf;
     const own = runHouse(ctx);
     if (!houseOf || !own) return null;
@@ -180,7 +178,7 @@ const CHECKS: Record<string, Check> = {
       }),
     };
   },
-  [key("Lord can't fall")]: (_rule, ctx) => {
+  "lord-fall": (_rule, ctx) => {
     const deaths = deathsByBattle(ctx);
     return {
       looked: `deaths of Byleth and the house leaders in ${count(ctx.battles.length, "battle")}`,
@@ -190,7 +188,7 @@ const CHECKS: Record<string, Check> = {
       }),
     };
   },
-  [key("Nuzlocke")]: (_rule, ctx) => {
+  "nuzlocke": (_rule, ctx) => {
     // Only the death part: a unit that fell must not fight again. Recruits a month can't be told from the recording.
     const at = new Map(ctx.battles.map((b) => [b.id, Date.parse(b.started_at)]));
     const fell = new Map<string, number>();
@@ -209,14 +207,15 @@ const CHECKS: Record<string, Check> = {
   },
 };
 
-/** Whether Divine Pulse can check a rule of this name. */
-export const canCheck = (rule: Pick<Rule, "name">): boolean => key(rule.name) in CHECKS;
+/** Whether Divine Pulse checks this rule: it picked a check, or its name is a suggested rule's. */
+export const canCheck = (rule: Pick<Rule, "name" | "check">): boolean => ruleCheckId(rule) !== "none";
 
 /** Each rule checked against the run's battles (in the order given) and its roster (for deaths). */
 export function checkRules(rules: readonly Rule[], battles: readonly Battle[], units: readonly Unit[], describe: DescribeBattle, lookup: RuleLookup = {}): RuleCheck[] {
   const ctx: Context = { battles: [...battles].sort((a, b) => a.started_at.localeCompare(b.started_at)), units: [...units], describe, lookup };
   return rules.map((rule) => {
-    const found = CHECKS[key(rule.name)]?.(rule, ctx);
+    const id = ruleCheckId(rule);
+    const found = id === "none" ? null : CHECKS[id](rule, ctx);
     if (!found) return { state: "unchecked" };
     const { looked, battles: broken } = found;
     return broken.length ? { state: "broken", looked, battles: broken } : { state: "kept", looked };
