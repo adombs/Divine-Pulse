@@ -6,9 +6,7 @@
  */
 import { useEffect, useMemo, useState } from "react";
 import { api, Battle, Unit, type RunRoute } from "../api";
-import { brokenByBattle } from "../ruleCheck";
-import { sanitizeRules, type Rule } from "../ruleset";
-import { useRuleChecks } from "./Ruleset";
+import { useRunRuleMarks } from "./Ruleset";
 import { useNav } from "../nav";
 import { PageHeader } from "./layout";
 import { BattleCards } from "./battle/BattleCards";
@@ -49,20 +47,8 @@ export function HistoryPage({ runId, live, version, units, part2, route, onOpenR
     );
     return () => { cancelled = true; };
   }, [runId, version, retry]);
-  // The run's rules, to mark the battles that broke one; a ruleset that can't be loaded just marks nothing.
-  const [rules, setRules] = useState<Rule[] | null>(null);
-  useEffect(() => {
-    let cancelled = false;
-    setRules(null);
-    if (!runId) return () => { cancelled = true; };
-    api.ruleset(runId).then(
-      (r) => { if (!cancelled) setRules(sanitizeRules(r.rules)); },
-      () => { /* no marks */ },
-    );
-    return () => { cancelled = true; };
-  }, [runId, version]);
-  const checks = useRuleChecks(rules, history, units, route);
-  const broke = useMemo(() => (rules && checks ? brokenByBattle(rules, checks) : null), [rules, checks]);
+  // The run's rules, to mark the battles that broke one.
+  const broke = useRunRuleMarks(runId, version, history, units, route);
   const roster = useMemo(() => new Map(units.map((u) => [u.key, u])), [units]);
   // Statistics see only the units that count for the run (a guest counts once it's on the roster).
   const battles = useMemo(() => history === null ? null : countedBattles(runBattles(history, live?.run_id === runId ? live : null), new Set(roster.keys())), [history, live, runId, roster]);

@@ -5,7 +5,7 @@
 import { CONCEPT_ICON } from "../../icons/concepts";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { Battle, Unit } from "../../api";
-import type { BrokeRule } from "../../ruleCheck";
+import { brokeDetail, brokeLabel, type BrokeRule } from "../../ruleCheck";
 import { EmptyState, Section } from "../layout";
 import { Icon } from "../Icon";
 import { FilterLabel } from "../FilterLabel";
@@ -286,8 +286,8 @@ function BattleCard({
             {b.divine_pulses > 0 && <span className="bc-flag pulse">{plural(b.divine_pulses, "Divine Pulse")}</span>}
             {fell > 0 && <span className="bc-flag fell">{fell} fell</span>}
             {!!broke?.length && (
-              <span className="bc-flag broke" title={broke.map((r) => `Broke ${r.rule}: ${r.why}`).join("; ")}>
-                {broke.length === 1 ? `Broke ${broke[0].rule}` : `Broke ${broke.length} rules`}
+              <span className="bc-flag broke" title={brokeDetail(broke)}>
+                {brokeLabel(broke)}
               </span>
             )}
           </p>
