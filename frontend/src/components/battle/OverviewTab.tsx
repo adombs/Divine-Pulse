@@ -30,7 +30,7 @@ export function OverviewTab({ battle, items, seconds, fell = null }: { battle: B
   return (
     <div className="overview">
       <div className="overview-map">
-        <OverviewMap battle={battle} replay={replay} />
+        <OverviewMap battle={battle} replay={replay} items={items} />
       </div>
       <div className="overview-units">
         <UnitStatus battle={battle} replay={replay} />
