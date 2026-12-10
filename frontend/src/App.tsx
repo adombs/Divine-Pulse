@@ -474,6 +474,7 @@ export default function App() {
                 part2={part2}
                 onGoToRuns={() => setPage("runs")}
                 toasts={toasts}
+                battleVersion={battleVersion}
               />
             )}
             {loaded && page === "battle" && (

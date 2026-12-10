@@ -2218,3 +2218,5 @@ a[href]:is(:hover, :focus-visible), :is(.ref-link, .link-btn, .who-link):is(:hov
 .heat-swatch.heat-l3 { background: color-mix(in srgb, #ffb23e 58%, #0d0c11); }
 .heat-swatch.heat-l4 { background: color-mix(in srgb, #ffb23e 76%, #0d0c11); }
 .heat-swatch.heat-l5 { background: #ffb23e; }
+.units td.luck-col.lucky { color: var(--green); }
+.units td.luck-col.unlucky { color: var(--red); }

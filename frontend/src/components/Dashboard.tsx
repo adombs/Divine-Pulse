@@ -48,9 +48,14 @@ import { validMarks, type Mark } from "../marks";
 import { deathText } from "../deaths";
 import { SCORE_EXPLANATION, fmtScore } from "../score";
 import { readRosterView, type RosterView } from "../rosterView";
+import { luckKind, luckLabel, points, type Luck } from "../growthLuck";
+import { useRunGrowthLuck } from "../useRunGrowthLuck";
 
-type SortKey = "name" | "ebst" | "score" | ValueKey;
+type SortKey = "name" | "ebst" | "score" | "luck" | ValueKey;
 type Mode = "base" | "displayed";
+
+const LUCK_EXPLANATION = "Luck: stat points gained from level-ups in battle, minus the points their growth rates expected. Above 0 is lucky. Level-ups outside battle aren't recorded.";
+type LuckFilter = "all" | "lucky" | "unlucky";
 
 const NUMERIC_COLS: { key: SortKey; label: string; title?: string }[] = [
   { key: "hp", label: "HP" },
@@ -58,6 +63,7 @@ const NUMERIC_COLS: { key: SortKey; label: string; title?: string }[] = [
   ...STAT_KEYS.map((k) => ({ key: k as SortKey, label: LABELS[k] })),
   { key: "ebst", label: "eBST" },
   { key: "score", label: "Score", title: `Score: ${SCORE_EXPLANATION}` },
+  { key: "luck", label: "Luck", title: LUCK_EXPLANATION },
 ];
 
 const isValueKey = (k: SortKey): k is ValueKey => (VALUE_KEYS as readonly string[]).includes(k);
@@ -134,8 +140,9 @@ function savedView(): RosterView<SortKey> {
 // The in-game stat bars fill at roughly this value.
 const BAR_MAX = 60;
 
-function valueOf(u: Unit, key: SortKey, mode: Mode, lens: Lens = null): number | string {
+function valueOf(u: Unit, key: SortKey, mode: Mode, lens: Lens = null, luck?: Map<string, Luck> | null): number | string {
   if (key === "name") return u.name.toLowerCase();
+  if (key === "luck") return luck?.get(u.key)?.difference ?? 0;
   if (key === "ebst") return resultFor(u, mode, lens).ebst;
   if (key === "score") return u.score ?? 0;
   return valuesFor(u, mode)[key];
@@ -149,9 +156,11 @@ interface Props {
   part2: boolean;
   onGoToRuns: () => void;
   toasts: ToastState;
+  /** Changes when a battle ends: the run's battles are read again for the luck column. */
+  battleVersion: number;
 }
 
-export function Dashboard({ run, units, flashKey, part2, onGoToRuns, toasts }: Props) {
+export function Dashboard({ run, units, flashKey, part2, onGoToRuns, toasts, battleVersion }: Props) {
   const [view] = useState(savedView);
   const { sort, header: sortHeader } = useSort<SortKey>(view.sort, ["name"]);
   const [mode, setMode] = useState<Mode>(view.mode);
@@ -163,6 +172,9 @@ export function Dashboard({ run, units, flashKey, part2, onGoToRuns, toasts }: P
     }
   }, [sort, mode]);
   const [filter, setFilter] = useState("");
+  const [luckFilter, setLuckFilter] = useState<LuckFilter>("all");
+  const rosterKeys = useMemo(() => new Set(units.map((u) => u.key)), [units]);
+  const luck = useRunGrowthLuck(run?.id ?? null, battleVersion, rosterKeys);
   const nav = useNav();
   const selected = nav.route.id ?? null;
   const setSelected = (key: string, replace = false) => nav.go({ page: "roster", id: key }, { replace });
@@ -243,6 +255,10 @@ export function Dashboard({ run, units, flashKey, part2, onGoToRuns, toasts }: P
   const sorted = useMemo(() => {
     const list = units.filter((u) => {
       if (!searchMatches(filter, u.name, u.full_name, u.class_name)) return false;
+      if (luckFilter !== "all") {
+        const own = luck?.get(u.key);
+        if (!own || luckKind(own.difference) !== luckFilter) return false;
+      }
       const key = characterKeyOfUnit(u);
       const dead = !!u.death;
       // Units the reference doesn't know (no portrait) only drop out for an affiliation or status filter.
@@ -252,9 +268,10 @@ export function Dashboard({ run, units, flashKey, part2, onGoToRuns, toasts }: P
     // The dead go last, in their own group, whatever the sort.
     return list.sort((a, b) => {
       return Number(!!a.death) - Number(!!b.death)
-        || compareValues(valueOf(a, sort.key, mode, lens), valueOf(b, sort.key, mode, lens)) * sort.dir || a.name.localeCompare(b.name);
+        || (sort.key === "luck" ? Number(!luck?.has(a.key)) - Number(!luck?.has(b.key)) : 0)
+        || compareValues(valueOf(a, sort.key, mode, lens, luck), valueOf(b, sort.key, mode, lens, luck)) * sort.dir || a.name.localeCompare(b.name);
     });
-  }, [units, sort, mode, filter, lens, people, houseOf]);
+  }, [units, sort, mode, filter, lens, people, houseOf, luck, luckFilter]);
 
   // With none picked, the first row's card shows.
   const current = units.find((u) => u.key === selected) ?? sorted[0] ?? null;
@@ -350,6 +367,18 @@ export function Dashboard({ run, units, flashKey, part2, onGoToRuns, toasts }: P
           <FilterMenu count={peopleCount} onClear={clearPeople} chips={<PeopleFilterChips fields={["affiliation", "status"]} />}>
             <PeopleFilterFields fields={["affiliation", "status"]} />
           </FilterMenu>
+          {units.length > 0 && (
+            <Segmented
+              label="Level-up luck"
+              value={luckFilter}
+              onChange={setLuckFilter}
+              options={[
+                ["all", "All units"],
+                ["lucky", "Lucky", "Units at least 1 stat point over what their growth rates expected"],
+                ["unlucky", "Unlucky", "Units at least 1 stat point under what their growth rates expected"],
+              ]}
+            />
+          )}
           {units.length > 0 && (
             <span className="battle-filter" title="Compare everyone with the same offense and defense types">
               <Switch checked={compare.on} onChange={(on) => setCompare({ ...compare, on })} label="Compare as" />
@@ -448,6 +477,14 @@ export function Dashboard({ run, units, flashKey, part2, onGoToRuns, toasts }: P
                           return (
                             <td key={c.key} className="num score-col">
                               {fmtScore(u.score)}
+                            </td>
+                          );
+                        }
+                        if (c.key === "luck") {
+                          const own = luck?.get(u.key);
+                          return (
+                            <td key={c.key} className={`num luck-col ${own ? luckKind(own.difference) : ""}`} title={own ? `${luckLabel(own.difference)}: ${own.actual} gained, ${points(own.expected)} expected from ${own.counted} level-up${own.counted === 1 ? "" : "s"} in battle` : undefined}>
+                              {own ? `${own.difference > 0 ? "+" : ""}${points(own.difference)}` : "—"}
                             </td>
                           );
                         }
