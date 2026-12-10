@@ -42,6 +42,7 @@ import { tidyAbility } from "../appearance";
 import { TeamExportButton } from "./TeamExport";
 import { plural } from "../format";
 import { PlannerButton } from "./planner/Planner";
+import { TeamPlanButton } from "./planner/TeamPlan";
 import { MarkMenu, UnitMarks } from "./MarkMenu";
 import { validMarks, type Mark } from "../marks";
 import { deathText } from "../deaths";
@@ -355,6 +356,7 @@ export function Dashboard({ run, units, flashKey, part2, onGoToRuns, toasts }: P
             </span>
           )}
           {units.length > 0 && <MarkMenu units={planOrder} marksOf={marksOf} part2={part2} onChange={saveMarks} onClearAll={clearAllMarks} />}
+          {units.length > 0 && <TeamPlanButton units={planOrder} runId={run.id} part2={part2} toasts={toasts} />}
           <span className="toolbar-end">
             <Segmented
               label="Stat values"

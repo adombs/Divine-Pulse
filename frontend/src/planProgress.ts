@@ -1,0 +1,106 @@
+/**
+ * What a plan still needs, unit by unit, without React: the checks the Planner marks as met or learned, and the
+ * Team plan overview that lists them for the whole roster. Both read them from here, so they can't disagree
+ * (scripts/test-plan-progress.mjs).
+ */
+import type { Unit, UnitPlan } from "./api";
+import { canTakeClass, reaches, type ClassCandidate } from "./planner.ts";
+import type { Character, GameClass, SkillKey } from "./reference/types";
+
+/** A unit's own skill ranks, the part of a unit the checks read. */
+type Skills = Unit["skills"];
+
+/** Whether the unit's current rank in a skill reaches a rank. */
+export const skillReached = (skills: Skills, skill: SkillKey, rank: string): boolean => reaches(skills?.[skill]?.rank, rank);
+
+/** The unit as `canTakeClass` wants to know it. `character` is its Characters page entry, when there is one. */
+export function classCandidate(unit: Unit, key: string | null, character: Character | undefined): ClassCandidate {
+  return {
+    key,
+    gender: unit.gender || (character && character.gender !== "Either" ? character.gender : ""),
+    house: character?.house,
+    startClass: character?.start_class,
+    has: [unit.class_name, ...(unit.mastered_classes ?? [])],
+  };
+}
+
+/** The combat arts the unit has equipped or learned. */
+export const learnedArts = (unit: Unit): Set<string> => new Set([...(unit.combat_arts ?? []), ...(unit.learned_arts ?? [])]);
+
+/** The abilities the unit has, equipped or learned, with names tidied the way the plan writes them. */
+export const learnedAbilities = (unit: Unit, tidy: (name: string) => string): Set<string> =>
+  new Set([unit.personal_ability, ...unit.abilities, ...(unit.learned_abilities ?? [])].map(tidy));
+
+/** How many of the plan's skill targets the unit has reached. */
+export function skillTargets(unit: Unit, plan: UnitPlan): { reached: number; total: number; left: SkillKey[] } {
+  const keys = (Object.keys(plan.skills) as SkillKey[]).filter((k) => plan.skills[k]);
+  const left = keys.filter((k) => !skillReached(unit.skills, k, plan.skills[k]!));
+  return { reached: keys.length - left.length, total: keys.length, left };
+}
+
+/** What a class asks of the unit's skills now. */
+export interface ClassNeeds {
+  /** The skill ranks asked for that aren't reached yet. */
+  missing: { skill: SkillKey; rank: string }[];
+  /** Whether the skill ranks are enough: all of them, or any one when the class takes any. */
+  ready: boolean;
+}
+
+export function classNeeds(unit: Unit, c: GameClass): ClassNeeds {
+  const missing = c.requirements.filter((r) => !skillReached(unit.skills, r.skill, r.rank));
+  const ready = c.requirement_any ? missing.length < c.requirements.length || c.requirements.length === 0 : missing.length === 0;
+  return { missing: ready ? [] : missing, ready };
+}
+
+/** One unit's line in the Team plan overview. */
+export interface TeamPlanRow {
+  unit: Unit;
+  /** The first planned class the unit isn't in or hasn't mastered; null when none is left. */
+  nextClass: string | null;
+  /** The class's data, when the game files are imported. */
+  cls: GameClass | null;
+  /** Whether the unit could ever take that class (gender, owner, house). */
+  possible: boolean;
+  needs: ClassNeeds;
+  skills: { reached: number; total: number; left: SkillKey[] };
+  arts: { reached: number; total: number };
+  abilities: { reached: number; total: number };
+  /** How many things still stand between the unit and its plan; fewer means closer to done. */
+  left: number;
+}
+
+/** Reads a unit's plan against the unit. `classes` are the game's classes; `tidy` cleans ability names. */
+export function teamPlanRow(
+  unit: Unit,
+  plan: UnitPlan,
+  key: string | null,
+  character: Character | undefined,
+  classes: readonly GameClass[],
+  tidy: (name: string) => string,
+): TeamPlanRow {
+  const mastered = new Set(unit.mastered_classes ?? []);
+  const nextClass = plan.classes.find((n) => n !== unit.class_name && !mastered.has(n)) ?? null;
+  const cls = nextClass ? classes.find((c) => c.name === nextClass) ?? null : null;
+  const possible = !cls || canTakeClass(classCandidate(unit, key, character), cls);
+  const needs = cls && possible ? classNeeds(unit, cls) : { missing: [], ready: !!cls && possible };
+  const skills = skillTargets(unit, plan);
+  const arts = learnedArts(unit);
+  const abilities = learnedAbilities(unit, tidy);
+  const artsLeft = plan.arts.filter((a) => !arts.has(a)).length;
+  const abilitiesLeft = plan.abilities.filter((a) => !abilities.has(a)).length;
+  // Taking the class is a step of its own, so a unit that is ready for it still has one left.
+  const classLeft = !nextClass ? 0 : Math.max(1, needs.missing.length);
+  return {
+    unit, nextClass, cls, possible, needs, skills,
+    arts: { reached: plan.arts.length - artsLeft, total: plan.arts.length },
+    abilities: { reached: plan.abilities.length - abilitiesLeft, total: plan.abilities.length },
+    left: classLeft + skills.left.length + artsLeft + abilitiesLeft,
+  };
+}
+
+/** Closest to done first, the finished last; ties keep the order given. */
+export function closestToDone<T extends { left: number }>(rows: readonly T[]): T[] {
+  return rows.map((r, i) => [r, i] as const)
+    .sort(([a, i], [b, j]) => Number(a.left === 0) - Number(b.left === 0) || a.left - b.left || i - j)
+    .map(([r]) => r);
+}
