@@ -15,6 +15,7 @@
 - Importing unit plans into a run shows Undo, which gives each character back the plan they had before, or none.
 - Character Stats → Records keeps the Record group you picked, along with the section and sort it already kept.
 - The battle log's timeline view keeps the zoom you set on its slider, from one battle to the next and between visits.
+- Importing a run as a new run shows Undo, which moves it to Deleted runs. An import that overwrote a run has no Undo.
 - The replay export keeps the camera mode (Dynamic or Static) and zoom you last used. A static camera still starts in the middle of each battle's map.
 
 ## 1.5.4 (2026-12-07)
