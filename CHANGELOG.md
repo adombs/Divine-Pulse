@@ -21,6 +21,7 @@
 - The battle log's timeline view keeps the zoom you set on its slider, from one battle to the next and between visits.
 - Importing a run as a new run shows Undo, which moves it to Deleted runs. An import that overwrote a run has no Undo.
 - The replay export keeps the camera mode (Dynamic or Static) and zoom you last used. A static camera still starts in the middle of each battle's map.
+- Settings → Appearance has Colour-blind friendly: blue and orange in place of green and red for better and worse, kept and broken, and ally and enemy units, on the map's HP bars too. Pictures and videos you export use it as well.
 - A recorded battle's map has a Heatmap layer: shade the tiles by time spent, fights, damage taken or falls, for one army or unit and a range of turns.
 - Deleting a run on the Runs page shows Undo, which brings the run back with its roster and battles, still in use if it was.
 - Editing a rule in a run's ruleset shows Undo, which puts the rule's old name and description back.

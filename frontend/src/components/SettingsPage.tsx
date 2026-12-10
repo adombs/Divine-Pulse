@@ -62,7 +62,7 @@ const TABS: { id: SettingsTab; label: string; icon: IconName; blurb: string }[] 
   { id: "ebst", label: "eBST", icon: CONCEPT_ICON.statUp, blurb: "How effective stats are counted" },
   { id: "spoilers", label: "Spoilers", icon: CONCEPT_ICON.hide, blurb: "What stays hidden for now" },
   { id: "battle-replay", label: "Battle Replay", icon: CONCEPT_ICON.play, blurb: "Units, playback and overlays" },
-  { id: "appearance", label: "Appearance", icon: CONCEPT_ICON.edit, blurb: "Text size and font" },
+  { id: "appearance", label: "Appearance", icon: CONCEPT_ICON.edit, blurb: "Text size, font and colours" },
   { id: "about", label: "About", icon: CONCEPT_ICON.info, blurb: "Version, data folder, credits" },
 ];
 
@@ -156,6 +156,14 @@ function AppearanceSection({ state }: { state: AppearanceState }) {
               </button>
             ))}
           </div>
+        </Row>
+      </Group>
+      <Group title="Colours">
+        <Row
+          label="Colour-blind friendly"
+          hint="Blue and orange in place of green and red: better and worse, kept and broken, ally and enemy units. Pictures and videos you export use it too."
+        >
+          <Switch checked={appearance.colourBlind} label="Colour-blind friendly colours" onChange={(colourBlind) => update({ colourBlind })} />
         </Row>
       </Group>
     </>
