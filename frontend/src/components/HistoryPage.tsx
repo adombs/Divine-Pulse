@@ -14,6 +14,7 @@ import { StatsTab } from "./battle/StatsTab";
 import { RunStatsPopup } from "./battle/RunStatsPopup";
 import { runBattles } from "./battle/stats";
 import { countedBattles } from "./battle/rosterRule";
+import { ChronicleButton } from "./battle/ChronicleButton";
 
 interface Props {
   runId: string | null;
@@ -56,7 +57,7 @@ export function HistoryPage({ runId, live, version, units, part2, route, onOpenR
 
   return (
     <section className="history-page">
-      <PageHeader title="History" />
+      <PageHeader title="History" actions={<ChronicleButton battles={battles} units={units} onOpen={(b) => onOpenRecording(history?.find((h) => h.id === b.id) ?? b)} />} />
       <StatsTab
         history={battles}
         onStats={() => setStats("characters")}
