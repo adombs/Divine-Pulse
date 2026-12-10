@@ -24,6 +24,7 @@
 - Settings → Appearance has Colour-blind friendly: blue and orange in place of green and red for better and worse, kept and broken, and ally and enemy units, on the map's HP bars too. Pictures and videos you export use it as well.
 - A recorded battle's map has a Heatmap layer: shade the tiles by time spent, fights, damage taken or falls, for one army or unit and a range of turns.
 - History has a Chronicle: the run's story on one page, battle by battle in the order you fought them, with who joined, class changes, masteries, who fell and to whom, and the first unit to reach each tenth level. A battle's name opens it.
+- The Chronicle can be saved as a tall picture with Save image…, headed with the run's name, to share at the end of a run.
 - Deleting a run on the Runs page shows Undo, which brings the run back with its roster and battles, still in use if it was.
 - Editing a rule in a run's ruleset shows Undo, which puts the rule's old name and description back.
 - Clear Filters, on every page with a Filters panel, shows Undo, which puts back the filters you had set.
