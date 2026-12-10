@@ -1,0 +1,56 @@
+import assert from "node:assert/strict";
+import test, { after } from "node:test";
+import { createServer } from "vite";
+
+const vite = await createServer({ configFile: false, optimizeDeps: { noDiscovery: true, entries: [] }, server: { middlewareMode: true }, appType: "custom" });
+after(() => vite.close());
+const { battalionHistory, lowEndurance } = await vite.ssrLoadModule("/src/components/battle/battalionHistory.ts");
+
+const unit = (key, battalion, extra = {}) => ({ key, name: key[0].toUpperCase() + key.slice(1), battalion, ...extra });
+let n = 0;
+const battle = (units, extra = {}) => {
+  n += 1;
+  const day = String(n).padStart(2, "0");
+  return { id: `b${n}`, started_at: `2026-01-${day}T10:00:00Z`, ended_at: `2026-01-${day}T10:30:00Z`, active: false, units, ...extra };
+};
+
+test("each battalion battle by battle: leaders, level, endurance, replenishing", () => {
+  n = 0;
+  const merc = (key, exp, endurance, gambits = 1) => unit(key, "Leicester Mercenaries", { battalion_id: 7, battalion_exp: exp, battalion_endurance: endurance, gambit_uses: gambits });
+  const battles = [
+    battle([merc("hilda", 40, 20), unit("raph", "Brigands", { battalion_endurance: 10 })]),
+    battle([merc("hilda", 120, 8), unit("raph", "")]),
+    battle([merc("claude", 340, 20)]),
+    battle([merc("claude", 350, 5)], { active: true, ended_at: null }),
+    battle([unit("hilda", null), unit("ghost", "Knights", { guest: true })]),
+  ];
+  const [mercs, brigands] = battalionHistory(battles);
+  assert.equal(mercs.name, "Leicester Mercenaries");
+  assert.equal(mercs.points.length, 3);
+  assert.deepEqual(mercs.leaders, ["Hilda", "Claude"]);
+  assert.deepEqual(mercs.points.map((p) => [p.level, p.endurance, p.replenished]), [[1, 20, false], [2, 8, false], [4, 20, true]]);
+  assert.equal(mercs.level, 4);
+  assert.equal(mercs.levelExp, 40);
+  assert.equal(mercs.cap, null);
+  assert.equal(mercs.endurance, 20);
+  assert.equal(brigands.points.length, 1);
+  assert.equal(brigands.level, null);
+  assert.equal(battalionHistory(battles).length, 2);
+});
+
+test("the level cap, and low endurance against the full endurance", () => {
+  n = 0;
+  const at = (exp) => battalionHistory([battle([unit("a", "B", { battalion_exp: exp, battalion_endurance: 6 })])])[0];
+  assert.equal(at(380).cap, "close");
+  assert.equal(at(400).cap, "max");
+  assert.equal(at(300).cap, null);
+  assert.equal(lowEndurance(at(300), 20), true);
+  assert.equal(lowEndurance(at(300), 20, 25), false);
+  assert.equal(lowEndurance(at(300), undefined), false);
+});
+
+test("the same name with different IDs are different battalions; without an ID the name tells them apart", () => {
+  n = 0;
+  const runs = battalionHistory([battle([unit("a", "Knights", { battalion_id: 1 }), unit("b", "Knights", { battalion_id: 2 }), unit("c", "Archers")])]);
+  assert.deepEqual(runs.map((r) => r.key).sort(), ["id:1", "id:2", "name:Archers"]);
+});
