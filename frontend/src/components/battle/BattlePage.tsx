@@ -1,6 +1,7 @@
 /**
  * The Battle page (docs/ui-design.md): the live battle, or a selected recording (#/battle/<id>), in the same views
- * (`BattleView`), marked as a recording. The run's battles and their stats are on the History page.
+ * (`BattleView`), marked as a recording. The run's battles and their stats are on the History page. The header says
+ * which of the run's rules the battle broke, as History's cards and the Runs page's Ruleset check them.
  */
 import { CONCEPT_ICON } from "../../icons/concepts";
 import { useContext, useEffect, useMemo, useState } from "react";
@@ -28,8 +29,12 @@ import { personFor, usePortraitData } from "../../persons";
 import { rosterUnits } from "../../roster";
 import { BATTLE_TAB_KEY, BattleTab, openingTab } from "../../battleTab";
 import { keepChoice, storedRaw } from "../../keptChoices";
+import { brokeDetail, brokeLabel, withBattle, type BrokeRule } from "../../ruleCheck";
+import { useRunRuleMarks } from "../Ruleset";
 
 type View = BattleTab;
+/** The history while it loads, one array so More stats doesn't recount on every render. */
+const NO_BATTLES: Battle[] = [];
 
 interface Props {
   battle: Battle | null;
@@ -53,15 +58,15 @@ interface Props {
   at?: string | null;
   /** A unit whose fall the Overview's replay opens at. */
   fell?: string | null;
-  /** The run's route, for its emblem on exports. */
+  /** The run's route, for its emblem on exports and the House only rule. */
   route?: RunRoute | null;
   /** The run's name, for exports. */
   runName?: string;
 }
 
 export function BattlePage({ battle, recording, runId, version, units, part2, mapLook, replaySpeed, onReplaySpeed, groupActions, actionStagger, cameraPan, onDeleteRecording, at, fell, route, runName }: Props) {
-  // The run's battles, for More stats' comparison.
-  const [history, setHistory] = useState<Battle[]>([]);
+  // The run's battles, for More stats' comparison and the rule check (null until loaded).
+  const [history, setHistory] = useState<Battle[] | null>(null);
   useEffect(() => {
     let cancelled = false;
     if (!runId) {
@@ -76,6 +81,10 @@ export function BattlePage({ battle, recording, runId, version, units, part2, ma
   }, [runId, version]);
 
   const shown = battle ?? recording;
+  // The run's rules this battle broke, judged with the battle as shown (a live one changes before it's stored).
+  const judged = useMemo(() => (history && shown ? withBattle(history, shown) : null), [history, shown]);
+  const marks = useRunRuleMarks(runId, version, judged, units, route);
+  const broke = shown ? marks?.get(shown.id) : undefined;
   if (!shown) {
     return (
       <section className="battle-page">
@@ -84,7 +93,7 @@ export function BattlePage({ battle, recording, runId, version, units, part2, ma
       </section>
     );
   }
-  return <><BattleView key={shown.id} battle={shown} live={battle} history={history} roster={units} part2={part2} mapLook={mapLook} replaySpeed={replaySpeed} onReplaySpeed={onReplaySpeed} groupActions={groupActions} actionStagger={actionStagger} cameraPan={cameraPan} at={at} fell={fell} route={route} runName={runName} recording={battle ? undefined : { onDelete: onDeleteRecording }} /></>;
+  return <><BattleView key={shown.id} battle={shown} live={battle} history={history ?? NO_BATTLES} broke={broke} roster={units} part2={part2} mapLook={mapLook} replaySpeed={replaySpeed} onReplaySpeed={onReplaySpeed} groupActions={groupActions} actionStagger={actionStagger} cameraPan={cameraPan} at={at} fell={fell} route={route} runName={runName} recording={battle ? undefined : { onDelete: onDeleteRecording }} /></>;
 }
 
 interface ViewProps {
@@ -92,6 +101,8 @@ interface ViewProps {
   /** The battle in progress, if any (a recording offers to jump to it). */
   live: Battle | null;
   history: Battle[];
+  /** The run's rules this battle broke (ruleCheck.ts). */
+  broke?: readonly BrokeRule[];
   roster: Unit[];
   part2: boolean;
   mapLook: MapLook;
@@ -235,6 +246,7 @@ export function BattleView(p: ViewProps) {
             <span className="battle-meta">
               {!recording && !ended && <StatusChip tone="live">Live</StatusChip>}
               {name.kind && <StatusChip>{KIND_LABEL[name.kind]}</StatusChip>}
+              {!!p.broke?.length && <StatusChip tone="warn" title={brokeDetail(p.broke)}>{brokeLabel(p.broke)}</StatusChip>}
               {name.place && <span className="battle-place">{name.place}</span>}
               {recording && <span className="battle-date">{new Date(battle.started_at).toLocaleString()}</span>}
             </span>

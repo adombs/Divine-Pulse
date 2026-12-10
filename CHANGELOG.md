@@ -29,6 +29,7 @@
 - The ruleset check also covers No flying classes (a deployed unit in a flying class) and House only (a deployed student from another house than the run's; faculty and knights are fine).
 - The ruleset check also covers Byleth solo: a battle where anyone but Byleth and the house leaders the game deploys was on the map.
 - Battle cards in History say which of the run's rules the battle broke ("Broke No Divine Pulse"), with what broke it on hover.
+- A battle's page says in its header which of the run's rules it broke, live or recorded, with what broke it on hover.
 
 ## 1.5.4 (2026-12-07)
 

@@ -8,7 +8,7 @@ import "./ruleset.css";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { api, type Battle, type RunSummary, type Unit } from "../api";
 import { useNav } from "../nav";
-import { checkRules, checkSummary, type RuleCheck, type RuleLookup } from "../ruleCheck";
+import { brokenByBattle, checkRules, checkSummary, type BrokeRule, type RuleCheck, type RuleLookup } from "../ruleCheck";
 import { useReference } from "../reference/types";
 import { characterKeyOfUnit } from "../portraits";
 import { houseOfCharacter } from "./AffiliationIcon";
@@ -104,6 +104,26 @@ export function useRuleChecks(rules: readonly Rule[] | null, battles: readonly B
     () => (rules && battles && units ? checkRules(rules, battles, units, battleName, lookup) : null),
     [rules, battles, units, lookup],
   );
+}
+
+/**
+ * The rules each of a run's battles broke, by battle id: the run's ruleset loaded and checked as `useRuleChecks` does.
+ * Null while unknown; a ruleset that can't be loaded marks nothing. Shared by History's cards and the Battle page.
+ */
+export function useRunRuleMarks(runId: string | null, version: number, battles: readonly Battle[] | null, units: readonly Unit[] | null, route: string | null | undefined): Map<string, BrokeRule[]> | null {
+  const [rules, setRules] = useState<Rule[] | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    setRules(null);
+    if (!runId) return () => { cancelled = true; };
+    api.ruleset(runId).then(
+      (r) => { if (!cancelled) setRules(sanitizeRules(r.rules)); },
+      () => { /* no marks */ },
+    );
+    return () => { cancelled = true; };
+  }, [runId, version]);
+  const checks = useRuleChecks(rules, battles, units, route);
+  return useMemo(() => (rules && checks ? brokenByBattle(rules, checks) : null), [rules, checks]);
 }
 
 /** The Runs page's Ruleset section for one run. With its battles and roster, each rule Divine Pulse can see in them is
