@@ -65,6 +65,17 @@ export function restoreRule(rules: readonly Rule[], index: number, rule: Rule): 
   return out;
 }
 
+/**
+ * The rules with an edit undone, for Undo: the rule saved as `edited` (found wherever it is now) gets back `original`.
+ * Unchanged if it can't be: the edited rule was removed or changed since, or another rule now has the old name.
+ */
+export function revertRuleEdit(rules: readonly Rule[], edited: Rule, original: Rule): Rule[] {
+  const saved = cleanRule(edited);
+  const index = rules.findIndex((r) => r.name === saved.name && r.description === saved.description);
+  if (index < 0) return [...rules];
+  return updateRule(rules, index, original);
+}
+
 /** The rules with the one at `from` moved to `to` (both clamped into the list). */
 export function moveRule(rules: readonly Rule[], from: number, to: number): Rule[] {
   const out = [...rules];
