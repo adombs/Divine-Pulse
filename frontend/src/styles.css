@@ -2193,3 +2193,28 @@ a[href]:is(:hover, :focus-visible), :is(.ref-link, .link-btn, .who-link):is(:hov
 .condensed-row.condensed-blank { visibility: hidden; }
 .condensed-blank-face { display: block; width: 1.9em; height: 1.9em; }
 @media (prefers-reduced-motion: reduce) { .condensed-row { transform: none !important; } }
+
+/* The heatmap layer: one amber shade per step, read on the map's near black ground in both themes (the legend sits on
+   the same ground), over the tiles and under the units. */
+.map-heat { pointer-events: none; --heat: #ffb23e; }
+.map-heat rect { pointer-events: all; stroke: none; }
+.heat-l1 { fill: color-mix(in srgb, var(--heat) 22%, transparent); }
+.heat-l2 { fill: color-mix(in srgb, var(--heat) 40%, transparent); }
+.heat-l3 { fill: color-mix(in srgb, var(--heat) 58%, transparent); }
+.heat-l4 { fill: color-mix(in srgb, var(--heat) 76%, transparent); }
+.heat-l5 { fill: var(--heat); }
+.heat-row { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.7rem; min-width: 0; }
+.heat-bar { display: contents; }
+.heat-toggle { cursor: pointer; }
+.heat-bar select { width: auto; font-size: 0.95rem; padding: 0.1rem 0.3rem; }
+.heat-field { display: inline-flex; align-items: center; gap: 0.35rem; }
+.heat-field { font-size: 0.95rem; }
+.heat-field select { max-width: 9rem; }
+.heat-legend { display: inline-flex; align-items: center; gap: 0.2rem; padding: 0.15rem 0.4rem; background: #0d0c11; border-radius: 3px; color: #e6dff2; font-size: 0.9rem; }
+.heat-legend .muted { color: inherit; opacity: 0.8; }
+.heat-swatch { width: 1.1rem; height: 0.8rem; background: #0d0c11; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.2); }
+.heat-swatch.heat-l1 { background: color-mix(in srgb, #ffb23e 22%, #0d0c11); }
+.heat-swatch.heat-l2 { background: color-mix(in srgb, #ffb23e 40%, #0d0c11); }
+.heat-swatch.heat-l3 { background: color-mix(in srgb, #ffb23e 58%, #0d0c11); }
+.heat-swatch.heat-l4 { background: color-mix(in srgb, #ffb23e 76%, #0d0c11); }
+.heat-swatch.heat-l5 { background: #ffb23e; }
