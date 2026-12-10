@@ -140,6 +140,19 @@ const CHECKS: Record<string, Check> = {
       return n > limit ? `${n} units deployed (at most ${limit})` : null;
     },
   ),
+  [key("Byleth solo")]: (_rule, ctx) => {
+    // Judged by the roster unit where there is one, so a renamed Byleth is still the Professor. The house leaders are
+    // left aside: the game makes them deploy in story battles, and the rule allows what the game forces.
+    const roster = new Map(ctx.units.map((u) => [u.key, u] as const));
+    const lord = (u: BattleUnit) => isLord(roster.get(u.key) ?? { name: u.name, personal_ability: "" });
+    return {
+      looked: `units deployed in ${count(ctx.battles.length, "battle")} (house leaders aside, as the game deploys them)`,
+      battles: ctx.battles.flatMap((b) => {
+        const others = deployed(b).filter((u) => !lord(u));
+        return others.length ? [{ id: b.id, title: ctx.describe(b).title, why: `${names(others)} deployed` }] : [];
+      }),
+    };
+  },
   [key("No flying classes")]: (_rule, ctx) => {
     const types = ctx.lookup.classTypes;
     if (!types) return null;

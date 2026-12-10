@@ -111,6 +111,22 @@ test("House only: a deployed student of another house, faculty and unknowns asid
   assert.equal(checkRules([r("House only")], battles, [], describe, { runHouse: "Blue Lions" })[0].state, "unchecked");
 });
 
+test("Byleth solo: anyone else deployed, house leaders, adjutants and guests aside", () => {
+  const battles = [
+    battle("a", 1, { units: [unit("byleth"), unit("ally", { guest: true }), unit("ashe", { adjutant_of: "byleth" })] }),
+    battle("b", 2, { units: [unit("byleth"), unit("dimitri", { name: "Dimitri" })] }),
+    battle("c", 3, { units: [unit("teacher", { name: "Teach" }), unit("felix"), unit("ingrid")] }),
+  ];
+  // "Teach" is Byleth renamed: the roster's Professor ability says so.
+  const roster = [rosterUnit("Teach", null, "Professor's Guidance"), rosterUnit("Felix")];
+  roster[0].key = "teacher";
+  const [check] = checkRules([r("Byleth solo")], battles, roster, describe);
+  assert.equal(check.state, "broken");
+  assert.deepEqual(check.battles.map((b) => [b.id, b.why]), [["c", "Felix, Ingrid deployed"]]);
+  assert.match(check.looked, /house leaders aside/);
+  assert.equal(checkRules([r("byleth-solo")], battles.slice(0, 2), roster, describe)[0].state, "kept");
+});
+
 test("the summary counts broken rules, else the checked ones kept", () => {
   assert.equal(checkSummary([{ state: "unchecked" }]), "");
   assert.equal(checkSummary([{ state: "kept", looked: "" }, { state: "unchecked" }]), "The checked rule is kept");
