@@ -37,3 +37,11 @@ test("the palette swaps the green and red tokens, and the map's HP bars follow",
   assert.match(css, /\[data-palette="colour-blind"\] \.map-hp\.enemy/);
   assert.match(css, /\[data-palette="colour-blind"\] \.map-hp\.ally/);
 });
+
+test("skill aptitudes carry a mark besides their colour", () => {
+  const src = readFileSync(new URL("../src/components/SkillIcon.tsx", import.meta.url), "utf8");
+  for (const [aptitude, mark] of [["strong", "▲"], ["weak", "▼"], ["budding", "✦"], ["weak_budding", "▼"]]) {
+    assert.match(src, new RegExp(`${aptitude}: \{[^}]*mark: "${mark}"`), aptitude);
+  }
+  assert.match(src, /skill-icon-mark" aria-hidden/);
+});
