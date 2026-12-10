@@ -82,6 +82,35 @@ test("Nuzlocke: a fallen unit fighting in a later battle", () => {
   assert.match(check.looked, /not recruits/);
 });
 
+test("No flying classes: a deployed unit in a flying class, unchecked without class data", () => {
+  const types = (name) => ({ "pegasus knight": ["Flying"], "wyvern rider": ["Cavalry", "Flying"], myrmidon: ["Infantry"] })[name.toLowerCase()];
+  const battles = [
+    battle("a", 1, { units: [unit("byleth", { class_name: "Myrmidon" }), unit("ingrid", { class_name: "Pegasus Knight", adjutant_of: "byleth" })] }),
+    battle("b", 2, { units: [unit("byleth", { class_name: "Myrmidon" }), unit("seteth", { class_name: "Wyvern Rider", guest: true })] }),
+    battle("c", 3, { units: [unit("ingrid", { class_name: "Pegasus Knight" }), unit("felix", { class_name: "Unknown" })] }),
+  ];
+  const [check] = checkRules([r("No flying classes")], battles, [], describe, { classTypes: types });
+  assert.deepEqual(check.battles.map((b) => [b.id, b.why]), [["c", "Ingrid as Pegasus Knight"]]);
+  assert.deepEqual(checkRules([r("No flying classes")], battles, [], describe)[0], { state: "unchecked" });
+});
+
+test("House only: a deployed student of another house, faculty and unknowns aside", () => {
+  const houses = { byleth: "Professor", dimitri: "Blue Lions", ashe: "Blue Lions", felix: "Blue Lions", lysithea: "Golden Deer", manuela: "Church of Seiros", yuri: "Ashen Wolves" };
+  const houseOf = (u) => houses[u.key];
+  const battles = [
+    battle("a", 1, { units: [unit("byleth"), unit("dimitri"), unit("ashe"), unit("manuela")] }),
+    battle("b", 2, { units: [unit("byleth"), unit("lysithea"), unit("someone")] }),
+    battle("c", 3, { units: [unit("felix"), unit("yuri"), unit("lysithea", { guest: true })] }),
+  ];
+  const [check] = checkRules([r("House only")], battles, [], describe, { houseOf, runHouse: "Blue Lions" });
+  assert.deepEqual(check.battles.map((b) => [b.id, b.why]), [["b", "Lysithea from another house"], ["c", "Yuri from another house"]]);
+  // No route: the house leader deployed first names the house.
+  assert.deepEqual(checkRules([r("House only")], battles, [], describe, { houseOf })[0].battles.map((b) => b.id), ["b", "c"]);
+  // Neither a route nor a leader, or no house data: not checked.
+  assert.equal(checkRules([r("House only")], [battles[1]], [], describe, { houseOf })[0].state, "unchecked");
+  assert.equal(checkRules([r("House only")], battles, [], describe, { runHouse: "Blue Lions" })[0].state, "unchecked");
+});
+
 test("the summary counts broken rules, else the checked ones kept", () => {
   assert.equal(checkSummary([{ state: "unchecked" }]), "");
   assert.equal(checkSummary([{ state: "kept", looked: "" }, { state: "unchecked" }]), "The checked rule is kept");

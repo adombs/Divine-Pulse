@@ -8,7 +8,10 @@ import "./ruleset.css";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { api, type Battle, type RunSummary, type Unit } from "../api";
 import { useNav } from "../nav";
-import { checkRules, checkSummary, type RuleCheck } from "../ruleCheck";
+import { checkRules, checkSummary, type RuleCheck, type RuleLookup } from "../ruleCheck";
+import { useReference } from "../reference/types";
+import { characterKeyOfUnit } from "../portraits";
+import { houseOfCharacter } from "./AffiliationIcon";
 import { battleName } from "./battle/scenarios";
 import { plural } from "../format";
 import {
@@ -69,6 +72,13 @@ function RuleCheckMark({ check, active }: { check: RuleCheck; active: boolean })
   );
 }
 
+/** The house a route is played with, for the House only check. */
+const ROUTE_HOUSE: Record<string, string> = {
+  "black-eagles": "Black Eagles", cf: "Black Eagles", ss: "Black Eagles",
+  "blue-lions": "Blue Lions", am: "Blue Lions",
+  "golden-deer": "Golden Deer", vw: "Golden Deer",
+};
+
 /** The Runs page's Ruleset section for one run. With its battles and roster, each rule Divine Pulse can see in them is
  * checked (ruleCheck.ts). */
 export function RulesetSection({ run, toasts, battles = null, units = null, active = false }: {
@@ -88,9 +98,24 @@ export function RulesetSection({ run, toasts, battles = null, units = null, acti
   const [over, setOver] = useState<number | null>(null);
   const [sharing, setSharing] = useState(false);
   const saving = useRef(0);
+  const ref = useReference();
+  const lookup = useMemo<RuleLookup>(() => {
+    if (!ref) return { runHouse: ROUTE_HOUSE[run.route ?? ""] ?? null };
+    const types = new Map(ref.classes.map((c) => [c.name.toLowerCase(), c.types] as const));
+    // By the roster unit, so a renamed Byleth is still the Professor; a unit not on the roster isn't judged.
+    const roster = new Map((units ?? []).map((u) => [u.key, u] as const));
+    return {
+      classTypes: (name) => types.get(name.toLowerCase()),
+      houseOf: (u) => {
+        const unit = roster.get(u.key);
+        return unit ? houseOfCharacter(ref, characterKeyOfUnit(unit)) : undefined;
+      },
+      runHouse: ROUTE_HOUSE[run.route ?? ""] ?? null,
+    };
+  }, [ref, units, run.route]);
   const checks = useMemo(
-    () => (rules && battles && units ? checkRules(rules, battles, units, battleName) : null),
-    [rules, battles, units],
+    () => (rules && battles && units ? checkRules(rules, battles, units, battleName, lookup) : null),
+    [rules, battles, units, lookup],
   );
   const summary = checks ? checkSummary(checks) : "";
   // The rules as last shown, for an Undo that runs after other changes.
