@@ -11,6 +11,19 @@ import { cleanRuleText, type Rule } from "./ruleset.ts";
 /** How the page names a battle and what kind it is (battle/scenarios.ts `battleName`), passed in to keep this pure. */
 export type DescribeBattle = (battle: Battle) => { title: string; kind: string | null };
 
+/**
+ * What the reference data and the run say, for the checks that need them (No flying classes, House only), passed in to
+ * keep this pure. Without it, or without the part a check needs, that rule stays "not checked".
+ */
+export interface RuleLookup {
+  /** A class's movement types by its name ("Flying"), or undefined for a class the reference doesn't know. */
+  classTypes?: (className: string) => readonly string[] | undefined;
+  /** A battle unit's affiliation ("Blue Lions"), or undefined for someone the reference or roster doesn't know. */
+  houseOf?: (unit: { key: string; name: string }) => string | undefined;
+  /** The house the run is played with, from its route, or null when the run doesn't say. */
+  runHouse?: string | null;
+}
+
 export interface BrokenIn {
   id: string;
   title: string;
@@ -51,9 +64,11 @@ interface Context {
   battles: Battle[];
   units: Unit[];
   describe: DescribeBattle;
+  lookup: RuleLookup;
 }
 
-type Check = (rule: Rule, ctx: Context) => { looked: string; battles: BrokenIn[] };
+/** What a check found, or null when it can't check this run (the data it needs isn't there). */
+type Check = (rule: Rule, ctx: Context) => { looked: string; battles: BrokenIn[] } | null;
 
 const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
@@ -78,6 +93,22 @@ function deathsByBattle(ctx: Context): Map<string, Unit[]> {
 }
 
 const names = (units: { name: string }[]) => units.map((u) => u.name).join(", ");
+
+/** The houses a player teaches or can recruit students from; faculty and knights belong to none of them. */
+const STUDENT_HOUSES = new Set(["Black Eagles", "Blue Lions", "Golden Deer", "Ashen Wolves"]);
+const LEADER_HOUSE: Record<string, string> = { edelgard: "Black Eagles", dimitri: "Blue Lions", claude: "Golden Deer" };
+
+/** The run's house: its route's, else the house of the first house leader deployed in its battles. */
+function runHouse(ctx: Context): string | null {
+  if (ctx.lookup.runHouse) return ctx.lookup.runHouse;
+  for (const b of ctx.battles) {
+    for (const u of deployed(b)) {
+      const house = LEADER_HOUSE[u.name.toLowerCase().split(/\s+/)[0] ?? ""];
+      if (house) return house;
+    }
+  }
+  return null;
+}
 
 const CHECKS: Record<string, Check> = {
   [key("No Divine Pulse")]: perBattle(
@@ -109,6 +140,33 @@ const CHECKS: Record<string, Check> = {
       return n > limit ? `${n} units deployed (at most ${limit})` : null;
     },
   ),
+  [key("No flying classes")]: (_rule, ctx) => {
+    const types = ctx.lookup.classTypes;
+    if (!types) return null;
+    return {
+      looked: `the classes of deployed units in ${count(ctx.battles.length, "battle")}`,
+      battles: ctx.battles.flatMap((b) => {
+        const fliers = deployed(b).filter((u) => types(u.class_name)?.includes("Flying"));
+        if (!fliers.length) return [];
+        return [{ id: b.id, title: ctx.describe(b).title, why: fliers.map((u) => `${u.name} as ${u.class_name}`).join(", ") }];
+      }),
+    };
+  },
+  [key("House only")]: (_rule, ctx) => {
+    const houseOf = ctx.lookup.houseOf;
+    const own = runHouse(ctx);
+    if (!houseOf || !own) return null;
+    return {
+      looked: `the houses of deployed units in ${count(ctx.battles.length, "battle")} (students only, not faculty or knights)`,
+      battles: ctx.battles.flatMap((b) => {
+        const others = deployed(b).filter((u) => {
+          const house = houseOf(u);
+          return house !== undefined && STUDENT_HOUSES.has(house) && house !== own;
+        });
+        return others.length ? [{ id: b.id, title: ctx.describe(b).title, why: `${names(others)} from another house` }] : [];
+      }),
+    };
+  },
   [key("Lord can't fall")]: (_rule, ctx) => {
     const deaths = deathsByBattle(ctx);
     return {
@@ -142,12 +200,12 @@ const CHECKS: Record<string, Check> = {
 export const canCheck = (rule: Pick<Rule, "name">): boolean => key(rule.name) in CHECKS;
 
 /** Each rule checked against the run's battles (in the order given) and its roster (for deaths). */
-export function checkRules(rules: readonly Rule[], battles: readonly Battle[], units: readonly Unit[], describe: DescribeBattle): RuleCheck[] {
-  const ctx: Context = { battles: [...battles].sort((a, b) => a.started_at.localeCompare(b.started_at)), units: [...units], describe };
+export function checkRules(rules: readonly Rule[], battles: readonly Battle[], units: readonly Unit[], describe: DescribeBattle, lookup: RuleLookup = {}): RuleCheck[] {
+  const ctx: Context = { battles: [...battles].sort((a, b) => a.started_at.localeCompare(b.started_at)), units: [...units], describe, lookup };
   return rules.map((rule) => {
-    const check = CHECKS[key(rule.name)];
-    if (!check) return { state: "unchecked" };
-    const { looked, battles: broken } = check(rule, ctx);
+    const found = CHECKS[key(rule.name)]?.(rule, ctx);
+    if (!found) return { state: "unchecked" };
+    const { looked, battles: broken } = found;
     return broken.length ? { state: "broken", looked, battles: broken } : { state: "kept", looked };
   });
 }
