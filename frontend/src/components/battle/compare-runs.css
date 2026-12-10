@@ -1,0 +1,27 @@
+/* The Compare runs window shares the run statistics tables; this adds the picker, the grouped columns and the best mark. */
+.compare-runs { min-height: 0; min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 1rem; overflow: auto; }
+.compare-runs-picker { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; padding: 0.6rem 0.8rem; border: 1px solid var(--line); }
+.compare-runs-picker legend { padding-inline: 0.4rem; color: var(--ink-soft); font: 600 0.9rem var(--ui); }
+.compare-runs-picker label { display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.35rem 0.7rem; border: 1px solid var(--line); background: var(--paper-2); font: 0.95rem var(--ui); cursor: pointer; }
+.compare-runs-picker label.is-picked { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 9%, var(--paper)); }
+.compare-runs-picker label:has(input:disabled) { opacity: 0.55; cursor: not-allowed; }
+.compare-runs-picker label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.compare-runs-picker small { color: var(--ink-soft); }
+.compare-runs-result { display: flex; flex-direction: column; gap: 1.2rem; }
+.compare-runs-result h3 { margin: 0 0 0.5rem; font: 600 1.15rem var(--display); color: var(--ink); }
+.compare-runs-result .run-stats-table-scroll { flex: none; max-height: 24rem; }
+.compare-table thead th.compare-run-head { padding: 0.6rem 0.65rem; border-left: 1px solid var(--line); color: var(--ink); font-family: var(--display); font-size: 1rem; white-space: normal; }
+.compare-table .compare-run-start { border-left: 1px solid var(--line); }
+.compare-table td.is-best { color: var(--green); font-weight: 700; background: color-mix(in srgb, var(--green) 10%, var(--paper)); }
+.compare-table td.is-best::after { content: " \2605"; font-size: 0.75em; }
+.compare-top { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 0.8rem; }
+.compare-top h4 { margin: 0 0 0.35rem; font: 600 1rem var(--display); }
+.compare-top ol { margin: 0; padding: 0; list-style: none; border: 1px solid var(--line); }
+.compare-top li { display: flex; justify-content: space-between; gap: 0.6rem; padding: 0.4rem 0.65rem; border-bottom: 1px solid var(--line); font: 0.95rem var(--ui); }
+.compare-top li:last-child { border-bottom: 0; }
+.compare-top li b { font-variant-numeric: tabular-nums; font-weight: 600; }
+/* Two header rows: the second sits under the first and is not the sticky name column. */
+.compare-chapters thead tr:first-child th { height: 2.6rem; box-sizing: border-box; }
+.compare-chapters thead tr:first-child th:first-child { vertical-align: middle; }
+.compare-chapters thead tr:nth-child(2) th { top: 2.6rem; padding: 0.35rem 0.5rem; text-align: center; }
+.compare-chapters thead tr:nth-child(2) th:first-child { position: sticky; left: auto; min-width: 0; max-width: none; border-right: 0; }

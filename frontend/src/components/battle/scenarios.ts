@@ -142,15 +142,37 @@ export function battleName(battle: Battle): BattleName {
   return { title, name, kind: quest ? "quest" : s?.kind ?? null, place };
 }
 
-/** "Prologue", "Chapter 7" or "" (not a chapter); a chapter that differs by route asks for the route only then. */
+/** A scenario's chapter number (0: the prologue), undefined when it isn't a chapter; a chapter that differs by route asks for the route only then. */
+function chapterNumber(s: Scenario | null, route: () => string | null | undefined): number | undefined {
+  if (typeof s?.chapter === "number") return s.chapter;
+  if (!s?.chapter) return undefined;
+  const r = route();
+  return (r && r in s.chapter ? s.chapter[r as Route] : undefined) ?? Object.values(s.chapter)[0];
+}
+
+/** "Prologue", "Chapter 7" or "" (not a chapter). */
 function chapterPrefix(s: Scenario | null, route: () => string | null | undefined): string {
-  let chapter: number | undefined;
-  if (typeof s?.chapter === "number") chapter = s.chapter;
-  else if (s?.chapter) {
-    const r = route();
-    chapter = (r && r in s.chapter ? s.chapter[r as Route] : undefined) ?? Object.values(s.chapter)[0];
-  }
+  const chapter = chapterNumber(s, route);
   return chapter === undefined ? "" : chapter === 0 ? "Prologue" : `Chapter ${chapter}`;
+}
+
+/** Where a battle falls in a playthrough, to line up the same battle across runs. */
+export interface BattleSlot {
+  /** The same for the same battle in any run, whatever the route: its scenario, or its quest. */
+  key: string;
+  title: string;
+  /** Story chapters in chapter order, then everything else. */
+  order: number;
+}
+
+/** The slot a battle fills. A battle whose scenario isn't known is told apart by its title only. */
+export function battleSlot(battle: Battle): BattleSlot {
+  const { title } = battleName(battle);
+  if (isQuestBattle(battle)) return { key: `quest:${battle.quest}`, title, order: 2000 + (battle.quest ?? 0) };
+  const id = battle.scenario;
+  if (id === null || id === undefined) return { key: `title:${title}`, title, order: 3000 };
+  const chapter = chapterNumber(scenario(id), () => routeOf(battle));
+  return { key: `scenario:${id}`, title, order: chapter !== undefined ? chapter : 1000 + id };
 }
 
 /** A run's chapter ("Chapter 7: Battle of the Eagle and Lion") from its scenario id and the run's route. */

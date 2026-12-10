@@ -1,0 +1,65 @@
+import assert from "node:assert/strict";
+import test, { after } from "node:test";
+import { createServer } from "vite";
+
+const vite = await createServer({ configFile: false, optimizeDeps: { noDiscovery: true, entries: [] }, server: { middlewareMode: true }, appType: "custom" });
+after(() => vite.close());
+const { bestMarks, compareRuns } = await vite.ssrLoadModule("/src/components/battle/runComparison.ts");
+const { battleSlot } = await vite.ssrLoadModule("/src/components/battle/scenarios.ts");
+
+const unit = (key, overrides = {}) => ({ key, name: `Test ${key}`, class_name: "Synthetic Class", start_level: 1, level: 2, start: { hp: 20 }, now: { hp: 21 },
+  on_map: true, combats: 2, defeats: 1, damage_dealt: 10, damage_taken: 3, healing_given: 0, healed: 0, tiles_moved: 5, level_ups: 1, gains: {},
+  weapon_uses: 2, spells_cast: 0, item_uses: 0, ...overrides });
+let n = 0;
+const battle = (scenario, overrides = {}) => { n += 1; const day = String(n).padStart(2, "0");
+  return { id: `b${n}`, run_id: "r", started_at: `2026-01-${day}T00:00:00Z`, ended_at: `2026-01-${day}T00:01:00Z`, active: false, seconds: 100, scenario,
+    units: [unit("alpha")], events: [], log: [], branches: [], enemy_stats: {}, enemy_labels: {}, map_steps: [], trend: [], turn: 5, enemies_start: 1,
+    divine_pulses: 0, level_ups: 1, stat_points: 0, weapon_uses: 2, spells_cast: 0, item_uses: 0, ...overrides }; };
+
+test("the lowest figure is best, and only when runs differ", () => {
+  assert.deepEqual(bestMarks([5, 3, 9]), [false, true, false]);
+  assert.deepEqual(bestMarks([4, 4]), [false, false], "a tie marks no one");
+  assert.deepEqual(bestMarks([4, null]), [false, false], "one known figure has nothing to beat");
+  assert.deepEqual(bestMarks([null, 2, 2, 7]), [false, true, true, false]);
+});
+
+test("a chapter's slot is the same on every route, and story chapters come in order", () => {
+  const vw = battleSlot(battle(22, { route: "vw" }));
+  const ss = battleSlot(battle(22, { route: "ss" }));
+  assert.equal(vw.key, ss.key);
+  assert.equal(battleSlot(battle(3)).order < battleSlot(battle(7)).order, true);
+  assert.equal(battleSlot(battle(7)).order < battleSlot(battle(40)).order, true, "paralogues follow the story");
+});
+
+test("runs line up by chapter and list the battles they don't share", () => {
+  const a = { id: "a", name: "Run A", battles: [battle(7, { turn: 8, seconds: 300, divine_pulses: 2 }), battle(40, { turn: 6 })] };
+  const b = { id: "b", name: "Run B", battles: [battle(7, { turn: 6, seconds: 400, units: [unit("alpha", { on_map: false })] }), battle(3, { turn: 4 })] };
+  const { chapters, totals, top } = compareRuns([a, b]);
+  assert.equal(chapters.length, 3);
+  const keys = chapters.map((c) => c.key);
+  assert.deepEqual(keys, ["scenario:3", "scenario:7", "scenario:40"]);
+  const shared = chapters[1];
+  assert.deepEqual(shared.cells.map((c) => c.turns), [8, 6]);
+  assert.deepEqual(shared.best.turns, [false, true]);
+  assert.deepEqual(shared.best.seconds, [true, false]);
+  assert.deepEqual(shared.cells.map((c) => c.lost), [0, 1]);
+  assert.deepEqual(shared.best.lost, [true, false]);
+  assert.deepEqual(shared.best.pulses, [false, true], "fewer Divine Pulses is better");
+  assert.equal(chapters[0].cells[0], null, "a chapter one run never fought");
+  assert.deepEqual(chapters[0].best.turns, [false, false]);
+  assert.deepEqual(totals.map((t) => t.battles), [2, 2]);
+  assert.equal(totals[0].seconds, 400);
+  assert.equal(totals[0].turns, 14);
+  assert.equal(totals[1].losses, 1);
+  assert.equal(top.length, 2);
+  assert.equal(top[0][0].name, "Test alpha");
+});
+
+test("an unfinished battle is left out, and an empty run has no chapters", () => {
+  const live = { id: "l", name: "Live", battles: [battle(7, { active: true, ended_at: null })] };
+  const empty = { id: "e", name: "Empty", battles: [] };
+  const { chapters, totals, top } = compareRuns([live, empty]);
+  assert.deepEqual(chapters, []);
+  assert.equal(totals[0].battles, 0);
+  assert.deepEqual(top, [[], []]);
+});
