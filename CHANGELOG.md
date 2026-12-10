@@ -10,6 +10,7 @@
 - The Supports page's By character view keeps the partner sort you last chose: Rank, Name or House.
 - Settings opens on the section you last viewed. A link to a section, such as one from a game-file alert, still opens that section.
 - Reset to current in the Planner shows Undo, which brings the plan back as it was.
+- A unit's Growth card and the Roster show how lucky level-ups in battle have been: stat points gained next to what their growth rates expected, with a Luck column to sort by and Lucky and Unlucky filters.
 - Importing a ruleset into a run that already has rules shows Undo, which gives the run back the rules it had.
 - Show all spoilers and Hide all spoilers in Settings → Spoilers show Undo, which puts back the choice you had made for each category.
 - The Saves restored dialog in Settings → Game Saves has Undo restore, which puts your saves back as they were just before the restore.

@@ -5,7 +5,7 @@
  * Arsenal (what they used) and Battles (each one, to open).
  */
 import { CONCEPT_ICON } from "../../icons/concepts";
-import type { CSSProperties, ReactNode } from "react";
+import { useMemo, type CSSProperties, type ReactNode } from "react";
 import type { ValueKey } from "../../api";
 import { STAT_LABEL, STAT_ORDER } from "./model";
 import { clock, plural } from "../../format";
@@ -20,6 +20,8 @@ import { Num, UsageList } from "./parts";
 import { unitScores } from "./runStatsLedger";
 import { SCORE_EXPLANATION } from "../../score";
 import type { CharacterStats } from "./stats";
+import { growthLuck, luckKind, luckLabel, points } from "../../growthLuck";
+import { useGrowthLookup } from "../../useGrowthLookup";
 import "./run-card.css";
 import "../character/panels.css";
 
@@ -167,6 +169,8 @@ function FormChart({ c, onOpen }: { c: CharacterStats; onOpen: (battleId: string
 
 /** What the battles added to each stat, as bars on one scale, and the levels gained. */
 function GrowthBars({ c }: { c: CharacterStats }) {
+  const lookup = useGrowthLookup();
+  const luck = useMemo(() => growthLuck(c.appearances.map((a) => a.unit), lookup), [c.appearances, lookup]);
   const keys = STAT_ORDER.filter((k) => c.gains[k as ValueKey]);
   const max = Math.max(1, ...keys.map((k) => Math.abs(c.gains[k as ValueKey] ?? 0)));
   return (
@@ -192,6 +196,46 @@ function GrowthBars({ c }: { c: CharacterStats }) {
       ) : (
         <p className="muted">No stat gains in battle yet.</p>
       )}
+      <LuckTable luck={luck} levelUps={c.level_ups} />
+    </div>
+  );
+}
+
+/** Points gained next to points expected from the growth rates, with a one-line verdict and what it leaves out. */
+function LuckTable({ luck, levelUps }: { luck: ReturnType<typeof growthLuck>; levelUps: number }) {
+  if (!luck) {
+    return <p className="rc-note">{levelUps ? "Luck can't be worked out for this unit: the Archive doesn't know its character or class (or the class is hidden by your spoiler settings)." : "No level-ups in battle yet, so there is nothing to compare with the growth rates."}</p>;
+  }
+  const kind = luckKind(luck.difference);
+  return (
+    <div className="rc-luck">
+      <p className={`rc-luck-line ${kind}`} title={`${luck.actual} points gained, ${points(luck.expected)} expected`}>
+        <strong>{luckLabel(luck.difference)}</strong>
+        <span>{luck.actual} gained, {points(luck.expected)} expected over {luck.counted} level-up{luck.counted === 1 ? "" : "s"}</span>
+      </p>
+      <table className="rc-ledger rc-luck-table">
+        <caption className="sr-only">Stat points gained in battle against points expected from growth rates</caption>
+        <thead>
+          <tr><th scope="col" className="left"><span className="sr-only">Stat</span></th><th scope="col">Gained</th><th scope="col">Expected</th><th scope="col">Luck</th></tr>
+        </thead>
+        <tbody>
+          {luck.stats.map((s) => {
+            const diff = s.actual - s.expected;
+            return (
+              <tr key={s.key}>
+                <th scope="row" className="left">{STAT_LABEL[s.key]}</th>
+                <td>{s.actual}</td>
+                <td className="soft">{points(s.expected)}</td>
+                <td className={`rc-luck-diff ${luckKind(diff)}`}>{diff > 0 ? "+" : ""}{points(diff)}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      <p className="rc-note">
+        Expected points use the character's growth plus their class's, for each level-up in battle, up to their stat caps. Level-ups outside battle (instructing, items) aren't recorded and aren't counted, and any other stat change a battle records counts as a gain
+        {luck.skipped ? `; ${luck.skipped} level-up${luck.skipped === 1 ? "" : "s"} in a class or for a character the Archive doesn't show you are left out too` : ""}.
+      </p>
     </div>
   );
 }
