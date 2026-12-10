@@ -261,14 +261,14 @@ def test_run_ruleset_round_trip(client):
     rules = [
         {"name": "  No   Divine Pulse ", "description": "Mistakes stand."},
         {"name": "Maddening"},
-        {"name": "My own rule", "description": ""},
+        {"name": "My own rule", "description": "", "check": "low-man"},
     ]
     saved = client.put(f"/api/runs/{run_id}/ruleset", json={"rules": rules})
     assert saved.status_code == 200
     expected = [
-        {"name": "No Divine Pulse", "description": "Mistakes stand."},
-        {"name": "Maddening", "description": ""},
-        {"name": "My own rule", "description": ""},
+        {"name": "No Divine Pulse", "description": "Mistakes stand.", "check": None},
+        {"name": "Maddening", "description": "", "check": None},
+        {"name": "My own rule", "description": "", "check": "low-man"},
     ]
     assert saved.json() == {"rules": expected}
     assert client.get(f"/api/runs/{run_id}/ruleset").json() == {"rules": expected}
@@ -277,6 +277,7 @@ def test_run_ruleset_round_trip(client):
     assert [r["name"] for r in client.get(f"/api/runs/{run_id}/ruleset").json()["rules"]] == ["My own rule", "No Divine Pulse"]
     exported = client.get(f"/api/runs/{run_id}/export").json()
     assert [r["name"] for r in exported["run"]["ruleset"]] == ["My own rule", "No Divine Pulse"]
+    assert exported["run"]["ruleset"][0]["check"] == "low-man"
 
 
 def test_run_ruleset_is_validated(client):
@@ -284,6 +285,8 @@ def test_run_ruleset_is_validated(client):
     assert client.put(f"/api/runs/{run_id}/ruleset", json={"rules": [{"name": "   "}]}).status_code == 422
     assert client.put(f"/api/runs/{run_id}/ruleset", json={"rules": [{"name": "x" * 61}]}).status_code == 422
     assert client.put(f"/api/runs/{run_id}/ruleset", json={"rules": [{"name": "A", "extra": 1}]}).status_code == 422
+    assert client.put(f"/api/runs/{run_id}/ruleset", json={"rules": [{"name": "A", "check": "made-up"}]}).status_code == 422
+    assert client.put(f"/api/runs/{run_id}/ruleset", json={"rules": [{"name": "A", "check": "none"}]}).status_code == 200
     assert client.put(f"/api/runs/{run_id}/ruleset", json={"rules": [{"name": f"R{i}"} for i in range(41)]}).status_code == 422
     assert client.put("/api/runs/missing/ruleset", json={"rules": []}).status_code == 404
     assert client.get("/api/runs/missing/ruleset").status_code == 404
@@ -295,6 +298,11 @@ def test_runs_saved_before_rulesets_load_with_none(tmp_path):
     store = RunStore(tmp_path)
     (tmp_path / "old.json").write_text('{"schema_version": 1, "id": "old", "name": "Old"}', encoding="utf-8")
     assert store.get("old").ruleset == []
+    # Rules saved before checks had ids have none, and are checked by their name.
+    (tmp_path / "older.json").write_text(
+        '{"schema_version": 1, "id": "older", "name": "Older", "ruleset": [{"name": "Low man", "description": ""}]}', encoding="utf-8"
+    )
+    assert store.get("older").ruleset[0].check is None
 
 
 def test_frontend_files_served_through_a_symlinked_folder(tmp_path, monkeypatch):

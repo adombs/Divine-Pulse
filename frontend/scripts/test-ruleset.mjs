@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   addRule, ALL_SUGGESTIONS, cleanRuleText, fitScale, hasRule, MAX_RULES, mergeRules, moveRule, readRulesetFile, rulesetFile, removeRule, restoreRule, revertRuleEdit, RULE_DESCRIPTION_LEN, RULE_NAME_LEN,
-  RULE_SUGGESTIONS, ruleError, rulesetColumns, rulesetPageMs, RULES_PAGE_MAX_MS, RULES_PAGE_MIN_MS, sanitizeRules, updateRule,
+  RULE_CHECKS, RULE_SUGGESTIONS, ruleCheckId, ruleError, rulesetColumns, rulesetPageMs, RULES_PAGE_MAX_MS, RULES_PAGE_MIN_MS, sameRule, sanitizeRules, updateRule,
 } from "../src/ruleset.ts";
 
 const r = (name, description = "") => ({ name, description });
@@ -127,4 +127,31 @@ test("an edit is undone wherever the rule is now, unless it changed again or the
   // Another rule took the old name: unchanged.
   const taken = addRule(edited, r("b"));
   assert.deepEqual(revertRuleEdit(taken, r("Bravo", "Bee!"), r("B", "Bee")), taken);
+});
+
+test("a rule's check: the one it picked, else its name's, else none", () => {
+  assert.equal(ruleCheckId(r("no divine-pulse")), "divine-pulse");
+  assert.equal(ruleCheckId(r("No Lance users")), "none");
+  assert.equal(ruleCheckId({ ...r("Max four units"), check: "low-man" }), "low-man");
+  // "none" turns off a check the name would give.
+  assert.equal(ruleCheckId({ ...r("Nuzlocke"), check: "none" }), "none");
+  // Each check comes from a suggested rule, which carries its id.
+  for (const c of RULE_CHECKS) {
+    const s = ALL_SUGGESTIONS.find((x) => x.name === c.rule);
+    assert.equal(s?.check, c.id, c.rule);
+    assert.equal(ruleCheckId(r(c.rule)), c.id);
+  }
+});
+
+test("a picked check is kept through saving, files and undo; unknown ones are dropped", () => {
+  const own = { ...r("Max four units"), check: "low-man" };
+  assert.deepEqual(sanitizeRules([own, { name: "Odd", check: "made-up" }, { name: "Off", check: "none" }]), [own, r("Odd"), { ...r("Off"), check: "none" }]);
+  assert.deepEqual(readRulesetFile(JSON.parse(JSON.stringify(rulesetFile("Run", [own])))), [own]);
+  assert.ok(sameRule(own, { ...own, name: " Max  four units " }));
+  assert.ok(!sameRule(own, r("Max four units")));
+  // Changing only the check is an edit that Undo takes back.
+  const rules = [own];
+  const edited = updateRule(rules, 0, { ...own, check: "none" });
+  assert.equal(edited[0].check, "none");
+  assert.deepEqual(revertRuleEdit(edited, { ...own, check: "none" }, own), rules);
 });

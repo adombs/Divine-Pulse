@@ -10,7 +10,35 @@ export interface Rule {
   name: string;
   /** What the rule means ("" when the name says it all). */
   description: string;
+  /**
+   * Which check judges the rule against the run's recorded battles (ruleCheck.ts), or "none" for never. Without one, as
+   * in rules saved before checks had ids, a rule is checked when its name is a suggested rule's.
+   */
+  check?: RuleCheckId;
 }
+
+/**
+ * The checks a rule can pick, each named after the suggested rule it comes from, in the order the editor lists them.
+ * The backend keeps the same ids (backend/app/domain/runs.py `RuleCheckId`).
+ */
+export const RULE_CHECKS = [
+  { id: "divine-pulse", rule: "No Divine Pulse" },
+  { id: "auxiliary", rule: "No auxiliary battles" },
+  { id: "battalions", rule: "No battalions" },
+  { id: "low-man", rule: "Low man" },
+  { id: "byleth-solo", rule: "Byleth solo" },
+  { id: "flying", rule: "No flying classes" },
+  { id: "house-only", rule: "House only" },
+  { id: "lord-fall", rule: "Lord can't fall" },
+  { id: "nuzlocke", rule: "Nuzlocke" },
+] as const;
+
+export type RuleCheckId = (typeof RULE_CHECKS)[number]["id"] | "none";
+
+const CHECK_IDS = new Set<string>([...RULE_CHECKS.map((c) => c.id), "none"]);
+/** A check id as saved or received, or undefined for anything Divine Pulse doesn't know. */
+export const readCheckId = (value: unknown): RuleCheckId | undefined =>
+  typeof value === "string" && CHECK_IDS.has(value) ? (value as RuleCheckId) : undefined;
 
 export const MAX_RULES = 40;
 export const RULE_NAME_LEN = 60;
@@ -23,7 +51,15 @@ export function cleanRuleText(s: string): string {
 }
 
 /** A name matched the way duplicates are found: cleaned, and case and punctuation ignored. */
-const key = (name: string) => cleanRuleText(name).toLowerCase().replace(/[^a-z0-9]+/g, "");
+export const ruleKey = (name: string) => cleanRuleText(name).toLowerCase().replace(/[^a-z0-9]+/g, "");
+const key = ruleKey;
+
+const CHECK_BY_NAME = new Map<string, RuleCheckId>(RULE_CHECKS.map((c) => [ruleKey(c.rule), c.id]));
+/**
+ * The check that judges a rule: the one it picked, else the one of the suggested rule its name matches (case and
+ * punctuation ignored), else "none".
+ */
+export const ruleCheckId = (rule: Pick<Rule, "name" | "check">): RuleCheckId => rule.check ?? CHECK_BY_NAME.get(ruleKey(rule.name)) ?? "none";
 
 /** Why a rule can't be saved as it is, or null. `others`: the run's other rules (a name can't be there twice). */
 export function ruleError(rule: Rule, others: readonly Rule[]): string | null {
@@ -35,7 +71,19 @@ export function ruleError(rule: Rule, others: readonly Rule[]): string | null {
   return null;
 }
 
-export const cleanRule = (rule: Rule): Rule => ({ name: cleanRuleText(rule.name), description: cleanRuleText(rule.description) });
+export function cleanRule(rule: Rule): Rule {
+  const out: Rule = { name: cleanRuleText(rule.name), description: cleanRuleText(rule.description) };
+  const check = readCheckId(rule.check);
+  if (check) out.check = check;
+  return out;
+}
+
+/** Whether two rules are saved the same (name, description and check), after cleaning. */
+export function sameRule(a: Rule, b: Rule): boolean {
+  const x = cleanRule(a);
+  const y = cleanRule(b);
+  return x.name === y.name && x.description === y.description && x.check === y.check;
+}
 
 /** Whether the ruleset has a rule of this name. */
 export const hasRule = (rules: readonly Rule[], name: string): boolean => rules.some((r) => key(r.name) === key(name));
@@ -70,8 +118,7 @@ export function restoreRule(rules: readonly Rule[], index: number, rule: Rule): 
  * Unchanged if it can't be: the edited rule was removed or changed since, or another rule now has the old name.
  */
 export function revertRuleEdit(rules: readonly Rule[], edited: Rule, original: Rule): Rule[] {
-  const saved = cleanRule(edited);
-  const index = rules.findIndex((r) => r.name === saved.name && r.description === saved.description);
+  const index = rules.findIndex((r) => sameRule(r, edited));
   if (index < 0) return [...rules];
   return updateRule(rules, index, original);
 }
@@ -91,9 +138,12 @@ export function sanitizeRules(saved: unknown): Rule[] {
   let out: Rule[] = [];
   for (const item of saved) {
     if (!item || typeof item !== "object") continue;
-    const { name, description } = item as Record<string, unknown>;
+    const { name, description, check } = item as Record<string, unknown>;
     if (typeof name !== "string") continue;
-    out = addRule(out, { name, description: typeof description === "string" ? description : "" });
+    const rule: Rule = { name, description: typeof description === "string" ? description : "" };
+    const id = readCheckId(check);
+    if (id) rule.check = id;
+    out = addRule(out, rule);
   }
   return out;
 }
@@ -120,28 +170,28 @@ export const RULE_SUGGESTIONS: SuggestionGroup[] = [
   {
     title: "Ironman",
     rules: [
-      { name: "No Divine Pulse", description: "Never turn back time; every mistake stands." },
+      { name: "No Divine Pulse", description: "Never turn back time; every mistake stands.", check: "divine-pulse" },
       { name: "No resets", description: "No reloading a save or restarting a chapter; whatever happens stays." },
-      { name: "Nuzlocke", description: "A unit that falls is never used again, and at most one new recruit a month." },
+      { name: "Nuzlocke", description: "A unit that falls is never used again, and at most one new recruit a month.", check: "nuzlocke" },
     ],
   },
   {
     title: "Resources",
     rules: [
       { name: "No DLC", description: "No Cindered Shadows, DLC classes, items, battalions or the Abyss shop." },
-      { name: "No auxiliary battles", description: "Fight only the story chapters and paralogues: no grinding." },
+      { name: "No auxiliary battles", description: "Fight only the story chapters and paralogues: no grinding.", check: "auxiliary" },
       { name: "No bought stat boosters", description: "Seeds, Dew and other stat boosters only from chests and drops." },
       { name: "No forging", description: "No upgrading or repairing weapons at the blacksmith." },
-      { name: "No battalions", description: "No battalions, so no gambits." },
+      { name: "No battalions", description: "No battalions, so no gambits.", check: "battalions" },
     ],
   },
   {
     title: "Units",
     rules: [
-      { name: "House only", description: "No recruiting students or faculty from other houses." },
-      { name: "Byleth solo", description: "Only Byleth deploys, unless the game makes others." },
-      { name: "Low man", description: "Deploy at most six units in any battle." },
-      { name: "Lord can't fall", description: "If Byleth or the house leader falls, the run is over." },
+      { name: "House only", description: "No recruiting students or faculty from other houses.", check: "house-only" },
+      { name: "Byleth solo", description: "Only Byleth deploys, unless the game makes others.", check: "byleth-solo" },
+      { name: "Low man", description: "Deploy at most six units in any battle.", check: "low-man" },
+      { name: "Lord can't fall", description: "If Byleth or the house leader falls, the run is over.", check: "lord-fall" },
     ],
   },
   {
@@ -149,7 +199,7 @@ export const RULE_SUGGESTIONS: SuggestionGroup[] = [
     rules: [
       { name: "Randomized classes", description: "Roll each unit's next class at every certification; it sticks until the next." },
       { name: "No reclassing", description: "Every unit stays in its starting class line." },
-      { name: "No flying classes", description: "No Pegasus Knights, Wyvern Riders or other fliers." },
+      { name: "No flying classes", description: "No Pegasus Knights, Wyvern Riders or other fliers.", check: "flying" },
     ],
   },
 ];

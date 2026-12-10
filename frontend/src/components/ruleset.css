@@ -29,6 +29,8 @@
 .ruleset-add { margin-top: 0.4rem; }
 .ruleset-fields { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 0.4rem; }
 .ruleset-fields input { min-width: 0; }
+.ruleset-check-pick { grid-column: 1 / -1; justify-self: start; display: inline-flex; align-items: center; gap: 0.35rem; color: var(--ink-soft); font-size: 0.85rem; white-space: nowrap; }
+.ruleset-check-pick select { min-width: 0; }
 .ruleset-form-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; }
 .ruleset-suggestions { display: grid; gap: 0.45rem; margin-top: 0.9rem; }
 .ruleset-suggestions-head { margin: 0; font: 600 0.8rem var(--display); letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-soft); }

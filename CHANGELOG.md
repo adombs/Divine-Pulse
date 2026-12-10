@@ -30,6 +30,7 @@
 - The ruleset check also covers Byleth solo: a battle where anyone but Byleth and the house leaders the game deploys was on the map.
 - Battle cards in History say which of the run's rules the battle broke ("Broke No Divine Pulse"), with what broke it on hover.
 - A battle's page says in its header which of the run's rules it broke, live or recorded, with what broke it on hover.
+- A rule of your own can be checked against your battles too: edit it and pick a check under Checked as (Low man for "Max four units", say). Not checked turns off the check for any rule.
 
 ## 1.5.4 (2026-12-07)
 

@@ -165,3 +165,16 @@ test("the Battle page judges the battle as shown: its stored copy replaced, or a
   assert.equal(brokeLabel(broke.get("c")), "Broke No Divine Pulse");
   assert.equal(stored.length, 2);
 });
+
+test("a rule of the player's own is checked by the check it picked", () => {
+  const own = { ...r("Max four units", "Four on the map at most"), check: "low-man" };
+  const crowded = battle("a", 1, { units: ["byleth", "a", "b", "c", "d"].map((k) => unit(k)) });
+  const [check] = checkRules([own], [crowded], [], describe);
+  assert.equal(check.state, "broken");
+  assert.equal(check.battles[0].why, "5 units deployed (at most 4)");
+  assert.ok(canCheck(own));
+  // "none" leaves even a suggested rule unchecked.
+  const off = { ...r("No Divine Pulse"), check: "none" };
+  assert.ok(!canCheck(off));
+  assert.deepEqual(checkRules([off], [battle("b", 2, { divine_pulses: 1 })], [], describe)[0], { state: "unchecked" });
+});
