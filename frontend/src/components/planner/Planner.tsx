@@ -11,6 +11,7 @@ import { CONCEPT_ICON } from "../../icons/concepts";
 import { useNav } from "../../nav";
 import { planIsEmpty } from "../../planTransfer";
 import { canTakeClass, linkRoute, rankIndex, reaches, targetsForClasses, type ArchiveEntry, type LinkKind } from "../../planner";
+import { classCandidate, learnedAbilities, learnedArts, skillReached, skillTargets } from "../../planProgress";
 import { characterKeyOfUnit, portraitKey } from "../../portraits";
 import { SKILL_KEYS, SKILL_LABEL, type Aptitude, type Character, type ReferenceData, type SkillKey } from "../../reference/types";
 import { WEAPON_RANKS } from "../../reference/weaponRanks";
@@ -73,7 +74,7 @@ function stubUnit(c: Character): Unit {
 
 /** The Planner window: one plan at a time, the previous and next ones a click away, and a search for anyone else,
  * on the Roster or not. */
-function PlannerWindow({ open, onClose, start, units, runId, toasts }: {
+export function PlannerWindow({ open, onClose, start, units, runId, toasts }: {
   open: boolean; onClose: () => void; start: Unit; units: Unit[]; runId: string; toasts: ToastState;
 }) {
   const { ref, entries } = useArchiveEntries();
@@ -351,8 +352,8 @@ function PlannerBody({ unit, units, onRoster, initial, toasts, onStatus, handle,
   const kinds = (...k: LinkKind[]) => k.flatMap((x) => byKind.get(x) ?? []);
   const character = ref?.characters.find((ch) => ch.key === characterKeyOfUnit(unit));
 
-  const learnedArts = new Set([...(unit.combat_arts ?? []), ...(unit.learned_arts ?? [])]);
-  const learnedAbilities = new Set([unit.personal_ability, ...unit.abilities, ...(unit.learned_abilities ?? [])].map(tidyAbility));
+  const artsLearned = learnedArts(unit);
+  const abilitiesLearned = learnedAbilities(unit, tidyAbility);
   const carried = new Set([...(unit.inventory ?? []).map((i) => i.name), ...(unit.accessory ? [unit.accessory] : [])]);
   const suggestArts = useMemo(() => obtainable("arts", unit, plan, ref, character, byKind.get("art") ?? []), [unit, plan, ref, character, byKind]);
   const suggestAbilities = useMemo(() => obtainable("abilities", unit, plan, ref, character, byKind.get("ability") ?? []), [unit, plan, ref, character, byKind]);
@@ -366,7 +367,7 @@ function PlannerBody({ unit, units, onRoster, initial, toasts, onStatus, handle,
         </div>
         <div className="planner-col">
           <EntryList title="Abilities" icon={CONCEPT_ICON.ability} kind="ability" values={plan.abilities} onChange={(abilities) => update({ abilities })} max={PLAN_MAX.abilities}
-            entries={kinds("ability")} suggested={suggestAbilities} add="Empty slot" have={learnedAbilities} haveLabel="Learned" data={ref} />
+            entries={kinds("ability")} suggested={suggestAbilities} add="Empty slot" have={abilitiesLearned} haveLabel="Learned" data={ref} />
           <EntryList title="Battalion" icon={CONCEPT_ICON.battalion} kind="battalion" values={plan.battalion ? [plan.battalion] : []} max={1}
             onChange={([battalion = ""]) => update({ battalion })} entries={kinds("battalion")} add="Empty slot"
             have={new Set(unit.battalion ? [unit.battalion] : [])} haveLabel="Current" data={ref}
@@ -377,7 +378,7 @@ function PlannerBody({ unit, units, onRoster, initial, toasts, onStatus, handle,
           <EntryList title="Equipment" icon={CONCEPT_ICON.equipment} kind="item" values={plan.equipment} onChange={(equipment) => update({ equipment })} max={PLAN_MAX.equipment}
             entries={kinds("weapon", "item", "spell")} add="Empty slot" have={carried} haveLabel="Carried" data={ref} />
           <EntryList title="Combat Arts" icon={CONCEPT_ICON.art} kind="art" values={plan.arts} onChange={(arts) => update({ arts })} max={PLAN_MAX.arts}
-            entries={kinds("art")} suggested={suggestArts} add="Empty slot" have={learnedArts} haveLabel="Learned" data={ref} />
+            entries={kinds("art")} suggested={suggestArts} add="Empty slot" have={artsLearned} haveLabel="Learned" data={ref} />
           <SupportTargets unit={unit} units={units} plan={plan} update={update} entries={byKind.get("unit") ?? []} character={character} />
         </div>
       </div>
@@ -622,16 +623,10 @@ function ClassTargets({ unit, plan, update, entries, data, character }: { unit: 
   // Opened empty, the list leaves out classes the unit can never take; typing still finds them. While hidden
   // identities are, whose class Death Knight is isn't told either.
   const suggested = useMemo(() => {
-    const who = {
-      key: characterKeyOfUnit(unit),
-      gender: unit.gender || (character && character.gender !== "Either" ? character.gender : ""),
-      house: character?.house,
-      startClass: character?.start_class,
-      has: [unit.class_name, ...(unit.mastered_classes ?? [])],
-    };
+    const who = classCandidate(unit, characterKeyOfUnit(unit), character);
     return entries.filter((e) => {
       const c = data?.classes.find((x) => x.name === e.id);
-      if (e.id === "Death Knight" && !identities && !who.has.includes(e.id)) return false;
+      if (e.id === "Death Knight" && !identities && !who.has?.includes(e.id)) return false;
       return !c || canTakeClass(who, c);
     }).map((entry) => ({ entry, note: "" }));
   }, [unit, character, entries, data, identities]);
@@ -654,7 +649,7 @@ function ClassTargets({ unit, plan, update, entries, data, character }: { unit: 
                 {mastered.has(name) ? <span className="plan-have" title="Mastered"><Icon name={CONCEPT_ICON.mastery} /> Mastered</span> : c && c.requirements.length > 0 && (
                   <span className="plan-reqs" title={c.requirement_any ? "Any one of these" : undefined}>
                     {c.requirements.map((r, i) => {
-                      const met = reaches(unit.skills?.[r.skill]?.rank, r.rank);
+                      const met = skillReached(unit.skills, r.skill, r.rank);
                       return (
                         <span key={r.skill} className={`plan-req${met ? " met" : ""}`} title={`${SKILL_LABEL[r.skill]} ${r.rank}${met ? " (reached)" : ""}`}>
                           {i > 0 && c.requirement_any && <span className="plan-or">or</span>}
@@ -698,7 +693,7 @@ function SkillTargets({ unit, plan, update, data, character }: { unit: Unit; pla
     const a = character?.skills[k]?.aptitude ?? null;
     return a === "budding" || a === null ? undefined : a;
   };
-  const done = added.filter((k) => reaches(unit.skills?.[k]?.rank, plan.skills[k]!)).length;
+  const done = skillTargets(unit, plan).reached;
   return (
     <section className="plan-block">
       <Head
@@ -717,7 +712,7 @@ function SkillTargets({ unit, plan, update, data, character }: { unit: Unit; pla
           onReorder={reorder}
           label={(k) => SKILL_LABEL[k as SkillKey]}
           className="plan-skills"
-          rowClass={(k) => (reaches(unit.skills?.[k as SkillKey]?.rank, plan.skills[k as SkillKey]!) ? "met" : "")}
+          rowClass={(k) => (skillReached(unit.skills, k as SkillKey, plan.skills[k as SkillKey]!) ? "met" : "")}
           render={(id) => {
             const k = id as SkillKey;
             const now = unit.skills?.[k]?.rank;

@@ -1,0 +1,14 @@
+/* The Roster's Team plan overview (TeamPlan.tsx). */
+.team-plan-table { width: 100%; border-collapse: collapse; font: 0.95rem var(--ui); }
+.team-plan-table th { padding: 0.4rem 0.7rem; font: 700 0.78rem var(--ui); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-soft); text-align: center; border-bottom: 1px solid var(--line); }
+.team-plan-table td { padding: 0.3rem 0.7rem; text-align: center; border-bottom: 1px solid var(--row-border); }
+.team-plan-table .left { text-align: left; }
+.team-plan-table tbody tr { cursor: pointer; }
+.team-plan-table tbody tr:is(:hover, :focus-visible) td { background: color-mix(in srgb, var(--accent) 18%, transparent); }
+.team-plan-table .who { display: inline-flex; align-items: center; gap: 0.5rem; }
+.team-plan-needs { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 0.2rem 0.6rem; }
+.team-plan-exam { font: 0.85rem var(--nums); color: var(--ink-soft); }
+.team-plan-count { font: 600 0.9rem var(--nums); font-variant-numeric: tabular-nums; }
+.team-plan-count.done, .team-plan-yes { color: var(--green); }
+.team-plan-yes { display: inline-flex; align-items: center; gap: 0.25rem; }
+.team-plan-no { color: var(--red); }

@@ -1,0 +1,62 @@
+import assert from "node:assert/strict";
+import { classNeeds, closestToDone, learnedAbilities, learnedArts, skillReached, skillTargets, teamPlanRow } from "../src/planProgress.ts";
+
+const unit = (extra = {}) => ({
+  key: "u1", name: "Test", class_name: "Noble", gender: "Female", abilities: [], personal_ability: "", skills: {}, ...extra,
+});
+const plan = (extra = {}) => ({ classes: [], skills: {}, arts: [], abilities: [], equipment: [], battalion: "", supports: [], notes: "", ...extra });
+const cls = (name, requirements, extra = {}) => ({ name, gender: null, level: 10, seal: "Intermediate Seal", requirements, requirement_any: false, ...extra });
+const tidy = (s) => s.trim();
+
+// A skill rank is reached at or above the target; no rank reaches nothing.
+assert.equal(skillReached({ sword: { rank: "C", exp: 0 } }, "sword", "D+"), true);
+assert.equal(skillReached({ sword: { rank: "D", exp: 0 } }, "sword", "C"), false);
+assert.equal(skillReached(undefined, "sword", "E"), false);
+
+// A class needs every skill rank, or any one of them.
+const knight = cls("Knight", [{ skill: "lance", rank: "D" }, { skill: "heavy_armor", rank: "D" }]);
+let needs = classNeeds(unit({ skills: { lance: { rank: "D", exp: 0 } } }), knight);
+assert.equal(needs.ready, false);
+assert.deepEqual(needs.missing, [{ skill: "heavy_armor", rank: "D" }]);
+assert.equal(classNeeds(unit({ skills: { lance: { rank: "D" }, heavy_armor: { rank: "C" } } }), knight).ready, true);
+const fighter = cls("Fighter", [{ skill: "axe", rank: "E" }, { skill: "brawling", rank: "E" }], { requirement_any: true });
+assert.equal(classNeeds(unit({ skills: { axe: { rank: "E" } } }), fighter).ready, true);
+assert.equal(classNeeds(unit(), fighter).ready, false);
+assert.equal(classNeeds(unit(), fighter).missing.length, 2);
+
+// Skill targets count what is reached.
+const targets = skillTargets(unit({ skills: { sword: { rank: "B" } } }), plan({ skills: { sword: "B", lance: "C" } }));
+assert.deepEqual(targets, { reached: 1, total: 2, left: ["lance"] });
+
+// Learned arts and abilities, whether equipped or learned.
+assert.deepEqual([...learnedArts(unit({ combat_arts: ["A"], learned_arts: ["B"] }))].sort(), ["A", "B"]);
+assert.ok(learnedAbilities(unit({ abilities: [" X "], learned_abilities: ["Y"], personal_ability: "P" }), tidy).has("X"));
+
+// A row: the next class skips the current and mastered ones, and counts what is left.
+const classes = [knight, cls("Noble", []), cls("Brigand", [{ skill: "axe", rank: "D" }], { gender: "Male" })];
+const row = teamPlanRow(
+  unit({ mastered_classes: ["Commoner"], skills: { lance: { rank: "D" } }, combat_arts: ["Smite"] }),
+  plan({ classes: ["Noble", "Commoner", "Knight"], skills: { lance: "D" }, arts: ["Smite", "Hexlock"], abilities: ["Tomebreaker"] }),
+  "ferdinand", undefined, classes, tidy,
+);
+assert.equal(row.nextClass, "Knight");
+assert.equal(row.needs.ready, false);
+assert.deepEqual(row.skills, { reached: 1, total: 1, left: [] });
+assert.deepEqual(row.arts, { reached: 1, total: 2 });
+assert.deepEqual(row.abilities, { reached: 0, total: 1 });
+assert.equal(row.left, 1 + 0 + 1 + 1); // heavy armor, no skill left, one art, one ability
+
+// A class the unit can never take is flagged, and a plan with no class left needs none.
+const never = teamPlanRow(unit(), plan({ classes: ["Brigand"] }), "ferdinand", undefined, classes, tidy);
+assert.equal(never.possible, false);
+assert.equal(never.left, 1);
+const finished = teamPlanRow(unit(), plan({ classes: ["Noble"] }), "ferdinand", undefined, classes, tidy);
+assert.equal(finished.nextClass, null);
+assert.equal(finished.left, 0);
+
+// Without the game's class data, the class's needs aren't known.
+assert.equal(teamPlanRow(unit(), plan({ classes: ["Knight"] }), null, undefined, [], tidy).cls, null);
+
+// Closest to done: fewest left first, the finished last, ties in the order given.
+const order = closestToDone([{ id: "a", left: 3 }, { id: "b", left: 0 }, { id: "c", left: 1 }, { id: "d", left: 3 }]);
+assert.deepEqual(order.map((r) => r.id), ["c", "a", "d", "b"]);
