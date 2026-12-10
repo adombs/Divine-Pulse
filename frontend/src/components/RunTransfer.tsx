@@ -58,7 +58,24 @@ export function RunTransfer({ mode, runs, toasts, onClose, kind: initialKind = n
   const importRun = async (payload: unknown, options?: { name?: string; overwrite?: boolean }) => {
     try {
       const imported = await api.importRun(payload, options);
-      toasts.push({ kind: "ok", title: 'Imported "' + imported.name + '"' });
+      // Undo moves a newly created run to Deleted runs, where it can still be restored. An import that overwrote a run
+      // has none: deleting it wouldn't bring back the run it replaced.
+      toasts.push({
+        kind: "ok",
+        title: 'Imported "' + imported.name + '"',
+        ...(options?.overwrite ? {} : {
+          ttl: 9000,
+          action: {
+            label: "Undo",
+            run: () => {
+              api.deleteRun(imported.id).then(
+                () => toasts.push({ kind: "info", title: 'Moved "' + imported.name + '" to Deleted runs' }),
+                (error: Error) => toasts.push({ kind: "error", title: "Couldn't undo the import", body: error.message }),
+              );
+            },
+          },
+        }),
+      });
       onClose();
     } catch (error) {
       if (!(error instanceof ApiError) || error.status !== 409) throw error;
