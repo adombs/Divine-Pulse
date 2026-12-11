@@ -57,3 +57,16 @@
   .battle-page .ms-chart, .battle-page .ms-chart .hbar-track > span, .battle-page .ms-chart .bar-side.dealt > span, .battle-page .ms-chart .bar-side.taken > span,
   .battle-page .ms-chart .turn-bars span, .battle-page .ms-chart .turn-lines svg { animation: none; }
 }
+
+/* A chart's Table switch, and the chart shown as a table of its numbers. */
+.battle-page .ms-chart-tools { display: flex; align-items: baseline; gap: 0.6rem; }
+.battle-page .ms-chart-table-switch { padding: 0.05rem 0.45rem; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--ink-soft); font: 0.75rem var(--ui); cursor: pointer; }
+.battle-page .ms-chart-table-switch:hover { color: var(--ink); background: var(--row-hover); }
+.battle-page .ms-chart-table-switch[aria-pressed="true"] { color: var(--ink); border-color: var(--accent); }
+.battle-page .ms-chart.as-table .ms-chart-body { overflow: auto; }
+.battle-page .chart-table { width: 100%; border-collapse: collapse; font: 0.8rem var(--ui); color: var(--ink); }
+.battle-page .chart-table th, .battle-page .chart-table td { padding: 0.15rem 0.4rem; text-align: left; border-bottom: 1px solid var(--line); }
+.battle-page .chart-table thead th { position: sticky; top: 0; background: var(--paper); color: var(--ink-soft); font-weight: 600; }
+.battle-page .chart-table tbody th { font-weight: 400; }
+.battle-page .chart-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+.battle-page .ms-chart .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }

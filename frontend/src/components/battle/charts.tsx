@@ -1,7 +1,50 @@
 /** The small charts of the More stats tab: mirrored bars, one-sided bars, per-turn columns and per-turn lines. They
  * share the page's dealt / taken look (styles.css, `.more-stats`); every one fills the box it's in. */
-import type { ReactNode } from "react";
-import { WhoLink } from "./parts";
+import { createContext, useContext, type ReactNode } from "react";
+import { useBattleNav, WhoLink } from "./parts";
+import { mirrorSummary, mirrorTable, turnSummary, turnTable, unitSummary, unitTable, type ChartTable, type TurnKind } from "./chartTable";
+
+/** True where a chart is shown as a table of its numbers instead (the chart's Table switch). */
+export const ChartAsTable = createContext(false);
+
+/** The numbers a chart draws, as a table; units are links, as in the chart. */
+function NumbersTable({ table }: { table: ChartTable }) {
+  return (
+    <table className="chart-table">
+      <thead>
+        <tr>
+          {table.head.map((h, i) => (
+            <th key={i} scope="col" className={i ? "num" : undefined}>{h}</th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {table.body.map((row, r) => (
+          <tr key={r}>
+            {row.map((cell, i) =>
+              typeof cell === "string" ? (
+                i ? <td key={i} className="num">{cell}</td> : <th key={i} scope="row">{cell}</th>
+              ) : (
+                <th key={i} scope="row"><WhoLink id={cell.unit} /></th>
+              ),
+            )}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+/** A unit's name for the summaries a screen reader hears. */
+function useUnitName() {
+  const nav = useBattleNav();
+  return (id: string) => nav.people.get(id)?.name ?? "A unit";
+}
+
+/** What the chart shows, in a sentence, for screen readers. */
+function Summary({ text }: { text: string }) {
+  return <figcaption className="sr-only">{text}</figcaption>;
+}
 
 export interface Series {
   label: string;
@@ -27,8 +70,12 @@ export function MirrorBars({ rows, left, right }: { rows: { id: string; left: nu
   const r = Math.max(1, ...rows.map((x) => x.right));
   // Bars on each side get room in proportion to their biggest value, so both sides share one scale.
   const columns = `2.2rem ${l}fr auto ${r}fr 2.2rem`;
+  const asTable = useContext(ChartAsTable);
+  const name = useUnitName();
+  if (asTable) return <NumbersTable table={mirrorTable(rows, left, right)} />;
   return (
     <figure className="unit-damage">
+      <Summary text={mirrorSummary(rows, left, right, name)} />
       <Legend series={[right, left]} />
       <div className="mirror-bars" style={{ gridTemplateColumns: columns }}>
         {rows.map((x) => (
@@ -50,8 +97,12 @@ export function MirrorBars({ rows, left, right }: { rows: { id: string; left: nu
 /** One bar per unit, each made of segments (one colour per kind of thing); the total at its end. `of` makes every bar a share of its own whole. */
 export function UnitBars({ rows, series }: { rows: { id: string; values: number[]; of?: number; note?: string }[]; series: Series[] }) {
   const max = Math.max(1, ...rows.map((r) => r.of ?? r.values.reduce((n, v) => n + v, 0)));
+  const asTable = useContext(ChartAsTable);
+  const name = useUnitName();
+  if (asTable) return <NumbersTable table={unitTable(rows, series)} />;
   return (
     <figure className="unit-bars">
+      <Summary text={unitSummary(rows, series, name)} />
       {series.length > 1 && <Legend series={series} />}
       <div className="hbars">
         {rows.map((r) => {
@@ -85,13 +136,15 @@ const every = (n: number) => (n > 16 ? 5 : n > 10 ? 2 : 1);
 export function TurnColumns({ rows, series, onPick }: { rows: TurnRow[]; series: Series[]; onPick?: (turn: number) => void }) {
   const max = Math.max(1, ...rows.flatMap((r) => r.values));
   const step = every(rows.length);
+  if (useContext(ChartAsTable)) return <NumbersTable table={turnTable(rows, series)} />;
   return (
     <figure className="turn-damage">
+      <Summary text={turnSummary(rows, series)} />
       <Legend series={series} />
       <div className="turn-plot">
         <span className="turn-max">{max}</span>
         {rows.map((r) => (
-          <button key={r.turn} type="button" className="turn-col" title={r.title} onClick={() => onPick?.(r.turn)} disabled={!onPick}>
+          <button key={r.turn} type="button" className="turn-col" title={r.title} aria-label={r.title} onClick={() => onPick?.(r.turn)} disabled={!onPick}>
             <div className="turn-bars">
               {r.values.map((v, i) => (
                 <span key={i} style={{ height: `${(100 * v) / max}%`, background: series[i].color }} />
@@ -106,15 +159,17 @@ export function TurnColumns({ rows, series, onPick }: { rows: TurnRow[]; series:
 }
 
 /** Lines over the turns (one point per turn), on one scale from 0. */
-export function TurnLines({ rows, series, onPick }: { rows: TurnRow[]; series: Series[]; onPick?: (turn: number) => void }) {
+export function TurnLines({ rows, series, onPick, kind = "level" }: { rows: TurnRow[]; series: Series[]; onPick?: (turn: number) => void; kind?: TurnKind }) {
   const W = 600;
   const H = 100;
   const max = Math.max(1, ...rows.flatMap((r) => r.values));
   const x = (n: number) => (rows.length < 2 ? W / 2 : (W * (n + 0.5)) / rows.length);
   const y = (v: number) => H - (H * v) / max;
   const step = every(rows.length);
+  if (useContext(ChartAsTable)) return <NumbersTable table={turnTable(rows, series)} />;
   return (
     <figure className="turn-damage turn-lines">
+      <Summary text={turnSummary(rows, series, kind)} />
       <Legend series={series} />
       <div className="turn-plot">
         <span className="turn-max">
@@ -126,7 +181,7 @@ export function TurnLines({ rows, series, onPick }: { rows: TurnRow[]; series: S
           ))}
         </svg>
         {rows.map((r) => (
-          <button key={r.turn} type="button" className="turn-col" title={r.title} onClick={() => onPick?.(r.turn)} disabled={!onPick}>
+          <button key={r.turn} type="button" className="turn-col" title={r.title} aria-label={r.title} onClick={() => onPick?.(r.turn)} disabled={!onPick}>
             <span className="turn-hit" />
             <span className="turn-label">{r.turn === 1 || r.turn % step === 0 ? r.turn : ""}</span>
           </button>
