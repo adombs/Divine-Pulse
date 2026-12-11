@@ -221,7 +221,7 @@ def get_run_ruleset(run_id: str, request: Request) -> RulesetOut:
 
 @router.put("/runs/{run_id}/ruleset")
 def set_run_ruleset(run_id: str, body: RulesetIn, request: Request) -> RulesetOut:
-    rules = [Rule(name=rule.name, description=rule.description) for rule in body.rules]
+    rules = [Rule(name=rule.name, description=rule.description, check=rule.check) for rule in body.rules]
     return RulesetOut(rules=_call(_state(request).operations.set_ruleset, run_id, rules))
 
 

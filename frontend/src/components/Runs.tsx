@@ -1,6 +1,6 @@
 import { CONCEPT_ICON } from "../icons/concepts";
 import { FormEvent, useEffect, useMemo, useState } from "react";
-import { api, Battle, DeletedRun, RunSummary } from "../api";
+import { api, Battle, DeletedRun, RunSummary, Unit } from "../api";
 import { ToastState } from "./Toasts";
 import { Icon, IconButton } from "./Icon";
 import { useNav } from "../nav";
@@ -236,6 +236,8 @@ function RunCard({ run, runs, active, onActivate, toasts }: { run: RunSummary; r
   const [battleRetry, setBattleRetry] = useState(0);
   // The run's roster: a guest's numbers count in the totals only once its key is on it (unknown: none counts).
   const [rosterKeys, setRosterKeys] = useState<ReadonlySet<string> | null>(null);
+  // The roster itself, for the deaths the ruleset check looks at.
+  const [units, setUnits] = useState<Unit[] | null>(null);
   const renameError = renaming !== null ? runNameError(renaming, runs, run) : null;
 
   useEffect(() => {
@@ -251,8 +253,9 @@ function RunCard({ run, runs, active, onActivate, toasts }: { run: RunSummary; r
   useEffect(() => {
     let cancelled = false;
     setRosterKeys(null);
+    setUnits(null);
     api.units(run.id).then(
-      (units) => { if (!cancelled) setRosterKeys(new Set(units.map((u) => u.key))); },
+      (loaded) => { if (!cancelled) { setRosterKeys(new Set(loaded.map((u) => u.key))); setUnits(loaded); } },
       () => { if (!cancelled) setRosterKeys(new Set()); },
     );
     return () => { cancelled = true; };
@@ -362,7 +365,7 @@ function RunCard({ run, runs, active, onActivate, toasts }: { run: RunSummary; r
           {renameError && <span className="field-hint error">{renameError}</span>}
         </form>
       ) : null}
-      <RulesetSection run={run} toasts={toasts} />
+      <RulesetSection run={run} toasts={toasts} battles={battles} units={units} active={active} />
       <section className="block runs-battle-overview">
         <div className="sec-head"><h2>Battles</h2></div>
         {battleError ? (

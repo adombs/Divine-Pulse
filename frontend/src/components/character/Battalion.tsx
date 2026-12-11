@@ -17,6 +17,8 @@ import type { Battalion, BattalionStatKey, GambitArea } from "../../reference/ty
 import { GameImage, useGameImageUrl } from "../GameImage";
 import { Icon } from "../Icon";
 import { BattalionLink } from "../Links";
+import { useNav } from "../../nav";
+import { showBattalionsSection } from "../battle/battalionHistory";
 import "./character.css";
 import "./battalion.css";
 
@@ -102,6 +104,7 @@ type BattalionState = Pick<BattleUnit, "battalion" | "battalion_id" | "battalion
  */
 export function BattalionPanel({ unit, name: given, scope }: { unit?: BattalionState; name?: string; scope: "battle" | "run" | "reference" }) {
   const [pickedLevel, setPickedLevel] = useState(1);
+  const nav = useNav();
   const assigned = given ?? unit?.battalion;
   const entry = useBattalion(assigned, given === undefined ? unit?.battalion_id : undefined);
   const name = entry?.name ?? assigned;
@@ -164,6 +167,12 @@ export function BattalionPanel({ unit, name: given, scope }: { unit?: BattalionS
           </span>
         </header>
         <p className="bp-desc">{entry?.description || <span className="muted">{NOT_IMPORTED}</span>}</p>
+        {scope === "run" && (
+          <button type="button" className="link-btn bp-history-link" title="Every battalion the run used, battle by battle, on History"
+            onClick={() => { nav.go({ page: "history", tab: "stats" }); showBattalionsSection(); }}>
+            <Icon name={CONCEPT_ICON.history} /> Over the run
+          </button>
+        )}
         {enduranceRatio !== null && <div className={`bp-endurance-track${spent ? " spent" : ""}`} aria-hidden="true"><span style={{ width: `${enduranceRatio * 100}%` }} /></div>}
         <div className="bp-modifier-head">
           <h5 className="bp-section-title">{general && hasProgression ? "Level" : "Modifiers"}</h5>

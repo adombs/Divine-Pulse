@@ -18,10 +18,19 @@
 .ruleset-text b { font: 600 1rem var(--display); overflow-wrap: anywhere; }
 .ruleset-text span { color: var(--ink-soft); font-size: 0.88rem; overflow-wrap: anywhere; }
 .ruleset-actions { display: inline-flex; gap: 2px; }
+.ruleset-text .ruleset-check { font-size: 0.8rem; margin-top: 0.15rem; justify-self: start; }
+.ruleset-text .ruleset-check.unchecked { color: var(--ink-soft); opacity: 0.75; }
+.ruleset-text .ruleset-check.kept { color: var(--green); display: inline-flex; align-items: center; gap: 0.25rem; }
+.ruleset-check.broken { color: var(--red); font-size: 0.8rem; margin-top: 0.15rem; }
+.ruleset-check.broken summary { cursor: pointer; display: inline-flex; align-items: center; gap: 0.25rem; }
+.ruleset-check.broken ul { margin: 0.25rem 0 0; padding-left: 1.1rem; color: var(--ink); }
+.ruleset-check.broken .link-btn { color: var(--link-ink); text-decoration: underline; }
 .ruleset-form { display: grid; gap: 0.4rem; }
 .ruleset-add { margin-top: 0.4rem; }
 .ruleset-fields { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 0.4rem; }
 .ruleset-fields input { min-width: 0; }
+.ruleset-check-pick { grid-column: 1 / -1; justify-self: start; display: inline-flex; align-items: center; gap: 0.35rem; color: var(--ink-soft); font-size: 0.85rem; white-space: nowrap; }
+.ruleset-check-pick select { min-width: 0; }
 .ruleset-form-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; }
 .ruleset-suggestions { display: grid; gap: 0.45rem; margin-top: 0.9rem; }
 .ruleset-suggestions-head { margin: 0; font: 600 0.8rem var(--display); letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-soft); }

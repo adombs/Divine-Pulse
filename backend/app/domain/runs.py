@@ -18,7 +18,15 @@ class Rule(BaseModel):
 
     name: str
     description: str = ""
+    # Which check judges the rule against the run's recorded battles (a RuleCheckId), "none" for never; without
+    # one, as in rules saved before checks had ids, a rule is checked when its name is a suggested rule's.
+    check: str | None = None
 
+
+# The checks a rule can pick (frontend/src/ruleset.ts `RULE_CHECKS`), and "none" for a rule that is never checked.
+RuleCheckId = Literal[
+    "none", "divine-pulse", "auxiliary", "battalions", "low-man", "byleth-solo", "flying", "house-only", "lord-fall", "nuzlocke"
+]
 
 # How many rules a ruleset holds, and how long a rule's name and description may be.
 MAX_RULES = 40

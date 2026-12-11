@@ -1,0 +1,20 @@
+/* History's Chronicle window (ChronicleButton.tsx). */
+.chronicle-totals { margin: 0 0 0.8rem; color: var(--ink-soft); font: 0.95rem var(--ui); }
+.chronicle { list-style: none; margin: 0 0 0.8rem; padding: 0 0 0 1.1rem; border-left: 2px solid var(--line); display: grid; gap: 0.7rem; }
+.chronicle-entry { position: relative; display: grid; gap: 0.35rem; }
+.chronicle-happenings { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.15rem; font-size: 0.9rem; }
+.chronicle-happenings li { display: flex; align-items: baseline; gap: 0.4rem; }
+.chronicle-happenings .icon { flex: none; transform: translateY(0.12em); }
+.chronicle-happenings.before { color: var(--ink-soft); font-style: italic; }
+.chronicle-happenings .chronicle-fell { color: var(--red); font-style: normal; }
+.chronicle-happenings .chronicle-milestone, .chronicle-happenings .chronicle-mastered { color: var(--green); }
+.chronicle-card { border: 1px solid var(--row-border); border-left: 4px solid var(--battle-kind-color, var(--accent)); border-radius: 6px; background: var(--paper-2); padding: 0.5rem 0.75rem; display: grid; gap: 0.3rem; }
+.chronicle-card header { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem; }
+.chronicle-number { position: absolute; left: -1.9rem; width: 1.5rem; height: 1.5rem; display: inline-grid; place-items: center; border-radius: 50%; background: var(--paper); border: 2px solid var(--line); font: 600 0.75rem var(--nums); color: var(--ink-soft); }
+.chronicle-title { font: 600 1.05rem var(--display); color: var(--ink); text-align: left; }
+.chronicle-title:hover, .chronicle-title:focus-visible { color: var(--link-ink); text-decoration: underline; }
+.chronicle-facts { margin: 0; display: flex; flex-wrap: wrap; gap: 0.2rem 0.9rem; color: var(--ink-soft); font: 0.88rem var(--nums); }
+/* The part saved as a picture: its own background and padding, so the image stands alone. */
+.chronicle-sheet { background: var(--paper); padding: 0.6rem 0.8rem 0.4rem; }
+.chronicle-run { margin: 0 0 0.2rem; font: 600 1.35rem var(--display); color: var(--ink); }
+.chronicle-save { display: inline-flex; align-items: center; gap: 0.5rem; }

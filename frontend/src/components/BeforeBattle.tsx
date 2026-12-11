@@ -1,0 +1,139 @@
+/**
+ * The Roster's Before battle window: one list of what to sort out before deploying, unit by unit (beforeBattle.ts).
+ * A unit's name opens them on the Roster. The limits for "about to run out" and "low endurance" are the player's,
+ * kept in this browser.
+ */
+import { CONCEPT_ICON } from "../icons/concepts";
+import "./before-battle.css";
+import { useEffect, useMemo, useState } from "react";
+import { api, type Battle, type Unit } from "../api";
+import { beforeBattleChecks, readLimits, type BeforeBattleLimits, type CheckKind } from "../beforeBattle";
+import { useKept } from "../keptChoices";
+import { characterKeyOfUnit } from "../portraits";
+import { useReference } from "../reference/types";
+import { battalionReference } from "../reference/battalions";
+import { tidyAbility } from "../appearance";
+import { plural } from "../format";
+import { Icon, type IconName } from "./Icon";
+import { Modal } from "./Modal";
+import { Portrait } from "./ui";
+
+const LIMITS_KEY = "divine-pulse-before-battle-limits";
+
+const ICON: Record<CheckKind, IconName> = {
+  uses: CONCEPT_ICON.worn,
+  healing: CONCEPT_ICON.heal,
+  battalion: CONCEPT_ICON.battalion,
+  exam: CONCEPT_ICON.classes,
+  "exam-level": CONCEPT_ICON.classes,
+  level: CONCEPT_ICON.levelUp,
+};
+
+interface Props {
+  units: Unit[];
+  runId: string;
+  part2: boolean;
+  /** Changes when a battle ends, to read the units' levels again. */
+  battleVersion: number;
+  onOpen: (key: string) => void;
+}
+
+export function BeforeBattleButton(props: Props) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" className="btn small" onClick={() => setOpen(true)} title="What to sort out before deploying">
+        <Icon name={CONCEPT_ICON.battle} /> Before battle
+      </button>
+      {open && <BeforeBattleWindow {...props} onOpen={(key) => { setOpen(false); props.onOpen(key); }} onClose={() => setOpen(false)} />}
+    </>
+  );
+}
+
+/** Each unit's level in the last finished battle it was in. */
+function lastLevels(battles: readonly Battle[]): Map<string, number> {
+  const out = new Map<string, number>();
+  const done = battles.filter((b) => b.ended_at && !b.active).sort((a, b) => a.started_at.localeCompare(b.started_at));
+  for (const b of done) for (const u of b.units) if (!u.guest) out.set(u.key, u.level);
+  return out;
+}
+
+function BeforeBattleWindow({ units, runId, part2, battleVersion, onOpen, onClose }: Props & { onClose: () => void }) {
+  const [limits, setLimits] = useKept<BeforeBattleLimits>(LIMITS_KEY, (raw) => readLimits(raw ? safeParse(raw) : null));
+  const [levels, setLevels] = useState<Map<string, number> | null>(null);
+  useEffect(() => {
+    let live = true;
+    api.battles(runId).then((list) => { if (live) setLevels(lastLevels(list)); }, () => { if (live) setLevels(new Map()); });
+    return () => { live = false; };
+  }, [runId, battleVersion]);
+  const ref = useReference();
+  const checks = useMemo(() => beforeBattleChecks(units, {
+    character: (u) => ref?.characters.find((c) => c.key === characterKeyOfUnit(u)),
+    characterKey: characterKeyOfUnit,
+    classes: ref?.classes ?? [],
+    tidy: tidyAbility,
+    battalionEndurance: (u) => battalionReference(ref?.battalions ?? [], u.battalion, u.battalion_id)?.endurance,
+    levelOf: (u) => levels?.get(u.key),
+  }, limits), [units, ref, levels, limits]);
+  const count = checks.reduce((n, c) => n + c.lines.length, 0);
+
+  const number = (label: string, value: number, max: number, suffix: string, set: (n: number) => void) => (
+    <label className="before-battle-limit">
+      <span>{label}</span>
+      <input type="number" min={0} max={max} value={value} onChange={(e) => set(Number(e.target.value))} />
+      <span>{suffix}</span>
+    </label>
+  );
+
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      title="Before battle"
+      icon={<Icon name={CONCEPT_ICON.battle} />}
+      wide
+      className="before-battle"
+      footer={
+        <div className="before-battle-limits">
+          {number("Weapons and items at", limits.usesAtMost, 99, "uses or fewer", (n) => setLimits(readLimits({ ...limits, usesAtMost: n })))}
+          {number("Battalions at", limits.endurancePercent, 100, "% endurance or less", (n) => setLimits(readLimits({ ...limits, endurancePercent: n })))}
+        </div>
+      }
+    >
+      <p className="muted small before-battle-note">
+        As the game was last read. Levels are from each unit's last recorded battle{levels === null ? " (reading the run's battles…)" : ""}. Fallen units and units no longer in the army are left out.
+      </p>
+      {checks.length === 0 ? (
+        <p role="status">Nothing to sort out: everyone is ready.</p>
+      ) : (
+        <>
+          <p className="before-battle-count" role="status">{plural(count, "thing")} to sort out, for {plural(checks.length, "unit")}</p>
+          <ul className="before-battle-units">
+            {checks.map(({ unit, lines }) => (
+              <li key={unit.key}>
+                <button type="button" className="before-battle-who link-btn" onClick={() => onOpen(unit.key)} title={`Open ${unit.name} on the Roster`}>
+                  <Portrait unit={unit} part2={part2} size={32} />
+                  <b>{unit.name}</b>
+                  {unit.class_name && <span className="muted small">{unit.class_name}</span>}
+                </button>
+                <ul className="before-battle-lines">
+                  {lines.map((line, i) => (
+                    <li key={i} className={`before-battle-${line.kind}`}><Icon name={ICON[line.kind]} /> {line.text}</li>
+                  ))}
+                </ul>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </Modal>
+  );
+}
+
+function safeParse(raw: string): unknown {
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+}

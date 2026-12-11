@@ -28,7 +28,7 @@ import { Section } from "../layout";
 import type { TerrainTile } from "../../api";
 import { Action, allActions, Board, boardNow, EMPTY_MINIMAP_INDEX, describe, describeTile, gameMinimap, hasMap, MINIMAP_TILES, minimapTile, type MinimapIndex, Piece, TILE_MARKS, tileAt, tileMark, tileMarks, terrainRuns } from "./map";
 import { ActionBadge, MapLook, miniBadge, miniImage, objectIcon, SpriteIndex, spriteLayers, TileMarkGlyph, UnitSprite, useSprites, WEAPON_LABEL, WeaponGlyph } from "./mapIcons";
-import { ICON, LOW_HP } from "./model";
+import { ICON, type Item, LOW_HP } from "./model";
 import { TEAM_LABEL } from "./marks";
 import { Icon } from "../Icon";
 import { ALL_ANNOTATIONS, type Annotation, CORNERS, cornerStacks, loadBattleOverlaySettings, overlaySizeStyle } from "../../exporting/videoLog";
@@ -38,6 +38,8 @@ import { CameraTools, DEFAULT_ZOOM, view, ZOOM_TILES, zoomText, useMapCamera } f
 import { Replay, ReplayBanner, ReplayBar, StepAnimation } from "./replay";
 import { CondensedLog } from "./CondensedLog";
 import { RewindIndicator } from "./RewindIndicator";
+import { HeatmapBar, heatCount } from "./HeatmapBar";
+import { DEFAULT_HEAT, type Heat, heatCounts, heatLevel, type HeatMetric, type HeatOptions, heatTurns } from "./heatmap";
 import { clampShare, shareTone } from "../../share";
 
 interface Props {
@@ -67,6 +69,8 @@ interface Props {
   panMs?: number;
   /** Which of the map's marks to draw (videoLog.ts ANNOTATIONS); all when not given. */
   annotations?: Record<Annotation, boolean>;
+  /** Shade the tiles by these counts (the recorded battle's heatmap), under the units. */
+  heat?: { heat: Heat; metric: HeatMetric } | null;
 }
 
 function useMinimapIndex(): MinimapIndex {
@@ -226,7 +230,7 @@ function stage(board: Board, animation: StepAnimation | null | undefined, keep: 
   return { drawn, effects };
 }
 
-export function Minimap({ board, selected, focus, action, animation, onPick, size = "full", part2 = false, label, zoom, cursor, onWheelAt, onDrag, panMs, annotations = ALL_ANNOTATIONS }: Props) {
+export function Minimap({ board, selected, focus, action, animation, onPick, size = "full", part2 = false, label, zoom, cursor, onWheelAt, onDrag, panMs, annotations = ALL_ANNOTATIONS, heat }: Props) {
   const automatic = useContext(PortraitPhaseContext) === "auto";
   const uid = useId().replace(/:/g, "");
   const svg = useRef<SVGSVGElement>(null);
@@ -403,6 +407,15 @@ export function Minimap({ board, selected, focus, action, animation, onPick, siz
                 <TileMarkGlyph mark={m.mark} />
               </g>
             ))}
+        </g>
+      )}
+      {heat && heat.heat.cells.length > 0 && (
+        <g className="map-heat" shapeRendering="crispEdges">
+          {heat.heat.cells.map((c) => (
+            <rect key={`${c.x},${c.y}`} className={`heat-l${heatLevel(c.n, heat.heat.max)}`} x={c.x} y={c.y} width={1} height={1}>
+              {size === "full" && <title>{`${c.x}, ${c.y}: ${heatCount(heat.metric, c.n)}`}</title>}
+            </rect>
+          ))}
         </g>
       )}
       {/* Each acting unit's army colours its arrows, badges and impact rings (as the replay labels do). */}
@@ -896,17 +909,30 @@ export function MapSection({ battle, id }: { battle: Battle; id: string }) {
 
 /** The Overview's map: as big as the space it has, with the same replay as the Map tab along its side, following the
  * game's cursor live (or the action in a replay); picking a unit opens the Map tab at it. */
-export function OverviewMap({ battle, replay }: { battle: Battle; replay: Replay }) {
+export function OverviewMap({ battle, replay, items }: { battle: Battle; replay: Replay; items: Item[] }) {
   const nav = useBattleNav();
   const { board, at, cursor } = replay;
   const [layout] = useState(loadBattleOverlaySettings);
   const stacks = cornerStacks(layout);
+  // A recorded battle's heatmap: off until asked for.
+  const [heatOn, setHeatOn] = useState(false);
+  const [heatOptions, setHeatOptions] = useState<HeatOptions>(DEFAULT_HEAT);
+  const canHeat = !battle.active && hasMap(battle) && heatTurns(battle) !== null;
+  const heat = useMemo(() => (heatOn && canHeat ? heatCounts(battle, items, heatOptions) : null), [heatOn, canHeat, battle, items, heatOptions]);
   const camera = useMapCamera("overview", board, replay.follow, at === null ? `now ${cursor ?? ""}` : `step ${at}`, nav.cameraPan, replay.waitForPan);
   return (
     <div className="map-pane">
       {hasMap(battle) && (
         <div className="map-pane-head">
           <CameraTools camera={camera} />
+          {canHeat && (
+            <div className="heat-row">
+            <button type="button" className={`chip heat-toggle${heatOn ? " active" : ""}`} aria-pressed={heatOn} onClick={() => setHeatOn(!heatOn)} title="Shade the tiles where the battle happened">
+              Heatmap
+            </button>
+            {heat && <HeatmapBar battle={battle} options={heatOptions} onChange={setHeatOptions} heat={heat} />}
+            </div>
+          )}
         </div>
       )}
       <div className="map-frame fill">
@@ -923,6 +949,7 @@ export function OverviewMap({ battle, replay }: { battle: Battle; replay: Replay
             onDrag={camera.onDrag}
             panMs={camera.panMs}
             annotations={layout.annotations}
+            heat={heat ? { heat, metric: heatOptions.metric } : null}
           />
         ) : (
           <p className="muted small">No positions were read for this battle.</p>

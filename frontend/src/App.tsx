@@ -474,6 +474,7 @@ export default function App() {
                 part2={part2}
                 onGoToRuns={() => setPage("runs")}
                 toasts={toasts}
+                battleVersion={battleVersion}
               />
             )}
             {loaded && page === "battle" && (
@@ -504,6 +505,7 @@ export default function App() {
                 version={battleVersion}
                 units={units}
                 part2={part2}
+                route={iconRoute}
                 onOpenRecording={openRecording}
               />
             )}

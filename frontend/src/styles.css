@@ -1265,6 +1265,18 @@ code.path { word-break: break-all; font-size: 0.9rem; }
 .map-hp.ally .map-hp-fill { fill: rgb(102 255 82); }
 .map-hp.third .map-hp-fill { fill: rgb(255 251 133); }
 .map-hp.object .map-hp-fill { fill: #fff; }
+
+/* Colour-blind friendly palette (Settings → Appearance, appearance.ts): the green and red pairs become sky blue and
+   orange, and allies reddish purple, from the Okabe–Ito set, which stays distinct with red-green colour blindness. Your
+   own units keep their blue; the Roster's mark colours are the player's own choice and stay. */
+:root[data-palette="colour-blind"] {
+  --green: #5ab8ee;
+  --red: #f08c3a;
+  --team-ally: #d98cc2;
+}
+:root[data-palette="colour-blind"] .map-hp.enemy .map-hp-fill { fill: rgb(240 140 58); }
+:root[data-palette="colour-blind"] .map-hp.ally .map-hp-fill { fill: rgb(217 140 194); }
+:root[data-palette="colour-blind"] .map-piece.low .map-token { filter: drop-shadow(0 0 2px rgb(240 140 58 / 0.95)) drop-shadow(0 1px 1.2px rgb(0 0 0 / 0.5)); }
 /* A replay step being animated (replay.tsx): positions come from its clock, not a transition. The attack's or heal's
    badge pops in, a ring spreads where the blow lands; heals pulse on whoever is healed. */
 .minimap.animating .map-piece { transition: none; }
@@ -1529,6 +1541,7 @@ code.path { word-break: break-all; font-size: 0.9rem; }
 .bc-flag { font: 600 0.68rem var(--ui); padding: 0.02rem 0.4rem; border-radius: 999px; border: 1px solid currentColor; }
 .bc-flag.pulse { color: var(--accent); }
 .bc-flag.fell { color: var(--red); }
+.bc-flag.broke { color: var(--amber); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bc-foot { margin-top: auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.3rem; }
 .bc-foot .segmented { position: relative; z-index: 2; flex: none; }
 .bc-faces { display: flex; align-items: center; padding-left: 5px; min-width: 0; }
@@ -1934,6 +1947,11 @@ a[href]:is(:hover, :focus-visible), :is(.ref-link, .link-btn, .who-link):is(:hov
 /* Skill icons, coloured by aptitude (see SkillIcon.tsx). The weapon pictures are white shapes, so they fill through a mask. */
 .skill-icon { position: relative; display: inline-flex; width: 1.35em; height: 1.35em; vertical-align: -0.3em; }
 .skill-icon > svg, .skill-icon-mask { width: 100%; height: 100%; }
+/* The aptitude's mark (SkillIcon.tsx), so strengths and weaknesses don't rest on colour alone. */
+.skill-icon-mark {
+  position: absolute; right: -0.28em; bottom: -0.22em; font: 700 0.5em/1 var(--ui); color: inherit;
+  text-shadow: 0 0 2px var(--paper), 0 0 2px var(--paper);
+}
 .skill-icon-mask {
   background-color: currentColor; mask: center / contain no-repeat; -webkit-mask: center / contain no-repeat;
 }
@@ -2193,3 +2211,30 @@ a[href]:is(:hover, :focus-visible), :is(.ref-link, .link-btn, .who-link):is(:hov
 .condensed-row.condensed-blank { visibility: hidden; }
 .condensed-blank-face { display: block; width: 1.9em; height: 1.9em; }
 @media (prefers-reduced-motion: reduce) { .condensed-row { transform: none !important; } }
+
+/* The heatmap layer: one amber shade per step, read on the map's near black ground in both themes (the legend sits on
+   the same ground), over the tiles and under the units. */
+.map-heat { pointer-events: none; --heat: #ffb23e; }
+.map-heat rect { pointer-events: all; stroke: none; }
+.heat-l1 { fill: color-mix(in srgb, var(--heat) 22%, transparent); }
+.heat-l2 { fill: color-mix(in srgb, var(--heat) 40%, transparent); }
+.heat-l3 { fill: color-mix(in srgb, var(--heat) 58%, transparent); }
+.heat-l4 { fill: color-mix(in srgb, var(--heat) 76%, transparent); }
+.heat-l5 { fill: var(--heat); }
+.heat-row { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.7rem; min-width: 0; }
+.heat-bar { display: contents; }
+.heat-toggle { cursor: pointer; }
+.heat-bar select { width: auto; font-size: 0.95rem; padding: 0.1rem 0.3rem; }
+.heat-field { display: inline-flex; align-items: center; gap: 0.35rem; }
+.heat-field { font-size: 0.95rem; }
+.heat-field select { max-width: 9rem; }
+.heat-legend { display: inline-flex; align-items: center; gap: 0.2rem; padding: 0.15rem 0.4rem; background: #0d0c11; border-radius: 3px; color: #e6dff2; font-size: 0.9rem; }
+.heat-legend .muted { color: inherit; opacity: 0.8; }
+.heat-swatch { width: 1.1rem; height: 0.8rem; background: #0d0c11; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.2); }
+.heat-swatch.heat-l1 { background: color-mix(in srgb, #ffb23e 22%, #0d0c11); }
+.heat-swatch.heat-l2 { background: color-mix(in srgb, #ffb23e 40%, #0d0c11); }
+.heat-swatch.heat-l3 { background: color-mix(in srgb, #ffb23e 58%, #0d0c11); }
+.heat-swatch.heat-l4 { background: color-mix(in srgb, #ffb23e 76%, #0d0c11); }
+.heat-swatch.heat-l5 { background: #ffb23e; }
+.units td.luck-col.lucky { color: var(--green); }
+.units td.luck-col.unlucky { color: var(--red); }

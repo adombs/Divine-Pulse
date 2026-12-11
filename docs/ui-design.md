@@ -109,6 +109,7 @@ fills the sheet: the header stays put and the view below fits the screen (the Ov
   heal (green) an arrow to the target, and the side panel's Log follows the replay. Without the history the map
   shows where things stand now and says why it can't replay. The same map, with the same replay bar, is on the Overview (picking a
   unit rings it there) and in unit and enemy cards ("On the map": that unit ringed, the others faded).
+- **Heatmap** (a recorded battle's Overview map; battle/heatmap.ts, HeatmapBar.tsx): a Heatmap button above the map shades the tiles in five amber steps under the units, with a legend of the least to the most. It shows time spent (each unit's tile at the end of every turn), fights, damage taken or falls, for everyone or one army, one unit, and a range of turns. It counts the replay's own frames, so a unit hidden in the fog of war is never on a tile it can't be seen on. The shades sit on the map's near-black ground, so they read the same whichever theme is chosen.
 - **Units:** everyone in the battle, yours and the others, in one sortable table (HP, status, fights, damage dealt
   and taken, healing, defeats, any alert), filterable by side (Your Units / Enemy Units / Ally Units / Third Army) and by status (Alive / Killed / Left the Map), and searchable. Selecting one shows its card: level and growth, combat totals, supplies left,
   where it is on the map, who it fought (opponents, with damage both ways) and every fight and action it took, as an
