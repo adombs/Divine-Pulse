@@ -1,4 +1,5 @@
 /** Pieces the Battle page's tabs share: unit links, the log's rows, chips, the outlook card and chart. */
+import { outlookSummary } from "./chartTable";
 import { CONCEPT_ICON } from "../../icons/concepts";
 import { createContext, Fragment, ReactNode, type RefObject, useContext, useEffect, useRef, useState } from "react";
 import type { Battle, BattleEvent, BattleUnit, Outlook, TrendPoint, Usage, ValueKey } from "../../api";
@@ -603,9 +604,8 @@ export function TrendChart({ trend, seconds, events = [], at }: { trend: TrendPo
   const army = line((p) => p.army_hp);
   const others = line((p) => p.enemy_hp);
   const turns = events.filter((e) => e.kind === "turn");
-  const last = trend[trend.length - 1];
   return (
-    <figure className="trend" aria-label={`Outlook over the battle, from ${Math.round(trend[0].chance * 100)}% to ${Math.round(last.chance * 100)}%`}>
+    <figure className="trend" aria-label={`Outlook over the battle. ${outlookSummary(trend)}`}>
       <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img">
         <line className="trend-even" x1={0} x2={W} y1={H / 2} y2={H / 2} />
         {turns.map((e, i) => (

@@ -53,3 +53,20 @@ test("a mirrored summary names who has most on each side", () => {
   assert.equal(t.mirrorSummary(rows, TAKEN, DEALT, name), "2 units. Most dealt: Unit A 12. Most taken: Unit B 9.");
   assert.equal(t.mirrorSummary([{ id: "a", left: 0, right: 2 }], TAKEN, DEALT, name), "1 unit. Most dealt: Unit A 2. None taken.");
 });
+
+test("the Outlook chart as a table and a sentence", async () => {
+  const { outlookTable, outlookSummary } = await import("../src/components/battle/chartTable.ts");
+  const p = (t, chance, army_hp = null, enemy_hp = null) => ({ t, chance, army_hp, enemy_hp });
+  const trend = [p(0, 0.5), p(10, 0.4, 1, 1), p(30, 0.3, 0.8, 0.7), p(60, 0.8, 0.64, 0)];
+  const turns = [{ t: 0, text: "Turn 1" }, { t: 25, text: "Turn 2" }, { t: 50, text: "Enemy phase" }];
+  assert.deepEqual(outlookTable(trend, turns), {
+    head: ["When", "Outlook", "Your HP", "Their HP"],
+    body: [["Start", "50%", "—", "—"], ["Turn 1", "50%", "—", "—"], ["Turn 2", "40%", "100%", "100%"], ["End", "80%", "64%", "0%"]],
+  });
+  assert.equal(outlookSummary(trend), "Outlook 50% to 80%, lowest 30%. Your HP 100% to 64%. Their HP 100% to 0%.");
+  // No HP tracked: no HP columns, and no "lowest" when it is where the line starts or ends.
+  const plain = [p(0, 0.6), p(5, 0.7), p(9, 0.2)];
+  assert.deepEqual(outlookTable(plain, []).head, ["When", "Outlook"]);
+  assert.equal(outlookSummary(plain), "Outlook 60% to 20%.");
+  assert.equal(outlookSummary([]), "No outlook recorded.");
+});
