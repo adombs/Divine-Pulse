@@ -95,6 +95,17 @@ def process_paths(exe_names: set[str]) -> list[str]:
     return _platform().process_paths({n.lower() for n in exe_names})
 
 
+def process_path(pid: int) -> str | None:
+    """The full executable path of a running process, or None if it can't be read."""
+    return _platform().process_path(pid)
+
+
+def window_titles(pid: int) -> list[str]:
+    """The titles of a process's visible windows, where the OS reader can list them (Windows); [] elsewhere."""
+    titles = getattr(_platform(), "window_titles", None)
+    return titles(pid) if titles is not None else []
+
+
 def similar_processes(exe_names: set[str]) -> list[str]:
     """Running programs that may be these under another name, for the log (Linux, where they're installed in many
     ways)."""

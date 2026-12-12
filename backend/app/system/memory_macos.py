@@ -74,6 +74,12 @@ def process_paths(exe_names: set[str]) -> list[str]:
     return [path for _pid, path in _all_processes() if Path(path).name.lower() in exe_names]
 
 
+def process_path(pid: int) -> str | None:
+    """The full executable path of a running process, or None if it can't be read."""
+    buffer = ctypes.create_string_buffer(PROC_PIDPATHINFO_MAXSIZE)
+    return os.fsdecode(buffer.value) if _libproc().proc_pidpath(pid, buffer, PROC_PIDPATHINFO_MAXSIZE) > 0 else None
+
+
 def _bundled_helper() -> Path | None:
     """The helper shipped with a packaged build, if any."""
     meipass = getattr(sys, "_MEIPASS", None)
