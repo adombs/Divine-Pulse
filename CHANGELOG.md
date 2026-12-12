@@ -12,6 +12,7 @@
 - A unit's Battalion panel on the Roster has Over the run, which opens History at the Battalions section.
 - Settings opens on the section you last viewed. A link to a section, such as one from a game-file alert, still opens that section.
 - The Roster's Fallen group has See how they fell: every unit the run lost, in the order they fell, with the battle, turn and who struck the blow, their class and level then, and the battles they fought before. Replay opens the battle at the fall.
+- History has Search battle logs: type a unit, an item, or an event such as divine pulse or level up to find every matching moment in the run's recorded battles, with the battle, date and turn. A result opens that battle's replay and log at that moment.
 - Reset to current in the Planner shows Undo, which brings the plan back as it was.
 - A unit's Growth card and the Roster show how lucky level-ups in battle have been: stat points gained next to what their growth rates expected, with a Luck column to sort by and Lucky and Unlucky filters.
 - Importing a ruleset into a run that already has rules shows Undo, which gives the run back the rules it had.

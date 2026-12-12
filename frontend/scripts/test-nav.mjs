@@ -37,3 +37,9 @@ test("a battle link can open the replay at a unit's fall, alongside q", () => {
   assert.equal(toHash({ page: "battle", id: "b", q: "a key", fell: "b key" }), "#/battle/b?q=a%20key&fell=b%20key");
   assert.deepEqual(fromHash("#/battle/b"), { page: "battle", id: "b", q: undefined });
 });
+
+test("a battle link can open the replay at a log row (a log search's result)", () => {
+  const route = { page: "battle", id: "b", q: undefined, moment: "b0l12" };
+  assert.equal(toHash(route), "#/battle/b?moment=b0l12");
+  assert.deepEqual(fromHash(toHash(route)), route);
+});
