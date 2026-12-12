@@ -12,6 +12,7 @@
 - A unit's Battalion panel on the Roster has Over the run, which opens History at the Battalions section.
 - Settings opens on the section you last viewed. A link to a section, such as one from a game-file alert, still opens that section.
 - The Roster's Fallen group has See how they fell: every unit the run lost, in the order they fell, with the battle, turn and who struck the blow, their class and level then, and the battles they fought before. Replay opens the battle at the fall.
+- History has Search battle logs: type a unit, an item, or an event such as divine pulse or level up to find every matching moment in the run's recorded battles, with the battle, date and turn. A result opens that battle's replay and log at that moment.
 - Reset to current in the Planner shows Undo, which brings the plan back as it was.
 - A unit's Growth card and the Roster show how lucky level-ups in battle have been: stat points gained next to what their growth rates expected, with a Luck column to sort by and Lucky and Unlucky filters.
 - Importing a ruleset into a run that already has rules shows Undo, which gives the run back the rules it had.
@@ -23,8 +24,12 @@
 - Compare units on the Roster puts two to four units side by side: stats and eBST as the Roster shows them, growth rates with their class's, skill ranks and mastered classes, and their score, defeats and damage in the run, with the best figure in each row marked.
 - Character Stats → Records keeps the Record group you picked, along with the section and sort it already kept.
 - Quitting right after the window opens, as the uninstaller does, no longer leaves Divine Pulse running on macOS or makes it crash on Windows.
+- Recruitment on the Roster lists who joined the army, in the order they first fought for it, and, house by house, who isn't in it yet: Your house, Recruitable, Depends on route while the run's Part II route isn't settled, or Not on this route.
+- Armory on the Roster lists every weapon, item and piece of equipment the army carries, grouped by kind, with who carries each, uses left and a total per kind. Show only what is low on uses or what a carrier's rank is too low to wield; a name opens that unit.
+- Keyboard shortcuts: press ? for the list. g then a letter goes to a page (g r Roster, g h History, g b Battle, g a Archive, g s Supports, g u Runs), / searches the page, j and k step through the Roster's units and History's battles, p opens the unit's Planner, and Enter opens a battle. They never act while you type in a field.
 - Before battle on the Roster lists what to sort out before deploying, unit by unit: weapons and items about to run out, no healing item, a battalion low on endurance, and a planned class whose exam is ready or whose level or skill ranks are still short. Set what counts as low at the bottom; a unit's name opens them.
 - The battle log's timeline view keeps the zoom you set on its slider, from one battle to the next and between visits.
+- Personal bests across all your runs: History lists each battle you've cleared more than once with its fewest turns and fastest clear, linked to those battles, and a battle's page says when it has the fewest turns or fastest clear, or shows the best of your other clears on hover.
 - Importing a run as a new run shows Undo, which moves it to Deleted runs. An import that overwrote a run has no Undo.
 - The replay export keeps the camera mode (Dynamic or Static) and zoom you last used. A static camera still starts in the middle of each battle's map.
 - Settings → Appearance has Colour-blind friendly: blue and orange in place of green and red for better and worse, kept and broken, and ally and enemy units, on the map's HP bars too. Pictures and videos you export use it as well.
@@ -41,6 +46,7 @@
 - Battle cards in History say which of the run's rules the battle broke ("Broke No Divine Pulse"), with what broke it on hover.
 - A battle's page says in its header which of the run's rules it broke, live or recorded, with what broke it on hover.
 - A rule of your own can be checked against your battles too: edit it and pick a check under Checked as (Low man for "Max four units", say). Not checked turns off the check for any rule.
+- Every chart under a battle's More stats can be read as a table: Table beside its title shows the same numbers (click it again for the chart) turn by turn or unit by unit, and the choice is kept for each chart. Screen readers hear a short summary of each chart, and each turn's column says its numbers.
 
 ## 1.5.4 (2026-12-07)
 

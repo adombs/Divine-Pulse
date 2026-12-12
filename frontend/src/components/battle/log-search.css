@@ -1,0 +1,11 @@
+/* History's Search battle logs (LogSearch.tsx). */
+.log-search { display: grid; gap: 0.4rem; justify-items: start; }
+.log-search-input { width: min(100%, 28rem); }
+.log-search-count { margin: 0; }
+.log-search-hits { list-style: none; margin: 0; padding: 0; width: 100%; max-height: 24rem; overflow-y: auto; }
+.log-search-hits li + li { border-top: 1px solid var(--line); }
+.log-search-hit { display: grid; grid-template-columns: minmax(10rem, 16rem) 1fr; gap: 0.75rem; width: 100%; padding: 0.35rem 0.25rem; text-align: left; }
+.log-search-hit:hover, .log-search-hit:focus-visible { background: var(--row-hover); }
+.log-search-where { display: grid; }
+.log-search-where b { color: var(--link-ink); }
+@media (max-width: 640px) { .log-search-hit { grid-template-columns: 1fr; gap: 0.1rem; } }

@@ -31,6 +31,7 @@ import { BATTLE_TAB_KEY, BattleTab, openingTab } from "../../battleTab";
 import { keepChoice, storedRaw } from "../../keptChoices";
 import { brokeDetail, brokeLabel, withBattle, type BrokeRule } from "../../ruleCheck";
 import { useRunRuleMarks } from "../Ruleset";
+import { PersonalBestChip } from "./PersonalBests";
 
 type View = BattleTab;
 /** The history while it loads, one array so More stats doesn't recount on every render. */
@@ -58,13 +59,15 @@ interface Props {
   at?: string | null;
   /** A unit whose fall the Overview's replay opens at. */
   fell?: string | null;
+  /** A log row (its chronicle key) the Overview's replay opens at. */
+  moment?: string | null;
   /** The run's route, for its emblem on exports and the House only rule. */
   route?: RunRoute | null;
   /** The run's name, for exports. */
   runName?: string;
 }
 
-export function BattlePage({ battle, recording, runId, version, units, part2, mapLook, replaySpeed, onReplaySpeed, groupActions, actionStagger, cameraPan, onDeleteRecording, at, fell, route, runName }: Props) {
+export function BattlePage({ battle, recording, runId, version, units, part2, mapLook, replaySpeed, onReplaySpeed, groupActions, actionStagger, cameraPan, onDeleteRecording, at, fell, moment, route, runName }: Props) {
   // The run's battles, for More stats' comparison and the rule check (null until loaded).
   const [history, setHistory] = useState<Battle[] | null>(null);
   useEffect(() => {
@@ -93,7 +96,7 @@ export function BattlePage({ battle, recording, runId, version, units, part2, ma
       </section>
     );
   }
-  return <><BattleView key={shown.id} battle={shown} live={battle} history={history ?? NO_BATTLES} broke={broke} roster={units} part2={part2} mapLook={mapLook} replaySpeed={replaySpeed} onReplaySpeed={onReplaySpeed} groupActions={groupActions} actionStagger={actionStagger} cameraPan={cameraPan} at={at} fell={fell} route={route} runName={runName} recording={battle ? undefined : { onDelete: onDeleteRecording }} /></>;
+  return <><BattleView key={shown.id} battle={shown} live={battle} history={history ?? NO_BATTLES} broke={broke} roster={units} part2={part2} mapLook={mapLook} replaySpeed={replaySpeed} onReplaySpeed={onReplaySpeed} groupActions={groupActions} actionStagger={actionStagger} cameraPan={cameraPan} at={at} fell={fell} moment={moment} route={route} runName={runName} recording={battle ? undefined : { onDelete: onDeleteRecording }} /></>;
 }
 
 interface ViewProps {
@@ -116,6 +119,8 @@ interface ViewProps {
   at?: string | null;
   /** A unit to open the Overview's replay at the fall of. */
   fell?: string | null;
+  /** A log row (its chronicle key) to open the Overview's replay at. */
+  moment?: string | null;
   /** The run's route, for its emblem on exports. */
   route?: RunRoute | null;
   runName?: string;
@@ -125,7 +130,7 @@ interface ViewProps {
 
 /** One battle's views, live or a selected recording. Key it by the battle's id. */
 export function BattleView(p: ViewProps) {
-  const { at = null, fell = null, recording } = p;
+  const { at = null, fell = null, moment = null, recording } = p;
   const portraitData = usePortraitData();
   const battle = useMemo(() => ({ ...p.battle, enemy_stats: Object.fromEntries(Object.entries(p.battle.enemy_stats ?? {}).map(([slot, enemy]) => {
     const personId = (enemy as typeof enemy & { person_id?: number | null }).person_id;
@@ -136,7 +141,7 @@ export function BattleView(p: ViewProps) {
   const [showIdentities] = useSpoiler("identities");
   const [showLaterPortraits] = useSpoiler("portraits");
   const go = useNav().go;
-  const [view, setView] = useState<View>(() => openingTab({ at, fell, recording: !!recording, raw: storedRaw(BATTLE_TAB_KEY) }));
+  const [view, setView] = useState<View>(() => openingTab({ at, fell: fell ?? moment, recording: !!recording, raw: storedRaw(BATTLE_TAB_KEY) }));
   // A tab chosen on a recorded battle is where the next one opens.
   const chooseView = (next: View) => {
     setView(next);
@@ -155,8 +160,8 @@ export function BattleView(p: ViewProps) {
   }, [at]);
   // Opened again at a unit's fall (a link from the Roster).
   useEffect(() => {
-    if (fell) setView("overview");
-  }, [fell]);
+    if (fell || moment) setView("overview");
+  }, [fell, moment]);
 
   const seconds = useElapsed(battle.started_at, battle.active, battle.seconds, battle.away_s ?? 0);
   const items = useMemo(() => timeline(battle), [battle]);
@@ -247,6 +252,7 @@ export function BattleView(p: ViewProps) {
               {!recording && !ended && <StatusChip tone="live">Live</StatusChip>}
               {name.kind && <StatusChip>{KIND_LABEL[name.kind]}</StatusChip>}
               {!!p.broke?.length && <StatusChip tone="warn" title={brokeDetail(p.broke)}>{brokeLabel(p.broke)}</StatusChip>}
+              <PersonalBestChip battle={battle} />
               {name.place && <span className="battle-place">{name.place}</span>}
               {recording && <span className="battle-date">{new Date(battle.started_at).toLocaleString()}</span>}
             </span>
@@ -272,7 +278,7 @@ export function BattleView(p: ViewProps) {
           onTab={chooseView}
         />
         <div key={view} className={`battle-body view-${view} view-enter`}>
-          {view === "overview" && <OverviewTab battle={battle} items={items} seconds={seconds} fell={fell} />}
+          {view === "overview" && <OverviewTab battle={battle} items={items} seconds={seconds} fell={fell} moment={moment} />}
           {view === "units" && <UnitsTab battle={battle} items={items} selected={picked} onSelect={setPicked} roster={p.roster} part2={p.part2} />}
           {view === "more" && <MoreStatsTab battle={counted} items={countedItems} seconds={seconds} history={countedHistory} />}
         </div>

@@ -3,6 +3,7 @@
  * abilities, equipment, battalion, supports) and notes, all on one page. Every change saves on its own, a moment
  * after the last one. Lists the player fills in can be dragged into any order.
  */
+import { usePageKeys } from "../Shortcuts";
 import "./planner.css";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -42,8 +43,9 @@ export function forgetSavedPlans(runId: string) {
 }
 
 /** The roster card's Planner button, and the window it opens. */
-export function PlannerButton({ unit, units, runId, toasts }: { unit: Unit; units: Unit[]; runId: string; toasts: ToastState }) {
+export function PlannerButton({ unit, units, runId, toasts, shortcut = false }: { unit: Unit; units: Unit[]; runId: string; toasts: ToastState; /** p opens it (the Roster's unit card). */ shortcut?: boolean }) {
   const [open, setOpen] = useState(false);
+  usePageKeys({ p: () => setOpen(true) }, shortcut);
   const planned = !planIsEmpty(savedPlans.get(`${runId}:${unit.key}`) ?? unit.plan);
   return (
     <>
