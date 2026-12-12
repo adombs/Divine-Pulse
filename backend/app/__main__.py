@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import socket
 import sys
 import threading
@@ -171,12 +172,19 @@ def main() -> None:
         error_box(f"Divine Pulse couldn't start its local server on port {settings.get().port}.\n\nDetails are in {DATA_DIR / 'tracker.log'}.")
         return
 
+    settled = False
     try:
-        desktop.DesktopApp(url, settings, app.state, server).run()
+        settled = desktop.DesktopApp(url, settings, app.state, server).run()
     finally:
         app.state.events.close()
         server.should_exit = True
         thread.join()
+    if not settled:
+        # A thread pywebview started is still waiting on the window that has gone: Python would wait for it for good
+        # as it exits. Everything of the app's own has finished, so end the process.
+        log.warning("Ending the process: a window thread wouldn't finish.")
+        logging.shutdown()
+        os._exit(0)
 
 
 if __name__ == "__main__":

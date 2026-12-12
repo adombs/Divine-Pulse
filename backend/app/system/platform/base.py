@@ -7,8 +7,10 @@ functions that use them, so every module can be imported, and its pure parts tes
 
 from __future__ import annotations
 
+import logging
 import os
 import subprocess
+import threading
 import time
 from collections.abc import Callable, Mapping
 from pathlib import Path, PurePosixPath
@@ -16,6 +18,8 @@ from types import ModuleType
 from typing import Literal, Protocol
 
 Answer = Literal["yes", "no", "cancel"]
+
+log = logging.getLogger(__name__)
 
 
 class NotSupported(OSError):
@@ -165,6 +169,33 @@ class GameWatch(Protocol):
         """Start a program hidden and on its own, not ended with this one."""
 
 
+# How long to wait, after the window's loop has ended, for pywebview's threads to finish (see WindowBehaviour.closed).
+CLOSED_WAIT_S = 3.0
+
+
+def page_threads() -> list[threading.Thread]:
+    """pywebview's threads still at work: one per page load (generate_js_object, which runs the page's bridge script),
+    one per call from the page and per window event handler. Each asks the window's UI thread to run script or answer
+    it, which works only while the window is open. None is a daemon (every thread of the app's own is), so one left
+    waiting keeps the program from ending."""
+    current = threading.current_thread()
+    return [t for t in threading.enumerate()
+            if not t.daemon and t is not threading.main_thread() and t is not current and t.is_alive()]
+
+
+def settle_page_threads(timeout_s: float, release: Callable[[], None] | None = None) -> list[threading.Thread]:
+    """Wait up to `timeout_s` for pywebview's threads (page_threads) to finish, calling `release` meanwhile to free
+    any that wait on a window that has gone. The threads still left (none once they have all finished)."""
+    deadline = time.monotonic() + timeout_s
+    while True:
+        left = page_threads()
+        if not left or time.monotonic() >= deadline:
+            return left
+        if release is not None:
+            release()
+        time.sleep(0.02)
+
+
 class WindowBehaviour:
     """The desktop window's platform-specific parts, used by app.desktop.DesktopApp. This base is plain pywebview
     (what Linux uses): its own bounds for the saved place, its own fullscreen. windows.py and macos.py refine it."""
@@ -206,9 +237,15 @@ class WindowBehaviour:
         if place.get("maximized"):
             window.maximize()
 
-    def closed(self, window) -> None:
+    def closed(self, window) -> bool:
         """After the window has closed and pywebview's loop has ended, on the main thread: nothing it started may keep
-        the program running."""
+        the program running. Waits for pywebview's threads to finish while Python can still handle what they do (one
+        left calling into the gone UI thread as the interpreter shuts down crashed it on Windows). True once none is
+        left."""
+        left = settle_page_threads(CLOSED_WAIT_S)
+        if left:
+            log.warning("Still running after the window closed: %s", ", ".join(t.name for t in left))
+        return not left
 
     def focus(self, window) -> None:
         """Bring the window to the front (a second launch asks for it)."""
