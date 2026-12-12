@@ -41,6 +41,7 @@
 - Battle cards in History say which of the run's rules the battle broke ("Broke No Divine Pulse"), with what broke it on hover.
 - A battle's page says in its header which of the run's rules it broke, live or recorded, with what broke it on hover.
 - A rule of your own can be checked against your battles too: edit it and pick a check under Checked as (Low man for "Max four units", say). Not checked turns off the check for any rule.
+- Every chart under a battle's More stats can be read as a table: Table beside its title shows the same numbers (click it again for the chart) turn by turn or unit by unit, and the choice is kept for each chart. Screen readers hear a short summary of each chart, and each turn's column says its numbers.
 
 ## 1.5.4 (2026-12-07)
 
