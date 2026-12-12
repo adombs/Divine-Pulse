@@ -9,3 +9,11 @@
 .log-search-where { display: grid; }
 .log-search-where b { color: var(--link-ink); }
 @media (max-width: 640px) { .log-search-hit { grid-template-columns: 1fr; gap: 0.1rem; } }
+
+/* History's Bookmarks (Bookmarks.tsx). */
+.bookmarks-note { margin: 0 0 0.4rem; }
+.bookmark-entry { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.5rem; }
+.bookmark-gone { cursor: default; }
+.bookmark-tools { display: flex; gap: 0.4rem; align-items: center; padding-right: 0.25rem; }
+.bookmark-label { width: 12rem; }
+@media (max-width: 640px) { .bookmark-entry { grid-template-columns: 1fr; } }
