@@ -15,6 +15,7 @@ import { RunStatsPopup } from "./battle/RunStatsPopup";
 import { runBattles } from "./battle/stats";
 import { countedBattles } from "./battle/rosterRule";
 import { ChronicleButton } from "./battle/ChronicleButton";
+import { focusStep, usePageKeys } from "./Shortcuts";
 
 interface Props {
   runId: string | null;
@@ -31,6 +32,8 @@ interface Props {
 export function HistoryPage({ runId, live, version, units, part2, route, onOpenRecording }: Props) {
   const nav = useNav();
   const [history, setHistory] = useState<Battle[] | null>(null);
+  // j and k move through the battle cards; Enter opens the one with the focus (shortcuts.ts).
+  usePageKeys({ j: () => focusStep(".bc-open", 1), k: () => focusStep(".bc-open", -1) });
   const [error, setError] = useState(false);
   const [retry, setRetry] = useState(0);
   const [stats, setStats] = useState<"battles" | "characters" | null>(null);
