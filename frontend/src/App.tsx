@@ -9,6 +9,7 @@ import { Home } from "./components/Home";
 import { Icon } from "./components/Icon";
 import { Sidebar } from "./components/Sidebar";
 import { QuickSearch } from "./components/QuickSearch";
+import { ShortcutSheet, useAppShortcuts } from "./components/Shortcuts";
 import { keyLabel, IS_MAC } from "./platform";
 import "./components/sidebar-motion.css";
 import { DuplicateEvent, refreshDuplicates, restoreDuplicates, setDuplicateRun } from "./duplicateBattles";
@@ -313,6 +314,7 @@ export default function App() {
 
   // Without a loaded run only the reference pages are open; anything else goes back to Home.
   const pages = loaded ? PAGES : PAGES.filter((p) => !RUN_PAGES.has(p.id));
+  const [sheetOpen, setSheetOpen] = useState(false);
   useEffect(() => {
     if (!loaded && RUN_PAGES.has(page) && !(page === "battle" && nav.route.id)) nav.go({ page: "home" }, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -374,6 +376,7 @@ export default function App() {
   }, [activeRunId, battleSync.clearRecording, nav, recording, toasts]);
 
   const battleAvailable = battleActive || recording !== null;
+  useAppShortcuts({ pages: pages.map((p) => p.id).filter((id) => id !== "battle" || battleAvailable), go: setPage, onSheet: () => setSheetOpen(true) });
   const status = connected ? statusText(auto && !loaded ? { ...auto, seeing: null } : auto) : "Tracker disconnected";
   const tracking = connected && auto?.state === "watching";
   const portraitPhase = appearance.appearance.portraits;
@@ -442,6 +445,7 @@ export default function App() {
         </div>
       </Sidebar>
 
+      <ShortcutSheet open={sheetOpen} onClose={() => setSheetOpen(false)} />
       <QuickSearch
         open={searching}
         onOpen={openSearch}
