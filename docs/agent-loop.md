@@ -114,17 +114,23 @@ the loop may approve one of its own proposals itself, then build it:
 
 If the same thing fails twice, mark the issue `blocked` and stop.
 
-## Game test (started by the maintainer)
+## Game test
 
-For pull requests labelled `needs game test`, with the maintainer away from the keyboard:
+For pull requests labelled `needs game test`. Any run may do it (the maintainer allowed the loop to take over the
+computer for it), on the **second monitor only** and with **all sound muted**:
 
-1. Close nothing the maintainer has open. If the game or an emulator is already running, stop.
+1. Ask for computer-use access first. If it isn't granted within about a minute, or is refused, skip the game test:
+   leave the label and go on with the rest of the cycle. Never approve a permission prompt for the maintainer.
+   Close nothing the maintainer has open. If the game or an emulator is already running, stop. Put every window the
+   test opens on the second monitor, and mute Eden's audio (and anything else that could play sound) before the
+   game starts.
 2. Copy the whole save folder to a new dated folder outside the repository, and record every file's SHA-256. Take a
    snapshot in Divine Pulse too.
 3. Test the branch's build with a scratch `DIVINE_PULSE_DATA_DIR`, launching the game with computer use.
 4. Close the game, restore the save folder from the copy, and check the hashes match. If they don't, stop and say so.
    Keep the copy.
-5. On success remove `needs game test` and merge as above. Say exactly what was and wasn't tried.
+5. Close everything the test opened. On success remove `needs game test` and merge as above. Say exactly what was and
+   wasn't tried.
 
 ## Release
 
