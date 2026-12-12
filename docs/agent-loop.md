@@ -106,7 +106,8 @@ the loop may approve one of its own proposals itself, then build it:
 3. Work on `<type>/<issue>-<description>` from that branch, as [contributing](../.github/CONTRIBUTING.md) describes:
    change, tests, a `CHANGELOG.md` line in that version's section (`## Unreleased` before it has one), local checks. Verify UI changes in the running app with a
    scratch `DIVINE_PULSE_DATA_DIR`. Review the diff before opening the pull request.
-4. Open the pull request into the release branch, with `Closes #N` and the label `agent-loop`.
+4. Open the pull request into the release branch, with `Closes #N` and the label `agent-loop`. Once it merges, update
+   that version's running draft (see [Release](#release)).
 5. If it needs the running game, add `needs game test` and leave it open. Otherwise squash-merge it once every check
    passes, then close the issue.
    For a `self-approved` issue, merge only as [Self-approval](#self-approval) says.
@@ -127,7 +128,11 @@ For pull requests labelled `needs game test`, with the maintainer away from the 
 
 ## Release
 
-Prepare or draft a release only when the maintainer asks for it.
+Prepare or draft a release only when the maintainer asks for it. The exception is the running draft: keep one for every
+open `release/<version>` branch, as [releasing](releasing.md) describes. Make it as soon as the branch appears (`gh
+release create v<version> --draft --target release/<version>`, notes only, no files), and bring its notes up to date
+after every pull request that merges into the branch, in the player-facing style below. Check at the start of each run
+that every open release branch has one.
 
 1. Follow [releasing](releasing.md): `tools/release.py prepare <version>` on `release/<version>`, push, and open the pull
    request to `main`. Squash-merge it once every check passes.
