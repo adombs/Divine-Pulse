@@ -493,6 +493,7 @@ export default function App() {
                 cameraPan={{ speed: appearance.appearance.panSpeed, margin: appearance.appearance.panMargin }}
                 at={recording?.id === nav.route.id ? nav.route.q : null}
                 fell={recording?.id === nav.route.id ? nav.route.fell : null}
+                moment={recording?.id === nav.route.id ? nav.route.moment : null}
                 onDeleteRecording={deleteRecording}
                 route={iconRoute}
                 runName={activeRun?.name}
