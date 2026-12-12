@@ -25,7 +25,7 @@ class Rule(BaseModel):
 
 # The checks a rule can pick (frontend/src/ruleset.ts `RULE_CHECKS`), and "none" for a rule that is never checked.
 RuleCheckId = Literal[
-    "none", "divine-pulse", "auxiliary", "battalions", "low-man", "byleth-solo", "flying", "house-only", "lord-fall", "nuzlocke"
+    "none", "divine-pulse", "auxiliary", "battalions", "low-man", "byleth-solo", "flying", "reclassing", "house-only", "lord-fall", "nuzlocke"
 ]
 
 # How many rules a ruleset holds, and how long a rule's name and description may be.

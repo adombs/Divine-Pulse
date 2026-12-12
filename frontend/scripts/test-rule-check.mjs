@@ -178,3 +178,33 @@ test("a rule of the player's own is checked by the check it picked", () => {
   assert.ok(!canCheck(off));
   assert.deepEqual(checkRules([off], [battle("b", 2, { divine_pulses: 1 })], [], describe)[0], { state: "unchecked" });
 });
+
+test("No reclassing: a deployed unit outside the line of its first trained class", () => {
+  const at = (key, class_name, extra = {}) => unit(key, { class_name, ...extra });
+  const battles = [
+    battle("a", 1, { units: [at("felix", "Noble"), at("ingrid", "Noble"), at("raph", "Commoner")] }),
+    battle("b", 2, { units: [at("felix", "Myrmidon"), at("ingrid", "Soldier"), at("raph", "Fighter")] }),
+    battle("c", 3, { units: [at("felix", "Mercenary"), at("ingrid", "Pegasus Knight"), at("raph", "Archer")] }),
+    battle("d", 4, { units: [at("felix", "Hero"), at("ingrid", "Monk"), at("raph", "War Master"), at("dimitri", "High Lord")] }),
+    battle("e", 5, { units: [at("felix", "Swordmaster"), at("ingrid", "Monk", { adjutant_of: "felix" }), at("raph", "Mage", { guest: true })] }),
+    battle("f", 6, { units: [at("ingrid", "Falcon Knight"), at("raph", "Mage")] }),
+  ];
+  const [check] = checkRules([r("No reclassing")], battles, [], describe);
+  assert.equal(check.state, "broken");
+  // Myrmidon to Mercenary, Hero and Swordmaster keeps to swords; Fighter takes axes, bows and gauntlets. An adjutant or
+  // a guest doesn't count, and the lords' classes are no line.
+  assert.deepEqual(check.battles.map((b) => [b.id, b.why]), [
+    ["d", "Ingrid as Monk (started as Soldier)"],
+    ["f", "Raph as Mage (started as Fighter)"],
+  ]);
+  assert.match(check.looked, /first trained class/);
+  assert.equal(checkRules([r("No reclassing")], battles.slice(0, 3), [], describe)[0].state, "kept");
+});
+
+test("every class a player can take has a line or is listed as none", async () => {
+  const { CLASS_LINES, NO_LINE } = await import("../src/reference/classLines.ts");
+  // The game's playable classes (its class list, ENG names), checked by hand when the table was written.
+  const playable = ["Noble", "Commoner", "Myrmidon", "Soldier", "Fighter", "Monk", "Lord", "Mercenary", "Thief", "Armored Knight", "Cavalier", "Brigand", "Archer", "Brawler", "Mage", "Dark Mage", "Priest", "Barbarossa", "Hero", "Swordmaster", "Assassin", "Fortress Knight", "Paladin", "Pegasus Knight", "Wyvern Rider", "Warrior", "Sniper", "Grappler", "Warlock", "Dark Bishop", "Bishop", "Falcon Knight", "Wyvern Lord", "Mortal Savant", "Great Knight", "Bow Knight", "Dark Knight", "Holy Knight", "War Master", "Gremory", "Emperor", "Agastya", "Enlightened One", "Dancer", "Great Lord", "King of Liberation", "Saint", "Flame Emperor", "Ruffian", "Archbishop", "Armored Lord", "High Lord", "Wyvern Master", "Death Knight", "Trickster", "War Monk", "War Cleric", "Dark Flier", "Valkyrie", "Verrat"];
+  for (const name of playable) assert.ok((name in CLASS_LINES) !== NO_LINE.has(name), `${name}: exactly one of a line or none`);
+  for (const name of Object.keys(CLASS_LINES)) assert.ok(!NO_LINE.has(name), name);
+});
