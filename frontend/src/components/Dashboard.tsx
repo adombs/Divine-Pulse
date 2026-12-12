@@ -49,6 +49,7 @@ import { MarkMenu, UnitMarks } from "./MarkMenu";
 import { validMarks, type Mark } from "../marks";
 import { deathText } from "../deaths";
 import { FallenButton } from "./Fallen";
+import { ArmoryButton } from "./Armory";
 import { RecruitmentButton } from "./Recruitment";
 import { SCORE_EXPLANATION, fmtScore } from "../score";
 import { readRosterView, type RosterView } from "../rosterView";
@@ -340,6 +341,7 @@ export function Dashboard({ run, units, flashKey, part2, onGoToRuns, toasts, bat
         actions={
           <>
             {units.length > 0 && <RecruitmentButton units={units} runId={run.id} route={run.route} part2={part2} battleVersion={battleVersion} />}
+            {units.length > 0 && <ArmoryButton units={planOrder} onOpen={(key) => setSelected(key)} />}
             {units.length > 0 && <BeforeBattleButton units={planOrder} runId={run.id} part2={part2} battleVersion={battleVersion} onOpen={(key) => setSelected(key)} />}
             <TeamExportButton run={run} units={[...sorted, ...units.filter((u) => !sorted.includes(u))]} part2={part2} />
           </>
