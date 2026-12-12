@@ -21,6 +21,7 @@ from .death_links import relink_deaths
 from .ports import (
     BattleRepository,
     EventPublisher,
+    GameDetection,
     GameMemoryCheck,
     LaunchWithGameSync,
     MissingRecord,
@@ -81,6 +82,7 @@ class BackendOperations:
     updates: UpdateChecks | None = None
     save_backups: SaveBackupOperations | None = None
     launch_with_game: LaunchWithGameSync | None = None
+    game_detection: GameDetection | None = None
 
     def _unique_name(self, name: str, run_id: str | None = None) -> None:
         taken = next(
@@ -427,6 +429,14 @@ class BackendOperations:
             self.battles.extend(run_id, copies)
             self.events.publish("battle", {"active": self.scanner.current_battle() is not None, "history": True})
         return len(copies)
+
+    def games(self) -> dict[str, Any]:
+        """The Games and emulators section: what is supported, what is running, the player's emulator paths."""
+        paths = list(getattr(self.settings.get(), "emulator_paths", None) or [])
+        if self.game_detection is None:
+            return {"games": [], "running": [], "paths": [{"path": p, "exists": False, "program": ""} for p in paths],
+                    "emulators": []}
+        return self.game_detection.overview(paths)
 
     def check_memory(self) -> dict[str, Any]:
         return self.memory_check.check()

@@ -18,6 +18,7 @@ from .infrastructure.paths import BONUSES_FILE
 from .infrastructure.persistence import BattleStore, RunStore
 from .infrastructure.runtime_services import MemoryCheck, SystemAdapter
 from .infrastructure.route_inference import route_of
+from .infrastructure.running_games import RunningGames
 from .infrastructure.save_backups import SaveBackups
 from .infrastructure.settings import SettingsStore
 from .infrastructure.update_check import UpdateCheck
@@ -81,6 +82,7 @@ def build_runtime(data_dir: Path, settings: SettingsStore | None = None) -> AppR
         updates=updates,
         save_backups=save_backups,
         launch_with_game=launch_with_game,
+        game_detection=RunningGames(),
     )
     return AppRuntime(operations, events, settings, runs, battles, scanner,
                       game_import=GameAssetsImport(settings, events), updates=updates, save_backups=save_backups,

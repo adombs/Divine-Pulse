@@ -102,6 +102,12 @@ class GameMemoryCheck(Protocol):
     def check(self) -> dict[str, Any]: ...
 
 
+class GameDetection(Protocol):
+    def overview(self, added_paths: list[str]) -> dict[str, Any]:
+        """Supported games, the emulators running now and the game open in each, and the added emulator paths."""
+        ...
+
+
 class SystemInformation(Protocol):
     platform: str  # "windows", "macos", "linux"
 

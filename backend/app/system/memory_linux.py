@@ -106,6 +106,14 @@ def similar_processes(exe_names: set[str]) -> list[str]:
     })
 
 
+def process_path(pid: int) -> str | None:
+    """The full executable path of a running process, or None if it can't be read."""
+    try:
+        return os.readlink(PROC / str(pid) / "exe").removesuffix(" (deleted)")
+    except OSError:
+        return None
+
+
 def process_paths(exe_names: set[str]) -> list[str]:
     """Where the running processes with one of these names (lower case) are: the executable's path, and that name in
     the folder of the AppImage it came from and in its working folder (where a portable Eden's `user` folder is)."""
