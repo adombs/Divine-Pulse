@@ -210,6 +210,21 @@ export interface UpdateStatus {
 }
 
 /** One copy of a battle that appears more than once in a run. */
+/** A finished battle of any run, in the fields personal bests compare (GET /battles/records). */
+export interface BattleSummary {
+  run_id: string;
+  run_name: string;
+  battle_id: string;
+  scenario: number;
+  quest: number | null;
+  map_name: string;
+  turn: number;
+  seconds: number;
+  started_at: string;
+  divine_pulses: number;
+  route: string | null;
+}
+
 export interface DuplicateCopy {
   id: string;
   started_at: string;
@@ -750,6 +765,8 @@ export const api = {
   syncSave: () => request<void>("POST", "/auto/sync-save"),
   battle: () => request<{ battle: Battle | null }>("GET", "/battle"),
   battles: (runId: string) => request<Battle[]>("GET", `/runs/${enc(runId)}/battles`),
+  /** Every run's finished battles in a few fields, for personal bests across runs (battleRecords.ts). */
+  battleRecords: () => request<BattleSummary[]>("GET", "/battles/records"),
   exportRun: (runId: string) => request<Record<string, unknown>>("GET", `/runs/${enc(runId)}/export`),
   importRun: (body: unknown, options?: { name?: string; overwrite?: boolean }) => {
     const query = new URLSearchParams();
