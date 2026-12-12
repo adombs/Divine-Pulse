@@ -28,9 +28,12 @@ interface Props {
   complete: boolean;
   /** Where the replay is on the timeline that stands (a history position), for the tree; null elsewhere. */
   standing: number | null;
+  /** Bookmarked rows and what the star on a row does (recorded battles only). */
+  bookmarks?: ReadonlySet<string>;
+  onBookmark?: (item: Item) => void;
 }
 
-export function LogView({ battle, items: timeline, shown, current, onSelect, pulses, onJump, complete, standing }: Props) {
+export function LogView({ battle, items: timeline, shown, current, onSelect, pulses, onJump, complete, standing, bookmarks, onBookmark }: Props) {
   // Each pick is numbered, so picking a Divine Pulse in the tree replays it even when it was picked before.
   const [jumps, setJumps] = useState<{ pulse: number; n: number } | null>(null);
   // The timelines as a tree (needs the game's history positions).
@@ -69,7 +72,7 @@ export function LogView({ battle, items: timeline, shown, current, onSelect, pul
       {asTree ? (
         <Timelines columns={columns} current={standing} jump={jumps} />
       ) : (
-        <ItemList items={shown} current={current} live={battle.active} empty="Nothing logged yet." onSelect={onSelect} />
+        <ItemList items={shown} current={current} live={battle.active} empty="Nothing logged yet." onSelect={onSelect} bookmarks={bookmarks} onBookmark={onBookmark} />
       )}
     </Section>
   );

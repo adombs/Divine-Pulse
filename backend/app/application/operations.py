@@ -6,7 +6,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from collections.abc import Callable
 
-from ..domain.battle import Battle
+from ..domain.battle import MAX_BOOKMARKS, Battle, BattleBookmark
 from pathlib import Path
 from typing import Any
 from uuid import uuid4
@@ -367,6 +367,19 @@ class BackendOperations:
         if not moved:
             raise BattleMissing
         self._history_changed()
+
+    def set_bookmarks(self, run_id: str, battle_id: str, bookmarks: list[BattleBookmark]) -> list[BattleBookmark]:
+        """Replace a recorded battle's bookmarks: one per log row (the last given wins), in time order, at most
+        MAX_BOOKMARKS."""
+        self._require_run(run_id)
+        by_key = {b.key: b.model_copy(update={"label": " ".join(b.label.split())}) for b in bookmarks}
+        kept = sorted(by_key.values(), key=lambda b: b.t)[:MAX_BOOKMARKS]
+        try:
+            saved = self.battles.set_bookmarks(run_id, battle_id, kept)
+        except MissingRecord as exc:
+            raise BattleMissing from exc
+        self._history_changed()
+        return saved
 
     def duplicate_groups(self, run_id: str) -> dict[str, Any]:
         self._require_run(run_id)
