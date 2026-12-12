@@ -10,8 +10,9 @@ import { LogView } from "./LogTab";
 import { KeyStats, OutlookCard, TrendChart } from "./parts";
 import { beatOf, replayStats, useReplay } from "./replay";
 import { UnitStatus } from "./UnitStatus";
+import { rowBeat } from "../../logSearch";
 
-export function OverviewTab({ battle, items, seconds, fell = null }: { battle: Battle; items: Item[]; seconds: number; fell?: string | null }) {
+export function OverviewTab({ battle, items, seconds, fell = null, moment = null }: { battle: Battle; items: Item[]; seconds: number; fell?: string | null; moment?: string | null }) {
   const chron = useMemo(() => chronicle(battle), [battle]);
   const replay = useReplay(battle, chron);
   // Opened at a unit's fall: the replay goes to that step (and the log highlights its row), once per link.
@@ -22,6 +23,14 @@ export function OverviewTab({ battle, items, seconds, fell = null }: { battle: B
     const beat = fallBeat(chron, fell);
     if (beat !== null) replay.seek(beat);
   }, [fell, chron]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Opened at a log row (a log search's result): the replay goes to its beat, once per link.
+  const soughtRow = useRef<string | null>(null);
+  useEffect(() => {
+    if (!moment || soughtRow.current === moment) return;
+    soughtRow.current = moment;
+    const beat = rowBeat(chron.items, moment);
+    if (beat !== null) replay.seek(beat);
+  }, [moment, chron]); // eslint-disable-line react-hooks/exhaustive-deps
   const stats = replayStats(battle, replay, seconds);
   const chance = stats.chance;
   // The history position the replay is at, when that is on the timeline that stands (the last segment).
