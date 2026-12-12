@@ -1,0 +1,10 @@
+/* History's Battalions section (BattalionsSection.tsx). */
+.battalions-table td, .battalions-table th { vertical-align: middle; }
+.battalion-chart { display: block; margin: 0 auto; overflow: visible; }
+.battalion-chart rect { fill: var(--accent); cursor: pointer; }
+.battalion-chart rect.replenished { fill: var(--green); }
+.battalion-chart rect.unknown { fill: var(--ink-soft); opacity: 0.5; }
+.battalion-chart rect:hover { opacity: 0.75; }
+.battalion-cap { font-size: 0.8rem; color: var(--green); }
+.battalion-low { color: var(--amber); font-weight: 700; }
+.battalions-low { margin: 0 0 0.5rem; }

@@ -2,6 +2,7 @@ import { CONCEPT_ICON } from "../icons/concepts";
 import "./character/panels.css";
 import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Icon, IconButton } from "./Icon";
+import { BeforeBattleButton } from "./BeforeBattle";
 import { api, LABELS, RunSummary, STAT_KEYS, StatKey, Unit, VALUE_KEYS, ValueKey } from "../api";
 import { characterKeyOfUnit } from "../portraits";
 import { useNav } from "../nav";
@@ -43,9 +44,11 @@ import { TeamExportButton } from "./TeamExport";
 import { plural } from "../format";
 import { PlannerButton } from "./planner/Planner";
 import { TeamPlanButton } from "./planner/TeamPlan";
+import { CompareUnitsButton } from "./CompareUnits";
 import { MarkMenu, UnitMarks } from "./MarkMenu";
 import { validMarks, type Mark } from "../marks";
 import { deathText } from "../deaths";
+import { FallenButton } from "./Fallen";
 import { SCORE_EXPLANATION, fmtScore } from "../score";
 import { readRosterView, type RosterView } from "../rosterView";
 import { luckKind, luckLabel, points, type Luck } from "../growthLuck";
@@ -333,7 +336,12 @@ export function Dashboard({ run, units, flashKey, part2, onGoToRuns, toasts, bat
     <section className="roster-page list-page">
       <PageHeader
         title="Roster"
-        actions={<TeamExportButton run={run} units={[...sorted, ...units.filter((u) => !sorted.includes(u))]} part2={part2} />}
+        actions={
+          <>
+            {units.length > 0 && <BeforeBattleButton units={planOrder} runId={run.id} part2={part2} battleVersion={battleVersion} onOpen={(key) => setSelected(key)} />}
+            <TeamExportButton run={run} units={[...sorted, ...units.filter((u) => !sorted.includes(u))]} part2={part2} />
+          </>
+        }
         status={
           <>
             {toCheck > 0 && (
@@ -386,6 +394,20 @@ export function Dashboard({ run, units, flashKey, part2, onGoToRuns, toasts, bat
           )}
           {units.length > 0 && <MarkMenu units={planOrder} marksOf={marksOf} part2={part2} onChange={saveMarks} onClearAll={clearAllMarks} />}
           {units.length > 0 && <TeamPlanButton units={planOrder} runId={run.id} part2={part2} toasts={toasts} />}
+          {units.length > 0 && (
+            <CompareUnitsButton
+              units={planOrder}
+              runId={run.id}
+              current={current?.key ?? null}
+              part2={part2}
+              valuesOf={(u) => valuesFor(u, mode)}
+              ebstOf={(u) => resultFor(u, mode, lens).ebst}
+              fmtEbst={fmtEbst}
+              valuesLabel={mode === "base" ? "Base values" : "On screen"}
+              lensName={lens?.name ?? null}
+              battleVersion={battleVersion}
+            />
+          )}
           <span className="toolbar-end">
             <Segmented
               label="Stat values"
@@ -433,7 +455,7 @@ export function Dashboard({ run, units, flashKey, part2, onGoToRuns, toasts, bat
                     <Fragment key={u.key}>
                     {firstDead && (
                       <tr className="fallen-divider">
-                        <th colSpan={NUMERIC_COLS.length + 1} scope="rowgroup"><span><Icon name={CONCEPT_ICON.dead} />Fallen</span></th>
+                        <th colSpan={NUMERIC_COLS.length + 1} scope="rowgroup"><span><Icon name={CONCEPT_ICON.dead} />Fallen</span><FallenButton units={units} runId={run.id} part2={part2} battleVersion={battleVersion} /></th>
                       </tr>
                     )}
                     <tr

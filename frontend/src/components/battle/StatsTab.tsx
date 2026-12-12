@@ -21,11 +21,13 @@ import { Carousel } from "./Carousel";
 import { battleName } from "./scenarios";
 import { Num } from "./parts";
 import { RunCharacterCard } from "./RunCharacterCard";
+import { BattalionsSection } from "./BattalionsSection";
 import { SpriteFace, unitSprite } from "../character/CharacterFace";
 import { CharacterStats, characterStats, leader, RunStats, runStats, timelines } from "./stats";
 import { Icon } from "../Icon";
 import { CONCEPT_ICON } from "../../icons/concepts";
 import { deathText } from "../../deaths";
+import { PersonalBestsSection } from "./PersonalBests";
 
 type Col = "name" | "battles" | "fights" | "defeats" | "dealt" | "taken" | "healing" | "level_ups" | "left";
 const COLUMNS: Col[] = ["name", "battles", "fights", "defeats", "dealt", "taken", "healing", "level_ups", "left"];
@@ -155,6 +157,7 @@ export function StatsTab({ history, roster, part2, selected, onSelect, onOpen, b
       {missing && <p className="notice">{missing} hasn't been in a recorded battle this run yet.</p>}
       <RunSummary run={run} battles={battles} onOpen={onOpen} />
       {battlesSection}
+      <PersonalBestsSection version={history} />
       <Records run={run} characters={characters} onOpen={onOpen} roster={portraitOf}
         part2={part2}
         onCharacter={onSelect}
@@ -167,6 +170,7 @@ export function StatsTab({ history, roster, part2, selected, onSelect, onOpen, b
           </MasterDetail>
         </Section>
       </div>
+      <BattalionsSection battles={battles} onOpen={(id) => onOpen(id)} />
       <CharacterPopup open={!!current} onClose={() => nav.go({ page: "history", tab: "stats" }, { replace: true })} context="stats" title={current ? <CharLink charKey={shownUnit ? characterKeyOfUnit(shownUnit) : null} title="Base stats, growths and skills">{shownUnit?.full_name || current.name}</CharLink> : ""} icon={popupIcon}>
         {current && (() => {
           const unit = portraitOf.get(current.key);

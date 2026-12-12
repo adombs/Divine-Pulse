@@ -31,6 +31,7 @@ import { BATTLE_TAB_KEY, BattleTab, openingTab } from "../../battleTab";
 import { keepChoice, storedRaw } from "../../keptChoices";
 import { brokeDetail, brokeLabel, withBattle, type BrokeRule } from "../../ruleCheck";
 import { useRunRuleMarks } from "../Ruleset";
+import { PersonalBestChip } from "./PersonalBests";
 
 type View = BattleTab;
 /** The history while it loads, one array so More stats doesn't recount on every render. */
@@ -247,6 +248,7 @@ export function BattleView(p: ViewProps) {
               {!recording && !ended && <StatusChip tone="live">Live</StatusChip>}
               {name.kind && <StatusChip>{KIND_LABEL[name.kind]}</StatusChip>}
               {!!p.broke?.length && <StatusChip tone="warn" title={brokeDetail(p.broke)}>{brokeLabel(p.broke)}</StatusChip>}
+              <PersonalBestChip battle={battle} />
               {name.place && <span className="battle-place">{name.place}</span>}
               {recording && <span className="battle-date">{new Date(battle.started_at).toLocaleString()}</span>}
             </span>

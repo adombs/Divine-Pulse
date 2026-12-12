@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { chronicleTotals, happeningText, runChronicle } from "../src/components/battle/runChronicle.ts";
+import { chronicleScale, chronicleTotals, happeningText, MAX_PICTURE_PX, runChronicle } from "../src/components/battle/runChronicle.ts";
 
 const unit = (key, cls, level, extra = {}) => ({ key, name: key[0].toUpperCase() + key.slice(1), class_name: cls, start_level: level, level, ...extra });
 let n = 0;
@@ -68,4 +68,10 @@ test("happenings read as sentences", () => {
   assert.equal(happeningText({ kind: "milestone", name: "Hilda", level: 20 }), "Hilda is the first to reach level 20");
   assert.equal(happeningText({ kind: "fell", name: "Hilda", by: "Bandit 3", turn: 4 }), "Hilda fell on turn 4, to Bandit 3");
   assert.equal(happeningText({ kind: "fell", name: "Hilda", by: null, turn: null }), "Hilda fell");
+});
+
+test("the picture is saved at twice the size, unless that would be too tall", () => {
+  assert.equal(chronicleScale(3000), 2);
+  assert.equal(chronicleScale(MAX_PICTURE_PX / 2), 2);
+  assert.equal(chronicleScale(MAX_PICTURE_PX / 2 + 1), 1);
 });

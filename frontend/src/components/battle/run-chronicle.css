@@ -14,3 +14,7 @@
 .chronicle-title { font: 600 1.05rem var(--display); color: var(--ink); text-align: left; }
 .chronicle-title:hover, .chronicle-title:focus-visible { color: var(--link-ink); text-decoration: underline; }
 .chronicle-facts { margin: 0; display: flex; flex-wrap: wrap; gap: 0.2rem 0.9rem; color: var(--ink-soft); font: 0.88rem var(--nums); }
+/* The part saved as a picture: its own background and padding, so the image stands alone. */
+.chronicle-sheet { background: var(--paper); padding: 0.6rem 0.8rem 0.4rem; }
+.chronicle-run { margin: 0 0 0.2rem; font: 600 1.35rem var(--display); color: var(--ink); }
+.chronicle-save { display: inline-flex; align-items: center; gap: 0.5rem; }

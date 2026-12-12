@@ -8,7 +8,10 @@
 - Compare runs on the Runs page lines up two to four runs side by side, chapter by chapter, with their totals and top units, and marks the better figure in each chapter.
 - The Characters page keeps the class picked under With class between visits. A class hidden by your spoiler settings isn't kept.
 - The Supports page's By character view keeps the partner sort you last chose: Rank, Name or House.
+- History has a Battalions section: each battalion the run used, who led it, its level (and when it's at or near the top), the endurance it has left, and a small chart of its endurance battle by battle, with replenishing marked. Battalions low on endurance before the next battle are listed above it. A bar opens that battle.
+- A unit's Battalion panel on the Roster has Over the run, which opens History at the Battalions section.
 - Settings opens on the section you last viewed. A link to a section, such as one from a game-file alert, still opens that section.
+- The Roster's Fallen group has See how they fell: every unit the run lost, in the order they fell, with the battle, turn and who struck the blow, their class and level then, and the battles they fought before. Replay opens the battle at the fall.
 - Reset to current in the Planner shows Undo, which brings the plan back as it was.
 - A unit's Growth card and the Roster show how lucky level-ups in battle have been: stat points gained next to what their growth rates expected, with a Luck column to sort by and Lucky and Unlucky filters.
 - Importing a ruleset into a run that already has rules shows Undo, which gives the run back the rules it had.
@@ -18,13 +21,18 @@
 - Importing unit plans into a run shows Undo, which gives each character back the plan they had before, or none.
 - Settings has a Storage section: how much disk space Divine Pulse uses, part by part (runs, recorded battles, set-aside battles, deleted runs, game save backups, imported game files, logs) and run by run. It only measures; nothing is removed.
 - The Roster has a Team plan overview: each unit with a plan, the next class planned, whether they can take it now, what is still missing, and how many skill ranks, combat arts and abilities are reached. Sort by closest to done, and click a row to open that unit in the Planner.
+- Compare units on the Roster puts two to four units side by side: stats and eBST as the Roster shows them, growth rates with their class's, skill ranks and mastered classes, and their score, defeats and damage in the run, with the best figure in each row marked.
 - Character Stats → Records keeps the Record group you picked, along with the section and sort it already kept.
+- Before battle on the Roster lists what to sort out before deploying, unit by unit: weapons and items about to run out, no healing item, a battalion low on endurance, and a planned class whose exam is ready or whose level or skill ranks are still short. Set what counts as low at the bottom; a unit's name opens them.
 - The battle log's timeline view keeps the zoom you set on its slider, from one battle to the next and between visits.
+- Personal bests across all your runs: History lists each battle you've cleared more than once with its fewest turns and fastest clear, linked to those battles, and a battle's page says when it has the fewest turns or fastest clear, or shows the best of your other clears on hover.
 - Importing a run as a new run shows Undo, which moves it to Deleted runs. An import that overwrote a run has no Undo.
 - The replay export keeps the camera mode (Dynamic or Static) and zoom you last used. A static camera still starts in the middle of each battle's map.
 - Settings → Appearance has Colour-blind friendly: blue and orange in place of green and red for better and worse, kept and broken, and ally and enemy units, on the map's HP bars too. Pictures and videos you export use it as well.
+- Skill icons mark a unit's aptitude in their corner as well as by colour: ▲ strength, ▼ weakness, ✦ budding talent.
 - A recorded battle's map has a Heatmap layer: shade the tiles by time spent, fights, damage taken or falls, for one army or unit and a range of turns.
 - History has a Chronicle: the run's story on one page, battle by battle in the order you fought them, with who joined, class changes, masteries, who fell and to whom, and the first unit to reach each tenth level. A battle's name opens it.
+- The Chronicle can be saved as a tall picture with Save image…, headed with the run's name, to share at the end of a run.
 - Deleting a run on the Runs page shows Undo, which brings the run back with its roster and battles, still in use if it was.
 - Editing a rule in a run's ruleset shows Undo, which puts the rule's old name and description back.
 - Clear Filters, on every page with a Filters panel, shows Undo, which puts back the filters you had set.
@@ -34,6 +42,7 @@
 - Battle cards in History say which of the run's rules the battle broke ("Broke No Divine Pulse"), with what broke it on hover.
 - A battle's page says in its header which of the run's rules it broke, live or recorded, with what broke it on hover.
 - A rule of your own can be checked against your battles too: edit it and pick a check under Checked as (Low man for "Max four units", say). Not checked turns off the check for any rule.
+- Every chart under a battle's More stats can be read as a table: Table beside its title shows the same numbers (click it again for the chart) turn by turn or unit by unit, and the choice is kept for each chart. Screen readers hear a short summary of each chart, and each turn's column says its numbers.
 
 ## 1.5.4 (2026-12-07)
 

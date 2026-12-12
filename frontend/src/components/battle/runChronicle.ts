@@ -128,3 +128,8 @@ export function chronicleTotals(entries: readonly ChronicleEntry[]): { battles: 
     divinePulses: entries.reduce((n, e) => n + e.battle.divine_pulses, 0),
   };
 }
+
+/** Taller than this (in pixels), browsers refuse to make a picture. */
+export const MAX_PICTURE_PX = 16000;
+/** The scale the chronicle's picture is saved at: twice its size on the page, or once when that would be too tall. */
+export const chronicleScale = (height: number): number => (height * 2 > MAX_PICTURE_PX ? 1 : 2);
