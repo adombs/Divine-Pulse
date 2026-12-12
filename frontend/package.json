@@ -16,7 +16,7 @@
     "test:persons": "node --experimental-strip-types --test scripts/test-persons.mjs scripts/test-before-battle.mjs",
     "test:game-images": "node --experimental-strip-types --test scripts/test-game-images.mjs scripts/test-image-lookups.mjs",
     "test:game-data": "node --experimental-strip-types --test scripts/test-game-data.mjs scripts/test-weapon-ranks.mjs scripts/test-battle-battalion.mjs",
-    "test:game-language": "node --experimental-strip-types --test scripts/test-game-language.mjs scripts/test-fallen.mjs",
+    "test:game-language": "node --experimental-strip-types --test scripts/test-game-language.mjs scripts/test-fallen.mjs scripts/test-recruitment.mjs",
     "test:reference-prose": "node --experimental-strip-types --test scripts/test-reference-prose.mjs scripts/test-colour-palette.mjs",
     "test:links": "node --experimental-strip-types --test scripts/test-links.mjs scripts/test-quick-search.mjs scripts/test-battle-log-links.mjs scripts/test-planner.mjs scripts/test-plan-progress.mjs && node --experimental-strip-types --test scripts/test-crests.mjs scripts/test-battle-records.mjs"
   },

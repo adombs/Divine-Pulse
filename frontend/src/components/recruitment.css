@@ -1,0 +1,19 @@
+/* The Roster's Recruitment window (Recruitment.tsx). */
+.recruitment-heading { margin: 0 0 0.2rem; font: 600 1.05rem var(--display); }
+.recruitment-heading:not(:first-child) { margin-top: 1.1rem; }
+.recruitment-note { margin: 0 0 0.6rem; color: var(--ink-soft); font-size: 0.9rem; }
+.recruitment-joined { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.3rem; }
+.recruitment-joined li { display: grid; grid-template-columns: auto auto minmax(0, 1fr); align-items: center; gap: 0.6rem; padding: 0.3rem 0.6rem; border: 1px solid var(--row-border); border-radius: 6px; background: var(--paper-2); }
+.recruitment-joined li.fallen .portrait { filter: grayscale(0.85); }
+.recruitment-where { color: var(--ink-soft); font-size: 0.88rem; overflow-wrap: anywhere; }
+.recruitment-house h4 { display: flex; align-items: center; gap: 0.4rem; margin: 0.7rem 0 0.35rem; font: 700 0.78rem var(--ui); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-soft); }
+.recruitment-house h4 .affiliation-icon { width: 1.2rem; height: 1.2rem; }
+.recruitment-house ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: 0.3rem; }
+.recruit { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 0.5rem; align-items: center; padding: 0.25rem 0.5rem; border: 1px solid var(--row-border); border-left: 4px solid var(--line); border-radius: 6px; }
+.recruit > :first-child { grid-row: span 2; }
+.recruit small { color: var(--ink-soft); font-size: 0.8rem; }
+.recruit.own-house { border-left-color: var(--green); }
+.recruit.recruitable { border-left-color: var(--accent); }
+.recruit.depends { border-left-color: var(--gold, var(--accent)); border-left-style: dashed; }
+.recruit.lost { opacity: 0.6; }
+.recruit.lost span { text-decoration: line-through; }
