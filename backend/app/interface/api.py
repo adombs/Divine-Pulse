@@ -290,6 +290,11 @@ def put_settings(body: SettingsIn, request: Request):
     return _state(request).operations.update_settings(body.model_dump(exclude_none=True))
 
 
+@router.get("/games")
+def games(request: Request) -> dict:
+    return _state(request).operations.games()
+
+
 @router.get("/auto")
 def auto_status(request: Request) -> dict:
     return _state(request).operations.auto_status()

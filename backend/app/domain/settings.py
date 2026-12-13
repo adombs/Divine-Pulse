@@ -51,8 +51,15 @@ class Settings(BaseModel):
     # (None: found automatically, Eden's and FE3H Recomp's).
     save_backups: int = Field(3, ge=0, le=100)
     save_folder: str | None = Field(None, max_length=1024)
+    # Emulator programs the player added (full paths), for a Citra fork or a renamed copy not known by name.
+    emulator_paths: list[str] = Field(default_factory=list, max_length=20)
     # The release version whose update banner was dismissed ("1.4.4"); None when none was.
     update_dismissed: str | None = Field(None, max_length=32)
+
+    @field_validator("emulator_paths")
+    @classmethod
+    def _clean_emulator_paths(cls, value: list[str]) -> list[str]:
+        return list(dict.fromkeys(p.strip() for p in value if p.strip() and len(p.strip()) <= 1024))
 
     @field_validator("update_dismissed", "save_folder")
     @classmethod

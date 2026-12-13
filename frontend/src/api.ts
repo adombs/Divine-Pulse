@@ -156,6 +156,40 @@ export interface Settings {
   save_backups: number;
   /** The save folder to back up; null finds Eden's, Ryujinx's family's and FE3H Recomp's automatically. Save "" to go back to that. */
   save_folder: string | null;
+  /** Emulator programs the player added (full paths), for a Citra fork or a renamed copy not known by name. */
+  emulator_paths: string[];
+}
+
+/** A Fire Emblem game Divine Pulse knows; "detect" ones are found running but not read yet. */
+export interface SupportedGame {
+  id: string;
+  name: string;
+  console: "switch" | "3ds";
+  console_name: string;
+  support: "full" | "detect";
+}
+
+/** An emulator or native port running now, and the game open in it when its window title names one. */
+export interface RunningProgram {
+  name: string;
+  console: "switch" | "3ds" | null;
+  console_name: string | null;
+  pid: number;
+  path: string | null;
+  /** A SupportedGame id, or null when no supported game is open. */
+  game: string | null;
+  title: string;
+  /** Found through one of the emulator paths the player added. */
+  added: boolean;
+}
+
+/** Settings > Games and emulators (GET /api/games). */
+export interface GamesOverview {
+  games: SupportedGame[];
+  running: RunningProgram[];
+  paths: { path: string; exists: boolean; program: string }[];
+  /** The emulators found by name, without adding a path. */
+  emulators: { name: string; console: string; console_name: string }[];
 }
 
 /** A snapshot of a save folder: every save in it at one moment (GET /api/save-backups). */
@@ -198,7 +232,7 @@ export interface SaveBackupStatus {
   saves: SaveFolderBackups[];
 }
 
-export type SettingsInput = Partial<Pick<Settings, "max_recordings" | "window_mode" | "memory_reader" | "duplicate_battles" | "check_updates" | "launch_with_game" | "update_dismissed" | "save_backups">> & { save_folder?: string };
+export type SettingsInput = Partial<Pick<Settings, "max_recordings" | "window_mode" | "memory_reader" | "duplicate_battles" | "check_updates" | "launch_with_game" | "update_dismissed" | "save_backups" | "emulator_paths">> & { save_folder?: string };
 
 /** The startup check for a newer release (GET /api/update, SSE `update`). */
 export interface UpdateStatus {
@@ -740,6 +774,7 @@ export const api = {
   removeGameFiles: () => request<void>("DELETE", "/game-assets"),
   settings: () => request<Settings>("GET", "/settings"),
   saveSettings: (s: SettingsInput) => request<Settings>("PUT", "/settings", s),
+  games: () => request<GamesOverview>("GET", "/games"),
   update: () => request<UpdateStatus>("GET", "/update"),
   auto: () => request<AutoStatus>("GET", "/auto"),
   syncSave: () => request<void>("POST", "/auto/sync-save"),

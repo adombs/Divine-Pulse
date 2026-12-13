@@ -168,6 +168,8 @@ class SettingsIn(Body):
     save_backups: int | None = Field(None, ge=0, le=100)
     # "" goes back to finding the save folder automatically.
     save_folder: str | None = Field(None, max_length=1024)
+    # Emulator programs the player added (full paths); [] removes them all.
+    emulator_paths: list[str] | None = Field(None, max_length=20)
     # "" clears the dismissal (None means "not given" and is dropped before saving).
     update_dismissed: str | None = Field(None, max_length=32)
 

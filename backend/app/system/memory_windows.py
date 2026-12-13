@@ -91,23 +91,51 @@ def find_processes(exe_names: set[str]) -> list[tuple[int, str]]:
     return found
 
 
-def process_paths(exe_names: set[str]) -> list[str]:
-    """The full executable paths of running processes whose executable name (lower case) is in `exe_names`."""
+def process_path(pid: int) -> str | None:
+    """The full executable path of a running process, or None if it can't be read."""
     k32 = _kernel32()
     k32.QueryFullProcessImageNameW.argtypes = [wt.HANDLE, wt.DWORD, wt.LPWSTR, ctypes.POINTER(wt.DWORD)]
-    paths = []
-    for pid, _name in find_processes(exe_names):
-        handle = k32.OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, False, pid)
-        if not handle:
-            continue
-        try:
-            size = wt.DWORD(32768)
-            buffer = ctypes.create_unicode_buffer(size.value)
-            if k32.QueryFullProcessImageNameW(handle, 0, buffer, ctypes.byref(size)):
-                paths.append(buffer.value)
-        finally:
-            k32.CloseHandle(handle)
-    return paths
+    handle = k32.OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, False, pid)
+    if not handle:
+        return None
+    try:
+        size = wt.DWORD(32768)
+        buffer = ctypes.create_unicode_buffer(size.value)
+        return buffer.value if k32.QueryFullProcessImageNameW(handle, 0, buffer, ctypes.byref(size)) else None
+    finally:
+        k32.CloseHandle(handle)
+
+
+def process_paths(exe_names: set[str]) -> list[str]:
+    """The full executable paths of running processes whose executable name (lower case) is in `exe_names`."""
+    return [path for pid, _name in find_processes(exe_names) if (path := process_path(pid)) is not None]
+
+
+def window_titles(pid: int) -> list[str]:
+    """The titles of a process's visible top-level windows (an emulator shows the open game's name in its own)."""
+    user32 = ctypes.WinDLL("user32", use_last_error=True)
+    callback_type = ctypes.WINFUNCTYPE(wt.BOOL, wt.HWND, wt.LPARAM)
+    user32.EnumWindows.argtypes = [callback_type, wt.LPARAM]
+    user32.GetWindowThreadProcessId.argtypes = [wt.HWND, ctypes.POINTER(wt.DWORD)]
+    user32.GetWindowTextLengthW.argtypes = [wt.HWND]
+    user32.GetWindowTextW.argtypes = [wt.HWND, wt.LPWSTR, ctypes.c_int]
+    user32.IsWindowVisible.argtypes = [wt.HWND]
+    titles: list[str] = []
+
+    def visit(hwnd, _lparam):
+        owner = wt.DWORD()
+        user32.GetWindowThreadProcessId(hwnd, ctypes.byref(owner))
+        if owner.value == pid and user32.IsWindowVisible(hwnd):
+            length = user32.GetWindowTextLengthW(hwnd)
+            if length > 0:
+                buffer = ctypes.create_unicode_buffer(length + 1)
+                user32.GetWindowTextW(hwnd, buffer, length + 1)
+                if buffer.value:
+                    titles.append(buffer.value)
+        return True
+
+    user32.EnumWindows(callback_type(visit), 0)
+    return titles
 
 
 class Process:

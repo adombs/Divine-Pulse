@@ -25,6 +25,8 @@ import { BattleReplaySettings } from "./battle/OverlaySettings";
 import { FACE_LOOKS, UNIT_LOOKS } from "./battle/mapIcons";
 import { StepSlider } from "./Slider";
 import { GameFilesSection } from "./game-files/GameFilesSection";
+import { GamesSection } from "./GamesSection";
+import { samePaths } from "../gamesView";
 import { useReference } from "../reference/types";
 import { Sources, SpoilerButton } from "./common";
 import "./settings-game-files.css";
@@ -51,9 +53,10 @@ const SAVES_FOUND = IS_LINUX ? "Eden's and Ryubing's" : "Eden's, Astris's and Ry
 /** Astris only runs on macOS. */
 const readerName = (id: Settings["memory_reader"], name: string) => (id === "ryujinx" && IS_LINUX ? "Ryubing / Ryujinx" : name);
 
-type SettingsTab = "game-files" | "general" | "saves" | "ebst" | "spoilers" | "appearance" | "battle-replay" | "about";
+type SettingsTab = "game-files" | "general" | "games" | "saves" | "ebst" | "spoilers" | "appearance" | "battle-replay" | "about";
 const TABS: { id: SettingsTab; label: string; icon: IconName; blurb: string }[] = [
   { id: "general", label: "General", icon: CONCEPT_ICON.settings, blurb: "Game connection and window" },
+  { id: "games", label: "Games and emulators", icon: CONCEPT_ICON.play, blurb: "What is running, emulator programs" },
   { id: "saves", label: "Game Saves", icon: CONCEPT_ICON.archive, blurb: "Snapshots of your saves, to restore" },
   { id: "game-files", label: "Game files", icon: CONCEPT_ICON.item, blurb: "Import from your own game" },
   { id: "ebst", label: "eBST", icon: CONCEPT_ICON.statUp, blurb: "How effective stats are counted" },
@@ -387,6 +390,7 @@ export function SettingsPage({ toasts, onSaved, appearance }: SettingsProps) {
   const [launchWithGame, setLaunchWithGame] = useState(false);
   const [backupLimit, setBackupLimit] = useState("3");
   const [saveFolder, setSaveFolder] = useState("");
+  const [emulatorPaths, setEmulatorPaths] = useState<string[]>([]);
   // The window mode only applies to the desktop window, not the browser.
   const [desktop, setDesktop] = useState(false);
   const ids = useId();
@@ -403,6 +407,7 @@ export function SettingsPage({ toasts, onSaved, appearance }: SettingsProps) {
     setRecordingLimit(String(s.max_recordings));
     setBackupLimit(String(s.save_backups ?? 3));
     setSaveFolder(s.save_folder ?? "");
+    setEmulatorPaths(s.emulator_paths ?? []);
   };
 
   // A failed read used to leave the page on "Loading…" for good, with an unhandled rejection.
@@ -437,6 +442,7 @@ export function SettingsPage({ toasts, onSaved, appearance }: SettingsProps) {
         max_recordings: count,
         save_backups: backups,
         save_folder: saveFolder.trim(),
+        emulator_paths: emulatorPaths,
       });
       apply(s);
       onSaved(s);
@@ -456,6 +462,7 @@ export function SettingsPage({ toasts, onSaved, appearance }: SettingsProps) {
     general: count !== settings.max_recordings || windowMode !== settings.window_mode || memoryReader !== settings.memory_reader || duplicates !== (settings.duplicate_battles ?? "keep_best") || checkUpdates !== (settings.check_updates ?? true)
       || launchWithGame !== (settings.launch_with_game ?? false),
     saves: backups !== (settings.save_backups ?? 3) || saveFolder.trim() !== (settings.save_folder ?? ""),
+    games: !samePaths(emulatorPaths, settings.emulator_paths ?? []),
   };
   const dirty = Object.values(changed).some(Boolean);
 
@@ -566,6 +573,7 @@ export function SettingsPage({ toasts, onSaved, appearance }: SettingsProps) {
                   )}
                 </>
               )}
+              {tab === "games" && <GamesSection id={ids + "-games"} paths={emulatorPaths} setPaths={setEmulatorPaths} />}
               {tab === "saves" && (
                 <GameSavesSection key={`${settings.save_folder ?? ""}|${settings.save_backups}`} toasts={toasts} id={ids + "-backups"}
                   limit={backupLimit} setLimit={setBackupLimit} invalid={backupsInvalid}

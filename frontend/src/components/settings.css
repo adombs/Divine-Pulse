@@ -170,3 +170,10 @@
 .set-control .ebst-stat { display: flex; align-items: center; gap: 0.9rem; }
 .set-control .ebst-multiplier { display: inline-flex; align-items: center; gap: 0.3rem; }
 .set-control .ebst-multiplier input { width: 5rem; }
+
+/* Games and emulators (GamesSection.tsx) */
+.games-empty { margin: 0; padding: 0.5rem 0; }
+.games-path code, code.games-path { overflow-wrap: anywhere; }
+.games-running.has-game .set-label { color: var(--accent, inherit); }
+.games-add { display: flex; gap: 0.5rem; width: 100%; }
+.games-add input { flex: 1; min-width: 0; }
