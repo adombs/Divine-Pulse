@@ -49,6 +49,9 @@ import { MarkMenu, UnitMarks } from "./MarkMenu";
 import { validMarks, type Mark } from "../marks";
 import { deathText } from "../deaths";
 import { FallenButton } from "./Fallen";
+import { ArmoryButton } from "./Armory";
+import { usePageKeys } from "./Shortcuts";
+import { RecruitmentButton } from "./Recruitment";
 import { SCORE_EXPLANATION, fmtScore } from "../score";
 import { readRosterView, type RosterView } from "../rosterView";
 import { luckKind, luckLabel, points, type Luck } from "../growthLuck";
@@ -278,6 +281,15 @@ export function Dashboard({ run, units, flashKey, part2, onGoToRuns, toasts, bat
 
   // With none picked, the first row's card shows.
   const current = units.find((u) => u.key === selected) ?? sorted[0] ?? null;
+  // j and k step through the units as listed (shortcuts.ts).
+  const stepUnit = (delta: number) => {
+    if (!sorted.length) return false;
+    const at = current ? sorted.findIndex((u) => u.key === current.key) : -1;
+    const next = sorted[Math.min(sorted.length - 1, Math.max(0, at < 0 ? 0 : at + delta))];
+    if (next && next.key !== current?.key) setSelected(next.key, true);
+    document.querySelector<HTMLElement>(`[data-unit-row="${next?.key}"]`)?.scrollIntoView({ block: "nearest" });
+  };
+  usePageKeys({ j: () => stepUnit(1), k: () => stepUnit(-1) });
   // The Planner's Previous and Next: the Roster as listed, then any of it the filters hide.
   const planOrder = useMemo(() => [...sorted, ...units.filter((u) => u.on_roster !== false && !sorted.includes(u))], [sorted, units]);
 
@@ -338,6 +350,8 @@ export function Dashboard({ run, units, flashKey, part2, onGoToRuns, toasts, bat
         title="Roster"
         actions={
           <>
+            {units.length > 0 && <RecruitmentButton units={units} runId={run.id} route={run.route} part2={part2} battleVersion={battleVersion} />}
+            {units.length > 0 && <ArmoryButton units={planOrder} onOpen={(key) => setSelected(key)} />}
             {units.length > 0 && <BeforeBattleButton units={planOrder} runId={run.id} part2={part2} battleVersion={battleVersion} onOpen={(key) => setSelected(key)} />}
             <TeamExportButton run={run} units={[...sorted, ...units.filter((u) => !sorted.includes(u))]} part2={part2} />
           </>
@@ -461,6 +475,7 @@ export function Dashboard({ run, units, flashKey, part2, onGoToRuns, toasts, bat
                     <tr
                       className={`${current?.key === u.key ? "selected" : ""} ${flashKey === u.key ? "flash" : ""} ${u.death ? "fallen" : ""}`}
                       onClick={() => show(u.key)}
+                      data-unit-row={u.key}
                       tabIndex={0}
                       onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), show(u.key))}
                       aria-selected={current?.key === u.key}
@@ -691,7 +706,7 @@ function UnitCard({ unit, units, runId, mode, lens, part2, toasts, marks }: Card
       actions={
         <>
           <IconButton icon={CONCEPT_ICON.history} label="Battle Stats" onClick={() => nav.go({ page: "history", tab: "stats", id: unit.key })} className="card-history" />
-          <PlannerButton unit={unit} units={units} runId={runId} toasts={toasts} />
+          <PlannerButton unit={unit} units={units} runId={runId} toasts={toasts} shortcut />
         </>
       }
     >

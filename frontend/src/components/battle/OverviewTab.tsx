@@ -1,8 +1,9 @@
 /** The battle at a glance, on one screen: the map with its replay, your units, the log down the right, and the outlook
  * and key numbers under them. All of it follows the replay; picking a log row sends the replay there. The log and the
  * replay are one chronology of the battle (chronicle.ts), Divine Pulse uses and the actions they undid included. */
-import { useEffect, useMemo, useRef } from "react";
-import type { Battle } from "../../api";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { api, type Battle, type BattleBookmark } from "../../api";
+import { currentBookmarks, rememberBookmarks, toggleBookmark } from "../../bookmarks";
 import { chronicle, fallBeat } from "./chronicle";
 import { OverviewMap } from "./Minimap";
 import type { Item } from "./model";
@@ -31,6 +32,16 @@ export function OverviewTab({ battle, items, seconds, fell = null, moment = null
     const beat = rowBeat(chron.items, moment);
     if (beat !== null) replay.seek(beat);
   }, [moment, chron]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Bookmarks (#342): a recorded battle's, saved at once; put back as they were if saving fails.
+  const [marks, setMarks] = useState<BattleBookmark[]>(() => currentBookmarks(battle));
+  useEffect(() => setMarks(currentBookmarks(battle)), [battle]);
+  const markKeys = useMemo(() => new Set(marks.map((b) => b.key)), [marks]);
+  const onBookmark = battle.active ? undefined : (item: Item) => {
+    const before = marks;
+    const next = toggleBookmark(marks, item);
+    setMarks(next);
+    api.setBookmarks(battle.run_id, battle.id, next).then((r) => { rememberBookmarks(battle.id, r.bookmarks); setMarks(r.bookmarks); }, () => setMarks(before));
+  };
   const stats = replayStats(battle, replay, seconds);
   const chance = stats.chance;
   // The history position the replay is at, when that is on the timeline that stands (the last segment).
@@ -53,6 +64,8 @@ export function OverviewTab({ battle, items, seconds, fell = null, moment = null
           complete={chron.complete}
           pulses={chron.pulses}
           standing={standing}
+          bookmarks={markKeys}
+          onBookmark={onBookmark}
           onJump={(pulse) => {
             if (pulse.beat !== null) replay.seek(pulse.beat);
           }}

@@ -1,0 +1,120 @@
+/**
+ * The army's armory: every weapon, item and piece of equipment its living units carry, grouped by kind, with who
+ * carries each, the uses left of full, and whether the carrier's skill rank is below what the weapon needs. Pure, so it
+ * is tested on its own (scripts/test-armory.mjs); the Roster's Armory window shows it. Only what the game was last read
+ * with: the convoy isn't read, and learned spells aren't carried, so they're left out.
+ */
+import type { InventoryItem, Unit } from "./api";
+import { WEAPON_RANKS } from "./reference/weaponRanks.ts";
+import type { SkillKey } from "./reference/types";
+
+export type ArmoryGroup = "sword" | "lance" | "axe" | "bow" | "gauntlets" | "magic" | "weapon" | "item" | "equipment";
+
+export const GROUP_LABEL: Record<ArmoryGroup, string> = {
+  sword: "Swords",
+  lance: "Lances",
+  axe: "Axes",
+  bow: "Bows",
+  gauntlets: "Gauntlets",
+  magic: "Magic weapons",
+  weapon: "Other weapons",
+  item: "Items",
+  equipment: "Equipment",
+};
+
+const GROUP_ORDER = Object.keys(GROUP_LABEL) as ArmoryGroup[];
+
+/** The skill a weapon type is ranked in. */
+const SKILL_OF: Record<string, SkillKey> = { sword: "sword", lance: "lance", axe: "axe", bow: "bow", gauntlets: "brawling", reason: "reason", faith: "faith", dark: "reason" };
+
+export interface ArmoryCarrier {
+  unit: Unit;
+  uses: number;
+  /** Full uses; null when the item has none to count (equipment, some items). */
+  full: number | null;
+  equipped: boolean;
+  /** The carrier's rank in the weapon's skill is below the rank it needs, so they can't wield it. */
+  belowRank: boolean;
+  /** At or under the low-uses limit (and not full). */
+  low: boolean;
+}
+
+export interface ArmoryEntry {
+  name: string;
+  group: ArmoryGroup;
+  /** The rank the weapon needs, when the reference knows it. */
+  rank: string | null;
+  carriers: ArmoryCarrier[];
+}
+
+export interface ArmorySection {
+  group: ArmoryGroup;
+  entries: ArmoryEntry[];
+}
+
+export type ArmoryFilter = "all" | "low" | "below-rank";
+
+function groupOf(i: InventoryItem): ArmoryGroup {
+  if (i.kind === "item") return "item";
+  if (i.kind === "equipment") return "equipment";
+  switch (i.weapon) {
+    case "sword": case "lance": case "axe": case "bow": case "gauntlets": return i.weapon;
+    case "reason": case "faith": case "dark": return "magic";
+    default: return "weapon";
+  }
+}
+
+const rankIndex = (rank: string | null | undefined) => WEAPON_RANKS.findIndex((r) => r === rank);
+
+/** Whether `unit` is below the rank `need` in the skill for `weapon`; unknown ranks are never "below". */
+export function belowRank(unit: Unit, weapon: string | null | undefined, need: string | null | undefined): boolean {
+  const skill = weapon ? SKILL_OF[weapon] : undefined;
+  const has = skill ? unit.skills?.[skill]?.rank : undefined;
+  const needAt = rankIndex(need);
+  const hasAt = rankIndex(has);
+  return needAt > 0 && hasAt >= 0 && hasAt < needAt;
+}
+
+/**
+ * The armory of `units` (dead ones are left out). `rankOf` gives a weapon's required rank by name (the reference's
+ * items), `usesAtMost` the low-uses limit (the Before battle check's). `filter` keeps only the carriers that match.
+ */
+export function armory(units: readonly Unit[], rankOf: (name: string) => string | undefined, usesAtMost: number, filter: ArmoryFilter = "all"): ArmorySection[] {
+  const entries = new Map<string, ArmoryEntry>();
+  for (const unit of units) {
+    if (unit.death) continue;
+    for (const i of unit.inventory ?? []) {
+      if (i.kind === "spell" || i.kind === "other") continue;
+      const group = groupOf(i);
+      const id = `${group}:${i.name}`;
+      const rank = group === "item" || group === "equipment" ? null : rankOf(i.name) ?? null;
+      const entry = entries.get(id) ?? { name: i.name, group, rank, carriers: [] };
+      entries.set(id, entry);
+      const low = i.full !== null && i.full > 0 && i.uses < i.full && i.uses <= usesAtMost;
+      const carrier: ArmoryCarrier = { unit, uses: i.uses, full: i.full, equipped: !!i.equipped, belowRank: belowRank(unit, i.weapon, rank), low };
+      if (filter === "low" && !carrier.low) continue;
+      if (filter === "below-rank" && !carrier.belowRank) continue;
+      entry.carriers.push(carrier);
+    }
+  }
+  const sections = new Map<ArmoryGroup, ArmoryEntry[]>();
+  for (const e of entries.values()) {
+    if (!e.carriers.length) continue;
+    e.carriers.sort((a, b) => a.uses - b.uses || a.unit.name.localeCompare(b.unit.name));
+    sections.set(e.group, [...(sections.get(e.group) ?? []), e]);
+  }
+  return GROUP_ORDER.filter((g) => sections.has(g)).map((group) => ({
+    group,
+    entries: sections.get(group)!.sort((a, b) => rankIndex(a.rank) - rankIndex(b.rank) || a.name.localeCompare(b.name)),
+  }));
+}
+
+/** The total for an entry: "×3 · 61 of 120 uses", or "×2 · 5 uses" when a full count isn't known. */
+export function entryTotal(e: ArmoryEntry): string {
+  const count = e.carriers.length > 1 ? `×${e.carriers.length}` : "";
+  const uses = e.carriers.reduce((n, c) => n + c.uses, 0);
+  const known = e.carriers.every((c) => c.full !== null && c.full > 0);
+  const full = e.carriers.reduce((n, c) => n + (c.full ?? 0), 0);
+  const total = e.group === "equipment" ? "" : known ? `${uses} of ${full} uses` : `${uses} ${uses === 1 ? "use" : "uses"}`;
+  return [count, total].filter(Boolean).join(" · ");
+}

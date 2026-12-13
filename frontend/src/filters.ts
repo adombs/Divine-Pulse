@@ -4,7 +4,8 @@
  * filter. The choice is remembered and the same on every page.
  */
 import { createContext, useCallback, useContext, useMemo, useState } from "react";
-import { ROUTES, type RouteId } from "./reference/supports";
+import type { RouteId } from "./reference/supports";
+import { routesOf } from "./routeRules.ts";
 import { useSpoiler } from "./spoilers";
 
 export const AFFILIATIONS = [
@@ -31,29 +32,7 @@ export interface PeopleFilters {
 
 export const NO_FILTERS: PeopleFilters = { affiliations: [], runOnly: false, routes: [], status: [] };
 
-/**
- * Routes a character can be fielded on in Part II (Characters page key). From the recruitment notes: the
- * house leaders (and Hubert) stay with their own route; Jeritza only joins in Crimson Flower; Gilbert joins in
- * Azure Moon; Seteth, Flayn, Catherine and Cyril side with the church, so never on Crimson Flower; Rhea is only
- * an ally on Silver Snow. Everyone else can be recruited onto any route.
- */
-const ONLY_ON: Record<string, RouteId[]> = {
-  edelgard: ["cf"],
-  hubert: ["cf"],
-  jeritza: ["cf"],
-  dimitri: ["am"],
-  gilbert: ["am"],
-  claude: ["vw"],
-  rhea: ["ss"],
-};
-const NEVER_ON: Record<string, RouteId[]> = { seteth: ["cf"], flayn: ["cf"], catherine: ["cf"], cyril: ["cf"] };
-
-export function routesOf(key: string): RouteId[] {
-  const all = ROUTES.map((r) => r.id);
-  if (ONLY_ON[key]) return ONLY_ON[key];
-  if (NEVER_ON[key]) return all.filter((r) => !NEVER_ON[key].includes(r));
-  return all;
-}
+export { routesOf } from "./routeRules.ts";
 
 /** Whether a person passes the filters. `key` is the Characters page key (lowercase name, "byleth"). */
 export function passes(f: PeopleFilters, p: { key: string; house: string; inRun: boolean; dead?: boolean }, opts: { ignoreRun?: boolean } = {}): boolean {

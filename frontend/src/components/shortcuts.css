@@ -1,0 +1,8 @@
+/* The ? sheet of keyboard shortcuts (Shortcuts.tsx). */
+.shortcut-note { margin: 0 0 0.6rem; color: var(--ink-soft); font-size: 0.9rem; }
+.shortcut-group h3 { margin: 0.8rem 0 0.35rem; font: 700 0.78rem var(--ui); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-soft); border-bottom: 1px solid var(--line); padding-bottom: 0.2rem; }
+.shortcut-group dl { display: grid; grid-template-columns: minmax(7rem, auto) 1fr; gap: 0.35rem 1rem; margin: 0; align-items: baseline; }
+.shortcut-group dt { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem; }
+.shortcut-group dd { margin: 0; }
+.shortcut-sheet kbd { display: inline-block; min-width: 1.5em; padding: 0.05rem 0.4rem; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; background: var(--paper-2); font: 600 0.85rem var(--ui); text-align: center; color: var(--ink); }
+.shortcut-then, .shortcut-plus { color: var(--ink-soft); font-size: 0.8rem; }

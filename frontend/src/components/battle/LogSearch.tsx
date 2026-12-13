@@ -18,7 +18,7 @@ import { battleName } from "./scenarios";
 
 /** Each battle's chronicle rows, kept while the battle object is. */
 const rowsCache = new WeakMap<Battle, readonly Item[]>();
-function rowsOf(battle: Battle): readonly Item[] {
+export function rowsOf(battle: Battle): readonly Item[] {
   let rows = rowsCache.get(battle);
   if (!rows) {
     try { rows = chronicle(battle).items; } catch { rows = []; }

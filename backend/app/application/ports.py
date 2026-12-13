@@ -11,7 +11,7 @@ from typing import Any, Protocol
 from pathlib import Path
 
 from ..domain.storage import StorageReport
-from ..domain.battle import Battle
+from ..domain.battle import Battle, BattleBookmark
 from ..domain.ebst import EbstBackup, EbstConfig
 from ..domain.runs import DeletedRun, Rule, Run, RunSummary
 from ..domain.units import Unit, UnitPlan
@@ -50,6 +50,7 @@ class BattleRepository(Protocol):
     def add(self, battle: Battle) -> None: ...
     def discard(self, run_id: str, ids: Collection[str]) -> list[str]: ...
     def restore(self, run_id: str, ids: Collection[str]) -> list[str]: ...
+    def set_bookmarks(self, run_id: str, battle_id: str, bookmarks: list[BattleBookmark]) -> list[BattleBookmark]: ...
 
 
 class SettingsValues(Protocol):
