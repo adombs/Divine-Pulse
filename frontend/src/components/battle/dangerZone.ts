@@ -4,8 +4,9 @@
  *
  * Each unit that isn't on your side walks as far as its movement goes (EnemyStats.movement as last read; MOVE where it
  * wasn't), paying each tile's cost for how it moves (on foot, thieves, cavalry, mages, fliers, monsters: the same table
- * as the outlook's gamemem/threat.py), past its own side but never through yours, and can't end on a tile another unit
- * holds. From every tile it can end on, its weapon reaches (melee 1, bows 2, magic 1-2).
+ * as the outlook's gamemem/threat.py), past its own side but never through yours or a third army's, and can't end on a
+ * tile another unit holds. Its weapon reaches only from tiles it can get to that way (melee 1, bows 2, magic 1-2): a
+ * tile near it but behind a wall is out of reach when the way around is longer than its movement.
  *
  * Covered: weapons and magic. Not covered: combat arts and gambits that change range, Canto, and skills that add
  * movement; this is what each unit could reach, not what the enemy AI will do (some hold their ground).
@@ -68,31 +69,31 @@ const key = (x: number, y: number) => `${x},${y}`;
 export function dangerZones(board: Board, battle: Pick<Battle, "enemy_stats">): Map<string, Set<string>> {
   const { w, h, terrain, tiles } = board;
   const standing = board.pieces.filter((p) => !p.down);
-  const hostile = (p: Piece) => {
-    if (p.army || p.object) return false;
-    const side = battle.enemy_stats?.[Number(p.id.slice(2))]?.side;
-    return !side || !FRIENDLY.has(side);
+  // Which side a unit fights for: yours (your army, allies, objects) or the side the game read for it.
+  const sideOf = (p: Piece): string => {
+    if (p.army || p.object) return "player";
+    const side = battle.enemy_stats?.[Number(p.id.slice(2))]?.side ?? "enemy";
+    return FRIENDLY.has(side) ? "player" : side;
   };
+  const hostile = (p: Piece) => sideOf(p) !== "player";
   const tilesOf = (p: Piece) => {
     const out: [number, number][] = [];
     for (let dx = 0; dx < p.span; dx++) for (let dy = 0; dy < p.span; dy++) out.push([p.x + dx, p.y + dy]);
     return out;
   };
-  // Yours (and your side's) block the way; any other unit's tile can be passed but not ended on.
-  const blocked = new Set<string>();
-  const taken = new Set<string>();
-  for (const p of standing) {
-    for (const [x, y] of tilesOf(p)) {
-      taken.add(key(x, y));
-      if (!hostile(p)) blocked.add(key(x, y));
-    }
-  }
+  // A unit passes through its own side's units but not another side's (yours, or a third army's); it can't end on any
+  // tile another unit holds.
+  const holder = new Map<string, string>();
+  for (const p of standing) for (const [x, y] of tilesOf(p)) holder.set(key(x, y), sideOf(p));
+  const taken = new Set(holder.keys());
   const zones = new Map<string, Set<string>>();
   for (const p of standing) {
     if (!hostile(p) || !p.weapon) continue;
     const stats = battle.enemy_stats?.[Number(p.id.slice(2))];
     const mv = stats?.movement ?? MOVE;
     const kind = moveKind(p.class_name);
+    const side = sideOf(p);
+    const blocks = (k: string) => { const s = holder.get(k); return s !== undefined && s !== side; };
     const start = key(p.x, p.y);
     const best = new Map<string, number>([[start, 0]]);
     // Costs are small (1-4) and maps 32 x 32 at most: a sorted list is plenty.
@@ -107,7 +108,7 @@ export function dangerZones(board: Board, battle: Pick<Battle, "enemy_stats">): 
         for (let dx = 0; dx < p.span && step !== null; dx++) {
           for (let dy = 0; dy < p.span && step !== null; dy++) {
             const tx = nx + dx, ty = ny + dy;
-            if (blocked.has(key(tx, ty))) step = null;
+            if (blocks(key(tx, ty))) step = null;
             else {
               const c = cost(terrain ? tiles[String(terrain[ty]?.[tx])] : undefined, kind);
               step = c === null ? null : Math.max(step, c);

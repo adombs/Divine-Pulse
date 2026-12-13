@@ -64,6 +64,34 @@ test("fliers cross water, others don't; allies, objects and the fallen aren't co
   assert.equal(moveKind("Paladin"), 2);
 });
 
+test("a tile close by but behind a wall is out of reach when the way around is longer than its movement", () => {
+  // e:1 at (0,0); a wall row with its only gap at the far right. (0,2) is 2 tiles away as the crow flies.
+  const b = board(["000000", "222220", "000000"], [piece("e:1", 0, 0)]);
+  const short = dangerZones(b, { enemy_stats: { 1: { slot: 1, side: "enemy", movement: 4 } } }).get("e:1");
+  assert.ok(!has(short, 0, 2)); // 2 tiles away as the crow flies, but behind the wall
+  assert.ok(!has(short, 5, 1)); // the gap: (5,0) beside it is 5 moves away
+  assert.ok(has(short, 5, 0)); // 4 moves to (4,0), then strike
+  const long = dangerZones(b, { enemy_stats: { 1: { slot: 1, side: "enemy", movement: 7 } } }).get("e:1");
+  assert.ok(has(long, 4, 2)); // through the gap: (5,2) is 7 moves, then strike (4,2)
+  assert.ok(!has(long, 3, 2)); // standing beside it, at (4,2), would take 8
+  assert.ok(!has(long, 0, 2));
+});
+
+test("a melee unit can't strike a tile when every tile beside it is walled off or held", () => {
+  // Your unit a:1 at (2,1) with walls left and right, your a:2 below it: the only open side is above, at (2,0).
+  const b = board(["00000", "22022", "00000"], [piece("e:1", 0, 0), piece("a:1", 2, 1), piece("a:2", 2, 2), piece("e:2", 2, 0)]);
+  const zone = dangerZones(b, { enemy_stats: { 1: { slot: 1, side: "enemy", movement: 5 }, 2: { slot: 2, side: "enemy", movement: 0 } } }).get("e:1");
+  assert.ok(!has(zone, 2, 1)); // e:2 holds the one tile it could strike from
+});
+
+test("enemies don't walk through a third army's units, and the third army doesn't walk through theirs", () => {
+  const b = board(["00000", "22022", "00000"], [piece("e:1", 2, 0), piece("e:2", 2, 1)]);
+  const stats = (side2) => ({ enemy_stats: { 1: { slot: 1, side: "enemy", movement: 3 }, 2: { slot: 2, side: side2, movement: 0 } } });
+  assert.ok(has(dangerZones(b, stats("enemy")).get("e:1"), 1, 2)); // passes its own side through the gap
+  assert.ok(!has(dangerZones(b, stats("third")).get("e:1"), 1, 2)); // a third army unit plugs the gap
+  assert.ok(has(dangerZones(b, stats("third")).get("e:1"), 2, 1)); // but can be struck
+});
+
 test("cells count how many units reach a tile, or one unit's alone", () => {
   const zones = new Map([["e:1", new Set(["1,1", "2,1"])], ["e:2", new Set(["2,1"])]]);
   assert.deepEqual(dangerCells(zones).find((c) => c.x === 2).n, 2);
