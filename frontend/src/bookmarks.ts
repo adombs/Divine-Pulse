@@ -12,6 +12,13 @@ export function toggleBookmark(list: readonly BattleBookmark[], row: { key: stri
   return [...list, { key: row.key, t: Math.max(0, row.t), label: "" }].sort((a, b) => a.t - b.t);
 }
 
+/** The list with a removed bookmark back, label and all, in time order (#372); unchanged when it is there again or the
+ * list is full. */
+export function putBackBookmark(list: readonly BattleBookmark[], bookmark: BattleBookmark): BattleBookmark[] {
+  if (list.some((b) => b.key === bookmark.key) || list.length >= MAX_BOOKMARKS) return [...list];
+  return [...list, bookmark].sort((a, b) => a.t - b.t);
+}
+
 /** The list with one bookmark's label changed: spaces tidied, cut to LABEL_MAX. */
 export function relabel(list: readonly BattleBookmark[], key: string, label: string): BattleBookmark[] {
   const clean = label.split(/\s+/).filter(Boolean).join(" ").slice(0, LABEL_MAX);
