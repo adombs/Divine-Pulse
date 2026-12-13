@@ -555,6 +555,15 @@ export interface Outlook {
   at_risk: AtRisk[];
 }
 
+/** A moment of a recorded battle the player bookmarked: a row of its log (#342). */
+export interface BattleBookmark {
+  /** The row's key in the battle's chronicle (the `moment=` battle link opens the replay there). */
+  key: string;
+  /** Seconds into the battle. */
+  t: number;
+  label: string;
+}
+
 export interface Battle {
   route?: RunRoute | null;
   id: string;
@@ -607,6 +616,8 @@ export interface Battle {
   cursor?: [number, number] | null;
   /** The outlook over the battle: a point whenever it changed. */
   trend: TrendPoint[];
+  /** Moments the player bookmarked, in time order (absent from older battles). */
+  bookmarks?: BattleBookmark[];
   active: boolean;
   seconds: number;
   level_ups: number;
@@ -778,6 +789,8 @@ export const api = {
   importBattles: (runId: string, body: unknown) => request<{ added: number; ids: string[] }>("POST", `/runs/${enc(runId)}/battles/import`, body),
   /** Takes these battles out of the history (Undo after an import); ids no longer there are skipped. */
   discardBattles: (runId: string, ids: string[]) => request<{ removed: number }>("POST", `/runs/${enc(runId)}/battles/discard`, { ids }),
+  setBookmarks: (runId: string, id: string, bookmarks: BattleBookmark[]) =>
+    request<{ bookmarks: BattleBookmark[] }>("PUT", `/runs/${enc(runId)}/battles/${enc(id)}/bookmarks`, { bookmarks }),
   deleteBattle: (runId: string, id: string) => request<void>("DELETE", `/runs/${enc(runId)}/battles/${enc(id)}`),
   duplicateBattles: (runId: string) => request<DuplicateGroups>("GET", `/runs/${enc(runId)}/battles/duplicates`),
   resolveDuplicates: (runId: string, keep: string, discard: string[]) =>

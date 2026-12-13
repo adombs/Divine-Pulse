@@ -29,6 +29,7 @@ import { CONCEPT_ICON } from "../../icons/concepts";
 import { deathText } from "../../deaths";
 import { PersonalBestsSection } from "./PersonalBests";
 import { LogSearchSection } from "./LogSearch";
+import { BookmarksSection } from "./Bookmarks";
 
 type Col = "name" | "battles" | "fights" | "defeats" | "dealt" | "taken" | "healing" | "level_ups" | "left";
 const COLUMNS: Col[] = ["name", "battles", "fights", "defeats", "dealt", "taken", "healing", "level_ups", "left"];
@@ -158,6 +159,7 @@ export function StatsTab({ history, roster, part2, selected, onSelect, onOpen, b
       {missing && <p className="notice">{missing} hasn't been in a recorded battle this run yet.</p>}
       <RunSummary run={run} battles={battles} onOpen={onOpen} />
       {battlesSection}
+      <BookmarksSection battles={battles} />
       <LogSearchSection battles={battles} />
       <PersonalBestsSection version={history} />
       <Records run={run} characters={characters} onOpen={onOpen} roster={portraitOf}

@@ -251,6 +251,18 @@ class EnemyStats(BaseModel):
 MAP_SIZE = 32  # battle maps are at most 32 x 32 tiles (the game's terrain grids are that size)
 
 
+class BattleBookmark(BaseModel):
+    """A moment of a recorded battle the player marked: a row of its log (the chronicle's row key), when it was, and
+    an optional label ("the crit that saved Hilda")."""
+
+    key: str = Field(min_length=1, max_length=120)
+    t: float = Field(0, ge=0)
+    label: str = Field("", max_length=80)
+
+
+MAX_BOOKMARKS = 100
+
+
 class MapStep(BaseModel):
     """Where units stood after one step of the game's history (the standing timeline), for replaying the battle on
     the map. Only the units the step changed are listed; the first step lists everyone."""
@@ -501,6 +513,8 @@ class Battle(BaseModel):
     # The outlook (domain/outlook.outlook) as last worked out: at the start of the battle, when your phase ends and
     # after a Divine Pulse. It holds in between (None: not worked out yet, so it's worked out on demand).
     outlook_at: dict | None = None
+    # Moments the player bookmarked in the log, in the order they happen.
+    bookmarks: list[BattleBookmark] = Field(default_factory=list)
 
     def seconds(self, at: datetime | None = None) -> float:
         end = self.ended_at or at or now()
