@@ -1,7 +1,7 @@
 /**
  * The Roster's Recruitment window: who joined the army and in which battle they first fought for it, and by house, who
  * isn't in the army yet and whether the run's route still lets them join (recruitment.ts). Opened from the Roster's
- * header.
+ * header. A unit's name opens them on the Roster, and someone not in the army their Archive entry.
  */
 import { CONCEPT_ICON } from "../icons/concepts";
 import "./recruitment.css";
@@ -14,6 +14,7 @@ import { battleName } from "./battle/scenarios";
 import { plural } from "../format";
 import { AffiliationIcon } from "./AffiliationIcon";
 import { Icon } from "./Icon";
+import { CharLink, UnitLink } from "./Links";
 import { Modal } from "./Modal";
 import { KeyPortrait, Portrait } from "./ui";
 
@@ -38,7 +39,7 @@ export function RecruitmentButton(props: Props) {
   );
 }
 
-function RecruitmentWindow({ units, runId, route, part2, battleVersion, onClose }: Props & { onClose: () => void }) {
+export function RecruitmentWindow({ units, runId, route, part2, battleVersion, onClose }: Props & { onClose: () => void }) {
   const ref = useReference();
   const [battles, setBattles] = useState<Battle[] | null>(null);
   useEffect(() => {
@@ -58,7 +59,7 @@ function RecruitmentWindow({ units, runId, route, part2, battleVersion, onClose 
         {r.joined.map((e) => (
           <li key={e.unit.key} className={e.unit.death ? "fallen" : undefined}>
             <Portrait unit={e.unit} part2={part2} size={32} />
-            <b>{e.unit.name}</b>
+            <b><UnitLink unitKey={e.unit.key} name={e.unit.name} before={onClose} /></b>
             <span className="recruitment-where">{joinedLine(e)}{e.unit.death ? " · fallen" : ""}</span>
           </li>
         ))}
@@ -81,7 +82,7 @@ function RecruitmentWindow({ units, runId, route, part2, battleVersion, onClose 
                 {h.people.map((p) => (
                   <li key={p.key} className={`recruit ${p.status}`}>
                     <KeyPortrait portraitKey={p.key} name={p.name} part2={part2} size={28} />
-                    <span>{p.name}</span>
+                    <span><CharLink charKey={p.key}>{p.name}</CharLink></span>
                     <small>{statusLabel(p.status)}</small>
                   </li>
                 ))}

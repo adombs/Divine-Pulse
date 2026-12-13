@@ -1,7 +1,8 @@
 /**
  * The Roster's Fallen window: every unit the run lost, in the order they fell (fallen.ts), with where, when and to
  * whom, the level and class they had then, and the battles they fought before. Each opens the battle's replay at the
- * fall. Opened from the Fallen divider in the Roster's list.
+ * fall. Opened from the Fallen divider in the Roster's list. A name opens the unit on the Roster, a class or a named
+ * foe its Archive entry.
  */
 import { CONCEPT_ICON } from "../icons/concepts";
 import "./fallen.css";
@@ -12,6 +13,7 @@ import { fallenLine, fallenList } from "../fallen";
 import { battleName } from "./battle/scenarios";
 import { plural } from "../format";
 import { Icon } from "./Icon";
+import { CharNameLink, ClassLink, UnitLink } from "./Links";
 import { Modal } from "./Modal";
 import { Portrait } from "./ui";
 
@@ -36,7 +38,7 @@ export function FallenButton(props: Props) {
   );
 }
 
-function FallenWindow({ units, runId, part2, battleVersion, onClose }: Props & { onClose: () => void }) {
+export function FallenWindow({ units, runId, part2, battleVersion, onClose }: Props & { onClose: () => void }) {
   const nav = useNav();
   const [battles, setBattles] = useState<Battle[] | null>(null);
   useEffect(() => {
@@ -53,13 +55,15 @@ function FallenWindow({ units, runId, part2, battleVersion, onClose }: Props & {
           <li key={e.unit.key} className="fallen-entry">
             <Portrait unit={e.unit} part2={part2} size={44} />
             <div className="fallen-text">
-              <b>{e.unit.name}</b>
+              <b><UnitLink unitKey={e.unit.key} name={e.unit.name} before={onClose} /></b>
               <span className="fallen-then">
-                {[e.className, e.level !== null ? `level ${e.level}` : null].filter(Boolean).join(", ")}
+                {e.className && <ClassLink name={e.className} />}
+                {e.className && e.level !== null && ", "}
+                {e.level !== null && `level ${e.level}`}
                 {(e.className || e.level !== null) && " · "}
                 {e.battlesBefore ? `${plural(e.battlesBefore, "battle")} before` : "their first battle"}
               </span>
-              <span className="fallen-where">{fallenLine(e)}</span>
+              <span className="fallen-where">{(e.battle || e.where) && e.by ? <>{fallenLine({ ...e, by: null })}, to <CharNameLink name={e.by} /></> : fallenLine(e)}</span>
             </div>
             {e.battle && (
               <button type="button" className="btn small" onClick={() => { onClose(); nav.go({ page: "battle", id: e.battle!.id, fell: e.unit.key }); }} title="Open the battle's replay at the fall">
