@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { addPath, describeRunning, samePath, samePaths } from "../src/gamesView.ts";
+import { GAME_FEATURES, featuresOf } from "../src/games.ts";
 
 const games = [
   { id: "fe3h", name: "Fire Emblem: Three Houses", console: "switch", console_name: "Nintendo Switch", support: "full" },
@@ -25,4 +26,15 @@ test("a running program says which game is open and whether it is read", () => {
   assert.equal(idle.headline, "Citra (Nintendo 3DS): no supported game open");
   assert.equal(idle.detail, "Window: Citra Nightly 2104");
   assert.equal(describeRunning(running({ name: "MyCitra", console_name: null }), games).detail, "No window title to read the game from");
+});
+
+test("a Three Houses run, one from before games and no run at all have every Three Houses feature", () => {
+  assert.deepEqual(featuresOf({ game: "fe3h" }), { ebst: true, battalions: true, routes: true });
+  assert.equal(featuresOf(null), GAME_FEATURES.fe3h);
+  assert.equal(featuresOf({}), GAME_FEATURES.fe3h);
+});
+
+test("an Awakening run hides eBST, battalions and routes; a game this build doesn't know is Three Houses", () => {
+  assert.deepEqual(featuresOf({ game: "fea" }), { ebst: false, battalions: false, routes: false });
+  assert.equal(featuresOf({ game: "fe99" }), GAME_FEATURES.fe3h);
 });

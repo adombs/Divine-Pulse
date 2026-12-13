@@ -30,6 +30,7 @@ import {
   OtherKey,
   typeLabel,
 } from "../ebst";
+import { featuresOf, type GameFeatures } from "../games";
 import { ToastState } from "./Toasts";
 import { Portrait, StatTip, Switch, TypeButtons } from "./ui";
 import { useAffiliationIcon } from "./AffiliationIcon";
@@ -152,15 +153,19 @@ interface Props {
 
 export function Dashboard({ run, units, flashKey, part2, onGoToRuns, toasts }: Props) {
   const [view] = useState(savedView);
-  const { sort, header: sortHeader } = useSort<SortKey>(view.sort, ["name"]);
+  const features = featuresOf(run);
+  const { sort: picked, header: sortHeader } = useSort<SortKey>(view.sort, ["name"]);
+  // A game without eBST sorts by Score where eBST was picked (the choice is kept for Three Houses runs).
+  const sort = picked.key === "ebst" && !features.ebst ? { ...picked, key: "score" as SortKey } : picked;
+  const cols = features.ebst ? NUMERIC_COLS : NUMERIC_COLS.filter((c) => c.key !== "ebst");
   const [mode, setMode] = useState<Mode>(view.mode);
   useEffect(() => {
     try {
-      localStorage.setItem(VIEW_KEY, JSON.stringify({ sort, mode }));
+      localStorage.setItem(VIEW_KEY, JSON.stringify({ sort: picked, mode }));
     } catch {
       /* storage unavailable */
     }
-  }, [sort, mode]);
+  }, [picked, mode]);
   const [filter, setFilter] = useState("");
   const nav = useNav();
   const selected = nav.route.id ?? null;
@@ -225,12 +230,12 @@ export function Dashboard({ run, units, flashKey, part2, onGoToRuns, toasts }: P
 
   // Each unit keeps its own HP/Mv/Dex/Spd/Lck/Cha toggles; only the two types are swapped.
   const lens: Lens = useMemo(() => {
-    if (!compare.on) return null;
+    if (!compare.on || !features.ebst) return null;
     return {
       name: `${typeLabel(compare.offense)} / ${typeLabel(compare.defense)}`,
       cfgFor: (u: Unit) => ({ ...u.ebst_effective, offense: compare.offense, defense: compare.defense }),
     };
-  }, [compare.on, compare.offense, compare.defense]);
+  }, [compare.on, compare.offense, compare.defense, features.ebst]);
 
   // Follow whichever unit was just scanned.
   useEffect(() => {
@@ -253,7 +258,7 @@ export function Dashboard({ run, units, flashKey, part2, onGoToRuns, toasts }: P
       return Number(!!a.death) - Number(!!b.death)
         || compareValues(valueOf(a, sort.key, mode, lens), valueOf(b, sort.key, mode, lens)) * sort.dir || a.name.localeCompare(b.name);
     });
-  }, [units, sort, mode, filter, lens, people, houseOf]);
+  }, [units, sort.key, sort.dir, mode, filter, lens, people, houseOf]);
 
   // With none picked, the first row's card shows.
   const current = units.find((u) => u.key === selected) ?? sorted[0] ?? null;
@@ -339,6 +344,7 @@ export function Dashboard({ run, units, flashKey, part2, onGoToRuns, toasts }: P
               part2={part2}
               toasts={toasts}
               marks={marksOf(current)}
+              features={features}
             />
           )
         }
@@ -349,7 +355,7 @@ export function Dashboard({ run, units, flashKey, part2, onGoToRuns, toasts }: P
           <FilterMenu count={peopleCount} onClear={clearPeople} chips={<PeopleFilterChips fields={["affiliation", "status"]} />}>
             <PeopleFilterFields fields={["affiliation", "status"]} />
           </FilterMenu>
-          {units.length > 0 && (
+          {units.length > 0 && features.ebst && (
             <span className="battle-filter" title="Compare everyone with the same offense and defense types">
               <Switch checked={compare.on} onChange={(on) => setCompare({ ...compare, on })} label="Compare as" />
             </span>
@@ -385,7 +391,7 @@ export function Dashboard({ run, units, flashKey, part2, onGoToRuns, toasts }: P
               <thead>
                 <tr>
                   {header("name", "Name", undefined, "left")}
-                  {NUMERIC_COLS.map((c) =>
+                  {cols.map((c) =>
                     c.key === "ebst" && lens
                       ? header(c.key, c.label, `${c.label} compared as ${lens.name} for every unit`, "ebst-col comparing")
                       : header(c.key, c.label, c.title, c.key === "ebst" ? "ebst-col" : ""),
@@ -402,7 +408,7 @@ export function Dashboard({ run, units, flashKey, part2, onGoToRuns, toasts }: P
                     <Fragment key={u.key}>
                     {firstDead && (
                       <tr className="fallen-divider">
-                        <th colSpan={NUMERIC_COLS.length + 1} scope="rowgroup"><span><Icon name={CONCEPT_ICON.dead} />Fallen</span></th>
+                        <th colSpan={cols.length + 1} scope="rowgroup"><span><Icon name={CONCEPT_ICON.dead} />Fallen</span></th>
                       </tr>
                     )}
                     <tr
@@ -434,7 +440,7 @@ export function Dashboard({ run, units, flashKey, part2, onGoToRuns, toasts }: P
                           </div>
                         </div>
                       </td>
-                      {NUMERIC_COLS.map((c) => {
+                      {cols.map((c) => {
                         if (c.key === "ebst") {
                           return (
                             <td key={c.key} className="num ebst-col" title={describeEbst(cfg) + suffix}>
@@ -524,9 +530,11 @@ interface CardProps {
   toasts: ToastState;
   /** The unit's Roster marks as they stand (saving included), drawn left of the name in the Name field. */
   marks: Mark[];
+  /** What the run's game has (eBST, battalions). */
+  features: GameFeatures;
 }
 
-function UnitCard({ unit, units, runId, mode, lens, part2, toasts, marks }: CardProps) {
+function UnitCard({ unit, units, runId, mode, lens, part2, toasts, marks, features }: CardProps) {
   const left: StatKey[] = ["str", "mag", "dex", "spd"];
   const right: StatKey[] = ["lck", "def", "res", "cha"];
   const values = valuesFor(unit, mode);
@@ -659,11 +667,11 @@ function UnitCard({ unit, units, runId, mode, lens, part2, toasts, marks }: Card
         title="Stats"
         icon={CONCEPT_ICON.growth}
         right={
-          <>
+          features.ebst && (
             <StatTip k="ebst" extra={`This unit: ${describeEbst(cfg)}.`}>
               <span className="bst-chip">eBST {fmtEbst(own.ebst)}</span>
             </StatTip>
-          </>
+          )
         }
       >
         <div className="roster-stat-panel">
@@ -688,10 +696,10 @@ function UnitCard({ unit, units, runId, mode, lens, part2, toasts, marks }: Card
           <div>{right.map(statRow)}</div>
         </div>
 
-        <div className="ebst-setup">
+        {features.ebst && <div className="ebst-setup">
           <TypeButtons label="Offense" value={cfg.offense} onChange={(offense) => setEbst({ offense })} />
           <TypeButtons label="Defense" value={cfg.defense} onChange={(defense) => setEbst({ defense })} />
-        </div>
+        </div>}
         {lens && (
           <p className="compare-note">
             The roster is comparing everyone as <b>{lens.name}</b> (for {unit.name}: eBST {fmtEbst(resultFor(unit, mode, lens).ebst)}).
@@ -804,9 +812,11 @@ function UnitCard({ unit, units, runId, mode, lens, part2, toasts, marks }: Card
         )}
       </Section>
 
-      <Section title="Battalion" icon={CONCEPT_ICON.battalion} summary={unit.battalion || (unit.battalion === "" ? "No battalion" : "Not read yet")}>
-        <BattalionPanel unit={unit} scope="run" />
-      </Section>
+      {features.battalions && (
+        <Section title="Battalion" icon={CONCEPT_ICON.battalion} summary={unit.battalion || (unit.battalion === "" ? "No battalion" : "Not read yet")}>
+          <BattalionPanel unit={unit} scope="run" />
+        </Section>
+      )}
 
       <Section title="Class Mastery" icon={CONCEPT_ICON.mastery} summary={unit.mastered_classes ? plural(unit.mastered_classes.length, "class", "classes") : "Not read yet"}>
         <ClassMasteryPanel unit={unit} />

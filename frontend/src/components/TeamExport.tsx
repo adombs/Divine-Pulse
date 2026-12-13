@@ -12,6 +12,7 @@ import "./team-export.css";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { readTeamExportView, type TeamExportView } from "../teamExportView";
 import { api, LABELS, type Battle, type RunSummary, type Unit, type ValueKey } from "../api";
+import { featuresOf } from "../games";
 import { tidyAbility } from "../appearance";
 import { plural } from "../format";
 import { SCORE_EXPLANATION, fmtScore } from "../score";
@@ -265,7 +266,7 @@ function TeamExportDialog({ run, units, part2, onClose }: { run: RunSummary; uni
                 <div className="team-rows">
                   {rows.map((row, r) => (
                     <div key={r} className="team-row">
-                      {row.map((u) => <LoadoutCard key={u.key} unit={u} part2={part2} face={options.face} />)}
+                      {row.map((u) => <LoadoutCard key={u.key} unit={u} part2={part2} face={options.face} battalions={featuresOf(run).battalions} />)}
                     </div>
                   ))}
                 </div>
@@ -694,7 +695,7 @@ export function UnitFaceImage({ unit, part2, size, face }: { unit: Unit; part2: 
 
 /** A unit's loadout: who it is, its stats and BST, then what it carries and knows in columns beside that, no taller
  * than it, so every card is the same height. */
-export function LoadoutCard({ unit, part2, face, maxColumns }: { unit: Unit; part2: boolean; face: ExportFace; maxColumns?: number }) {
+export function LoadoutCard({ unit, part2, face, maxColumns, battalions = true }: { unit: Unit; part2: boolean; face: ExportFace; maxColumns?: number; /** Whether the run's game has battalions (a line for it last). */ battalions?: boolean }) {
   const carried = (unit.inventory ?? []).filter((it) => it.kind !== "spell");
   const spells = (unit.inventory ?? []).filter((it) => it.kind === "spell");
   const abilities = [unit.personal_ability, ...unit.abilities].filter(Boolean).map(tidyAbility);
@@ -760,7 +761,7 @@ export function LoadoutCard({ unit, part2, face, maxColumns }: { unit: Unit; par
     icon: c.tier ? <TierIcon tier={c.tier} size={22} decorative /> : <span />,
     name: c.name,
   })));
-  pieces.push({
+  if (battalions) pieces.push({
     key: "battalion",
     node: (
       <p className="team-card-battalion">
