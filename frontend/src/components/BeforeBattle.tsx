@@ -1,6 +1,6 @@
 /**
  * The Roster's Before battle window: one list of what to sort out before deploying, unit by unit (beforeBattle.ts).
- * A unit's name opens them on the Roster. The limits for "about to run out" and "low endurance" are the player's,
+ * A unit's name opens them on the Roster; a class, item or battalion a line names opens its Archive entry. The limits for "about to run out" and "low endurance" are the player's,
  * kept in this browser.
  */
 import { CONCEPT_ICON } from "../icons/concepts";
@@ -15,6 +15,7 @@ import { battalionReference } from "../reference/battalions";
 import { tidyAbility } from "../appearance";
 import { plural } from "../format";
 import { Icon, type IconName } from "./Icon";
+import { BattalionLink, ClassLink, LinkedDescription } from "./Links";
 import { Modal } from "./Modal";
 import { Portrait } from "./ui";
 
@@ -111,14 +112,16 @@ function BeforeBattleWindow({ units, runId, part2, battleVersion, onOpen, onClos
           <ul className="before-battle-units">
             {checks.map(({ unit, lines }) => (
               <li key={unit.key}>
-                <button type="button" className="before-battle-who link-btn" onClick={() => onOpen(unit.key)} title={`Open ${unit.name} on the Roster`}>
-                  <Portrait unit={unit} part2={part2} size={32} />
-                  <b>{unit.name}</b>
-                  {unit.class_name && <span className="muted small">{unit.class_name}</span>}
-                </button>
+                <div className="before-battle-who">
+                  <button type="button" className="link-btn" onClick={() => onOpen(unit.key)} title={`Open ${unit.name} on the Roster`}>
+                    <Portrait unit={unit} part2={part2} size={32} />
+                    <b>{unit.name}</b>
+                  </button>
+                  {unit.class_name && <span className="muted small"><ClassLink name={unit.class_name} /></span>}
+                </div>
                 <ul className="before-battle-lines">
                   {lines.map((line, i) => (
-                    <li key={i} className={`before-battle-${line.kind}`}><Icon name={ICON[line.kind]} /> {line.text}</li>
+                    <li key={i} className={`before-battle-${line.kind}`}><Icon name={ICON[line.kind]} /> <CheckLine unit={unit} kind={line.kind} text={line.text} /></li>
                   ))}
                 </ul>
               </li>
@@ -128,6 +131,13 @@ function BeforeBattleWindow({ units, runId, part2, battleVersion, onOpen, onClos
       )}
     </Modal>
   );
+}
+
+/** A check's line with its names linked: the unit's battalion, and the items and classes the line names. */
+export function CheckLine({ unit, kind, text }: { unit: Unit; kind: CheckKind; text: string }) {
+  const battalion = unit.battalion;
+  if (kind === "battalion" && battalion && text.startsWith(battalion)) return <span><BattalionLink name={battalion} /><LinkedDescription text={text.slice(battalion.length)} /></span>;
+  return <span><LinkedDescription text={text} /></span>;
 }
 
 function safeParse(raw: string): unknown {

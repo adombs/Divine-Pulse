@@ -14,6 +14,7 @@ import { characterKeyOfUnit } from "../portraits";
 import { compareUnits, initialPicks, MAX_COMPARED, MIN_COMPARED, togglePick, type ComparedUnit } from "../unitComparison";
 import { fmtScore } from "../score";
 import { Icon, IconButton } from "./Icon";
+import { ClassLink, UnitLink } from "./Links";
 import { Modal } from "./Modal";
 import { Portrait } from "./ui";
 
@@ -51,7 +52,7 @@ export function CompareUnitsButton(props: Props) {
 /** What was compared last, while the app stays open, to open with again. */
 let lastPicks: string[] = [];
 
-function CompareUnitsWindow({ units, runId, current, part2, valuesOf, ebstOf, fmtEbst, valuesLabel, lensName, battleVersion, onClose }: Props & { onClose: () => void }) {
+export function CompareUnitsWindow({ units, runId, current, part2, valuesOf, ebstOf, fmtEbst, valuesLabel, lensName, battleVersion, onClose }: Props & { onClose: () => void }) {
   const listed = useMemo(() => units.map((u) => u.key), [units]);
   const [picks, setPicksState] = useState(() => initialPicks(listed, current, lastPicks));
   const setPicks = (next: string[]) => {
@@ -128,8 +129,8 @@ function CompareUnitsWindow({ units, runId, current, part2, valuesOf, ebstOf, fm
                     <Portrait unit={u} part2={part2} size={40} />
                     <IconButton icon={CONCEPT_ICON.close} label={`Stop comparing ${u.name}`} onClick={() => setPicks(togglePick(picks, u.key))} />
                   </div>
-                  <b>{u.name}</b>
-                  {u.class_name && <span className="muted small">{u.class_name}</span>}
+                  <b><UnitLink unitKey={u.key} name={u.name} before={onClose} /></b>
+                  {u.class_name && <span className="muted small"><ClassLink name={u.class_name} /></span>}
                 </th>
               ))}
             </tr>
