@@ -1,6 +1,7 @@
 /**
- * Enemy danger zones on the battle map: every tile another unit could attack on its next phase, as the game's own
- * danger-zone view shows it. Pure: the Minimap only shades what this returns.
+ * Enemy danger zones on the battle map: every tile another unit could move to or attack on its next phase, as the
+ * game's own danger zones show them. Which zones to show is the game's (gamemem/danger.py: its Danger Area and the
+ * enemies marked with A); this works out the tiles. Pure: the Minimap only shades what this returns.
  *
  * Each unit that isn't on your side walks as far as its movement goes (EnemyStats.movement as last read; MOVE where it
  * wasn't), paying each tile's cost for how it moves (on foot, thieves, cavalry, mages, fliers, monsters: the same table
@@ -126,6 +127,8 @@ export function dangerZones(board: Board, battle: Pick<Battle, "enemy_stats">): 
     const zone = new Set<string>();
     for (const at of best.keys()) {
       const [x, y] = at.split(",").map(Number);
+      // The game shades the tiles it can move to as well as those it can strike.
+      for (const [tx, ty] of tilesOf({ ...p, x, y })) zone.add(key(tx, ty));
       // It can end where it stands, or on a tile no one else holds (all of them, for a big unit).
       const ends = tilesOf({ ...p, x, y }).every(([tx, ty]) => own.has(key(tx, ty)) || !taken.has(key(tx, ty)));
       if (!ends) continue;

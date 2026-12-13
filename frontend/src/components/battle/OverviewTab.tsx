@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { api, type Battle, type BattleBookmark } from "../../api";
 import { currentBookmarks, rememberBookmarks, toggleBookmark } from "../../bookmarks";
 import { chronicle, fallBeat } from "./chronicle";
-import { OverviewMap } from "./Minimap";
+import { MapLayerControls, OverviewMap, useMapLayers } from "./Minimap";
 import type { Item } from "./model";
 import { LogView } from "./LogTab";
 import { KeyStats, OutlookCard, TrendChart } from "./parts";
@@ -42,6 +42,7 @@ export function OverviewTab({ battle, items, seconds, fell = null, moment = null
     setMarks(next);
     api.setBookmarks(battle.run_id, battle.id, next).then((r) => { rememberBookmarks(battle.id, r.bookmarks); setMarks(r.bookmarks); }, () => setMarks(before));
   };
+  const layers = useMapLayers(battle, items);
   const stats = replayStats(battle, replay, seconds);
   const chance = stats.chance;
   // The history position the replay is at, when that is on the timeline that stands (the last segment).
@@ -50,10 +51,14 @@ export function OverviewTab({ battle, items, seconds, fell = null, moment = null
   return (
     <div className="overview">
       <div className="overview-map">
-        <OverviewMap battle={battle} replay={replay} items={items} />
+        <OverviewMap battle={battle} replay={replay} layers={layers} />
       </div>
+      {/* The units list, shorter, with the heatmap's switch under it rather than over the map. */}
       <div className="overview-units">
-        <UnitStatus battle={battle} replay={replay} />
+        <div className="overview-units-list">
+          <UnitStatus battle={battle} replay={replay} />
+        </div>
+        <MapLayerControls battle={battle} layers={layers} />
       </div>
       <div className="overview-log log-scroll">
         <LogView

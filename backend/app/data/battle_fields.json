@@ -13,6 +13,8 @@
     "cursor_x": "0xdb0c4",
     "cursor_y": "0xdb0c8",
     "fog": "0xdb511",
-    "lit_tiles": "0xdeb20"
+    "lit_tiles": "0xdeb20",
+    "danger_area": "0xdee12",
+    "danger_marks": "0xdd508"
   }
 }

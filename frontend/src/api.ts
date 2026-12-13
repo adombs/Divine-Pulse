@@ -616,6 +616,9 @@ export interface Battle {
   terrain_tiles?: Record<string, TerrainTile>;
   /** The tile the game's map cursor is on, as last read (null: not read). The Map tab follows it. */
   cursor?: [number, number] | null;
+  /** The danger zones the game shows now (live): its Danger Area (ZR) on, and the slots of the enemies marked with A. */
+  danger_area?: boolean;
+  danger_marked?: number[];
   /** The outlook over the battle: a point whenever it changed. */
   trend: TrendPoint[];
   /** Moments the player bookmarked, in time order (absent from older battles). */

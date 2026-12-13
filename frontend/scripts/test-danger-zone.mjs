@@ -36,8 +36,9 @@ test("forest costs two on foot, walls stop it, and an unread movement is 5", () 
 test("bows reach two, not one; magic reaches one and two", () => {
   const b = board(["000000000"], [piece("e:1", 0, 0, { weapon: "bow" }), piece("e:2", 8, 0, { weapon: "reason" })]);
   const zones = dangerZones(b, { enemy_stats: { 1: { slot: 1, side: "enemy", movement: 0 }, 2: { slot: 2, side: "enemy", movement: 0 } } });
-  assert.deepEqual([...zones.get("e:1")].sort(), ["2,0"]);
-  assert.deepEqual([...zones.get("e:2")].sort(), ["6,0", "7,0"]);
+  // Their own tiles too: the game shades where a unit can stand as well as what it can strike.
+  assert.deepEqual([...zones.get("e:1")].sort(), ["0,0", "2,0"]);
+  assert.deepEqual([...zones.get("e:2")].sort(), ["6,0", "7,0", "8,0"]);
 });
 
 test("your units block the way; the enemy's own side can be passed but not ended on", () => {
@@ -98,7 +99,7 @@ test("cells count how many units reach a tile, or one unit's alone", () => {
   assert.deepEqual(dangerCells(zones, "e:2"), [{ x: 2, y: 1, n: 1 }]);
 });
 
-test("picked enemies: only their zones; none picked is everyone's", () => {
+test("the marked enemies' zones alone; no marks is everyone's", () => {
   const zones = new Map([["e:1", new Set(["1,1", "2,1"])], ["e:2", new Set(["2,1"])], ["e:3", new Set(["5,5"])]]);
   const tiles = (cells) => cells.map((c) => `${c.x},${c.y}:${c.n}`).sort();
   assert.deepEqual(tiles(dangerCells(zones, new Set(["e:1", "e:3"]))), ["1,1:1", "2,1:1", "5,5:1"]);

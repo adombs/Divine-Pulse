@@ -72,13 +72,9 @@ interface Props {
   annotations?: Record<Annotation, boolean>;
   /** Shade the tiles by these counts (the recorded battle's heatmap), under the units. */
   heat?: { heat: Heat; metric: HeatMetric } | null;
-  /** Shade every tile another unit could attack next phase (dangerZone.dangerZones), by piece id; hovering one of
-   * those units shows its own alone. */
-  danger?: Map<string, Set<string>> | null;
-  /** The units whose zones are switched on (none: everyone's), marked on the map. */
-  dangerPicked?: ReadonlySet<string>;
-  /** With the danger zone on, clicking one of its units switches that unit's zone on or off (instead of onPick). */
-  onDangerPick?: (id: string) => void;
+  /** The danger zones the game shows (gamemem/danger.py), as dangerZone.dangerZones works them out: every other
+   * unit's in purple while its Danger Area is on (`all`), and the units marked with A in red (`marked`, piece ids). */
+  danger?: { zones: Map<string, Set<string>>; all: boolean; marked: ReadonlySet<string> } | null;
 }
 
 function useMinimapIndex(): MinimapIndex {
@@ -238,7 +234,7 @@ function stage(board: Board, animation: StepAnimation | null | undefined, keep: 
   return { drawn, effects };
 }
 
-export function Minimap({ board, selected, focus, action, animation, onPick, size = "full", part2 = false, label, zoom, cursor, onWheelAt, onDrag, panMs, annotations = ALL_ANNOTATIONS, heat, danger, dangerPicked, onDangerPick }: Props) {
+export function Minimap({ board, selected, focus, action, animation, onPick, size = "full", part2 = false, label, zoom, cursor, onWheelAt, onDrag, panMs, annotations = ALL_ANNOTATIONS, heat, danger }: Props) {
   const automatic = useContext(PortraitPhaseContext) === "auto";
   const uid = useId().replace(/:/g, "");
   const svg = useRef<SVGSVGElement>(null);
@@ -287,15 +283,7 @@ export function Minimap({ board, selected, focus, action, animation, onPick, siz
     if (!onDrag || !zoom || e.button !== 0) return;
     drag.current = { x: e.clientX, y: e.clientY, moved: false, id: e.pointerId };
   };
-  // With the danger zone on, the unit under the pointer whose own zone is shown alone (null: everyone's).
-  const [dangerOnly, setDangerOnly] = useState<string | null>(null);
   const onPointerMove = (e: ReactPointerEvent) => {
-    if (danger && !drag.current?.moved) {
-      const at = toTiles(e.clientX, e.clientY);
-      const over = at && board.pieces.find((p) => !p.down && danger.has(p.id) && at[0] >= p.x && at[0] < p.x + p.span && at[1] >= p.y && at[1] < p.y + p.span);
-      const id = over ? over.id : null;
-      if (id !== dangerOnly) setDangerOnly(id);
-    }
     const d = drag.current;
     if (!d || !onDrag) return;
     // The button was let go somewhere we didn't hear about (outside the window, over a menu): the drag is over.
@@ -318,9 +306,9 @@ export function Minimap({ board, selected, focus, action, animation, onPick, siz
   const ownUrl = useGameImageUrl(candidate?.imported ?? "");
   const own = candidate && ownUrl ? { ...candidate, href: ownUrl } : null;
   const runs = useMemo(() => (terrain ? terrainRuns(terrain) : []), [terrain]);
-  // The unit under the pointer alone; else the units picked; else everyone.
-  const dangerHover = dangerOnly && danger?.has(dangerOnly) ? dangerOnly : null;
-  const dangerShown = useMemo(() => (danger ? dangerCells(danger, dangerHover ?? dangerPicked ?? null) : []), [danger, dangerHover, dangerPicked]);
+  // As the game shades them: everyone's in purple (its Danger Area), the marked units' in red over it.
+  const dangerAll = useMemo(() => (danger?.all ? dangerCells(danger.zones) : []), [danger]);
+  const dangerMarked = useMemo(() => (danger && danger.marked.size ? dangerCells(danger.zones, danger.marked) : []), [danger]);
   const marks = useMemo(() => (terrain ? tileMarks(terrain, tiles) : []), [terrain, tiles]);
   // Breakable walls already broken: their icon goes.
   const broken = new Set(pieces.filter((p) => p.object && p.down).map((p) => `${p.x},${p.y}`));
@@ -348,8 +336,7 @@ export function Minimap({ board, selected, focus, action, animation, onPick, siz
   const targetedIds = new Set(shownActs.flatMap(({ a, target }) => (a.kind === "attack" && target ? [target.id] : [])));
   const { drawn, effects } = stage(board, animation, focus ? (selected ?? null) : null);
   const mid = (n: number) => n + 0.5;
-  const pick = (id: string) => (danger && onDangerPick && danger.has(id) ? onDangerPick(id) : onPick?.(id));
-  const pickable = !!onPick || (!!danger && !!onDangerPick);
+  const pick = (id: string) => onPick?.(id);
   const onKey = (e: KeyboardEvent, id: string) => {
     if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();
@@ -376,7 +363,6 @@ export function Minimap({ board, selected, focus, action, animation, onPick, siz
       }}
       onPointerLeave={() => {
         if (!drag.current?.moved) drag.current = null;
-        setDangerOnly(null);
       }}
     >
       <defs>
@@ -439,11 +425,14 @@ export function Minimap({ board, selected, focus, action, animation, onPick, siz
           ))}
         </g>
       )}
-      {dangerShown.length > 0 && (
-        <g className={`map-danger${dangerHover ? " one" : ""}`} shapeRendering="crispEdges">
-          {dangerShown.map((c) => (
-            <rect key={`${c.x},${c.y}`} className={`danger-l${Math.min(3, c.n)}`} x={c.x} y={c.y} width={1} height={1} />
-          ))}
+      {dangerAll.length > 0 && (
+        <g className="map-danger all" shapeRendering="crispEdges">
+          {dangerAll.map((c) => <rect key={`${c.x},${c.y}`} x={c.x} y={c.y} width={1} height={1} />)}
+        </g>
+      )}
+      {dangerMarked.length > 0 && (
+        <g className="map-danger marked" shapeRendering="crispEdges">
+          {dangerMarked.map((c) => <rect key={`${c.x},${c.y}`} x={c.x} y={c.y} width={1} height={1} />)}
         </g>
       )}
       {/* Each acting unit's army colours its arrows, badges and impact rings (as the replay labels do). */}
@@ -473,9 +462,9 @@ export function Minimap({ board, selected, focus, action, animation, onPick, siz
           acting={annotations.frames && actingIds.has(d.piece.id)}
           targeted={annotations.frames && targetedIds.has(d.piece.id)}
           hpBar={annotations.hp}
-          marked={!!danger && !!dangerPicked?.has(d.piece.id)}
-          onPick={pickable ? pick : undefined}
-          onKey={pickable ? onKey : undefined}
+          marked={!!danger?.marked.has(d.piece.id)}
+          onPick={onPick ? pick : undefined}
+          onKey={onPick ? onKey : undefined}
         />
       ))}
       {annotations.aims && shownActs.map(({ actor, target, aimed, side, moved }, i) => moved && target && (
@@ -594,7 +583,7 @@ const Token = memo(function Token({
   targeted?: boolean;
   /** Draw its HP bar (in the full map). */
   hpBar?: boolean;
-  /** Its danger zone is one of those switched on. */
+  /** Marked in the game (A): its danger zone is shown in red. */
   marked?: boolean;
   onPick?: (id: string) => void;
   onKey?: (e: KeyboardEvent, id: string) => void;
@@ -941,61 +930,61 @@ export function MapSection({ battle, id }: { battle: Battle; id: string }) {
 
 /** The Overview's map: as big as the space it has, with the same replay as the Map tab along its side, following the
  * game's cursor live (or the action in a replay); picking a unit opens the Map tab at it. */
-export function OverviewMap({ battle, replay, items }: { battle: Battle; replay: Replay; items: Item[] }) {
-  const nav = useBattleNav();
-  const { board, at, cursor } = replay;
-  const [layout] = useState(loadBattleOverlaySettings);
-  const stacks = cornerStacks(layout);
+/** The recorded battle's heatmap and its switch. The Overview keeps it, so the switch sits under the units list rather
+ * than over the map. (The danger zones have no switch here: the map shows what the game shows, battle.danger_area and
+ * battle.danger_marked.) */
+export type MapLayers = ReturnType<typeof useMapLayers>;
+
+export function useMapLayers(battle: Battle, items: Item[]) {
   // A recorded battle's heatmap: off until asked for.
   const [heatOn, setHeatOn] = useState(false);
   const [heatOptions, setHeatOptions] = useState<HeatOptions>(DEFAULT_HEAT);
   const canHeat = !battle.active && hasMap(battle) && heatTurns(battle) !== null;
   const heat = useMemo(() => (heatOn && canHeat ? heatCounts(battle, items, heatOptions) : null), [heatOn, canHeat, battle, items, heatOptions]);
-  // Enemy danger zones, live and at any step of a replay: off until asked for.
-  const [dangerOn, setDangerOn] = useState(false);
-  const danger = useMemo(() => (dangerOn ? dangerZones(board, battle) : null), [dangerOn, board, battle]);
-  // The units whose zones are switched on by clicking them (none: everyone's). Ones that fell drop out on their own:
-  // they have no zone.
-  const [dangerPicked, setDangerPicked] = useState<ReadonlySet<string>>(() => new Set());
-  const picked = danger ? [...dangerPicked].filter((id) => danger.has(id)).length : 0;
-  const toggleDanger = (id: string) =>
-    setDangerPicked((now) => {
-      const next = new Set(now);
-      if (!next.delete(id)) next.add(id);
-      return next;
-    });
+  return { heatOn, setHeatOn, heatOptions, setHeatOptions, canHeat, heat };
+}
+
+/** The heatmap's switch and, while it's on, its options. Nothing for a battle that can't have one (a live one). */
+export function MapLayerControls({ battle, layers }: { battle: Battle; layers: MapLayers }) {
+  const { canHeat, heatOn, setHeatOn, heat, heatOptions, setHeatOptions } = layers;
+  if (!canHeat) return null;
+  return (
+    <div className="map-layers">
+      <div className="map-layers-row">
+        <button type="button" className={`chip heat-toggle${heatOn ? " active" : ""}`} aria-pressed={heatOn} onClick={() => setHeatOn(!heatOn)} title="Shade the tiles where the battle happened">
+          Heatmap
+        </button>
+      </div>
+      {heat && (
+        <div className="heat-row">
+          <HeatmapBar battle={battle} options={heatOptions} onChange={setHeatOptions} heat={heat} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function OverviewMap({ battle, replay, layers }: { battle: Battle; replay: Replay; layers: MapLayers }) {
+  const nav = useBattleNav();
+  const { board, at, cursor } = replay;
+  const [layout] = useState(loadBattleOverlaySettings);
+  const stacks = cornerStacks(layout);
+  const { heat, heatOptions } = layers;
+  // The danger zones the game shows now: live only (a replay doesn't know which were on).
+  const live = at === null && !!battle.active;
+  const markedKey = live ? (battle.danger_marked ?? []).join(",") : "";
+  const showAll = live && !!battle.danger_area;
+  const danger = useMemo(() => {
+    if (!showAll && !markedKey) return null;
+    const marked = new Set(markedKey ? markedKey.split(",").map((s) => `e:${s}`) : []);
+    return { zones: dangerZones(board, battle), all: showAll, marked };
+  }, [showAll, markedKey, board, battle]);
   const camera = useMapCamera("overview", board, replay.follow, at === null ? `now ${cursor ?? ""}` : `step ${at}`, nav.cameraPan, replay.waitForPan);
   return (
     <div className="map-pane">
       {hasMap(battle) && (
         <div className="map-pane-head">
           <CameraTools camera={camera} />
-          <button
-            type="button"
-            className={`chip danger-toggle${dangerOn ? " active" : ""}`}
-            aria-pressed={dangerOn}
-            onClick={() => setDangerOn(!dangerOn)}
-            title="Shade every tile the other units could attack on their next phase; point at one to see its own range, click enemies to show only theirs. Weapons and magic only: combat arts and gambits that change range aren't counted."
-          >
-            Danger zone
-          </button>
-          {dangerOn && (
-            picked > 0 ? (
-              <button type="button" className="chip danger-all" onClick={() => setDangerPicked(new Set())} title="Show every enemy's zone again">
-                {picked === 1 ? "1 enemy" : `${picked} enemies`} · Show all
-              </button>
-            ) : (
-              <span className="muted small danger-hint">Click enemies to show only theirs</span>
-            )
-          )}
-          {canHeat && (
-            <div className="heat-row">
-            <button type="button" className={`chip heat-toggle${heatOn ? " active" : ""}`} aria-pressed={heatOn} onClick={() => setHeatOn(!heatOn)} title="Shade the tiles where the battle happened">
-              Heatmap
-            </button>
-            {heat && <HeatmapBar battle={battle} options={heatOptions} onChange={setHeatOptions} heat={heat} />}
-            </div>
-          )}
         </div>
       )}
       <div className="map-frame fill">
@@ -1014,8 +1003,6 @@ export function OverviewMap({ battle, replay, items }: { battle: Battle; replay:
             annotations={layout.annotations}
             heat={heat ? { heat, metric: heatOptions.metric } : null}
             danger={danger}
-            dangerPicked={dangerPicked}
-            onDangerPick={toggleDanger}
           />
         ) : (
           <p className="muted small">No positions were read for this battle.</p>

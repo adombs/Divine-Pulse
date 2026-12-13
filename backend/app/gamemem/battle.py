@@ -62,6 +62,10 @@ class BattleFields:
     # battles without fog), and the tiles your side can see then, a u32 per row (bit x = tile x).
     fog: int | None = None
     lit_tiles: int | None = None
+    # The game's own danger zones (gamemem/danger.py): u8 in the global data, 1 while the Danger Area (ZR) is on, and
+    # the list of the enemies marked with A.
+    danger_area: int | None = None
+    danger_marks: int | None = None
 
     @classmethod
     def load(cls, path: Path = FIELDS_FILE) -> BattleFields:
@@ -89,6 +93,8 @@ class BattleFields:
             cursor_y=offset(globals_.get("cursor_y")),
             fog=offset(globals_.get("fog")),
             lit_tiles=offset(globals_.get("lit_tiles")),
+            danger_area=offset(globals_.get("danger_area")),
+            danger_marks=offset(globals_.get("danger_marks")),
         )
 
 
