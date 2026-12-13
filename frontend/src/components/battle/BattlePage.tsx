@@ -6,6 +6,7 @@
 import { CONCEPT_ICON } from "../../icons/concepts";
 import { useContext, useEffect, useMemo, useState } from "react";
 import { api, Battle, RunRoute, Unit } from "../../api";
+import { ErrorBoundary } from "../ErrorBoundary";
 import { PageHeader, StatusChip, Tab } from "../layout";
 import { useNav } from "../../nav";
 import { Icon } from "../Icon";
@@ -278,9 +279,11 @@ export function BattleView(p: ViewProps) {
           onTab={chooseView}
         />
         <div key={view} className={`battle-body view-${view} view-enter`}>
-          {view === "overview" && <OverviewTab battle={battle} items={items} seconds={seconds} fell={fell} moment={moment} />}
-          {view === "units" && <UnitsTab battle={battle} items={items} selected={picked} onSelect={setPicked} roster={p.roster} part2={p.part2} />}
-          {view === "more" && <MoreStatsTab battle={counted} items={countedItems} seconds={seconds} history={countedHistory} />}
+          <ErrorBoundary scope="section" name={tabs.find((t) => t.id === view)?.label}>
+            {view === "overview" && <OverviewTab battle={battle} items={items} seconds={seconds} fell={fell} moment={moment} />}
+            {view === "units" && <UnitsTab battle={battle} items={items} selected={picked} onSelect={setPicked} roster={p.roster} part2={p.part2} />}
+            {view === "more" && <MoreStatsTab battle={counted} items={countedItems} seconds={seconds} history={countedHistory} />}
+          </ErrorBoundary>
         </div>
         <UnitPopup battle={battle} items={items} id={unit} onClose={() => setUnit(null)} roster={p.roster} part2={p.part2} />
       </section>

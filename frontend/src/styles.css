@@ -276,6 +276,9 @@ input::placeholder { color: var(--ink-soft); opacity: 0.85; }
   font-size: 1rem; color: var(--amber); background: var(--amber-bg);
   border-left: 1px solid var(--amber); padding: 0.45rem 0.7rem; margin: 0.8rem 0;
 }
+/* A part of the page that failed (ErrorBoundary): the message, then Try again and Copy details. */
+.failed-notice { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.75rem; }
+.failed-actions { display: inline-flex; flex-wrap: wrap; gap: 0.4rem; }
 .form-error { color: var(--red); font-size: 1rem; }
 .ok-text { color: var(--green); }
 .memory-check { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.75rem; }

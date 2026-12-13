@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- When one part of a page fails, only that part says so: a section, a battle's tab or a window shows Try again and Copy details (the version and the error, for a bug report) in its own space, and the rest of the page keeps working.
 - Export Team opens for every run again: a run with a fallen unit could replace the page with "Something went wrong".
 - The battle map's Danger zone button shades every tile the other units could attack on their next phase, live and at any step of a replay. Point at a unit to see its range alone. Weapons and magic are counted; combat arts and gambits that change range aren't.
 - Renaming a run on the Runs page shows Undo, which puts the old name back.
