@@ -84,6 +84,13 @@ def program_name(path: str) -> str:
     return re.split(r"[\\/]", path.strip())[-1].lower()
 
 
+def program_stem(path: str) -> str:
+    """The executable's name at the end of a path, case kept and extension dropped, with either kind of slash."""
+    name = re.split(r"[\\/]", path.strip())[-1]
+    stem, dot, _ = name.rpartition(".")
+    return stem if dot and stem else name
+
+
 def same_path(a: str, b: str) -> bool:
     """Whether two executable paths name the same file, ignoring case and the kind of slash."""
     def norm(p: str) -> str:

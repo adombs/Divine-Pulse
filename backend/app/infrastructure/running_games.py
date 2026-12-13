@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import os
 from collections.abc import Iterable
-from pathlib import Path
 from types import ModuleType
 from typing import Any
 
@@ -16,6 +15,7 @@ from ..domain.games import (
     RunningProgram,
     game_in_title,
     program_name,
+    program_stem,
     same_path,
 )
 from ..gamemem.readers import ALL_EMULATORS
@@ -59,7 +59,7 @@ class ProcessGameDetector:
                         game_id, title = game.id, t
                         console = console or game.console
                         break
-            name = program.name if program is not None else Path(path or exe).stem
+            name = program.name if program is not None else program_stem(path or exe)
             found.append(RunningProgram(name, console, pid, path, game_id, title or (titles[0] if titles else ""),
                                         is_added))
         return found

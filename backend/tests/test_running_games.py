@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import pytest
 from fastapi.testclient import TestClient
 
-from app.domain.games import CITRA_FAMILY, GAMES, game_in_title, program_name, same_path
+from app.domain.games import CITRA_FAMILY, GAMES, game_in_title, program_name, program_stem, same_path
 from app.domain.settings import Settings
 from app.infrastructure import running_games
 from app.infrastructure.running_games import ProcessGameDetector, RunningGames, known_programs
@@ -71,6 +71,16 @@ def test_running_emulators_and_their_games_are_found():
         (50, "FE3H Recomp", "switch", "fe3h", False),
     ]
     assert found[0].title == "Citra Nightly 2104"
+
+
+@pytest.mark.parametrize("path, stem", [
+    (r"E:\Forks\MyCitra.exe", "MyCitra"),
+    ("/opt/emus/Lime3DS.AppImage", "Lime3DS"),
+    ("/usr/bin/azahar", "azahar"),
+    (r"  C:\Emus\citra-qt.exe  ", "citra-qt"),
+])
+def test_program_stem_reads_either_kind_of_path_on_any_os(path, stem):
+    assert program_stem(path) == stem
 
 
 def test_an_added_path_finds_a_fork_the_app_does_not_know():
