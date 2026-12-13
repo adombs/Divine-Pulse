@@ -10,6 +10,7 @@
 import { CONCEPT_ICON } from "../icons/concepts";
 import "./team-export.css";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { PIECE_GAP, packColumns, packWithin, shouldPack, type PackingPasses } from "./cardPacking";
 import { readTeamExportView, type TeamExportView } from "../teamExportView";
 import { api, LABELS, type Battle, type RunSummary, type Unit, type ValueKey } from "../api";
 import { tidyAbility } from "../appearance";
@@ -640,41 +641,7 @@ interface Piece {
 /** A loadout card's columns: each this wide (px), the space between them and between pieces, and its padding. */
 const CARD_COLUMN = 244;
 const CARD_GAP = 14;
-const PIECE_GAP = 2;
 const CARD_PAD = 12;
-
-/**
- * Packs pieces of the given heights into columns no taller than `room`, in order: a piece that doesn't fit starts the
- * next column, and so does a title whose first line wouldn't fit under it. A section's lines carry straight on into
- * the next column (its title isn't shown again). A piece taller than the room gets a column of its own.
- */
-export function packColumns(heights: number[], titles: boolean[], room: number): number[][] {
-  const columns: number[][] = [[]];
-  let used = 0;
-  heights.forEach((h, i) => {
-    const need = titles[i] && i + 1 < heights.length ? h + PIECE_GAP + heights[i + 1] : h;
-    if (used > 0 && used + PIECE_GAP + need > room) {
-      columns.push([]);
-      used = 0;
-    }
-    columns[columns.length - 1].push(i);
-    used += (used > 0 ? PIECE_GAP : 0) + h;
-  });
-  return columns;
-}
-
-/**
- * Packs pieces into at most `maxColumns` columns, as short as that allows (the least room that does it), for the
- * video's tall frames, where a card narrower and taller than the image's is the one that can be read.
- */
-export function packWithin(heights: number[], titles: boolean[], maxColumns: number): number[][] {
-  const total = heights.reduce((n, h) => n + h + PIECE_GAP, 0);
-  for (let room = Math.max(heights[0] ?? 0, 1); room < total; room += 4) {
-    const columns = packColumns(heights, titles, room);
-    if (columns.length <= maxColumns) return columns;
-  }
-  return [heights.map((_, i) => i)];
-}
 
 /**
  * A unit's face in an image: its portrait, or its map sprite in its class (in a disc like the portrait's). A unit with
@@ -770,19 +737,24 @@ export function LoadoutCard({ unit, part2, face, maxColumns }: { unit: Unit; par
     ),
   });
 
-  // Each piece is measured where it is drawn (a column's width doesn't change its height), then packed into columns.
+  // Each piece is measured where it is drawn, then packed into columns. A piece's height shouldn't depend on its column,
+  // but if it ever does, the packing stops after a few passes rather than flip between two layouts (cardPacking.ts).
   const card = useRef<HTMLElement>(null);
   const whole = [pieces.map((_, i) => i)];
   const [columns, setColumns] = useState<number[][]>(whole);
+  const passes = useRef<PackingPasses & { shows: string }>({ packed: [], shows: "" });
+  const shows = JSON.stringify([pieces.map((p) => p.key), unit.name, unit.battalion, !!unit.death, part2, face, maxColumns ?? 0]);
   useLayoutEffect(() => {
     const el = card.current;
     if (!el) return;
+    if (passes.current.shows !== shows) passes.current = { packed: [], shows }; // what the card shows changed: pack afresh
     const heights: number[] = [];
     for (const node of Array.from(el.querySelectorAll<HTMLElement>("[data-piece]"))) heights[Number(node.dataset.piece)] = node.offsetHeight;
     if (heights.length !== pieces.length || heights.some((h) => h === undefined)) return;
+    if (!shouldPack(passes.current, heights)) return;
     const next = maxColumns ? packWithin(heights, pieces.map((p) => !!p.title), maxColumns) : packColumns(heights, pieces.map((p) => !!p.title), heights[0]);
     setColumns((now) => (JSON.stringify(now) === JSON.stringify(next) ? now : next));
-  }); // every render: cheap, and settles after one pass since a piece's height doesn't depend on its column
+  });
   const shown = columns.flat().length === pieces.length ? columns : whole;
   return (
     <article ref={card} className={`team-card${unit.death ? " fallen" : ""}`} style={{ padding: CARD_PAD, gap: CARD_GAP }}>
