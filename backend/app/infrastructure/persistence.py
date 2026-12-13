@@ -14,6 +14,7 @@ from pydantic import TypeAdapter
 from ..domain.battle import Battle, BattleUnitStats
 from ..domain.best_unit import best_unit, unit_scores
 from ..domain.ebst import EbstConfig
+from ..domain.games import GameId
 from ..domain.runs import MAIN_SCENARIOS, BestUnit, ChapterRef, DeletedRun, RunSummary
 from ..domain.membership import on_roster
 from ..domain.text import normalize
@@ -193,6 +194,7 @@ class RunStore:
                 RunSummary(
                     id=r.id,
                     name=r.name,
+                    game=r.game,
                     unit_count=sum(map(on_roster, r.units.values())),
                     created_at=r.created_at,
                     updated_at=r.updated_at,
@@ -224,13 +226,13 @@ class RunStore:
             "best_unit": self._best_units[run.id],
         }
 
-    def create(self, name: str) -> Run:
+    def create(self, name: str, game: GameId = "fe3h") -> Run:
         with self._lock:
             base = _slug(name)
             run_id, n = base, 2
             while self._path(run_id).exists():
                 run_id, n = f"{base}-{n}", n + 1
-            run = Run(id=run_id, name=name.strip())
+            run = Run(id=run_id, name=name.strip(), game=game)
             self._save(run)
             return run.model_copy(deep=True)
 

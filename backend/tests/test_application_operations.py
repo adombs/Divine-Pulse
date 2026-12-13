@@ -11,8 +11,8 @@ from app.application.operations import (
 )
 from app.application.ports import MissingRecord
 from app.domain.ebst import EbstConfig
-from app.domain.runs import RunSummary
-from app.domain.units import Unit
+from app.domain.runs import Rule, RunSummary
+from app.domain.units import Unit, UnitPlan
 from app.infrastructure.saved_models import Run
 
 
@@ -38,9 +38,9 @@ class MemoryRuns:
             raise MissingRecord(run_id)
         return self.values[run_id].model_copy(deep=True)
 
-    def create(self, name):
+    def create(self, name, game="fe3h"):
         run_id = name.lower().replace(" ", "-")
-        run = Run(id=run_id, name=name.strip())
+        run = Run(id=run_id, name=name.strip(), game=game)
         self.values[run_id] = run
         return run.model_copy(deep=True)
 
@@ -251,3 +251,25 @@ def test_setting_operation_returns_saved_values_and_data_folder_path(operations)
     assert ops.about(desktop=False)["desktop"] is False
     assert ops.about(desktop=False)["platform"] == "linux"  # as the system adapter says
     assert isinstance(ops.get_settings(), dict)
+
+
+def test_a_run_records_its_game_and_copies_plans_only_within_one_game(operations):
+    ops, runs, _, _ = operations
+    source = ops.create_run("Three Houses")
+    assert source.game == "fe3h"
+    runs.values[source.id].plans["felix"] = UnitPlan(notes="Swordmaster")
+    runs.values[source.id].ruleset = [Rule(name="No Divine Pulse")]
+
+    same = ops.create_run("Again", copy_from=source.id)
+    other = ops.create_run("Awakening", copy_from=source.id, game="fea")
+
+    assert same.game == "fe3h" and runs.values[same.id].plans
+    assert other.game == "fea" and ops.get_run(other.id).game == "fea"
+    assert runs.values[other.id].plans == {}
+    assert [r.name for r in runs.values[other.id].ruleset] == ["No Divine Pulse"]
+
+
+def test_a_run_saved_before_games_is_three_houses():
+    assert Run.model_validate({"id": "old", "name": "Old"}).game == "fe3h"
+    with pytest.raises(ValueError):
+        Run.model_validate({"id": "x", "name": "X", "game": "fe7"})

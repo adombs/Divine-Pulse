@@ -8,6 +8,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 from .ebst import EbstConfig
+from .games import GameId
 from .saves import SaveLineage
 from .units import Unit, UnitPlan, now
 
@@ -37,6 +38,8 @@ class Run(BaseModel):
     schema_version: Literal[1] = 1
     id: str
     name: str
+    # The game the run is a playthrough of. Runs saved before 2.0 have none: they are Three Houses.
+    game: GameId = "fe3h"
     created_at: datetime = Field(default_factory=now)
     updated_at: datetime = Field(default_factory=now)
     units: dict[str, Unit] = Field(default_factory=dict)
@@ -96,6 +99,7 @@ class DeletedRun(BaseModel):
 class RunSummary(BaseModel):
     id: str
     name: str
+    game: GameId = "fe3h"
     unit_count: int
     created_at: datetime
     updated_at: datetime

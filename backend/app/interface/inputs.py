@@ -11,6 +11,7 @@ from typing import Annotated
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from ..domain.games import GameId
 from ..domain.text import clean_text
 from ..domain.settings import DuplicateBattles, MemoryReader, WindowMode
 from ..domain.ebst import OTHER_KEYS, EbstType, Multiplier, MultiplierKey, ordered_others
@@ -52,8 +53,9 @@ class RunName(Body):
 
 
 class NewRun(RunName):
-    # Another run's ID, to start with its ruleset and plans.
+    # Another run's ID, to start with its ruleset and plans (plans only from a run of the same game).
     copy_from: str | None = None
+    game: GameId = "fe3h"
 
 
 class RuleIn(Body):
