@@ -8,3 +8,9 @@
 .battalion-cap { font-size: 0.8rem; color: var(--green); }
 .battalion-low { color: var(--amber); font-weight: 700; }
 .battalions-low { margin: 0 0 0.5rem; }
+.battalions-table-switch { padding: 0.05rem 0.45rem; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--ink-soft); font: 0.75rem var(--ui); cursor: pointer; }
+.battalions-table-switch:hover { color: var(--ink); background: var(--row-hover); }
+.battalions-table-switch[aria-pressed="true"] { color: var(--ink); border-color: var(--accent); }
+.battalion-points { margin: 0; padding: 0; list-style: none; font-size: 0.85rem; }
+.battalion-points li { display: flex; gap: 0.5rem; align-items: baseline; }
+.battalion-points .num { font-variant-numeric: tabular-nums; }

@@ -4,7 +4,7 @@ import { createServer } from "vite";
 
 const vite = await createServer({ configFile: false, optimizeDeps: { noDiscovery: true, entries: [] }, server: { middlewareMode: true }, appType: "custom" });
 after(() => vite.close());
-const { BATTALIONS_SECTION_ID, battalionHistory, lowEndurance, showBattalionsSection } = await vite.ssrLoadModule("/src/components/battle/battalionHistory.ts");
+const { BATTALIONS_SECTION_ID, battalionHistory, enduranceSummary, lowEndurance, showBattalionsSection } = await vite.ssrLoadModule("/src/components/battle/battalionHistory.ts");
 
 const unit = (key, battalion, extra = {}) => ({ key, name: key[0].toUpperCase() + key.slice(1), battalion, ...extra });
 let n = 0;
@@ -64,4 +64,15 @@ test("a link to the Battalions section waits for History to show it, then scroll
   await new Promise((r) => setTimeout(r, 1800));
   assert.equal(scrolled, 3, "once when it shows, then twice more as the page settles");
   delete globalThis.document;
+});
+
+test("an endurance chart in a sentence: first to last, the lowest below the end, and replenishing", () => {
+  n = 0;
+  const merc = (key, endurance) => unit(key, "Mercs", { battalion_id: 3, battalion_endurance: endurance });
+  const [run] = battalionHistory([battle([merc("hilda", 20)]), battle([merc("hilda", 4)]), battle([merc("hilda", 30)]), battle([merc("hilda", 9)])]);
+  assert.equal(enduranceSummary(run, 30), "Endurance over 4 battles: 20 to 9 of 30, lowest 4, replenished once.");
+  const [plain] = battalionHistory([battle([merc("hilda", 20)]), battle([merc("hilda", 12)])]);
+  assert.equal(enduranceSummary(plain, undefined), "Endurance over 2 battles: 20 to 12.");
+  const [unread] = battalionHistory([battle([unit("hilda", "Mercs")])]);
+  assert.equal(enduranceSummary(unread, 30), "Endurance over 1 battle: not read.");
 });

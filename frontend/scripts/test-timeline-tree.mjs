@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ancestry, buildLanes, byImportance, dots, openPath, uncovered } from "../src/components/battle/timelineTree.ts";
+import { ancestry, buildLanes, byImportance, dots, openPath, treeSummary, uncovered } from "../src/components/battle/timelineTree.ts";
 
 const item = (kind, text = kind) => ({ kind, text });
 const column = (id, parent, fork, rows, at = 0) => ({ id, parent, fork, at, rows: new Map(rows) });
@@ -70,4 +70,16 @@ test("log rows that would cover each other: the earlier one stays, the later is 
 test("the current position's row gets laid out first, and keeps its place", () => {
   const rows = [{ key: "a", active: false }, { key: "b", active: true }, { key: "c", active: false }];
   assert.deepEqual(byImportance(rows).map((r) => r.key), ["b", "a", "c"]);
+});
+
+test("the tree in a sentence: the standing timeline's turns and actions, then each undone one in the order of its Divine Pulse", () => {
+  const act = (kind, turn, heading = false) => ({ kind, text: kind, turn, heading });
+  const lanes = buildLanes([
+    column(0, null, 0, [[0, [act("phase", 1, true)]], [1, [act("attack", 1)]], [2, [act("move", 2)]], [5, [act("attack", 4)]]]),
+    column(2, 0, 2, [[2, [act("move", 2)]], [3, [act("attack", 3)]]], 200),
+    column(1, 0, 1, [[1, [act("wait", 1)]]], 100),
+  ]);
+  assert.equal(treeSummary(lanes), "3 timelines. The one that stands: turns 1 to 4, 3 actions. 2 undone by Divine Pulse, in the order it was used: from turn 1, 1 action; from turn 2, 2 actions.");
+  assert.equal(treeSummary(buildLanes([column(0, null, 0, [[0, [act("attack", 2)]]])])), "1 timeline. The one that stands: turn 2, 1 action.");
+  assert.equal(treeSummary([]), "No actions yet.");
 });
