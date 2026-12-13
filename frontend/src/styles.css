@@ -2224,6 +2224,13 @@ a[href]:is(:hover, :focus-visible), :is(.ref-link, .link-btn, .who-link):is(:hov
 .heat-row { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.7rem; min-width: 0; }
 .heat-bar { display: contents; }
 .heat-toggle { cursor: pointer; }
+.map-danger { pointer-events: none; --danger: #e5484d; }
+.map-danger rect { stroke: none; }
+.danger-l1 { fill: color-mix(in srgb, var(--danger) 26%, transparent); }
+.danger-l2 { fill: color-mix(in srgb, var(--danger) 40%, transparent); }
+.danger-l3 { fill: color-mix(in srgb, var(--danger) 54%, transparent); }
+.map-danger.one rect { fill: color-mix(in srgb, var(--danger) 45%, transparent); }
+.danger-toggle { cursor: pointer; }
 .heat-bar select { width: auto; font-size: 0.95rem; padding: 0.1rem 0.3rem; }
 .heat-field { display: inline-flex; align-items: center; gap: 0.35rem; }
 .heat-field { font-size: 0.95rem; }

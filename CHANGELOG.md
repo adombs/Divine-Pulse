@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The battle map's Danger zone button shades every tile the other units could attack on their next phase, live and at any step of a replay. Point at a unit to see its range alone. Weapons and magic are counted; combat arts and gambits that change range aren't.
 - Renaming a run on the Runs page shows Undo, which puts the old name back.
 - Apply to all units in Settings → eBST shows Undo, which gives every unit back its own eBST setup and the playthrough its previous default.
 - A recorded battle opens on the tab you last chose there: Overview, Units or More Stats.

@@ -1,0 +1,71 @@
+import assert from "node:assert/strict";
+import test, { after } from "node:test";
+import { createServer } from "vite";
+
+// Load the real module through the project's TS resolver.
+const vite = await createServer({ configFile: false, optimizeDeps: { noDiscovery: true, entries: [] }, server: { middlewareMode: true }, appType: "custom" });
+after(() => vite.close());
+const { dangerZones, dangerCells, moveKind } = await vite.ssrLoadModule("/src/components/battle/dangerZone.ts");
+
+const piece = (id, x, y, extra = {}) => ({ id, name: id, army: id.startsWith("a:"), x, y, span: 1, hp: 20, max: 20, down: false, class_name: "Soldier", weapon: "lance", sprite: {}, object: false, ...extra });
+const tile = (effect, enter = "all") => ({ name: effect, kind: "plain", effect, avo: 0, defense: 0, res: 0, heal: 0, enter, wall_hp: 0 });
+// 0 plain, 1 forest, 2 wall, 3 water (fliers only).
+const tiles = { 0: tile("Normal"), 1: tile("Forest"), 2: tile("Impassable", "none"), 3: tile("Fliers only", "fliers") };
+const grid = (rows) => rows.map((r) => [...r].map(Number));
+const board = (rows, pieces) => ({ w: rows[0].length, h: rows.length, pieces, terrain: grid(rows), tiles, mapId: null });
+const has = (zone, x, y) => zone.has(`${x},${y}`);
+
+test("a lance unit reaches its movement plus one", () => {
+  const b = board(["00000000", "00000000", "00000000"], [piece("e:1", 0, 1)]);
+  const zone = dangerZones(b, { enemy_stats: { 1: { slot: 1, side: "enemy", movement: 3 } } }).get("e:1");
+  assert.ok(has(zone, 4, 1)); // 3 moves + 1
+  assert.ok(!has(zone, 5, 1));
+  assert.ok(has(zone, 3, 0)); // 2 right, 1 up, then 1 more
+});
+
+test("forest costs two on foot, walls stop it, and an unread movement is 5", () => {
+  const b = board(["0110000", "0220000"], [piece("e:1", 0, 0)]);
+  const zone = dangerZones(b, { enemy_stats: { 1: { slot: 1, side: "enemy", movement: null } } }).get("e:1");
+  // 0 -> forest (2) -> forest (4) -> plain (5) and strikes one beyond.
+  assert.ok(has(zone, 3, 0));
+  assert.ok(has(zone, 4, 0));
+  assert.ok(!has(zone, 5, 0));
+  assert.ok(has(zone, 1, 1)); // the wall can be struck from beside it
+});
+
+test("bows reach two, not one; magic reaches one and two", () => {
+  const b = board(["000000000"], [piece("e:1", 0, 0, { weapon: "bow" }), piece("e:2", 8, 0, { weapon: "reason" })]);
+  const zones = dangerZones(b, { enemy_stats: { 1: { slot: 1, side: "enemy", movement: 0 }, 2: { slot: 2, side: "enemy", movement: 0 } } });
+  assert.deepEqual([...zones.get("e:1")].sort(), ["2,0"]);
+  assert.deepEqual([...zones.get("e:2")].sort(), ["6,0", "7,0"]);
+});
+
+test("your units block the way; the enemy's own side can be passed but not ended on", () => {
+  const b = board(["00000", "22022", "00000"], [piece("e:1", 2, 0), piece("a:1", 2, 1), piece("e:2", 0, 0)]);
+  const zone = dangerZones(b, { enemy_stats: { 1: { slot: 1, side: "enemy", movement: 4 }, 2: { slot: 2, side: "enemy", movement: 0 } } }).get("e:1");
+  assert.ok(has(zone, 2, 1)); // it can strike your unit in the gap
+  assert.ok(!has(zone, 2, 2)); // but not walk through it
+  const pass = board(["00000"], [piece("e:1", 0, 0), piece("e:2", 1, 0)]);
+  const z2 = dangerZones(pass, { enemy_stats: { 1: { slot: 1, side: "enemy", movement: 2 }, 2: { slot: 2, side: "enemy", movement: 0 } } }).get("e:1");
+  assert.ok(has(z2, 3, 0)); // past e:2 to (2,0), then strikes (3,0)
+});
+
+test("fliers cross water, others don't; allies, objects and the fallen aren't counted", () => {
+  const rows = ["03330"];
+  const flier = dangerZones(board(rows, [piece("e:1", 0, 0, { class_name: "Pegasus Knight" })]), { enemy_stats: { 1: { slot: 1, side: "enemy", movement: 4 } } }).get("e:1");
+  assert.ok(has(flier, 4, 0));
+  const foot = dangerZones(board(rows, [piece("e:1", 0, 0)]), { enemy_stats: { 1: { slot: 1, side: "enemy", movement: 4 } } }).get("e:1");
+  assert.ok(!has(foot, 2, 0));
+  const others = dangerZones(
+    board(["000"], [piece("e:1", 0, 0), piece("e:2", 1, 0, { object: true }), piece("e:3", 2, 0, { down: true })]),
+    { enemy_stats: { 1: { slot: 1, side: "ally", movement: 2 }, 2: { slot: 2, side: "object" }, 3: { slot: 3, side: "enemy" } } },
+  );
+  assert.equal(others.size, 0);
+  assert.equal(moveKind("Paladin"), 2);
+});
+
+test("cells count how many units reach a tile, or one unit's alone", () => {
+  const zones = new Map([["e:1", new Set(["1,1", "2,1"])], ["e:2", new Set(["2,1"])]]);
+  assert.deepEqual(dangerCells(zones).find((c) => c.x === 2).n, 2);
+  assert.deepEqual(dangerCells(zones, "e:2"), [{ x: 2, y: 1, n: 1 }]);
+});
