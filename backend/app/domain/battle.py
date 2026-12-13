@@ -500,6 +500,10 @@ class Battle(BaseModel):
     quest: int | None = None
     # The tile the game's map cursor is on, as last read (None: not read). The minimap follows it.
     cursor: tuple[int, int] | None = None
+    # The danger zones the game shows now, as last read (gamemem/danger.py): every enemy's (its Danger Area, ZR) and
+    # those of the enemies marked with A, by slot. The map shades what the game shades; nothing when neither is on.
+    danger_area: bool = False
+    danger_marked: list[int] = Field(default_factory=list)
     # Every action, as the game's Divine Pulse list shows them (from the game's history; empty if it couldn't be read).
     log: list[LogEntry] = Field(default_factory=list)
     events: list[BattleEvent] = Field(default_factory=list)
@@ -724,6 +728,10 @@ class BattleSample:
     # Slots of the other armies' units on the map that stand in the fog of war, unseen (gamemem/fog.py).
     fogged: frozenset[int] = frozenset()
     quest: int | None = None  # the quest the battle is for (its row in the game's quest table), once located
+    # The game's own danger zones (gamemem/danger.py): its Danger Area on (None: not read), and the slots of the
+    # enemies the player marked.
+    danger_area: bool | None = None
+    danger_marked: frozenset[int] = frozenset()
 
 
 # Time allowed to work out the fights between two reads (gamemem/pairing.py), and the most a pairing that the combat
