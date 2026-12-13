@@ -77,6 +77,23 @@ export function battalionHistory(battles: readonly Battle[]): BattalionRun[] {
   return [...runs.values()].sort((a, b) => b.points.length - a.points.length || a.name.localeCompare(b.name));
 }
 
+const times = (n: number) => (n === 1 ? "once" : n === 2 ? "twice" : `${n} times`);
+
+/** A battalion's endurance chart in a sentence, for screen readers: "Endurance over 4 battles: 20 to 5 of 30, lowest 3,
+ * replenished twice." The lowest is named only when it is below where it ends. */
+export function enduranceSummary(run: BattalionRun, full: number | undefined): string {
+  const battles = run.points.length === 1 ? "1 battle" : `${run.points.length} battles`;
+  const read = run.points.filter((p) => p.endurance !== null).map((p) => p.endurance as number);
+  if (!read.length) return `Endurance over ${battles}: not read.`;
+  const first = read[0];
+  const last = read[read.length - 1];
+  const low = Math.min(...read);
+  const of = full ? ` of ${full}` : "";
+  const span = read.length === 1 ? `${last}${of}` : `${first} to ${last}${of}`;
+  const replenished = run.points.filter((p) => p.replenished).length;
+  return `Endurance over ${battles}: ${span}${low < last ? `, lowest ${low}` : ""}${replenished ? `, replenished ${times(replenished)}` : ""}.`;
+}
+
 /** Whether a battalion's endurance is at or under `percent` of its full endurance (false when either is unknown). */
 export const lowEndurance = (run: Pick<BattalionRun, "endurance">, full: number | undefined, percent = 30): boolean =>
   run.endurance !== null && !!full && (100 * run.endurance) / full <= percent;

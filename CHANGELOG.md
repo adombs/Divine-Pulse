@@ -49,6 +49,7 @@
 - A rule of your own can be checked against your battles too: edit it and pick a check under Checked as (Low man for "Max four units", say). Not checked turns off the check for any rule.
 - Every chart under a battle's More stats can be read as a table: Table beside its title shows the same numbers (click it again for the chart) turn by turn or unit by unit, and the choice is kept for each chart. Screen readers hear a short summary of each chart, and each turn's column says its numbers.
 - The Outlook chart under More stats has Table too: the outlook and each side's HP at the start, at each turn and at the end. Screen readers hear where the outlook started and ended, its lowest point, and how each side's HP went, on the Overview's chart as well.
+- History's Battalions section has Table too: each battalion's endurance battle by battle, with who led it and when it was replenished, and each battle opens from there. Screen readers hear each endurance chart as a sentence, and the Log's Tree view as a summary of its timelines: the one that stands and each one a Divine Pulse undid.
 
 ## 1.5.4 (2026-12-07)
 

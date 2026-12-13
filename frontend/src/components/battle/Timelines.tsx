@@ -11,7 +11,7 @@ import { Item, mergeHits, TimelineColumn } from "./model";
 import { ZoomSlider } from "./camera";
 import { readKeptOne, useKept } from "../../keptChoices";
 import { ItemRow } from "./parts";
-import { ancestry, buildLanes, byImportance, dots, openPath, uncovered } from "./timelineTree";
+import { ancestry, buildLanes, byImportance, dots, openPath, treeSummary, uncovered } from "./timelineTree";
 import "./log.css";
 
 const IN_VIEW = 10; // dots down the view by default
@@ -60,6 +60,7 @@ function bend(a: Spot, b: Spot, k: number): Spot {
 
 export function Timelines({ columns, jump, current = null }: Props) {
   const lanes = useMemo(() => buildLanes(columns), [columns]);
+  const summary = useMemo(() => treeSummary(lanes), [lanes]);
   const byId = useMemo(() => new Map(lanes.map((l) => [l.id, l])), [lanes]);
   const laneIndex = useMemo(() => new Map(lanes.map((l, i) => [l.id, i])), [lanes]);
   // Divine Pulse uses in order: the branch each one undid.
@@ -354,7 +355,7 @@ export function Timelines({ columns, jump, current = null }: Props) {
         className={`timelines ${dragging ? "dragging" : ""}`}
         ref={box}
         role="figure"
-        aria-label="Timelines of the battle"
+        aria-label={`Timelines of the battle. ${summary}`}
         onScroll={() => hover && setHover(null)}
         onPointerDown={(e) => {
           if (e.button !== 0) return;
