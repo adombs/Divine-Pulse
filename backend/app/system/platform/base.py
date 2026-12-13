@@ -185,9 +185,10 @@ class WindowBehaviour:
         """Whether a window at x, y would be visible (the window manager keeps it on screen otherwise)."""
         return True
 
-    def before_show(self, window, place: dict | None) -> None:
+    def before_show(self, window, place: dict | None, *, mini: bool = False) -> None:
         """pywebview's before_show: the window is built but not on screen. `place` is a saved place to put it at,
-        as current_place made it (one with "physical": True), or None."""
+        as current_place made it (one with "physical": True), or None. `mini`: the small battle window, which keeps
+        its own place apart from the main window's."""
 
     def current_place(self, window, previous: dict, min_size: tuple[int, int]) -> dict | None:
         """The place to save from the window now, or None to keep the saved one."""

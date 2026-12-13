@@ -41,6 +41,8 @@ class Settings(BaseModel):
     replace_import: bool = False
     port: int = Field(DEFAULT_PORT, ge=1024, le=65535)
     window: WindowGeometry | None = None
+    # Where the mini battle window was last (it opens there again).
+    mini_window: WindowGeometry | None = None
     window_mode: WindowMode = "windowed"
     memory_reader: MemoryReader = DEFAULT_MEMORY_READER
     duplicate_battles: DuplicateBattles = "keep_best"

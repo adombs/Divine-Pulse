@@ -195,16 +195,19 @@ def memory() -> ModuleType:
 # x/y can't be used here: it places a window relative to one screen but reports its place on another, so a window on
 # a second monitor drifted further off screen each launch until pywebview crashed opening it.
 FRAME_NAME = "Divine Pulse"
+MINI_FRAME_NAME = "Divine Pulse battle"  # the mini battle window's own place
 NS_FULLSCREEN_PRIMARY = 1 << 7  # NSWindowCollectionBehaviorFullScreenPrimary
 NS_FULLSCREEN_MASK = 1 << 14  # NSWindowStyleMaskFullScreen
 
 
-def keep_frame(native_window) -> None:
-    """Put the window where macOS last saw it (if it has), and have macOS remember where it goes from now on; and let
-    it go full screen (its green button, and Settings' window mode). Call on the main thread, before it shows."""
-    native_window.setFrameUsingName_(FRAME_NAME)
-    native_window.setFrameAutosaveName_(FRAME_NAME)
-    native_window.setCollectionBehavior_(native_window.collectionBehavior() | NS_FULLSCREEN_PRIMARY)
+def keep_frame(native_window, name: str = FRAME_NAME, full_screen: bool = True) -> None:
+    """Put the window where macOS last saw it under `name` (if it has), and have macOS remember where it goes from now
+    on; and let it go full screen (its green button, and Settings' window mode) unless `full_screen` is False. Call on
+    the main thread, before it shows."""
+    native_window.setFrameUsingName_(name)
+    native_window.setFrameAutosaveName_(name)
+    if full_screen:
+        native_window.setCollectionBehavior_(native_window.collectionBehavior() | NS_FULLSCREEN_PRIMARY)
 
 
 def tab_to_every_control(web_view) -> None:
@@ -251,10 +254,13 @@ class Window(WindowBehaviour):
     def saved_place(self, saved: dict) -> dict:
         return {}  # a place saved by an earlier version is never used: macOS keeps it (keep_frame)
 
-    def before_show(self, window, place: dict | None) -> None:
+    def before_show(self, window, place: dict | None, *, mini: bool = False) -> None:
         def prepare() -> None:
             try:
-                keep_frame(window.native)
+                if mini:
+                    keep_frame(window.native, MINI_FRAME_NAME, full_screen=False)
+                else:
+                    keep_frame(window.native)
             except Exception:
                 log.exception("Could not restore the window's place")
             try:

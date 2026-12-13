@@ -221,7 +221,7 @@ class Window(WindowBehaviour):
         except Exception:
             return None
 
-    def before_show(self, window, place: dict | None) -> None:
+    def before_show(self, window, place: dict | None, *, mini: bool = False) -> None:
         """Put the window back where it was. It's still hidden here; pywebview shows it (maximized if it was) right
         after."""
         hwnd = self.hwnd(window) if place else None

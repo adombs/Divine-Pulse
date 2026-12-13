@@ -35,11 +35,17 @@ class WindowCallbacks:
 
     show_callback: Callable[[], None] | None
     mode_callback: Callable[[str], None] | None
+    mini_callback: Callable[[], None] | None = None
 
     def show(self) -> None:
         if self.show_callback is None:
             raise LookupError("No desktop window is available.")
         self.show_callback()
+
+    def open_mini(self) -> None:
+        if self.mini_callback is None:
+            raise LookupError("No desktop window is available.")
+        self.mini_callback()
 
     def set_mode(self, mode: str) -> None:
         if self.mode_callback is not None:
@@ -52,6 +58,7 @@ def runtime_for(request: Request) -> RuntimeView:
     # Only this adapter reads the optional hooks attached after window creation.
     show = getattr(state, "show_window", None)
     mode = getattr(state, "set_window_mode", None)
-    window = WindowCallbacks(show, mode) if show is not None or mode is not None else None
+    mini = getattr(state, "open_mini_window", None)
+    window = WindowCallbacks(show, mode, mini) if show is not None or mode is not None else None
     return RuntimeView(replace(runtime.operations, window=window), runtime.events, desktop=show is not None,
                        game_import=runtime.game_import, quit_app=getattr(state, "quit_app", None))

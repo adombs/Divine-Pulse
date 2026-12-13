@@ -24,6 +24,9 @@ ICON_ICO = Path(__file__).parent / "data" / "icon.ico"
 
 DEFAULT_SIZE = (1500, 940)
 MIN_SIZE = (960, 640)
+# The mini battle window: small enough to sit beside the game, above it.
+MINI_SIZE = (360, 560)
+MINI_MIN_SIZE = (280, 320)
 BACKGROUND = "#241a15"  # the dark wood behind the sheet, shown while the page loads
 
 
@@ -218,6 +221,8 @@ class DesktopApp:
         self.server = server
         self.behaviour = behaviour or platform.current().window()
         self.window = None
+        self.mini = None  # the mini battle window, while it's open
+        self._mini_lock = threading.Lock()
         self._quitting = False
         # Settings' window mode "fullscreen": pywebview's fullscreen (on Windows a frameless window over the whole
         # monitor rather than the exclusive kind), or the OS's own (macOS).
@@ -270,6 +275,7 @@ class DesktopApp:
         self.state.show_window = self.show
         self.state.quit_app = self.quit
         self.state.set_window_mode = self.set_window_mode
+        self.state.open_mini_window = self.open_mini
         self.state.pick_game_dump = self.pick_game_dump
         self.state.pick_game_nsps = self.pick_game_nsps
         self.state.pick_game_keys = self.pick_game_keys
@@ -281,6 +287,62 @@ class DesktopApp:
             icon=str(ICON_ICO),
         )
         self.behaviour.closed(self.window)
+
+    def open_mini(self) -> None:
+        """Open the mini battle window, which stays above other windows (the game's too), or bring it forward."""
+        import webview
+
+        with self._mini_lock:
+            if self.mini is not None:
+                self.mini.show()
+                return
+            if self.window is None or self._quitting:
+                raise LookupError("No desktop window is available.")
+            geo = self.behaviour.saved_place(self.settings.get().mini_window or {})
+            width, height = geo.get("width", MINI_SIZE[0]), geo.get("height", MINI_SIZE[1])
+            x, y = geo.get("x"), geo.get("y")
+            if x is None or y is None or not self.behaviour.on_screen(x, y):
+                x = y = None
+            place = geo if x is not None and geo.get("physical") else None
+            mini = webview.create_window(
+                "Divine Pulse battle",
+                f"{self.url}/?mini=1&launch={int(time.time())}",
+                width=max(MINI_MIN_SIZE[0], width),
+                height=max(MINI_MIN_SIZE[1], height),
+                x=x,
+                y=y,
+                min_size=MINI_MIN_SIZE,
+                on_top=True,
+                background_color=BACKGROUND,
+            )
+            mini.events.before_show += lambda: self.behaviour.before_show(mini, place, mini=True)
+            mini.events.closing += lambda: self._save_mini_place(mini)
+            mini.events.closed += lambda: self._mini_closed(mini)
+            self.mini = mini
+
+    def _save_mini_place(self, mini) -> None:
+        try:
+            geo = self.behaviour.current_place(mini, self.settings.get().mini_window or {}, MINI_MIN_SIZE)
+            if geo is not None:
+                self.settings.update(mini_window=geo)
+        except Exception:
+            log.exception("Could not save the mini window's position")
+
+    def _mini_closed(self, mini) -> None:
+        with self._mini_lock:
+            if self.mini is mini:
+                self.mini = None
+
+    def _close_mini(self) -> None:
+        """Close the mini window with the main one."""
+        with self._mini_lock:
+            mini, self.mini = self.mini, None
+        if mini is not None:
+            self._save_mini_place(mini)
+            try:
+                mini.destroy()
+            except Exception:
+                log.exception("Could not close the mini window")
 
     def pick_game_dump(self) -> str | None:
         import webview
@@ -345,6 +407,7 @@ class DesktopApp:
             return True
         self._save_geometry()
         self._quitting = True
+        self._close_mini()
         return True
 
     def show(self) -> None:
@@ -355,5 +418,6 @@ class DesktopApp:
     def quit(self) -> None:
         self._quitting = True
         self._save_geometry()
+        self._close_mini()
         if self.window is not None:
             self.window.destroy()

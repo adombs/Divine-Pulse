@@ -798,6 +798,8 @@ export const api = {
   restoreBattles: (runId: string, ids: string[]) => request<DuplicateGroups>("POST", `/runs/${enc(runId)}/battles/restore`, { ids }),
   checkMemory: () => request<{ ok: boolean; message: string }>("GET", "/memory/check"),
   about: () => request<About>("GET", "/about"),
+  /** The desktop app's mini battle window, which stays above other windows (#344). */
+  openMiniWindow: () => request<void>("POST", "/window/mini"),
   openDataFolder: () => request<void>("POST", "/about/open-data-folder"),
   saveBackups: () => request<SaveBackupStatus>("GET", "/save-backups"),
   openSaveBackups: () => request<void>("POST", "/save-backups/open"),

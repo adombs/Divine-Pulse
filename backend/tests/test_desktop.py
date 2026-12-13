@@ -275,3 +275,82 @@ def test_a_second_launch_brings_the_window_to_the_front():
     app.window = FakeWindow()
     app.show()
     assert calls == ["show", ("on_top", True), ("on_top", False)]
+
+
+class _Event(list):
+    def __iadd__(self, handler):
+        self.append(handler)
+        return self
+
+    def fire(self):
+        for handler in list(self):
+            handler()
+
+
+class _MiniWindow:
+    def __init__(self, title, url, **options):
+        self.title, self.url, self.options = title, url, options
+        self.x, self.y, self.width, self.height = options.get("x") or 40, options.get("y") or 30, options["width"], options["height"]
+        self.events = SimpleNamespace(before_show=_Event(), closing=_Event(), closed=_Event())
+        self.shown = self.destroyed = 0
+
+    def show(self):
+        self.shown += 1
+
+    def destroy(self):
+        self.destroyed += 1
+        self.events.closing.fire()
+        self.events.closed.fire()
+
+
+def _mini_app(tmp_path, monkeypatch):
+    from app.config import SettingsStore
+    from app.desktop import DesktopApp
+    from app.system.platform import linux
+
+    created = []
+
+    def create_window(title, url, **options):
+        created.append(_MiniWindow(title, url, **options))
+        return created[-1]
+
+    monkeypatch.setitem(sys.modules, "webview", SimpleNamespace(create_window=create_window))
+    store = SettingsStore(tmp_path / "settings.json")
+    app = DesktopApp("http://127.0.0.1:8765", store, SimpleNamespace(), None, linux.Window())
+    app.window = SimpleNamespace(destroy=lambda: None, x=0, y=0, width=1500, height=940)
+    return app, store, created
+
+
+def test_the_mini_window_stays_on_top_and_opens_once(tmp_path, monkeypatch):
+    app, store, created = _mini_app(tmp_path, monkeypatch)
+    app.open_mini()
+    app.open_mini()  # already open: brought forward, not opened again
+    assert len(created) == 1
+    mini = created[0]
+    assert mini.options["on_top"] is True
+    assert mini.url.startswith("http://127.0.0.1:8765/?mini=1")
+    assert (mini.options["width"], mini.options["height"]) == (360, 560)
+    assert mini.shown == 1
+
+
+def test_the_mini_window_opens_where_it_was_left(tmp_path, monkeypatch):
+    app, store, created = _mini_app(tmp_path, monkeypatch)
+    app.open_mini()
+    mini = created[0]
+    mini.x, mini.y, mini.width, mini.height = 1600, 200, 400, 600
+    mini.destroy()  # the user closes it
+    assert app.mini is None
+    assert store.get().mini_window == {"x": 1600, "y": 200, "width": 400, "height": 600, "maximized": False}
+    app.open_mini()
+    again = created[1]
+    assert (again.options["x"], again.options["y"], again.options["width"], again.options["height"]) == (1600, 200, 400, 600)
+
+
+def test_closing_the_main_window_closes_the_mini_window(tmp_path, monkeypatch):
+    app, store, created = _mini_app(tmp_path, monkeypatch)
+    app.open_mini()
+    assert app._on_closing() is True
+    assert created[0].destroyed == 1
+    assert app.mini is None
+    with pytest.raises(LookupError):  # not while quitting
+        app.open_mini()

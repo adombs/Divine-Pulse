@@ -32,6 +32,7 @@ import { keepChoice, storedRaw } from "../../keptChoices";
 import { brokeDetail, brokeLabel, withBattle, type BrokeRule } from "../../ruleCheck";
 import { useRunRuleMarks } from "../Ruleset";
 import { PersonalBestChip } from "./PersonalBests";
+import { ToastContext } from "../Toasts";
 
 type View = BattleTab;
 /** The history while it loads, one array so More stats doesn't recount on every render. */
@@ -264,6 +265,7 @@ export function BattleView(p: ViewProps) {
                   Live Battle
                 </button>
               )}
+              {!recording && !ended && <MiniWindowButton />}
               <ReplayExportButton battle={battle} route={p.route} runName={p.runName} units={p.roster} part2={p.part2} history={p.history} />
               <CopySummary battle={counted} seconds={seconds} />
               {recording && (
@@ -285,5 +287,19 @@ export function BattleView(p: ViewProps) {
         <UnitPopup battle={battle} items={items} id={unit} onClose={() => setUnit(null)} roster={p.roster} part2={p.part2} />
       </section>
     </BattleNavContext.Provider>
+  );
+}
+
+/** Mini window: the live battle in a small window above the game (the desktop app only). */
+function MiniWindowButton() {
+  const [desktop, setDesktop] = useState(false);
+  const toasts = useContext(ToastContext);
+  useEffect(() => { void api.about().then((info) => setDesktop(info.desktop)).catch(() => {}); }, []);
+  if (!desktop) return null;
+  const open = () => { void api.openMiniWindow().catch(() => toasts?.push({ kind: "error", title: "Couldn't open the mini window" })); };
+  return (
+    <button type="button" className="btn small" onClick={open} title="Keep this battle in a small window above the game">
+      Mini window
+    </button>
   );
 }

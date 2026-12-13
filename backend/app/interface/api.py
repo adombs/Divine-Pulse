@@ -282,6 +282,18 @@ def show_window(request: Request) -> None:
         raise HTTPException(404, str(exc)) from exc
 
 
+@router.post("/window/mini")
+def open_mini_window(request: Request) -> None:
+    """Open the small battle window that stays above other windows, or bring it forward."""
+    window = _state(request).operations.window
+    if window is None:
+        raise HTTPException(404, "No desktop window is available.")
+    try:
+        window.open_mini()
+    except LookupError as exc:
+        raise HTTPException(404, str(exc)) from exc
+
+
 @router.post("/quit")
 def quit_app(request: Request, after_response: BackgroundTasks) -> dict:
     """Quit the app, once this response is sent. `pid`: the process to wait for, until its files are free."""

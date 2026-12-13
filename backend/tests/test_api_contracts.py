@@ -41,6 +41,7 @@ def test_settings_validation_and_desktop_browser_response_contract(tmp_path):
             == "fullscreen"
         )
         assert client.post("/api/window/show").status_code == 404
+        assert client.post("/api/window/mini").status_code == 404
 
         about = client.get("/api/about").json()
         assert about["desktop"] is False
@@ -61,6 +62,11 @@ def test_run_response_schemas_and_per_request_window_view(tmp_path):
         assert client.get("/api/about").json()["desktop"] is False
         client.put("/api/settings", json={"window_mode": "fullscreen"})
         assert modes == ["fullscreen"]
+        assert client.post("/api/window/mini").status_code == 404  # no mini window without the desktop app
+        minis = []
+        app.state.open_mini_window = lambda: minis.append(True)
+        assert client.post("/api/window/mini").status_code == 200
+        assert minis == [True]
         assert app.state.runtime.operations.window is original
 
 
