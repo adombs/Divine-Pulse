@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Each run records the game it is a playthrough of; runs from before 2.0 are Three Houses. A new run copies another's plans only when both are the same game.
 - Settings → Games and emulators shows the emulators running now and the Fire Emblem game open in each: Three Houses on Eden, Astris, Ryubing or FE3H Recomp, and Fire Emblem Awakening on Citra or its forks (Azahar, Lime3DS, Mandarine, Borked3DS). Add an emulator by its program file when it has a name Divine Pulse doesn't know. Reading Awakening itself comes later in 2.0.
 
 ## 1.5.4 (2026-12-07)

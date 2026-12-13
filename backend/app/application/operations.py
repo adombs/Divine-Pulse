@@ -14,6 +14,7 @@ from uuid import uuid4
 from ..domain import duplicates
 from ..domain.text import normalize
 from ..domain.ebst import EbstConfig
+from ..domain.games import GameId
 from ..domain.runs import DeletedRun, Rule, Run, RunSummary
 from ..domain.membership import on_roster
 from ..domain.units import Unit, UnitPlan
@@ -95,15 +96,16 @@ class BackendOperations:
     def list_runs(self) -> tuple[list[RunSummary], str | None]:
         return self.runs.list(), self.settings.get().active_run_id
 
-    def create_run(self, name: str, copy_from: str | None = None) -> RunSummary:
+    def create_run(self, name: str, copy_from: str | None = None, game: GameId = "fe3h") -> RunSummary:
         self._unique_name(name)
         try:  # looked up first: an unknown source creates nothing
             source = self.runs.get(copy_from) if copy_from else None
         except MissingRecord as exc:
             raise RunMissing from exc
-        run = self.runs.create(name)
+        run = self.runs.create(name, game)
         if source:
             self.runs.set_ruleset(run.id, source.ruleset)
+        if source and source.game == game:  # plans name one game's characters
             # The new run has no roster yet, so a unit's plan waits with the others until that unit joins.
             plans = {**source.plans, **{k: u.plan for k, u in source.units.items() if u.plan != UnitPlan()}}
             for key, plan in plans.items():
@@ -114,6 +116,7 @@ class BackendOperations:
         return RunSummary(
             id=run.id,
             name=run.name,
+            game=run.game,
             unit_count=0,
             created_at=run.created_at,
             updated_at=run.updated_at,
@@ -127,6 +130,7 @@ class BackendOperations:
         return RunSummary(
             id=run.id,
             name=run.name,
+            game=run.game,
             unit_count=sum(map(on_roster, run.units.values())),
             created_at=run.created_at,
             updated_at=run.updated_at,

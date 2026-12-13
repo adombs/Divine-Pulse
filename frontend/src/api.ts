@@ -27,9 +27,14 @@ export interface BestUnit {
   score?: number;
 }
 
+/** A game's id, as the backend's domain/games.py names it. */
+export type GameId = "fe3h" | "fea";
+
 export interface RunSummary {
   id: string;
   name: string;
+  /** The game the run is a playthrough of (runs from before 2.0 are Three Houses). */
+  game: GameId;
   unit_count: number;
   route: RunRoute | null;
   created_at: string;

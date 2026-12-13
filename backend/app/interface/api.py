@@ -157,7 +157,7 @@ def list_runs(request: Request) -> RunsOut:
 
 @router.post("/runs")
 def create_run(body: NewRun, request: Request) -> RunSummary:
-    return _call(_state(request).operations.create_run, body.name, body.copy_from)
+    return _call(_state(request).operations.create_run, body.name, body.copy_from, body.game)
 
 
 @router.get("/runs/deleted")

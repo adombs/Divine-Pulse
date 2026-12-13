@@ -11,11 +11,13 @@ Console = Literal["switch", "3ds"]
 CONSOLE_NAMES: dict[str, str] = {"switch": "Nintendo Switch", "3ds": "Nintendo 3DS"}
 # How far each game is supported: "full" (roster, battles, everything), "detect" (found running, nothing read yet).
 Support = Literal["full", "detect"]
+# A game's id, as runs record it; GAMES below lists each one.
+GameId = Literal["fe3h", "fea"]
 
 
 @dataclass(frozen=True)
 class Game:
-    id: str
+    id: GameId
     name: str
     console: Console
     support: Support
