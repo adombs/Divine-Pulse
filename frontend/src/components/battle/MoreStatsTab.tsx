@@ -24,7 +24,7 @@ import { armyId, armyTotals, Item, partialSum, statGains } from "./model";
 import { isLost } from "./marks";
 import { AWARDS, battleAwards, MoreStats, moreStats } from "./moreStats";
 import { BattleNav, BattleNavContext, HouseMark, ItemList, TrendChart, UnitFace, useBattleNav, WhoLink } from "./parts";
-import { ChartAsTable, Empty, MirrorBars, Series, TurnColumns, TurnLines, UnitBars } from "./charts";
+import { ChartAsTable, Empty, MirrorBars, OutlookOrTable, Series, TurnColumns, TurnLines, UnitBars } from "./charts";
 import { Carousel } from "./Carousel";
 import { characterStats, timelines } from "./stats";
 import { RunCharacterCard } from "./RunCharacterCard";
@@ -39,8 +39,8 @@ const GROUPS: [Group, string][] = [["combat", "Combat"], ["support", "Support"],
 // The section, graph topic and Records panel last chosen, kept from one battle to the next. The picked turn starts empty.
 const KEPT = { part: "divine-pulse-more-stats-part", group: "divine-pulse-more-stats-group", left: "divine-pulse-more-stats-left", tables: "divine-pulse-more-stats-tables" };
 
-/** Charts that can be shown as a table of their numbers (every one but Outlook). */
-const TABLE_CHARTS = ["dpt", "fpt", "dbu", "kills", "fbu", "dpf", "hpt", "hbu", "recv", "low", "standing", "hp", "tiles", "growth", "used"] as const;
+/** Charts that can be shown as a table of their numbers. */
+const TABLE_CHARTS = ["outlook", "dpt", "fpt", "dbu", "kills", "fbu", "dpf", "hpt", "hbu", "recv", "low", "standing", "hp", "tiles", "growth", "used"] as const;
 
 const DEALT: Series = { label: "Dealt", color: "var(--dealt)" };
 const TAKEN: Series = { label: "Taken", color: "var(--taken)" };
@@ -461,7 +461,7 @@ function chartsFor({ battle, seconds, stats, pick }: View, group: Group): Chart[
   if (group === "flow") {
     const walked = stats.units.filter((u) => u.tiles > 0).sort((a, b) => b.tiles - a.tiles);
     return [
-      { key: "outlook", title: "Outlook", kind: "time", ok: battle.trend.length > 1, node: <TrendChart trend={battle.trend} seconds={seconds} events={battle.events} /> },
+      { key: "outlook", title: "Outlook", kind: "time", ok: battle.trend.length > 1, node: <OutlookOrTable trend={battle.trend} turns={battle.events.filter((e) => e.kind === "turn")}><TrendChart trend={battle.trend} seconds={seconds} events={battle.events} /></OutlookOrTable> },
       { key: "standing", title: "Units Standing", kind: "time", ok: board.length > 1, node: (
         <TurnLines series={[YOURS, THEIRS]} onPick={pick} rows={board.map((b) => ({ turn: b.turn, values: [b.army, b.foes], title: turnTitle(b.turn, `${b.army} of yours, ${b.foes} of theirs standing`) }))} />
       ) },

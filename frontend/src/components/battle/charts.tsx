@@ -2,7 +2,7 @@
  * share the page's dealt / taken look (styles.css, `.more-stats`); every one fills the box it's in. */
 import { createContext, useContext, type ReactNode } from "react";
 import { useBattleNav, WhoLink } from "./parts";
-import { mirrorSummary, mirrorTable, turnSummary, turnTable, unitSummary, unitTable, type ChartTable, type TurnKind } from "./chartTable";
+import { mirrorSummary, mirrorTable, outlookTable, turnSummary, turnTable, unitSummary, unitTable, type ChartTable, type OutlookValues, type TurnKind } from "./chartTable";
 
 /** True where a chart is shown as a table of its numbers instead (the chart's Table switch). */
 export const ChartAsTable = createContext(false);
@@ -192,6 +192,11 @@ export function TurnLines({ rows, series, onPick, kind = "level" }: { rows: Turn
 }
 
 /** A titled box that fills its grid cell; the chart scrolls inside it when it's taller. */
+/** The Outlook chart (parts.tsx `TrendChart`) as a table, when its Table switch is on; otherwise the chart itself. */
+export function OutlookOrTable({ trend, turns, children }: { trend: readonly OutlookValues[]; turns: readonly { t: number; text: string }[]; children: ReactNode }) {
+  return useContext(ChartAsTable) ? <NumbersTable table={outlookTable(trend, turns)} /> : <>{children}</>;
+}
+
 export function Empty({ children }: { children: ReactNode }) {
   return <p className="muted">{children}</p>;
 }
