@@ -97,3 +97,12 @@ test("cells count how many units reach a tile, or one unit's alone", () => {
   assert.deepEqual(dangerCells(zones).find((c) => c.x === 2).n, 2);
   assert.deepEqual(dangerCells(zones, "e:2"), [{ x: 2, y: 1, n: 1 }]);
 });
+
+test("picked enemies: only their zones; none picked is everyone's", () => {
+  const zones = new Map([["e:1", new Set(["1,1", "2,1"])], ["e:2", new Set(["2,1"])], ["e:3", new Set(["5,5"])]]);
+  const tiles = (cells) => cells.map((c) => `${c.x},${c.y}:${c.n}`).sort();
+  assert.deepEqual(tiles(dangerCells(zones, new Set(["e:1", "e:3"]))), ["1,1:1", "2,1:1", "5,5:1"]);
+  assert.deepEqual(tiles(dangerCells(zones, new Set(["e:2"]))), ["2,1:1"]);
+  assert.deepEqual(tiles(dangerCells(zones, new Set())), tiles(dangerCells(zones)));
+  assert.deepEqual(tiles(dangerCells(zones, new Set(["e:9"]))), []); // a picked unit that has no zone (it fell) adds nothing
+});

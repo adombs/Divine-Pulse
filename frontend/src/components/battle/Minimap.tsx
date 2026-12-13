@@ -75,6 +75,10 @@ interface Props {
   /** Shade every tile another unit could attack next phase (dangerZone.dangerZones), by piece id; hovering one of
    * those units shows its own alone. */
   danger?: Map<string, Set<string>> | null;
+  /** The units whose zones are switched on (none: everyone's), marked on the map. */
+  dangerPicked?: ReadonlySet<string>;
+  /** With the danger zone on, clicking one of its units switches that unit's zone on or off (instead of onPick). */
+  onDangerPick?: (id: string) => void;
 }
 
 function useMinimapIndex(): MinimapIndex {
@@ -234,7 +238,7 @@ function stage(board: Board, animation: StepAnimation | null | undefined, keep: 
   return { drawn, effects };
 }
 
-export function Minimap({ board, selected, focus, action, animation, onPick, size = "full", part2 = false, label, zoom, cursor, onWheelAt, onDrag, panMs, annotations = ALL_ANNOTATIONS, heat, danger }: Props) {
+export function Minimap({ board, selected, focus, action, animation, onPick, size = "full", part2 = false, label, zoom, cursor, onWheelAt, onDrag, panMs, annotations = ALL_ANNOTATIONS, heat, danger, dangerPicked, onDangerPick }: Props) {
   const automatic = useContext(PortraitPhaseContext) === "auto";
   const uid = useId().replace(/:/g, "");
   const svg = useRef<SVGSVGElement>(null);
@@ -314,7 +318,9 @@ export function Minimap({ board, selected, focus, action, animation, onPick, siz
   const ownUrl = useGameImageUrl(candidate?.imported ?? "");
   const own = candidate && ownUrl ? { ...candidate, href: ownUrl } : null;
   const runs = useMemo(() => (terrain ? terrainRuns(terrain) : []), [terrain]);
-  const dangerShown = useMemo(() => (danger ? dangerCells(danger, dangerOnly && danger.has(dangerOnly) ? dangerOnly : null) : []), [danger, dangerOnly]);
+  // The unit under the pointer alone; else the units picked; else everyone.
+  const dangerHover = dangerOnly && danger?.has(dangerOnly) ? dangerOnly : null;
+  const dangerShown = useMemo(() => (danger ? dangerCells(danger, dangerHover ?? dangerPicked ?? null) : []), [danger, dangerHover, dangerPicked]);
   const marks = useMemo(() => (terrain ? tileMarks(terrain, tiles) : []), [terrain, tiles]);
   // Breakable walls already broken: their icon goes.
   const broken = new Set(pieces.filter((p) => p.object && p.down).map((p) => `${p.x},${p.y}`));
@@ -342,7 +348,8 @@ export function Minimap({ board, selected, focus, action, animation, onPick, siz
   const targetedIds = new Set(shownActs.flatMap(({ a, target }) => (a.kind === "attack" && target ? [target.id] : [])));
   const { drawn, effects } = stage(board, animation, focus ? (selected ?? null) : null);
   const mid = (n: number) => n + 0.5;
-  const pick = (id: string) => onPick?.(id);
+  const pick = (id: string) => (danger && onDangerPick && danger.has(id) ? onDangerPick(id) : onPick?.(id));
+  const pickable = !!onPick || (!!danger && !!onDangerPick);
   const onKey = (e: KeyboardEvent, id: string) => {
     if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();
@@ -433,7 +440,7 @@ export function Minimap({ board, selected, focus, action, animation, onPick, siz
         </g>
       )}
       {dangerShown.length > 0 && (
-        <g className={`map-danger${dangerOnly && danger?.has(dangerOnly) ? " one" : ""}`} shapeRendering="crispEdges">
+        <g className={`map-danger${dangerHover ? " one" : ""}`} shapeRendering="crispEdges">
           {dangerShown.map((c) => (
             <rect key={`${c.x},${c.y}`} className={`danger-l${Math.min(3, c.n)}`} x={c.x} y={c.y} width={1} height={1} />
           ))}
@@ -466,8 +473,9 @@ export function Minimap({ board, selected, focus, action, animation, onPick, siz
           acting={annotations.frames && actingIds.has(d.piece.id)}
           targeted={annotations.frames && targetedIds.has(d.piece.id)}
           hpBar={annotations.hp}
-          onPick={onPick ? pick : undefined}
-          onKey={onPick ? onKey : undefined}
+          marked={!!danger && !!dangerPicked?.has(d.piece.id)}
+          onPick={pickable ? pick : undefined}
+          onKey={pickable ? onKey : undefined}
         />
       ))}
       {annotations.aims && shownActs.map(({ actor, target, aimed, side, moved }, i) => moved && target && (
@@ -563,6 +571,7 @@ const Token = memo(function Token({
   acting,
   targeted,
   hpBar = true,
+  marked = false,
   onPick,
   onKey,
 }: {
@@ -585,6 +594,8 @@ const Token = memo(function Token({
   targeted?: boolean;
   /** Draw its HP bar (in the full map). */
   hpBar?: boolean;
+  /** Its danger zone is one of those switched on. */
+  marked?: boolean;
   onPick?: (id: string) => void;
   onKey?: (e: KeyboardEvent, id: string) => void;
 }) {
@@ -593,7 +604,7 @@ const Token = memo(function Token({
   // Down once the blow that felled it lands (until then, in a replay step, it shows the HP it had).
   const down = p.down && (hpNow ?? 0) <= 0;
   const low = !down && hp !== null && hp <= LOW_HP;
-  const cls = ["map-piece", p.army ? "ally" : "foe", down ? "down" : "", low ? "low" : "", selected ? "selected" : "", faded ? "faded" : "", acting ? "acting" : "", onPick ? "pickable" : ""];
+  const cls = ["map-piece", p.army ? "ally" : "foe", down ? "down" : "", low ? "low" : "", selected ? "selected" : "", faded ? "faded" : "", acting ? "acting" : "", onPick ? "pickable" : "", marked ? "danger-picked" : ""];
   const label = [describe(p, tile), !p.army && !p.object ? (WEAPON_LABEL[p.weapon] ?? "Unarmed") : null].filter(Boolean).join(" · ");
   const army = p.sprite.side;
   const named = p.army || p.sprite.character !== null;
@@ -943,6 +954,16 @@ export function OverviewMap({ battle, replay, items }: { battle: Battle; replay:
   // Enemy danger zones, live and at any step of a replay: off until asked for.
   const [dangerOn, setDangerOn] = useState(false);
   const danger = useMemo(() => (dangerOn ? dangerZones(board, battle) : null), [dangerOn, board, battle]);
+  // The units whose zones are switched on by clicking them (none: everyone's). Ones that fell drop out on their own:
+  // they have no zone.
+  const [dangerPicked, setDangerPicked] = useState<ReadonlySet<string>>(() => new Set());
+  const picked = danger ? [...dangerPicked].filter((id) => danger.has(id)).length : 0;
+  const toggleDanger = (id: string) =>
+    setDangerPicked((now) => {
+      const next = new Set(now);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
   const camera = useMapCamera("overview", board, replay.follow, at === null ? `now ${cursor ?? ""}` : `step ${at}`, nav.cameraPan, replay.waitForPan);
   return (
     <div className="map-pane">
@@ -954,10 +975,19 @@ export function OverviewMap({ battle, replay, items }: { battle: Battle; replay:
             className={`chip danger-toggle${dangerOn ? " active" : ""}`}
             aria-pressed={dangerOn}
             onClick={() => setDangerOn(!dangerOn)}
-            title="Shade every tile the other units could attack on their next phase; point at one to see its own range. Weapons and magic only: combat arts and gambits that change range aren't counted."
+            title="Shade every tile the other units could attack on their next phase; point at one to see its own range, click enemies to show only theirs. Weapons and magic only: combat arts and gambits that change range aren't counted."
           >
             Danger zone
           </button>
+          {dangerOn && (
+            picked > 0 ? (
+              <button type="button" className="chip danger-all" onClick={() => setDangerPicked(new Set())} title="Show every enemy's zone again">
+                {picked === 1 ? "1 enemy" : `${picked} enemies`} · Show all
+              </button>
+            ) : (
+              <span className="muted small danger-hint">Click enemies to show only theirs</span>
+            )
+          )}
           {canHeat && (
             <div className="heat-row">
             <button type="button" className={`chip heat-toggle${heatOn ? " active" : ""}`} aria-pressed={heatOn} onClick={() => setHeatOn(!heatOn)} title="Shade the tiles where the battle happened">
@@ -984,6 +1014,8 @@ export function OverviewMap({ battle, replay, items }: { battle: Battle; replay:
             annotations={layout.annotations}
             heat={heat ? { heat, metric: heatOptions.metric } : null}
             danger={danger}
+            dangerPicked={dangerPicked}
+            onDangerPick={toggleDanger}
           />
         ) : (
           <p className="muted small">No positions were read for this battle.</p>

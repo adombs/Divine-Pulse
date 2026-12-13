@@ -2230,6 +2230,9 @@ a[href]:is(:hover, :focus-visible), :is(.ref-link, .link-btn, .who-link):is(:hov
 .danger-l2 { fill: color-mix(in srgb, var(--danger) 40%, transparent); }
 .danger-l3 { fill: color-mix(in srgb, var(--danger) 54%, transparent); }
 .map-danger.one rect { fill: color-mix(in srgb, var(--danger) 45%, transparent); }
+/* An enemy whose zone is switched on by clicking it: a red frame round its tile. */
+.map-piece.danger-picked .map-hit { fill: none; stroke: #e5484d; stroke-width: 0.09; }
+.danger-hint { align-self: center; }
 .danger-toggle { cursor: pointer; }
 .heat-bar select { width: auto; font-size: 0.95rem; padding: 0.1rem 0.3rem; }
 .heat-field { display: inline-flex; align-items: center; gap: 0.35rem; }

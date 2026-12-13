@@ -145,11 +145,13 @@ export function dangerZones(board: Board, battle: Pick<Battle, "enemy_stats">): 
   return zones;
 }
 
-/** The tiles to shade: how many units reach each, from every zone or from `only`'s alone. */
-export function dangerCells(zones: Map<string, Set<string>>, only?: string | null): { x: number; y: number; n: number }[] {
+/** The tiles to shade: how many units reach each, from every zone, or only from `only`'s (one unit, or the units
+ * picked; an empty set counts as no choice: everyone's). */
+export function dangerCells(zones: Map<string, Set<string>>, only?: string | ReadonlySet<string> | null): { x: number; y: number; n: number }[] {
+  const keep = typeof only === "string" ? new Set([only]) : only && only.size ? only : null;
   const counts = new Map<string, number>();
   for (const [id, zone] of zones) {
-    if (only && id !== only) continue;
+    if (keep && !keep.has(id)) continue;
     for (const t of zone) counts.set(t, (counts.get(t) ?? 0) + 1);
   }
   return [...counts].map(([t, n]) => {
