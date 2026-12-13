@@ -471,6 +471,8 @@ export interface EnemyStats {
   female?: boolean;
   /** "object": not a unit but a thing with HP of its own (a breakable wall). */
   side?: "player" | "enemy" | "ally" | "third" | "object";
+  /** Spaces it can move now, as last read (null: not known). */
+  movement?: number | null;
   character?: number | null;
   /** The faction ID on its battle record, as the game has it now (null or absent: not read). */
   allegiance?: number | null;
