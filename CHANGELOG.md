@@ -4,6 +4,7 @@
 
 - When one part of a page fails, only that part says so: a section, a battle's tab or a window shows Try again and Copy details (the version and the error, for a bug report) in its own space, and the rest of the page keeps working.
 - Export Team opens for every run again: a run with a fallen unit could replace the page with "Something went wrong".
+- Before battle, Compare units, See how they fell and Recruitment on the Roster open already filled in, without reading the run's battles again each time. If the battles can't be read, they say so with Try again instead of showing wrong figures.
 - The live battle map shows the game's own danger zones: every enemy's range in purple while the Danger Area is on in the game (ZR), and the ranges of the enemies you've selected in the game (A) in red. Weapons and magic are counted; combat arts and gambits that change range aren't.
 - Renaming a run on the Runs page shows Undo, which puts the old name back.
 - Apply to all units in Settings → eBST shows Undo, which gives every unit back its own eBST setup and the playthrough its previous default.

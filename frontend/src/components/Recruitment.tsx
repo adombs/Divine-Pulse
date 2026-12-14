@@ -5,14 +5,16 @@
  */
 import { CONCEPT_ICON } from "../icons/concepts";
 import "./recruitment.css";
-import { useEffect, useMemo, useState } from "react";
-import { api, type Battle, type RunRoute, type Unit } from "../api";
+import { useMemo, useState } from "react";
+import type { RunRoute, Unit } from "../api";
+import { useRunBattles } from "../runBattles";
 import { joinedLine, recruitment, statusLabel } from "../recruitment";
 import { characterKeyOfUnit } from "../portraits";
 import { useReference } from "../reference/types";
 import { battleName } from "./battle/scenarios";
 import { plural } from "../format";
 import { AffiliationIcon } from "./AffiliationIcon";
+import { BattlesReadError } from "./BattlesReadError";
 import { Icon } from "./Icon";
 import { CharLink, UnitLink } from "./Links";
 import { Modal } from "./Modal";
@@ -41,12 +43,8 @@ export function RecruitmentButton(props: Props) {
 
 export function RecruitmentWindow({ units, runId, route, part2, battleVersion, onClose }: Props & { onClose: () => void }) {
   const ref = useReference();
-  const [battles, setBattles] = useState<Battle[] | null>(null);
-  useEffect(() => {
-    let live = true;
-    api.battles(runId).then((list) => { if (live) setBattles(list); }, () => { if (live) setBattles([]); });
-    return () => { live = false; };
-  }, [runId, battleVersion]);
+  const read = useRunBattles(runId, battleVersion);
+  const battles = read.state === "ready" ? read.battles : null;
   const r = useMemo(
     () => recruitment(units, battles ?? [], ref?.characters ?? [], route, characterKeyOfUnit, battleName),
     [units, battles, ref, route],
@@ -54,8 +52,8 @@ export function RecruitmentWindow({ units, runId, route, part2, battleVersion, o
   return (
     <Modal open onClose={onClose} title="Recruitment" icon={<Icon name={CONCEPT_ICON.joined} />} className="recruitment-window">
       <h3 className="recruitment-heading">In the army</h3>
-      <p className="recruitment-note">{plural(r.joined.length, "unit")}, in the order they first fought for it{battles === null ? " (reading the run's battles…)" : ""}.</p>
-      <ol className="recruitment-joined">
+      <p className="recruitment-note">{plural(r.joined.length, "unit")}, in the order they first fought for it{read.state === "loading" ? " (reading the run's battles…)" : ""}.</p>
+      {read.state === "error" ? <BattlesReadError onRetry={read.retry} /> : <ol className="recruitment-joined">
         {r.joined.map((e) => (
           <li key={e.unit.key} className={e.unit.death ? "fallen" : undefined}>
             <Portrait unit={e.unit} part2={part2} size={32} />
@@ -63,7 +61,7 @@ export function RecruitmentWindow({ units, runId, route, part2, battleVersion, o
             <span className="recruitment-where">{joinedLine(e)}{e.unit.death ? " · fallen" : ""}</span>
           </li>
         ))}
-      </ol>
+      </ol>}
       <h3 className="recruitment-heading">Not in the army</h3>
       {!ref ? (
         <p className="recruitment-note">Import the game's files in Settings to see who else could join.</p>
