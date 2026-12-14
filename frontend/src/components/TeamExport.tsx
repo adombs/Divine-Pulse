@@ -12,7 +12,9 @@ import "./team-export.css";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { PIECE_GAP, packColumns, packWithin, shouldPack, type PackingPasses } from "./cardPacking";
 import { readTeamExportView, type TeamExportView } from "../teamExportView";
-import { api, LABELS, type Battle, type RunSummary, type Unit, type ValueKey } from "../api";
+import { LABELS, type RunSummary, type Unit, type ValueKey } from "../api";
+import { useRunBattles } from "../runBattles";
+import { BattlesReadError } from "./BattlesReadError";
 import { useRosterWindow } from "../useRosterWindow";
 import { tidyAbility } from "../appearance";
 import { plural } from "../format";
@@ -125,19 +127,19 @@ function savedView(runId: string, units: Unit[]): TeamExportView<Exclude<OrderBy
   return readTeamExportView(raw, units.map((u) => u.key), ORDER_BY.map(([id]) => id), "joined:asc");
 }
 
-export function TeamExportButton({ run, units, part2 }: { run: RunSummary; units: Unit[]; part2: boolean }) {
+export function TeamExportButton({ run, units, part2, battleVersion }: { run: RunSummary; units: Unit[]; part2: boolean; battleVersion: number }) {
   const [shown, setOpen] = useRosterWindow("export-team");
   return (
     <>
       <button type="button" className="btn small" onClick={() => setOpen(true)} disabled={!units.length} title={units.length ? "Save images of the team's loadouts and run statistics, to share" : "No units in this run yet"}>
         <Icon name={CONCEPT_ICON.share} /> Export Team
       </button>
-      {shown && units.length > 0 && <TeamExportDialog run={run} units={units} part2={part2} onClose={() => setOpen(false)} />}
+      {shown && units.length > 0 && <TeamExportDialog run={run} units={units} part2={part2} battleVersion={battleVersion} onClose={() => setOpen(false)} />}
     </>
   );
 }
 
-function TeamExportDialog({ run, units, part2, onClose }: { run: RunSummary; units: Unit[]; part2: boolean; onClose: () => void }) {
+function TeamExportDialog({ run, units, part2, battleVersion, onClose }: { run: RunSummary; units: Unit[]; part2: boolean; battleVersion: number; onClose: () => void }) {
   // The order and the units left out, as last left for this run.
   const [view] = useState(() => savedView(run.id, units));
   const [left, setLeft] = useState<Set<string>>(() => new Set(view.left));
@@ -177,17 +179,9 @@ function TeamExportDialog({ run, units, part2, onClose }: { run: RunSummary; uni
     return next;
   });
 
-  // The run's battles, for its statistics.
-  const [battles, setBattles] = useState<Battle[] | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
-  useEffect(() => {
-    let live = true;
-    api.battles(run.id).then(
-      (b) => { if (live) setBattles(b); },
-      (e: unknown) => { if (live) setLoadError((e as Error).message || "The run's battles couldn't be read."); },
-    );
-    return () => { live = false; };
-  }, [run.id]);
+  // The run's battles, for its statistics: the copy the Roster's windows share, read again when a battle ends.
+  const read = useRunBattles(run.id, battleVersion);
+  const battles = read.state === "ready" ? read.battles : null;
   // Only units on the run's roster count (a guest's battle data is left out).
   const ledger = useMemo(() => (battles ? buildRunLedger(countedBattles(battles, new Set(units.map((u) => u.key))), "characters") : null), [battles, units]);
   // Ordering every unit at once: by BST, by deployments or by when they joined (each a fresh layout with no gaps), or
@@ -282,7 +276,8 @@ function TeamExportDialog({ run, units, part2, onClose }: { run: RunSummary; uni
             <FitWidth actual={fullSize.stats}>
               <TeamSheet ref={stats} run={run} units={chosen} title="Team Run Statistics" width={WIDTH} aspect={options.aspect} note={ledger ? plural(ledger.battles.length, "finished battle") : undefined}>
                 {ledger ? <StatsTable units={chosen} rows={ledger.rows} totals={ledger.totals.records} part2={part2} face={options.face} />
-                  : <p className="muted">{loadError ?? "Reading the run's battles…"}</p>}
+                  : read.state === "error" ? <BattlesReadError onRetry={read.retry} />
+                  : <p className="muted">Reading the run's battles…</p>}
               </TeamSheet>
             </FitWidth>
           </figure>

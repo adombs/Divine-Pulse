@@ -71,3 +71,19 @@ test("another run is read on its own", async () => {
   await tick();
   assert.deepEqual(store.get("r2", 0), { state: "loading" });
 });
+
+test("History, Export Team and the Roster's windows on the active run share one read, and a finished battle refreshes them all", async () => {
+  const { calls, fetch } = stand();
+  const store = createRunBattles(fetch);
+  // History, Export Team and the Runs page's active run card mount at battle version 4.
+  for (let i = 0; i < 3; i++) store.want("active", 4);
+  assert.equal(calls.length, 1);
+  calls[0].resolve([battle("a")]);
+  await tick();
+  // A battle ends: every reader asks at version 5, and one read serves them.
+  for (let i = 0; i < 3; i++) store.want("active", 5);
+  assert.equal(calls.length, 2);
+  calls[1].resolve([battle("a"), battle("b")]);
+  await tick();
+  assert.deepEqual(store.get("active", 5), { state: "ready", battles: [battle("a"), battle("b")] });
+});
