@@ -6,6 +6,7 @@
 import "./team-plan.css";
 import { useMemo, useState } from "react";
 import type { Unit } from "../../api";
+import { useRosterWindow } from "../../useRosterWindow";
 import { tidyAbility } from "../../appearance";
 import { CONCEPT_ICON } from "../../icons/concepts";
 import { characterKeyOfUnit } from "../../portraits";
@@ -46,7 +47,7 @@ function Needs({ row }: { row: TeamPlanRow }) {
 }
 
 export function TeamPlanButton({ units, runId, part2, toasts }: { units: Unit[]; runId: string; part2: boolean; toasts: ToastState }) {
-  const [open, setOpen] = useState(false);
+  const [shown, setOpen] = useRosterWindow("team-plan");
   const [order, setOrder] = useState<Order>("closest");
   const [opened, setOpened] = useState<Unit | null>(null);
   const ref = useReference();
@@ -56,6 +57,7 @@ export function TeamPlanButton({ units, runId, part2, toasts }: { units: Unit[];
     return order === "closest" ? closestToDone(all) : all;
   }, [units, ref, order]);
   const anyPlan = units.some((u) => !planIsEmpty(u.plan));
+  const open = shown && anyPlan;
   return (
     <>
       <button type="button" className="btn small team-plan-open" onClick={() => setOpen(true)} disabled={!anyPlan} title={anyPlan ? "What every unit's plan still needs" : "No unit has a plan yet"}>

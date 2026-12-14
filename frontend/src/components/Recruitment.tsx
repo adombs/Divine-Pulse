@@ -5,8 +5,9 @@
  */
 import { CONCEPT_ICON } from "../icons/concepts";
 import "./recruitment.css";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import type { RunRoute, Unit } from "../api";
+import { useRosterWindow } from "../useRosterWindow";
 import { useRunBattles } from "../runBattles";
 import { useSpoiler } from "../spoilers";
 import { joinedLine, recruitment, statusLabel } from "../recruitment";
@@ -32,7 +33,7 @@ interface Props {
 }
 
 export function RecruitmentButton(props: Props) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useRosterWindow("recruitment");
   return (
     <>
       <button type="button" className="btn small" onClick={() => setOpen(true)} title="Who joined the army, and who could still join">
@@ -61,7 +62,7 @@ export function RecruitmentWindow({ units, runId, route, part2, battleVersion, o
         {r.joined.map((e) => (
           <li key={e.unit.key} className={e.unit.death ? "fallen" : undefined}>
             <Portrait unit={e.unit} part2={part2} size={32} />
-            <b><UnitLink unitKey={e.unit.key} name={e.unit.name} before={onClose} /></b>
+            <b><UnitLink unitKey={e.unit.key} name={e.unit.name} /></b>
             <span className="recruitment-where">{joinedLine(e)}{e.unit.death ? " · fallen" : ""}</span>
           </li>
         ))}

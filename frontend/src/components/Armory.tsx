@@ -7,6 +7,7 @@ import { CONCEPT_ICON } from "../icons/concepts";
 import "./armory.css";
 import { useMemo, useState } from "react";
 import type { Unit } from "../api";
+import { useRosterWindow } from "../useRosterWindow";
 import { armory, entryTotal, GROUP_LABEL, type ArmoryFilter } from "../armory";
 import { readLimits, type BeforeBattleLimits } from "../beforeBattle";
 import { useKept } from "../keptChoices";
@@ -26,13 +27,13 @@ interface Props {
 }
 
 export function ArmoryButton(props: Props) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useRosterWindow("armory");
   return (
     <>
       <button type="button" className="btn small" onClick={() => setOpen(true)} title="Every weapon and item the army carries">
         <Icon name={CONCEPT_ICON.weapon} /> Armory
       </button>
-      {open && <ArmoryWindow {...props} onOpen={(key) => { setOpen(false); props.onOpen(key); }} onClose={() => setOpen(false)} />}
+      {open && <ArmoryWindow {...props} onOpen={props.onOpen} onClose={() => setOpen(false)} />}
     </>
   );
 }

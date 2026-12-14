@@ -5,8 +5,9 @@
  */
 import { CONCEPT_ICON } from "../icons/concepts";
 import "./before-battle.css";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import type { Battle, Unit } from "../api";
+import { useRosterWindow } from "../useRosterWindow";
 import { useRunBattles } from "../runBattles";
 import { beforeBattleChecks, readLimits, type BeforeBattleLimits, type CheckKind } from "../beforeBattle";
 import { useKept } from "../keptChoices";
@@ -42,13 +43,13 @@ interface Props {
 }
 
 export function BeforeBattleButton(props: Props) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useRosterWindow("before-battle");
   return (
     <>
       <button type="button" className="btn small" onClick={() => setOpen(true)} title="What to sort out before deploying">
         <Icon name={CONCEPT_ICON.battle} /> Before battle
       </button>
-      {open && <BeforeBattleWindow {...props} onOpen={(key) => { setOpen(false); props.onOpen(key); }} onClose={() => setOpen(false)} />}
+      {open && <BeforeBattleWindow {...props} onOpen={props.onOpen} onClose={() => setOpen(false)} />}
     </>
   );
 }

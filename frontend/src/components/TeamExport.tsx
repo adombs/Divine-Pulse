@@ -13,6 +13,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode }
 import { PIECE_GAP, packColumns, packWithin, shouldPack, type PackingPasses } from "./cardPacking";
 import { readTeamExportView, type TeamExportView } from "../teamExportView";
 import { api, LABELS, type Battle, type RunSummary, type Unit, type ValueKey } from "../api";
+import { useRosterWindow } from "../useRosterWindow";
 import { tidyAbility } from "../appearance";
 import { plural } from "../format";
 import { SCORE_EXPLANATION, fmtScore } from "../score";
@@ -125,13 +126,13 @@ function savedView(runId: string, units: Unit[]): TeamExportView<Exclude<OrderBy
 }
 
 export function TeamExportButton({ run, units, part2 }: { run: RunSummary; units: Unit[]; part2: boolean }) {
-  const [open, setOpen] = useState(false);
+  const [shown, setOpen] = useRosterWindow("export-team");
   return (
     <>
       <button type="button" className="btn small" onClick={() => setOpen(true)} disabled={!units.length} title={units.length ? "Save images of the team's loadouts and run statistics, to share" : "No units in this run yet"}>
         <Icon name={CONCEPT_ICON.share} /> Export Team
       </button>
-      {open && <TeamExportDialog run={run} units={units} part2={part2} onClose={() => setOpen(false)} />}
+      {shown && units.length > 0 && <TeamExportDialog run={run} units={units} part2={part2} onClose={() => setOpen(false)} />}
     </>
   );
 }
