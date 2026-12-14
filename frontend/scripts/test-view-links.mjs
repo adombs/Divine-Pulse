@@ -29,6 +29,8 @@ test("the Roster's windows and Compare runs link the names they show", async (t)
           assert.ok(hook >= 0);
           return source.slice(0, hook) + `export function useReference() { return ${JSON.stringify(reference)}; }`;
         }
+        // Server rendering reads the spoiler choices made in the test (the app's server snapshot is always "hidden").
+        if (id.endsWith("/src/spoilers.ts")) return source.replace("() => HIDDEN)", "snapshot)");
         // The window's frame portals into the page; here it just draws its contents.
         if (id.endsWith("/components/Modal.tsx")) {
           return `import { createElement as h } from "react";
@@ -73,6 +75,29 @@ export function Modal(p) { return h("div", null, p.actions, p.children, p.footer
       const html = render(h(RecruitmentWindow, { units, runId: "r", route: null, part2: false, battleVersion: 0, onClose: noop }));
       assert.match(html, /title="Open Lysithea on the Roster"/);
       assert.ok(links(html).includes("Lysithea"));
+    });
+
+    await t.test("Recruitment hides who the route takes away while route spoilers are hidden", async () => {
+      const { RecruitmentWindow } = await server.ssrLoadModule("/src/components/Recruitment.tsx");
+      const { setSpoiler } = await server.ssrLoadModule("/src/spoilers.ts");
+      const units = [unit("lysithea", "Lysithea")];
+      const props = { units, runId: "r", route: null, part2: false, battleVersion: 0, onClose: noop };
+      setSpoiler("recruitment", false);
+      const hidden = render(h(RecruitmentWindow, props));
+      assert.match(hidden, /aria-label="Show route spoilers"/);
+      assert.match(textOf(hidden), /Who can still join is hidden by your spoiler settings/);
+      assert.doesNotMatch(textOf(hidden), /Recruitable|Depends on route|Not on this route/);
+      assert.match(hidden, /class="recruit"/);
+      assert.ok(links(hidden).includes("Lorenz"));
+      setSpoiler("recruitment", true);
+      try {
+        const shown = render(h(RecruitmentWindow, props));
+        assert.match(shown, /aria-label="Hide route spoilers"/);
+        assert.match(textOf(shown), /Recruitable|Depends on route|Your house/);
+        assert.match(shown, /class="recruit (own-house|recruitable|depends|lost)"/);
+      } finally {
+        setSpoiler("recruitment", false);
+      }
     });
 
     await t.test("Compare units links each unit and its class", async () => {
