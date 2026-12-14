@@ -5,16 +5,17 @@
 import { CONCEPT_ICON } from "../../icons/concepts";
 import "./battle-kinds.css";
 import "./run-chronicle.css";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { api, type Battle, type Unit } from "../../api";
 import { elementPng, pictureSize } from "../../exporting/snapshot";
 import { safeFilename, saveFiles } from "../../exporting/save";
 import { clock, plural } from "../../format";
 import { Icon, type IconName } from "../Icon";
+import { CharNameLink, ClassLink, UnitLink } from "../Links";
 import { Modal } from "../Modal";
 import { BattleFacts, BattleKindChip } from "./BattleList";
 import { battleName } from "./scenarios";
-import { chronicleScale, chronicleTotals, happeningText, runChronicle, type Happening } from "./runChronicle";
+import { chronicleScale, chronicleTotals, runChronicle, type Happening } from "./runChronicle";
 
 const ICON: Record<Happening["kind"], IconName> = {
   army: CONCEPT_ICON.start,
@@ -45,13 +46,39 @@ export function ChronicleButton({ battles, units, onOpen }: Props) {
   );
 }
 
-function Happenings({ list, className }: { list: Happening[]; className: string }) {
+/** Names joined as happeningText joins them: "A", "A and B", "A, B and C". */
+function joined(names: string[], link: (name: string) => ReactNode): ReactNode {
+  return names.map((n, i) => <Fragment key={i}>{i === 0 ? "" : i === names.length - 1 ? " and " : ", "}{link(n)}</Fragment>);
+}
+
+/**
+ * A happening in the words of happeningText, with its units opening on the Roster, its classes and the foe who struck
+ * a unit down in the Archive. `unit` links a unit of the run by name (plain text for anyone else).
+ */
+export function HappeningLine({ happening: h, unit }: { happening: Happening; unit: (name: string) => ReactNode }) {
+  switch (h.kind) {
+    case "army":
+      return <>The army: {joined(h.names, unit)}</>;
+    case "joined":
+      return <>{joined(h.names, unit)} joined</>;
+    case "class":
+      return <>{unit(h.name)} went from <ClassLink name={h.from} /> to <ClassLink name={h.to} /></>;
+    case "mastered":
+      return <>{unit(h.name)} mastered {joined(h.classes, (c) => <ClassLink name={c} />)}</>;
+    case "milestone":
+      return <>{unit(h.name)} is the first to reach level {h.level}</>;
+    case "fell":
+      return <>{unit(h.name)} fell{h.turn !== null ? ` on turn ${h.turn}` : ""}{h.by ? <>, to <CharNameLink name={h.by} /></> : ""}</>;
+  }
+}
+
+function Happenings({ list, className, unit }: { list: Happening[]; className: string; unit: (name: string) => ReactNode }) {
   if (!list.length) return null;
   return (
     <ul className={`chronicle-happenings ${className}`}>
       {list.map((h, i) => (
         <li key={i} className={`chronicle-${h.kind}`}>
-          <Icon name={ICON[h.kind]} /> {happeningText(h)}
+          <Icon name={ICON[h.kind]} /> <span><HappeningLine happening={h} unit={unit} /></span>
         </li>
       ))}
     </ul>
@@ -66,6 +93,13 @@ function ChronicleWindow({ battles, units, onOpen, onClose }: Props & { battles:
   const [saving, setSaving] = useState<"idle" | "working" | "error">("idle");
   const [savedTo, setSavedTo] = useState<string[] | null>(null);
   const runId = battles[0]?.run_id ?? "";
+  const unit = useMemo(() => {
+    const byName = new Map(units.map((u) => [u.name, u.key] as const));
+    return (name: string): ReactNode => {
+      const key = byName.get(name);
+      return key ? <UnitLink unitKey={key} name={name} before={onClose} /> : name;
+    };
+  }, [units, onClose]);
   useEffect(() => {
     let live = true;
     api.runs().then((r) => { if (live) setRunName(r.runs.find((x) => x.id === runId)?.name ?? ""); }, () => {});
@@ -78,7 +112,9 @@ function ChronicleWindow({ battles, units, onOpen, onClose }: Props & { battles:
     setSavedTo(null);
     try {
       const [, height] = pictureSize(sheet.current);
-      const blob = await elementPng(sheet.current, chronicleScale(height));
+      // The picture shows the links as plain text.
+      sheet.current.classList.add("as-picture");
+      const blob = await elementPng(sheet.current, chronicleScale(height)).finally(() => sheet.current?.classList.remove("as-picture"));
       const saved = await saveFiles("png", [{ name: `${safeFilename(runName || "Run")} chronicle.png`, blob }]);
       setSavedTo(saved);
       setSaving("idle");
@@ -114,7 +150,7 @@ function ChronicleWindow({ battles, units, onOpen, onClose }: Props & { battles:
         <ol className="chronicle">
           {entries.map((e, i) => (
             <li key={e.battle.id} className="chronicle-entry">
-              <Happenings list={e.before} className="before" />
+              <Happenings list={e.before} className="before" unit={unit} />
               <article className={`chronicle-card battle-kind-${battleName(e.battle).kind ?? "unknown"}`}>
                 <header>
                   <span className="chronicle-number" aria-hidden>{i + 1}</span>
@@ -122,7 +158,7 @@ function ChronicleWindow({ battles, units, onOpen, onClose }: Props & { battles:
                   <BattleKindChip battle={e.battle} />
                 </header>
                 <p className="chronicle-facts"><BattleFacts battle={e.battle} /></p>
-                <Happenings list={e.during} className="during" />
+                <Happenings list={e.during} className="during" unit={unit} />
               </article>
             </li>
           ))}

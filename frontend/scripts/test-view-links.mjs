@@ -106,6 +106,48 @@ export function Modal(p) { return h("div", null, p.actions, p.children, p.footer
       assert.deepEqual(links(html), ["Lysithea"]);
       assert.match(html, /Death Knight/);
     });
+    await t.test("History's Battalions section links each battalion to the Archive and its leaders to the Roster", async () => {
+      const { BattalionsSection } = await server.ssrLoadModule("/src/components/battle/BattalionsSection.tsx");
+      const led = (key, name, battalion, endurance) => ({ key, name, battalion, battalion_exp: 0, battalion_endurance: endurance });
+      const battles = [
+        { id: "b1", started_at: "2026-01-01T10:00:00Z", ended_at: "2026-01-01T10:30:00Z", active: false, units: [led("lysithea", "Lysithea", "Alpha Company", 2), led("lorenz", "Lorenz", "Odd Band", 10)] },
+      ];
+      const html = render(h(BattalionsSection, { battles, onOpen: noop }));
+      const shown = links(html);
+      assert.ok(shown.includes("Alpha Company") && shown.includes("Lysithea") && shown.includes("Lorenz"), shown.join(", "));
+      assert.ok(!shown.includes("Odd Band"));
+      assert.match(html, /title="Open Lysithea on the Roster"/);
+      assert.match(textOf(html), /Low on endurance before the next battle: Alpha Company \(2 of 40\)\./);
+    });
+
+    await t.test("The Chronicle words each happening as before, with units, classes and foes linked", async () => {
+      const { HappeningLine } = await server.ssrLoadModule("/src/components/battle/ChronicleButton.tsx");
+      const { happeningText } = await server.ssrLoadModule("/src/components/battle/runChronicle.ts");
+      const { UnitLink } = await server.ssrLoadModule("/src/components/Links.tsx");
+      const army = new Set(["Lysithea", "Lorenz"]);
+      const unitOf = (name) => (army.has(name) ? h(UnitLink, { unitKey: name.toLowerCase(), name }) : name);
+      const happenings = [
+        { kind: "army", names: ["Lysithea", "Lorenz", "Guest"] },
+        { kind: "joined", names: ["Lorenz"] },
+        { kind: "class", name: "Lysithea", from: "Mage", to: "Warlock" },
+        { kind: "mastered", name: "Lysithea", classes: ["Mage", "Odd Class"] },
+        { kind: "milestone", name: "Lorenz", level: 20 },
+        { kind: "fell", name: "Lorenz", by: "Lysithea", turn: 4 },
+        { kind: "fell", name: "Guest", by: null, turn: null },
+      ];
+      const shown = happenings.map((happening) => render(h(HappeningLine, { happening, unit: unitOf })));
+      assert.deepEqual(shown.map(textOf), happenings.map(happeningText));
+      assert.deepEqual(links(shown[0]), ["Lysithea", "Lorenz"]);
+      assert.deepEqual(links(shown[2]), ["Lysithea", "Mage", "Warlock"]);
+      assert.deepEqual(links(shown[3]), ["Lysithea", "Mage"]);
+      assert.deepEqual(links(shown[5]), ["Lorenz", "Lysithea"]);
+      assert.deepEqual(links(shown[6]), []);
+    });
+
+    await t.test("The Team plan links each unit's next class", async () => {
+      const source = await import("node:fs").then((fs) => fs.readFileSync(new URL("../src/components/planner/TeamPlan.tsx", import.meta.url), "utf8"));
+      assert.match(source, /<ClassLink name=\{r\.nextClass\} \/>/);
+    });
   } finally {
     await server.close();
   }

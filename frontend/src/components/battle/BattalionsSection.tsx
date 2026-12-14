@@ -13,6 +13,7 @@ import { useReference } from "../../reference/types";
 import { battalionReference } from "../../reference/battalions";
 import { plural } from "../../format";
 import { Section } from "../layout";
+import { BattalionLink, UnitLink } from "../Links";
 import { battleName } from "./scenarios";
 import { BATTALIONS_SECTION_ID, battalionHistory, enduranceSummary, lowEndurance, type BattalionRun } from "./battalionHistory";
 
@@ -82,7 +83,7 @@ export function BattalionsSection({ battles, onOpen }: { battles: Battle[]; onOp
     >
       {low.length > 0 && (
         <p className="notice battalions-low" role="status">
-          Low on endurance before the next battle: {low.map((r) => `${r.name} (${r.endurance} of ${fullOf(r)})`).join(", ")}.
+          Low on endurance before the next battle: {low.map((r, i) => <span key={r.key}>{i > 0 && ", "}<BattalionLink name={r.name} /> ({r.endurance} of {fullOf(r)})</span>)}.
         </p>
       )}
       <div className="table-wrap">
@@ -101,8 +102,8 @@ export function BattalionsSection({ battles, onOpen }: { battles: Battle[]; onOp
               const full = fullOf(run);
               return (
                 <tr key={run.key}>
-                  <td className="left"><b>{run.name}</b><span className="muted small"> · {plural(run.points.length, "battle")}</span></td>
-                  <td className="left">{run.leaders.join(", ")}</td>
+                  <td className="left"><b><BattalionLink name={run.name} /></b><span className="muted small"> · {plural(run.points.length, "battle")}</span></td>
+                  <td className="left">{run.leaders.map((name, i) => <span key={run.leaderKeys[i]}>{i > 0 && ", "}<UnitLink unitKey={run.leaderKeys[i]} name={name} /></span>)}</td>
                   <td className="num" title={run.levelExp !== null && run.level !== null && run.level < 5 ? `${run.levelExp} of 100 EXP to level ${run.level + 1}` : undefined}>
                     {run.level ?? "—"}
                     {run.cap === "max" && <span className="battalion-cap"> max</span>}

@@ -27,6 +27,8 @@ export interface BattalionRun {
   points: BattalionPoint[];
   /** Everyone who led it, in the order they first did. */
   leaders: string[];
+  /** Their roster keys, in the same order. */
+  leaderKeys: string[];
   /** As of the last battle that read it. */
   level: number | null;
   /** Experience into that level (0 at the top level). */
@@ -47,7 +49,7 @@ export function battalionHistory(battles: readonly Battle[]): BattalionRun[] {
       const key = id !== null ? `id:${id}` : `name:${u.battalion}`;
       let run = runs.get(key);
       if (!run) {
-        run = { key, name: u.battalion, id, points: [], leaders: [], level: null, levelExp: null, endurance: null, cap: null };
+        run = { key, name: u.battalion, id, points: [], leaders: [], leaderKeys: [], level: null, levelExp: null, endurance: null, cap: null };
         runs.set(key, run);
       }
       if (run.points.some((p) => p.battle.id === b.id)) continue;
@@ -63,7 +65,7 @@ export function battalionHistory(battles: readonly Battle[]): BattalionRun[] {
         gambitsLeft: u.gambit_uses ?? null,
         replenished: !!before && before.endurance !== null && endurance !== null && endurance > before.endurance,
       });
-      if (!run.leaders.includes(u.name)) run.leaders.push(u.name);
+      if (!run.leaderKeys.includes(u.key)) { run.leaderKeys.push(u.key); run.leaders.push(u.name); }
     }
   }
   for (const run of runs.values()) {
