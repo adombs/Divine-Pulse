@@ -10,6 +10,7 @@ from collections.abc import Collection, Mapping
 from typing import Any, Protocol
 from pathlib import Path
 
+from ..domain.storage import StorageReport
 from ..domain.battle import Battle, BattleBookmark
 from ..domain.ebst import EbstBackup, EbstConfig
 from ..domain.runs import DeletedRun, Rule, Run, RunSummary
@@ -87,6 +88,10 @@ class SaveBackupOperations(Protocol):
     def restore(self, source_id: str, snapshot_id: str) -> dict[str, Any]: ...
     def delete(self, source_id: str, snapshot_id: str) -> None: ...
     def undelete(self, source_id: str, snapshot_id: str) -> dict[str, Any]: ...
+
+
+class StorageMeter(Protocol):
+    def measure(self, runs: list[tuple[str, str]]) -> StorageReport: ...
 
 
 class ScannerOperations(Protocol):
