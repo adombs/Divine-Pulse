@@ -8,6 +8,7 @@ import "./recruitment.css";
 import { useMemo, useState } from "react";
 import type { RunRoute, Unit } from "../api";
 import { useRunBattles } from "../runBattles";
+import { useSpoiler } from "../spoilers";
 import { joinedLine, recruitment, statusLabel } from "../recruitment";
 import { characterKeyOfUnit } from "../portraits";
 import { useReference } from "../reference/types";
@@ -15,6 +16,7 @@ import { battleName } from "./battle/scenarios";
 import { plural } from "../format";
 import { AffiliationIcon } from "./AffiliationIcon";
 import { BattlesReadError } from "./BattlesReadError";
+import { SpoilerButton } from "./common";
 import { Icon } from "./Icon";
 import { CharLink, UnitLink } from "./Links";
 import { Modal } from "./Modal";
@@ -43,6 +45,8 @@ export function RecruitmentButton(props: Props) {
 
 export function RecruitmentWindow({ units, runId, route, part2, battleVersion, onClose }: Props & { onClose: () => void }) {
   const ref = useReference();
+  // Who the route takes away, or keeps open, is a story spoiler (Settings → Spoilers → Recruitment and route conditions).
+  const [showRoutes, setShowRoutes] = useSpoiler("recruitment");
   const read = useRunBattles(runId, battleVersion);
   const battles = read.state === "ready" ? read.battles : null;
   const r = useMemo(
@@ -71,17 +75,19 @@ export function RecruitmentWindow({ units, runId, route, part2, battleVersion, o
         <>
           <p className="recruitment-note">
             {r.house ? `Your house: ${r.house}. ` : "The run's house isn't known yet. "}
-            Recruitment deadlines aren't checked: "Recruitable" means the route allows it.
+            {showRoutes
+              ? <>Recruitment deadlines aren't checked: "Recruitable" means the route allows it. <SpoilerButton conceal onClick={() => setShowRoutes(false)} label="Hide route spoilers" /></>
+              : <>Who can still join is hidden by your spoiler settings. <SpoilerButton onClick={() => setShowRoutes(true)} label="Show route spoilers" /></>}
           </p>
           {r.houses.map((h) => (
             <section key={h.house} className="recruitment-house">
               <h4><AffiliationIcon house={h.house} bare /> {h.house}</h4>
               <ul>
-                {h.people.map((p) => (
-                  <li key={p.key} className={`recruit ${p.status}`}>
+                {(showRoutes ? h.people : [...h.people].sort((a, b) => a.name.localeCompare(b.name))).map((p) => (
+                  <li key={p.key} className={showRoutes ? `recruit ${p.status}` : "recruit"}>
                     <KeyPortrait portraitKey={p.key} name={p.name} part2={part2} size={28} />
                     <span><CharLink charKey={p.key}>{p.name}</CharLink></span>
-                    <small>{statusLabel(p.status)}</small>
+                    {showRoutes && <small>{statusLabel(p.status)}</small>}
                   </li>
                 ))}
               </ul>
