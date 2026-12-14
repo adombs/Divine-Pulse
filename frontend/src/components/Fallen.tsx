@@ -6,12 +6,14 @@
  */
 import { CONCEPT_ICON } from "../icons/concepts";
 import "./fallen.css";
-import { useEffect, useMemo, useState } from "react";
-import { api, type Battle, type Unit } from "../api";
+import { useMemo, useState } from "react";
+import type { Unit } from "../api";
+import { useRunBattles } from "../runBattles";
 import { useNav } from "../nav";
 import { fallenLine, fallenList } from "../fallen";
 import { battleName } from "./battle/scenarios";
 import { plural } from "../format";
+import { BattlesReadError } from "./BattlesReadError";
 import { Icon } from "./Icon";
 import { CharNameLink, ClassLink, UnitLink } from "./Links";
 import { Modal } from "./Modal";
@@ -40,17 +42,13 @@ export function FallenButton(props: Props) {
 
 export function FallenWindow({ units, runId, part2, battleVersion, onClose }: Props & { onClose: () => void }) {
   const nav = useNav();
-  const [battles, setBattles] = useState<Battle[] | null>(null);
-  useEffect(() => {
-    let live = true;
-    api.battles(runId).then((list) => { if (live) setBattles(list); }, () => { if (live) setBattles([]); });
-    return () => { live = false; };
-  }, [runId, battleVersion]);
+  const read = useRunBattles(runId, battleVersion);
+  const battles = read.state === "ready" ? read.battles : null;
   const entries = useMemo(() => fallenList(units, battles ?? [], battleName), [units, battles]);
   return (
     <Modal open onClose={onClose} title="Fallen" icon={<Icon name={CONCEPT_ICON.dead} />} className="fallen-window">
-      <p className="fallen-count">{plural(entries.length, "unit")} lost, in the order they fell{battles === null ? " (reading the run's battles…)" : ""}.</p>
-      <ol className="fallen-list">
+      <p className="fallen-count">{plural(entries.length, "unit")} lost, in the order they fell{read.state === "loading" ? " (reading the run's battles…)" : ""}.</p>
+      {read.state === "error" ? <BattlesReadError onRetry={read.retry} /> : <ol className="fallen-list">
         {entries.map((e) => (
           <li key={e.unit.key} className="fallen-entry">
             <Portrait unit={e.unit} part2={part2} size={44} />
@@ -72,7 +70,7 @@ export function FallenWindow({ units, runId, part2, battleVersion, onClose }: Pr
             )}
           </li>
         ))}
-      </ol>
+      </ol>}
     </Modal>
   );
 }
