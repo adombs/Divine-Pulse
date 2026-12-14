@@ -13,6 +13,7 @@ import { closestToDone, teamPlanRow, type TeamPlanRow } from "../../planProgress
 import { planIsEmpty } from "../../planTransfer";
 import { SKILL_LABEL, useReference } from "../../reference/types";
 import { Icon } from "../Icon";
+import { ClassLink } from "../Links";
 import { Modal } from "../Modal";
 import { RankIcon } from "../RankIcon";
 import { SkillIcon } from "../SkillIcon";
@@ -86,7 +87,7 @@ export function TeamPlanButton({ units, runId, part2, toasts }: { units: Unit[];
               {rows.map((r) => (
                 <tr key={r.unit.key} tabIndex={0} onClick={() => setOpened(r.unit)} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), setOpened(r.unit))}>
                   <td className="left"><span className="who"><Portrait unit={r.unit} part2={part2} size={30} /><span className="who-label">{r.unit.name}</span></span></td>
-                  <td className="left">{r.nextClass ?? <span className="muted">-</span>}</td>
+                  <td className="left">{r.nextClass ? <span onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}><ClassLink name={r.nextClass} /></span> : <span className="muted">-</span>}</td>
                   <td className="left">
                     {!r.nextClass || !r.cls ? <span className="muted">-</span> : !r.possible ? <span className="team-plan-no">No</span>
                       : r.needs.ready ? <span className="team-plan-yes"><Icon name={CONCEPT_ICON.done} /> Yes</span> : <span>Not yet</span>}
