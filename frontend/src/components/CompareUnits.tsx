@@ -7,6 +7,7 @@ import { CONCEPT_ICON } from "../icons/concepts";
 import "./compare-units.css";
 import { Fragment, useMemo, useState } from "react";
 import type { Unit, ValueKey } from "../api";
+import { useRosterWindow } from "../useRosterWindow";
 import { useRunBattles } from "../runBattles";
 import { characterStats } from "./battle/stats";
 import { useGrowthLookup } from "../useGrowthLookup";
@@ -39,14 +40,14 @@ interface Props {
 }
 
 export function CompareUnitsButton(props: Props) {
-  const [open, setOpen] = useState(false);
+  const [shown, setOpen] = useRosterWindow("compare-units");
   const enough = props.units.length >= MIN_COMPARED;
   return (
     <>
       <button type="button" className="btn small compare-units-open" onClick={() => setOpen(true)} disabled={!enough} title={enough ? "Two to four units side by side" : "Needs two units on the Roster"}>
         <Icon name={CONCEPT_ICON.characters} /> Compare units
       </button>
-      {open && <CompareUnitsWindow {...props} onClose={() => setOpen(false)} />}
+      {shown && enough && <CompareUnitsWindow {...props} onClose={() => setOpen(false)} />}
     </>
   );
 }
@@ -127,7 +128,7 @@ export function CompareUnitsWindow({ units, runId, current, part2, valuesOf, ebs
                     <Portrait unit={u} part2={part2} size={40} />
                     <IconButton icon={CONCEPT_ICON.close} label={`Stop comparing ${u.name}`} onClick={() => setPicks(togglePick(picks, u.key))} />
                   </div>
-                  <b><UnitLink unitKey={u.key} name={u.name} before={onClose} /></b>
+                  <b><UnitLink unitKey={u.key} name={u.name} /></b>
                   {u.class_name && <span className="muted small"><ClassLink name={u.class_name} /></span>}
                 </th>
               ))}

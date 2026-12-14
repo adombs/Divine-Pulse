@@ -6,8 +6,9 @@
  */
 import { CONCEPT_ICON } from "../icons/concepts";
 import "./fallen.css";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import type { Unit } from "../api";
+import { useRosterWindow } from "../useRosterWindow";
 import { useRunBattles } from "../runBattles";
 import { useNav } from "../nav";
 import { fallenLine, fallenList } from "../fallen";
@@ -28,7 +29,7 @@ interface Props {
 }
 
 export function FallenButton(props: Props) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useRosterWindow("fallen");
   const count = props.units.filter((u) => u.death).length;
   return (
     <>
@@ -53,7 +54,7 @@ export function FallenWindow({ units, runId, part2, battleVersion, onClose }: Pr
           <li key={e.unit.key} className="fallen-entry">
             <Portrait unit={e.unit} part2={part2} size={44} />
             <div className="fallen-text">
-              <b><UnitLink unitKey={e.unit.key} name={e.unit.name} before={onClose} /></b>
+              <b><UnitLink unitKey={e.unit.key} name={e.unit.name} /></b>
               <span className="fallen-then">
                 {e.className && <ClassLink name={e.className} />}
                 {e.className && e.level !== null && ", "}

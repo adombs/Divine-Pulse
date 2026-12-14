@@ -51,6 +51,7 @@ import { deathText } from "../deaths";
 import { FallenButton } from "./Fallen";
 import { ArmoryButton } from "./Armory";
 import { usePageKeys } from "./Shortcuts";
+import { openRosterWindow } from "../useRosterWindow";
 import { RecruitmentButton } from "./Recruitment";
 import { SCORE_EXPLANATION, fmtScore } from "../score";
 import { readRosterView, type RosterView } from "../rosterView";
@@ -289,7 +290,12 @@ export function Dashboard({ run, units, flashKey, part2, onGoToRuns, toasts, bat
     if (next && next.key !== current?.key) setSelected(next.key, true);
     document.querySelector<HTMLElement>(`[data-unit-row="${next?.key}"]`)?.scrollIntoView({ block: "nearest" });
   };
-  usePageKeys({ j: () => stepUnit(1), k: () => stepUnit(-1) });
+  usePageKeys({
+    j: () => stepUnit(1),
+    k: () => stepUnit(-1),
+    b: () => { if (!units.length) return false; openRosterWindow(nav, "before-battle"); },
+    c: () => { if (units.length < 2) return false; openRosterWindow(nav, "compare-units"); },
+  });
   // The Planner's Previous and Next: the Roster as listed, then any of it the filters hide.
   const planOrder = useMemo(() => [...sorted, ...units.filter((u) => u.on_roster !== false && !sorted.includes(u))], [sorted, units]);
 

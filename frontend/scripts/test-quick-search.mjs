@@ -66,3 +66,11 @@ test("a recent pick that can't be found now is left out", () => {
   const now = searchEntries({ ...sources, units: [] });
   assert.deepEqual(names(findEntries(now, "", 30, recent)), ["Archive", "Home"]);
 });
+
+test("the Roster's windows are found by name while the run has units", () => {
+  const found = findEntries(searchEntries(sources), "before battle");
+  assert.equal(found[0].kind, "Roster window");
+  assert.equal(toHash(found[0].route), "#/roster/before-battle");
+  assert.equal(toHash(findEntries(searchEntries(sources), "armory")[0].route), "#/roster/armory");
+  assert.deepEqual(findEntries(searchEntries({ ...sources, units: [] }), "armory"), []);
+});
