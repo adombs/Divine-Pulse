@@ -51,11 +51,13 @@ import { deathText } from "../deaths";
 import { FallenButton } from "./Fallen";
 import { ArmoryButton } from "./Armory";
 import { usePageKeys } from "./Shortcuts";
+import { openRosterWindow } from "../useRosterWindow";
 import { RecruitmentButton } from "./Recruitment";
 import { SCORE_EXPLANATION, fmtScore } from "../score";
 import { readRosterView, type RosterView } from "../rosterView";
 import { luckKind, luckLabel, points, type Luck } from "../growthLuck";
-import { useRunBattles, useRunGrowthLuck } from "../useRunGrowthLuck";
+import { useRunGrowthLuck } from "../useRunGrowthLuck";
+import { useRunBattles } from "../runBattles";
 import { ClassHistoryPanel } from "./character/ClassHistoryPanel";
 
 type SortKey = "name" | "ebst" | "score" | "luck" | ValueKey;
@@ -181,8 +183,9 @@ export function Dashboard({ run, units, flashKey, part2, onGoToRuns, toasts, bat
   const [filter, setFilter] = useState("");
   const [luckFilter, setLuckFilter] = useState<LuckFilter>("all");
   const rosterKeys = useMemo(() => new Set(units.map((u) => u.key)), [units]);
-  const runBattles = useRunBattles(run?.id ?? null, battleVersion);
-  const luck = useRunGrowthLuck(runBattles, rosterKeys);
+  const battlesRead = useRunBattles(run?.id ?? null, battleVersion);
+  const runBattles = battlesRead.state === "ready" ? battlesRead.battles : null;
+  const luck = useRunGrowthLuck(run?.id ?? null, battleVersion, rosterKeys);
   const nav = useNav();
   const selected = nav.route.id ?? null;
   const setSelected = (key: string, replace = false) => nav.go({ page: "roster", id: key }, { replace });
@@ -291,7 +294,12 @@ export function Dashboard({ run, units, flashKey, part2, onGoToRuns, toasts, bat
     if (next && next.key !== current?.key) setSelected(next.key, true);
     document.querySelector<HTMLElement>(`[data-unit-row="${next?.key}"]`)?.scrollIntoView({ block: "nearest" });
   };
-  usePageKeys({ j: () => stepUnit(1), k: () => stepUnit(-1) });
+  usePageKeys({
+    j: () => stepUnit(1),
+    k: () => stepUnit(-1),
+    b: () => { if (!units.length) return false; openRosterWindow(nav, "before-battle"); },
+    c: () => { if (units.length < 2) return false; openRosterWindow(nav, "compare-units"); },
+  });
   // The Planner's Previous and Next: the Roster as listed, then any of it the filters hide.
   const planOrder = useMemo(() => [...sorted, ...units.filter((u) => u.on_roster !== false && !sorted.includes(u))], [sorted, units]);
 

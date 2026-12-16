@@ -59,3 +59,12 @@ test("the sheet lists every page key and names the platform's keys", () => {
   assert.deepEqual(mac[0].lines.find((l) => l.what.startsWith("Search characters")).keys, [["⌘", "K"]]);
   assert.deepEqual(pc.map((g) => g.title), ["Anywhere", "Roster", "History"]);
 });
+
+test("the ? sheet lists the Roster's window keys", () => {
+  const roster = shortcutSheet(false).find((g) => g.title === "Roster");
+  const keyed = Object.fromEntries(roster.lines.map((l) => [l.keys.map((k) => k.join("+")).join(" "), l.what]));
+  assert.equal(keyed.b, "Open Before battle");
+  assert.equal(keyed.c, "Open Compare units");
+  // Neither clashes with the Roster's other keys.
+  assert.equal(roster.lines.length, new Set(roster.lines.map((l) => l.keys.join())).size);
+});

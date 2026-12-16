@@ -5,8 +5,10 @@
  */
 import { CONCEPT_ICON } from "../icons/concepts";
 import "./before-battle.css";
-import { useEffect, useMemo, useState } from "react";
-import { api, type Battle, type Unit } from "../api";
+import { useMemo } from "react";
+import type { Battle, Unit } from "../api";
+import { useRosterWindow } from "../useRosterWindow";
+import { useRunBattles } from "../runBattles";
 import { beforeBattleChecks, readLimits, type BeforeBattleLimits, type CheckKind } from "../beforeBattle";
 import { useKept } from "../keptChoices";
 import { characterKeyOfUnit } from "../portraits";
@@ -15,6 +17,7 @@ import { battalionReference } from "../reference/battalions";
 import { tidyAbility } from "../appearance";
 import { plural } from "../format";
 import { Icon, type IconName } from "./Icon";
+import { BattlesReadError } from "./BattlesReadError";
 import { BattalionLink, ClassLink, LinkedDescription } from "./Links";
 import { Modal } from "./Modal";
 import { Portrait } from "./ui";
@@ -40,13 +43,13 @@ interface Props {
 }
 
 export function BeforeBattleButton(props: Props) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useRosterWindow("before-battle");
   return (
     <>
       <button type="button" className="btn small" onClick={() => setOpen(true)} title="What to sort out before deploying">
         <Icon name={CONCEPT_ICON.battle} /> Before battle
       </button>
-      {open && <BeforeBattleWindow {...props} onOpen={(key) => { setOpen(false); props.onOpen(key); }} onClose={() => setOpen(false)} />}
+      {open && <BeforeBattleWindow {...props} onOpen={props.onOpen} onClose={() => setOpen(false)} />}
     </>
   );
 }
@@ -61,12 +64,9 @@ function lastLevels(battles: readonly Battle[]): Map<string, number> {
 
 function BeforeBattleWindow({ units, runId, part2, battleVersion, onOpen, onClose }: Props & { onClose: () => void }) {
   const [limits, setLimits] = useKept<BeforeBattleLimits>(LIMITS_KEY, (raw) => readLimits(raw ? safeParse(raw) : null));
-  const [levels, setLevels] = useState<Map<string, number> | null>(null);
-  useEffect(() => {
-    let live = true;
-    api.battles(runId).then((list) => { if (live) setLevels(lastLevels(list)); }, () => { if (live) setLevels(new Map()); });
-    return () => { live = false; };
-  }, [runId, battleVersion]);
+  const read = useRunBattles(runId, battleVersion);
+  const done = read.state === "ready" ? read.battles : null;
+  const levels = useMemo(() => (done ? lastLevels(done) : null), [done]);
   const ref = useReference();
   const checks = useMemo(() => beforeBattleChecks(units, {
     character: (u) => ref?.characters.find((c) => c.key === characterKeyOfUnit(u)),
@@ -102,8 +102,9 @@ function BeforeBattleWindow({ units, runId, part2, battleVersion, onOpen, onClos
       }
     >
       <p className="muted small before-battle-note">
-        As the game was last read. Levels are from each unit's last recorded battle{levels === null ? " (reading the run's battles…)" : ""}. Fallen units and units no longer in the army are left out.
+        As the game was last read. Levels are from each unit's last recorded battle{read.state === "loading" ? " (reading the run's battles…)" : ""}. Fallen units and units no longer in the army are left out.
       </p>
+      {read.state === "error" && <BattlesReadError onRetry={read.retry} />}
       {checks.length === 0 ? (
         <p role="status">Nothing to sort out: everyone is ready.</p>
       ) : (
