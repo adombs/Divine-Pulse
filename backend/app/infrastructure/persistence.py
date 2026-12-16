@@ -11,7 +11,7 @@ from collections.abc import Callable, Collection, Mapping
 
 from pydantic import TypeAdapter
 
-from ..domain.battle import Battle, BattleUnitStats
+from ..domain.battle import Battle, BattleBookmark, BattleUnitStats
 from ..domain.best_unit import best_unit, unit_scores
 from ..domain.ebst import EbstBackup, EbstConfig
 from ..domain.runs import MAIN_SCENARIOS, BestUnit, ChapterRef, DeletedRun, RunSummary
@@ -501,6 +501,18 @@ class BattleStore:
             self._write(path, kept)
         if self.on_change:
             self.on_change(run_id)
+
+    def set_bookmarks(self, run_id: str, battle_id: str, bookmarks: list[BattleBookmark]) -> list[BattleBookmark]:
+        """Replace a recorded battle's bookmarks; raises NotFound when the run has no such battle."""
+        with self._lock:
+            path = self._path(run_id)
+            battles = read_with_backup(path, decode_battles) if path.exists() else []
+            at = next((i for i, b in enumerate(battles) if b.id == battle_id), None)
+            if at is None:
+                raise NotFound(battle_id)
+            battles[at] = battles[at].model_copy(update={"bookmarks": bookmarks})
+            self._write(path, battles)
+        return bookmarks
 
     # Copies of a battle the user (or "keep best") set aside, in data/battles/<run id>.discarded.json.
 

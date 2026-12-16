@@ -7,6 +7,7 @@
  */
 import type { Battle, BattleUnit, Unit } from "./api.ts";
 import { ruleCheckId, type Rule, type RuleCheckId } from "./ruleset.ts";
+import { inLine, lineOf, type ClassFamily } from "./reference/classLines.ts";
 
 /** How the page names a battle and what kind it is (battle/scenarios.ts `battleName`), passed in to keep this pure. */
 export type DescribeBattle = (battle: Battle) => { title: string; kind: string | null };
@@ -175,6 +176,28 @@ const CHECKS: Record<Exclude<RuleCheckId, "none">, Check> = {
           return house !== undefined && STUDENT_HOUSES.has(house) && house !== own;
         });
         return others.length ? [{ id: b.id, title: ctx.describe(b).title, why: `${names(others)} from another house` }] : [];
+      }),
+    };
+  },
+  "reclassing": (_rule, ctx) => {
+    // Each unit's line is the weapon family of the first trained class it was deployed in (reference/classLines.ts);
+    // a battle breaks the rule when a deployed unit is in a class outside it. Classes in no line (Commoner, Noble, the
+    // lords' and other classes the game gives) never count.
+    const lines = new Map<string, { families: readonly ClassFamily[]; from: string }>();
+    return {
+      looked: `the classes of deployed units in ${count(ctx.battles.length, "battle")}, against the first trained class each had (lords' and other classes the game gives aside)`,
+      battles: ctx.battles.flatMap((b) => {
+        const out: string[] = [];
+        for (const u of deployed(b)) {
+          const line = lines.get(u.key);
+          if (!line) {
+            const families = lineOf(u.class_name);
+            if (families) lines.set(u.key, { families, from: u.class_name });
+          } else if (!inLine(line.families, u.class_name)) {
+            out.push(`${u.name} as ${u.class_name} (started as ${line.from})`);
+          }
+        }
+        return out.length ? [{ id: b.id, title: ctx.describe(b).title, why: out.join(", ") }] : [];
       }),
     };
   },

@@ -26,6 +26,24 @@ export function CharLink({ charKey, children, title }: { charKey: string | null 
   );
 }
 
+/** A character by name ("Lysithea", or a saved full name), linked to the Archive. Plain text when no character matches. */
+export function CharNameLink({ name, children }: { name: string; children?: ReactNode }) {
+  const ref = useReference();
+  const known = ref && name ? canonical(name, ref.characters.map((c) => c.name)) : null;
+  const key = known ? ref!.characters.find((c) => c.name === known)?.key : null;
+  return <CharLink charKey={key}>{children ?? name}</CharLink>;
+}
+
+/** A unit of this run by roster key, opening their card on the Roster (`before`: run first, e.g. to close a window). */
+export function UnitLink({ unitKey, name, before, children }: { unitKey: string; name: string; before?: () => void; children?: ReactNode }) {
+  const nav = useNav();
+  return (
+    <RefLink onClick={() => { before?.(); nav.go({ page: "roster", id: unitKey }); }} title={`Open ${name} on the Roster`}>
+      {children ?? name}
+    </RefLink>
+  );
+}
+
 /** A class by name. An unknown name or enemy class shows as plain text. */
 export function ClassLink({ name, children }: { name: string; children?: ReactNode }) {
   const nav = useNav();

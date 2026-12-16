@@ -17,12 +17,16 @@ const windowOpen = () => !!document.querySelector(".modal-backdrop");
 
 const free = (e: KeyboardEvent) => isFree(e as KeyLike) && !windowOpen();
 
+/** The app's "g then a letter" sequence, so a page's own key doesn't also act on the letter after g. */
+let appSequence: { readonly pending: boolean } | null = null;
+
 /** The app's own keys. `pages` are the pages that can be opened now; `onSheet` opens the ? sheet. */
 export function useAppShortcuts({ pages, go, onSheet }: { pages: readonly Page[]; go: (p: Page) => void; onSheet: () => void }) {
   const latest = useRef({ pages, go, onSheet });
   latest.current = { pages, go, onSheet };
   useEffect(() => {
     const sequence = createSequence();
+    appSequence = sequence;
     const onKey = (e: KeyboardEvent) => {
       if (!free(e)) return;
       const { pages, go, onSheet } = latest.current;
@@ -59,7 +63,7 @@ export function usePageKeys(keys: Record<string, () => boolean | void>, active =
   useEffect(() => {
     if (!active) return;
     const onKey = (e: KeyboardEvent) => {
-      if (!free(e) || e.shiftKey) return;
+      if (!free(e) || e.shiftKey || appSequence?.pending) return;
       const run = latest.current[e.key];
       if (run && run() !== false) e.preventDefault();
     };

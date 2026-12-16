@@ -1,18 +1,20 @@
 /**
  * The Roster's Armory window: everything the army carries, grouped by kind (armory.ts), with who carries each, the uses
  * left of full and a total per kind. Filters keep only what is low on uses (the Before battle check's limit) or what a
- * carrier's rank is too low to wield. A carrier's name opens them on the Roster.
+ * carrier's rank is too low to wield. A carrier's name opens them on the Roster, and a weapon's or item's its Archive entry.
  */
 import { CONCEPT_ICON } from "../icons/concepts";
 import "./armory.css";
 import { useMemo, useState } from "react";
 import type { Unit } from "../api";
+import { useRosterWindow } from "../useRosterWindow";
 import { armory, entryTotal, GROUP_LABEL, type ArmoryFilter } from "../armory";
 import { readLimits, type BeforeBattleLimits } from "../beforeBattle";
 import { useKept } from "../keptChoices";
 import { useReference } from "../reference/types";
 import { plural } from "../format";
 import { Icon } from "./Icon";
+import { ItemLink } from "./Links";
 import { Modal } from "./Modal";
 import { Segmented } from "./ui";
 
@@ -25,13 +27,13 @@ interface Props {
 }
 
 export function ArmoryButton(props: Props) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useRosterWindow("armory");
   return (
     <>
       <button type="button" className="btn small" onClick={() => setOpen(true)} title="Every weapon and item the army carries">
         <Icon name={CONCEPT_ICON.weapon} /> Armory
       </button>
-      {open && <ArmoryWindow {...props} onOpen={(key) => { setOpen(false); props.onOpen(key); }} onClose={() => setOpen(false)} />}
+      {open && <ArmoryWindow {...props} onOpen={props.onOpen} onClose={() => setOpen(false)} />}
     </>
   );
 }
@@ -44,7 +46,7 @@ function parse(raw: string): unknown {
   }
 }
 
-function ArmoryWindow({ units, onOpen, onClose }: Props & { onClose: () => void }) {
+export function ArmoryWindow({ units, onOpen, onClose }: Props & { onClose: () => void }) {
   const ref = useReference();
   const [limits] = useKept<BeforeBattleLimits>(LIMITS_KEY, (raw) => readLimits(raw ? parse(raw) : null));
   const [filter, setFilter] = useState<ArmoryFilter>("all");
@@ -79,7 +81,7 @@ function ArmoryWindow({ units, onOpen, onClose }: Props & { onClose: () => void 
               {s.entries.map((e) => (
                 <li key={e.name} className="armory-entry">
                   <span className="armory-name">
-                    <b>{e.name}</b>
+                    <b><ItemLink name={e.name} /></b>
                     {e.rank && e.rank !== "E" && <span className="armory-rank" title={`Needs ${e.rank} rank`}>{e.rank}</span>}
                     <span className="armory-total">{entryTotal(e)}</span>
                   </span>

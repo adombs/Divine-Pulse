@@ -3,6 +3,7 @@ import { normalize, searchMatches } from "./fuzzy.ts";
 import { isStoryClass } from "./reference/links.ts";
 import type { ReferenceData } from "./reference/types";
 import { toHash, type Route } from "./routes.ts";
+import { ROSTER_WINDOWS } from "./rosterWindows.ts";
 
 export interface SearchEntry {
   /** What it is, as the results show it ("Class", "Page"). */
@@ -16,7 +17,7 @@ export interface SearchEntry {
 export interface SearchSources {
   /** The pages that can be opened now. */
   pages: { id: Route["page"]; label: string }[];
-  /** The loaded run's Roster (empty with none loaded). */
+  /** The loaded run's Roster (empty with none loaded). Its windows are found while it has units. */
   units: { key: string; name: string; full_name?: string | null }[];
   data: ReferenceData | null;
   /** The "Story classes" spoiler: off, they stay unfindable, as in the Archive. */
@@ -27,6 +28,7 @@ export function searchEntries({ pages, units, data, storyClasses }: SearchSource
   const entries: SearchEntry[] = [
     ...pages.map((p) => ({ kind: "Page", name: p.label, route: { page: p.id } })),
     ...units.map((u) => ({ kind: "Roster", name: u.name, also: u.full_name ?? undefined, route: { page: "roster" as const, id: u.key } })),
+    ...(units.length ? ROSTER_WINDOWS.map((w) => ({ kind: "Roster window", name: w.label, route: { page: "roster" as const, tab: w.id } })) : []),
   ];
   if (!data) return entries;
   const entry = (kind: string, name: string, tab: string, by: "id" | "q", id: string = name): SearchEntry =>

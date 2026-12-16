@@ -7,7 +7,8 @@
  */
 import { CONCEPT_ICON } from "../icons/concepts";
 import { FormEvent, KeyboardEvent, ReactNode, useEffect, useId, useRef, useState } from "react";
-import { About, api, LABELS, SaveBackupStatus, SaveFolderBackups, SaveSnapshot, Settings } from "../api";
+import { About, api, LABELS, SaveBackupStatus, SaveFolderBackups, SaveSnapshot, Settings, type StorageReport } from "../api";
+import { fileSize, plural } from "../format";
 import { DEFAULT_CONFIG, EBST_TYPES, EbstConfig, EbstType, multiplierOf, MultiplierKey, OTHER_KEYS } from "../ebst";
 import { SPOILER_CATEGORIES, SpoilerCategory, setAllSpoilers, setSpoilers, useSpoilers } from "../spoilers";
 import { ToastState } from "./Toasts";
@@ -52,13 +53,14 @@ const SAVES_FOUND = IS_LINUX ? "Eden's and Ryubing's" : "Eden's, Astris's and Ry
 /** Astris only runs on macOS. */
 const readerName = (id: Settings["memory_reader"], name: string) => (id === "ryujinx" && IS_LINUX ? "Ryubing / Ryujinx" : name);
 
-type SettingsTab = "game-files" | "general" | "saves" | "ebst" | "spoilers" | "appearance" | "battle-replay" | "about";
+type SettingsTab = "game-files" | "general" | "saves" | "ebst" | "spoilers" | "appearance" | "battle-replay" | "storage" | "about";
 /** The Settings section last viewed, opened when the link names none. */
 const SETTINGS_TAB_KEY = "divine-pulse-settings-tab";
 const TABS: { id: SettingsTab; label: string; icon: IconName; blurb: string }[] = [
   { id: "general", label: "General", icon: CONCEPT_ICON.settings, blurb: "Game connection and window" },
   { id: "saves", label: "Game Saves", icon: CONCEPT_ICON.archive, blurb: "Snapshots of your saves, to restore" },
   { id: "game-files", label: "Game files", icon: CONCEPT_ICON.item, blurb: "Import from your own game" },
+  { id: "storage", label: "Storage", icon: CONCEPT_ICON.archive, blurb: "Disk space Divine Pulse uses" },
   { id: "ebst", label: "eBST", icon: CONCEPT_ICON.statUp, blurb: "How effective stats are counted" },
   { id: "spoilers", label: "Spoilers", icon: CONCEPT_ICON.hide, blurb: "What stays hidden for now" },
   { id: "battle-replay", label: "Battle Replay", icon: CONCEPT_ICON.play, blurb: "Units, playback and overlays" },
@@ -614,6 +616,7 @@ export function SettingsPage({ toasts, onSaved, appearance }: SettingsProps) {
               {tab === "ebst" && <EbstSection key={settings.active_run_id} runId={settings.active_run_id} toasts={toasts} />}
               {tab === "appearance" && <AppearanceSection state={appearance} />}
               {tab === "battle-replay" && <BattleReplaySection state={appearance} />}
+              {tab === "storage" && <StorageSection />}
               {tab === "about" && <AboutSection toasts={toasts} />}
             </div>
           </div>
@@ -976,6 +979,64 @@ function GameSavesSection({ toasts, id, limit, setLimit, invalid, folder, setFol
 
 /** Version and the data folder, so it's easy to back up, move to another PC, or find the log. Also shown in a window
  * from the game files gate, so its groups don't depend on the Settings page around them. */
+/** Settings > Storage: how much disk space each part of the data folder and each run uses. It only reads sizes. */
+function StorageSection() {
+  const [report, setReport] = useState<StorageReport | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [retry, setRetry] = useState(0);
+  useEffect(() => {
+    let live = true;
+    setFailed(false);
+    api.storage().then((r) => { if (live) setReport(r); }, () => { if (live) setFailed(true); });
+    return () => { live = false; };
+  }, [retry]);
+  if (failed) return <p className="notice" role="alert">Couldn't measure the data folder. <button type="button" className="btn small" onClick={() => setRetry((n) => n + 1)}>Try again</button></p>;
+  if (!report) return <p className="muted" role="status">Measuring the data folder…</p>;
+  const top = Math.max(1, ...report.parts.map((p) => p.bytes));
+  const runs = [...report.runs].sort((a, b) => (b.run_bytes + b.battles_bytes + b.set_aside_bytes) - (a.run_bytes + a.battles_bytes + a.set_aside_bytes));
+  return (
+    <>
+      <Group
+        title="Disk space"
+        right={<button type="button" className="btn small" onClick={() => setRetry((n) => n + 1)}>Measure again</button>}
+        note={<>{fileSize(report.total)} in all. The data folder is <code className="storage-folder">{report.folder}</code>; your game's own saves aren't counted.</>}
+      >
+        <ul className="storage-parts">
+          {report.parts.map((p) => (
+            <li key={p.id}>
+              <span className="storage-label"><b>{p.label}</b>{p.note && <span className="set-hint">{p.note}</span>}</span>
+              <span className="storage-bar" aria-hidden><span style={{ width: `${(100 * p.bytes) / top}%` }} /></span>
+              <span className="storage-size" title={plural(p.files, "file")}>{fileSize(p.bytes)}</span>
+            </li>
+          ))}
+        </ul>
+      </Group>
+      {runs.length > 0 && (
+        <Group title="By run" note="Each run's own files: the run itself, its recorded battles, and battles it set aside.">
+          <div className="table-wrap">
+            <table className="units storage-runs">
+              <thead>
+                <tr><th className="left">Run</th><th title="The run file: roster, plans and ruleset">Roster and plans</th><th>Battles</th><th>Set aside</th><th>In all</th></tr>
+              </thead>
+              <tbody>
+                {runs.map((r) => (
+                  <tr key={r.run_id}>
+                    <td className="left">{r.name}</td>
+                    <td className="num">{fileSize(r.run_bytes)}</td>
+                    <td className="num">{fileSize(r.battles_bytes)}</td>
+                    <td className="num">{r.set_aside_bytes ? fileSize(r.set_aside_bytes) : "—"}</td>
+                    <td className="num"><b>{fileSize(r.run_bytes + r.battles_bytes + r.set_aside_bytes)}</b></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Group>
+      )}
+    </>
+  );
+}
+
 export function AboutSection({ toasts }: { toasts: ToastState }) {
   const reference = useReference();
   const [about, setAbout] = useState<About | null>(null);

@@ -11,6 +11,7 @@ from typing import Annotated
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from ..domain.battle import BattleBookmark
 from ..domain.text import clean_text
 from ..domain.settings import DuplicateBattles, MemoryReader, WindowMode
 from ..domain.ebst import OTHER_KEYS, EbstConfig, EbstType, Multiplier, MultiplierKey, ordered_others
@@ -71,6 +72,10 @@ class RulesetIn(Body):
 class DuplicatesResolveIn(Body):
     keep: str = Field(max_length=100)
     discard: list[str] = Field(max_length=1000)
+
+
+class BookmarksIn(Body):
+    bookmarks: list[BattleBookmark] = Field(max_length=500)
 
 
 class RestoreIn(Body):

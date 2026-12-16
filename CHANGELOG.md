@@ -2,9 +2,14 @@
 
 ## Unreleased
 
+- When one part of a page fails, only that part says so: a section, a battle's tab or a window shows Try again and Copy details (the version and the error, for a bug report) in its own space, and the rest of the page keeps working.
+- Export Team opens for every run again: a run with a fallen unit could replace the page with "Something went wrong".
+- Before battle, Compare units, See how they fell and Recruitment on the Roster open already filled in, without reading the run's battles again each time. If the battles can't be read, they say so with Try again instead of showing wrong figures.
+- The live battle map shows the game's own danger zones: every enemy's range in purple while the Danger Area is on in the game (ZR), and the ranges of the enemies you've selected in the game (A) in red. Weapons and magic are counted; combat arts and gambits that change range aren't.
 - Renaming a run on the Runs page shows Undo, which puts the old name back.
 - Apply to all units in Settings → eBST shows Undo, which gives every unit back its own eBST setup and the playthrough its previous default.
 - A recorded battle opens on the tab you last chose there: Overview, Units or More Stats.
+- Bookmark moments in a battle: the star at the end of a row in a recorded battle's log keeps that moment. History lists your bookmarks battle by battle, with a label you can write, and each opens the replay there.
 - Compare runs on the Runs page lines up two to four runs side by side, chapter by chapter, with their totals and top units, and marks the better figure in each chapter.
 - The Characters page keeps the class picked under With class between visits. A class hidden by your spoiler settings isn't kept.
 - The Supports page's By character view keeps the partner sort you last chose: Rank, Name or House.
@@ -14,19 +19,25 @@
 - The Roster's Fallen group has See how they fell: every unit the run lost, in the order they fell, with the battle, turn and who struck the blow, their class and level then, and the battles they fought before. Replay opens the battle at the fall.
 - History has Search battle logs: type a unit, an item, or an event such as divine pulse or level up to find every matching moment in the run's recorded battles, with the battle, date and turn. A result opens that battle's replay and log at that moment.
 - Reset to current in the Planner shows Undo, which brings the plan back as it was.
+- Removing a class, skill rank target, support partner, ability, combat art, equipment or battalion from a unit's plan shows Undo, which puts it back where it was. So does removing a bookmark in History, or un-starring one in a battle's log: Undo brings it back with its label.
 - A unit's Growth card and the Roster show how lucky level-ups in battle have been: stat points gained next to what their growth rates expected, with a Luck column to sort by and Lucky and Unlucky filters.
 - Importing a ruleset into a run that already has rules shows Undo, which gives the run back the rules it had.
 - Show all spoilers and Hide all spoilers in Settings → Spoilers show Undo, which puts back the choice you had made for each category.
 - The Saves restored dialog in Settings → Game Saves has Undo restore, which puts your saves back as they were just before the restore.
 - Importing battles into a run shows Undo, which takes exactly the imported battles back out of its history.
 - Importing unit plans into a run shows Undo, which gives each character back the plan they had before, or none.
+- Settings has a Storage section: how much disk space Divine Pulse uses, part by part (runs, recorded battles, set-aside battles, deleted runs, game save backups, imported game files, logs) and run by run. It only measures; nothing is removed.
 - The Roster has a Team plan overview: each unit with a plan, the next class planned, whether they can take it now, what is still missing, and how many skill ranks, combat arts and abilities are reached. Sort by closest to done, and click a row to open that unit in the Planner.
 - Compare units on the Roster puts two to four units side by side: stats and eBST as the Roster shows them, growth rates with their class's, skill ranks and mastered classes, and their score, defeats and damage in the run, with the best figure in each row marked.
 - Character Stats → Records keeps the Record group you picked, along with the section and sort it already kept.
+- Names in Armory, Before battle, See how they fell, Recruitment, Compare units and Compare runs are links, like on the unit cards: a class, weapon, item, battalion or character opens its Archive entry, and a unit of the run opens on the Roster.
+- History's Battalions section, the Chronicle and the Team plan link their names too: a battalion, class or foe opens the Archive, and a unit or battalion leader opens on the Roster. The Chronicle's saved picture stays plain text.
 - Quitting right after the window opens, as the uninstaller does, no longer leaves Divine Pulse running on macOS or makes it crash on Windows.
 - Recruitment on the Roster lists who joined the army, in the order they first fought for it, and, house by house, who isn't in it yet: Your house, Recruitable, Depends on route while the run's Part II route isn't settled, or Not on this route.
+- Recruitment follows Settings → Spoilers → Recruitment and route conditions: while it is hidden, people not in the army are listed by house without Recruitable, Depends on route or Not on this route. The eye button beside the note shows or hides them.
 - Armory on the Roster lists every weapon, item and piece of equipment the army carries, grouped by kind, with who carries each, uses left and a total per kind. Show only what is low on uses or what a carrier's rank is too low to wield; a name opens that unit.
 - Keyboard shortcuts: press ? for the list. g then a letter goes to a page (g r Roster, g h History, g b Battle, g a Archive, g s Supports, g u Runs), / searches the page, j and k step through the Roster's units and History's battles, p opens the unit's Planner, and Enter opens a battle. They never act while you type in a field.
+- The Roster's windows (Before battle, Compare units, Team plan, Recruitment, Armory, See how they fell and Export Team) work with Back: Back closes the window, and after following a link out of one, Back opens it again. Quick search finds them by name, and on the Roster b opens Before battle and c Compare units.
 - Before battle on the Roster lists what to sort out before deploying, unit by unit: weapons and items about to run out, no healing item, a battalion low on endurance, and a planned class whose exam is ready or whose level or skill ranks are still short. Set what counts as low at the bottom; a unit's name opens them.
 - The battle log's timeline view keeps the zoom you set on its slider, from one battle to the next and between visits.
 - Personal bests across all your runs: History lists each battle you've cleared more than once with its fewest turns and fastest clear, linked to those battles, and a battle's page says when it has the fewest turns or fastest clear, or shows the best of your other clears on hover.
@@ -42,11 +53,14 @@
 - Clear Filters, on every page with a Filters panel, shows Undo, which puts back the filters you had set.
 - A run's ruleset on the Runs page checks itself against the run's recorded battles: No Divine Pulse, No auxiliary battles, No battalions, Low man, Lord can't fall and Nuzlocke (fallen units fighting again) show Kept, or the battles that broke them. Other rules show Not checked.
 - The ruleset check also covers No flying classes (a deployed unit in a flying class) and House only (a deployed student from another house than the run's; faculty and knights are fine).
+- The ruleset check covers No reclassing: a battle breaks it when a deployed unit is in a class outside the weapon line of the first trained class it had (Myrmidon: swords; Fighter: axes, bows or gauntlets; Monk: magic). Commoner, Noble and the classes the game gives, such as the lords' and Enlightened One, never count.
 - The ruleset check also covers Byleth solo: a battle where anyone but Byleth and the house leaders the game deploys was on the map.
 - Battle cards in History say which of the run's rules the battle broke ("Broke No Divine Pulse"), with what broke it on hover.
 - A battle's page says in its header which of the run's rules it broke, live or recorded, with what broke it on hover.
 - A rule of your own can be checked against your battles too: edit it and pick a check under Checked as (Low man for "Max four units", say). Not checked turns off the check for any rule.
 - Every chart under a battle's More stats can be read as a table: Table beside its title shows the same numbers (click it again for the chart) turn by turn or unit by unit, and the choice is kept for each chart. Screen readers hear a short summary of each chart, and each turn's column says its numbers.
+- The Outlook chart under More stats has Table too: the outlook and each side's HP at the start, at each turn and at the end. Screen readers hear where the outlook started and ended, its lowest point, and how each side's HP went, on the Overview's chart as well.
+- History's Battalions section has Table too: each battalion's endurance battle by battle, with who led it and when it was replenished, and each battle opens from there. Screen readers hear each endurance chart as a sentence, and the Log's Tree view as a summary of its timelines: the one that stands and each one a Divine Pulse undid.
 
 ## 1.5.4 (2026-12-07)
 

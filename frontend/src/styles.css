@@ -276,6 +276,9 @@ input::placeholder { color: var(--ink-soft); opacity: 0.85; }
   font-size: 1rem; color: var(--amber); background: var(--amber-bg);
   border-left: 1px solid var(--amber); padding: 0.45rem 0.7rem; margin: 0.8rem 0;
 }
+/* A part of the page that failed (ErrorBoundary): the message, then Try again and Copy details. */
+.failed-notice { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.75rem; }
+.failed-actions { display: inline-flex; flex-wrap: wrap; gap: 0.4rem; }
 .form-error { color: var(--red); font-size: 1rem; }
 .ok-text { color: var(--green); }
 .memory-check { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.75rem; }
@@ -939,7 +942,12 @@ code.path { word-break: break-all; font-size: 0.9rem; }
 }
 .overview > * { min-width: 0; min-height: 0; overflow: auto; scrollbar-width: thin; }
 .overview-map { grid-area: map; overflow: hidden; }
-.overview-units { grid-area: units; }
+/* The units list scrolls on its own; the map's layer switches (Danger zone, Heatmap) stay put under it. */
+.overview-units { grid-area: units; display: flex; flex-direction: column; overflow: hidden; }
+.overview-units-list { flex: 1 1 auto; min-height: 0; overflow: auto; scrollbar-width: thin; }
+.map-layers { flex: none; display: grid; gap: 0.4rem; padding: 0.5rem 0 0.1rem; border-top: 1px solid var(--line); }
+.map-layers-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; }
+.map-layers .heat-row { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 .overview-log { grid-area: log; }
 .overview-cards { grid-area: cards; overflow: visible; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0.5rem 1.1rem; align-items: start; }
 .overview-log .sec-head { position: sticky; top: 0; z-index: 1; background-color: var(--paper); }
@@ -2224,6 +2232,14 @@ a[href]:is(:hover, :focus-visible), :is(.ref-link, .link-btn, .who-link):is(:hov
 .heat-row { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.7rem; min-width: 0; }
 .heat-bar { display: contents; }
 .heat-toggle { cursor: pointer; }
+.map-danger { pointer-events: none; }
+.map-danger rect { stroke: none; }
+/* The game's colours: its Danger Area (every enemy's reach) purple, the enemies marked with A red. */
+.map-danger.all rect { fill: color-mix(in srgb, #9b5de5 42%, transparent); }
+.map-danger.marked rect { fill: color-mix(in srgb, #e5484d 50%, transparent); }
+/* An enemy marked in the game: a red frame round its tile. */
+.map-piece.danger-picked .map-hit { fill: none; stroke: #e5484d; stroke-width: 0.09; }
+.danger-toggle { cursor: pointer; }
 .heat-bar select { width: auto; font-size: 0.95rem; padding: 0.1rem 0.3rem; }
 .heat-field { display: inline-flex; align-items: center; gap: 0.35rem; }
 .heat-field { font-size: 0.95rem; }

@@ -5,8 +5,10 @@
  */
 import { CONCEPT_ICON } from "../icons/concepts";
 import "./compare-units.css";
-import { Fragment, useEffect, useMemo, useState } from "react";
-import { api, type Battle, type Unit, type ValueKey } from "../api";
+import { Fragment, useMemo, useState } from "react";
+import type { Unit, ValueKey } from "../api";
+import { useRosterWindow } from "../useRosterWindow";
+import { useRunBattles } from "../runBattles";
 import { characterStats } from "./battle/stats";
 import { useGrowthLookup } from "../useGrowthLookup";
 import { useReference } from "../reference/types";
@@ -14,6 +16,8 @@ import { characterKeyOfUnit } from "../portraits";
 import { compareUnits, initialPicks, MAX_COMPARED, MIN_COMPARED, togglePick, type ComparedUnit } from "../unitComparison";
 import { fmtScore } from "../score";
 import { Icon, IconButton } from "./Icon";
+import { BattlesReadError } from "./BattlesReadError";
+import { ClassLink, UnitLink } from "./Links";
 import { Modal } from "./Modal";
 import { Portrait } from "./ui";
 
@@ -36,14 +40,14 @@ interface Props {
 }
 
 export function CompareUnitsButton(props: Props) {
-  const [open, setOpen] = useState(false);
+  const [shown, setOpen] = useRosterWindow("compare-units");
   const enough = props.units.length >= MIN_COMPARED;
   return (
     <>
       <button type="button" className="btn small compare-units-open" onClick={() => setOpen(true)} disabled={!enough} title={enough ? "Two to four units side by side" : "Needs two units on the Roster"}>
         <Icon name={CONCEPT_ICON.characters} /> Compare units
       </button>
-      {open && <CompareUnitsWindow {...props} onClose={() => setOpen(false)} />}
+      {shown && enough && <CompareUnitsWindow {...props} onClose={() => setOpen(false)} />}
     </>
   );
 }
@@ -51,19 +55,15 @@ export function CompareUnitsButton(props: Props) {
 /** What was compared last, while the app stays open, to open with again. */
 let lastPicks: string[] = [];
 
-function CompareUnitsWindow({ units, runId, current, part2, valuesOf, ebstOf, fmtEbst, valuesLabel, lensName, battleVersion, onClose }: Props & { onClose: () => void }) {
+export function CompareUnitsWindow({ units, runId, current, part2, valuesOf, ebstOf, fmtEbst, valuesLabel, lensName, battleVersion, onClose }: Props & { onClose: () => void }) {
   const listed = useMemo(() => units.map((u) => u.key), [units]);
   const [picks, setPicksState] = useState(() => initialPicks(listed, current, lastPicks));
   const setPicks = (next: string[]) => {
     lastPicks = next;
     setPicksState(next);
   };
-  const [battles, setBattles] = useState<Battle[] | null>(null);
-  useEffect(() => {
-    let live = true;
-    api.battles(runId).then((list) => { if (live) setBattles(list); }, () => { if (live) setBattles(null); });
-    return () => { live = false; };
-  }, [runId, battleVersion]);
+  const read = useRunBattles(runId, battleVersion);
+  const battles = read.state === "ready" ? read.battles : null;
   const lookup = useGrowthLookup();
   const ref = useReference();
   const ran = useMemo(() => (battles ? new Map(characterStats(battles).map((c) => [c.key, c] as const)) : null), [battles]);
@@ -128,8 +128,8 @@ function CompareUnitsWindow({ units, runId, current, part2, valuesOf, ebstOf, fm
                     <Portrait unit={u} part2={part2} size={40} />
                     <IconButton icon={CONCEPT_ICON.close} label={`Stop comparing ${u.name}`} onClick={() => setPicks(togglePick(picks, u.key))} />
                   </div>
-                  <b>{u.name}</b>
-                  {u.class_name && <span className="muted small">{u.class_name}</span>}
+                  <b><UnitLink unitKey={u.key} name={u.name} /></b>
+                  {u.class_name && <span className="muted small"><ClassLink name={u.class_name} /></span>}
                 </th>
               ))}
             </tr>
@@ -141,7 +141,8 @@ function CompareUnitsWindow({ units, runId, current, part2, valuesOf, ebstOf, fm
                   <th colSpan={picked.length + 1} scope="rowgroup">
                     {section.title}
                     {section.id === "stats" && <span className="muted small"> · {valuesLabel}{lensName ? `, eBST as ${lensName}` : ""}</span>}
-                    {section.id === "run" && !ran && <span className="muted small"> · {battles === null ? "reading the run's battles…" : ""}</span>}
+                    {section.id === "run" && read.state === "loading" && <span className="muted small"> · reading the run's battles…</span>}
+                    {section.id === "run" && read.state === "error" && <BattlesReadError onRetry={read.retry} />}
                   </th>
                 </tr>
                 {section.rows.map((row) => (

@@ -172,6 +172,7 @@ class BattleTracker:
         if self._last is None:  # resumed: take this sample as the baseline for actions
             self._last = sample
         moved = self._set_cursor(sample)
+        moved = self._set_danger(sample) or moved
         changed = self._step(sample, at)
         if changed:
             self._note_trend(at)
@@ -256,6 +257,7 @@ class BattleTracker:
         self._set_located(sample)
         self._set_terrain(sample)
         self._set_cursor(sample)
+        self._set_danger(sample)
         if sample.turn:  # 0 on the Divine Pulse screen
             battle.turn = sample.turn
         battle.divine_pulse_charges = sample.divine_pulse_charges
@@ -1616,6 +1618,19 @@ class BattleTracker:
         if cursor is None or not all(0 <= v < MAP_SIZE for v in cursor) or cursor == battle.cursor:
             return False
         battle.cursor = cursor
+        return True
+
+    def _set_danger(self, sample: BattleSample) -> bool:
+        """The danger zones the game shows (its Danger Area, and the enemies marked), once read. Returns whether
+        they changed."""
+        battle = self.battle
+        assert battle is not None
+        if sample.danger_area is None:
+            return False
+        marked = sorted(sample.danger_marked)
+        if sample.danger_area == battle.danger_area and marked == battle.danger_marked:
+            return False
+        battle.danger_area, battle.danger_marked = sample.danger_area, marked
         return True
 
     def _note_extent(self, positions) -> None:

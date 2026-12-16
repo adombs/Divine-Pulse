@@ -1,10 +1,12 @@
 /** The battle at a glance, on one screen: the map with its replay, your units, the log down the right, and the outlook
  * and key numbers under them. All of it follows the replay; picking a log row sends the replay there. The log and the
  * replay are one chronology of the battle (chronicle.ts), Divine Pulse uses and the actions they undid included. */
-import { useEffect, useMemo, useRef } from "react";
-import type { Battle } from "../../api";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
+import { api, type Battle, type BattleBookmark } from "../../api";
+import { currentBookmarks, putBackBookmark, rememberBookmarks, toggleBookmark } from "../../bookmarks";
+import { ToastContext } from "../Toasts";
 import { chronicle, fallBeat } from "./chronicle";
-import { OverviewMap } from "./Minimap";
+import { MapLayerControls, OverviewMap, useMapLayers } from "./Minimap";
 import type { Item } from "./model";
 import { LogView } from "./LogTab";
 import { KeyStats, OutlookCard, TrendChart } from "./parts";
@@ -31,6 +33,26 @@ export function OverviewTab({ battle, items, seconds, fell = null, moment = null
     const beat = rowBeat(chron.items, moment);
     if (beat !== null) replay.seek(beat);
   }, [moment, chron]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Bookmarks (#342): a recorded battle's, saved at once; put back as they were if saving fails.
+  const [marks, setMarks] = useState<BattleBookmark[]>(() => currentBookmarks(battle));
+  useEffect(() => setMarks(currentBookmarks(battle)), [battle]);
+  const markKeys = useMemo(() => new Set(marks.map((b) => b.key)), [marks]);
+  const marksNow = useRef(marks);
+  marksNow.current = marks;
+  const toasts = useContext(ToastContext);
+  const saveMarks = (next: BattleBookmark[]) => {
+    const before = marksNow.current;
+    marksNow.current = next;
+    setMarks(next);
+    api.setBookmarks(battle.run_id, battle.id, next).then((r) => { rememberBookmarks(battle.id, r.bookmarks); setMarks(r.bookmarks); }, () => setMarks(before));
+  };
+  const onBookmark = battle.active ? undefined : (item: Item) => {
+    const gone = marks.find((b) => b.key === item.key);
+    saveMarks(toggleBookmark(marks, item));
+    // Un-starring loses the label written for the moment too: Undo puts the bookmark back as it was (#372).
+    if (gone) toasts?.push({ kind: "ok", title: "Removed the bookmark", body: gone.label ? `“${gone.label}”` : undefined, ttl: 9000, action: { label: "Undo", run: () => saveMarks(putBackBookmark(marksNow.current, gone)) } });
+  };
+  const layers = useMapLayers(battle, items);
   const stats = replayStats(battle, replay, seconds);
   const chance = stats.chance;
   // The history position the replay is at, when that is on the timeline that stands (the last segment).
@@ -39,10 +61,14 @@ export function OverviewTab({ battle, items, seconds, fell = null, moment = null
   return (
     <div className="overview">
       <div className="overview-map">
-        <OverviewMap battle={battle} replay={replay} items={items} />
+        <OverviewMap battle={battle} replay={replay} layers={layers} />
       </div>
+      {/* The units list, shorter, with the heatmap's switch under it rather than over the map. */}
       <div className="overview-units">
-        <UnitStatus battle={battle} replay={replay} />
+        <div className="overview-units-list">
+          <UnitStatus battle={battle} replay={replay} />
+        </div>
+        <MapLayerControls battle={battle} layers={layers} />
       </div>
       <div className="overview-log log-scroll">
         <LogView
@@ -53,6 +79,8 @@ export function OverviewTab({ battle, items, seconds, fell = null, moment = null
           complete={chron.complete}
           pulses={chron.pulses}
           standing={standing}
+          bookmarks={markKeys}
+          onBookmark={onBookmark}
           onJump={(pulse) => {
             if (pulse.beat !== null) replay.seek(pulse.beat);
           }}

@@ -209,7 +209,11 @@ export interface UpdateStatus {
   checked: boolean;
 }
 
-/** One copy of a battle that appears more than once in a run. */
+/** Settings → Storage: sizes of the data folder's parts and each run's files (GET /storage). */
+export interface StoragePart { id: string; label: string; bytes: number; files: number; note: string }
+export interface RunStorage { run_id: string; name: string; run_bytes: number; battles_bytes: number; set_aside_bytes: number }
+export interface StorageReport { folder: string; total: number; parts: StoragePart[]; runs: RunStorage[] }
+
 /** A finished battle of any run, in the fields personal bests compare (GET /battles/records). */
 export interface BattleSummary {
   run_id: string;
@@ -225,6 +229,7 @@ export interface BattleSummary {
   route: string | null;
 }
 
+/** One copy of a battle that appears more than once in a run. */
 export interface DuplicateCopy {
   id: string;
   started_at: string;
@@ -471,6 +476,8 @@ export interface EnemyStats {
   female?: boolean;
   /** "object": not a unit but a thing with HP of its own (a breakable wall). */
   side?: "player" | "enemy" | "ally" | "third" | "object";
+  /** Spaces it can move now, as last read (null: not known). */
+  movement?: number | null;
   character?: number | null;
   /** The faction ID on its battle record, as the game has it now (null or absent: not read). */
   allegiance?: number | null;
@@ -555,6 +562,15 @@ export interface Outlook {
   at_risk: AtRisk[];
 }
 
+/** A moment of a recorded battle the player bookmarked: a row of its log (#342). */
+export interface BattleBookmark {
+  /** The row's key in the battle's chronicle (the `moment=` battle link opens the replay there). */
+  key: string;
+  /** Seconds into the battle. */
+  t: number;
+  label: string;
+}
+
 export interface Battle {
   route?: RunRoute | null;
   id: string;
@@ -605,8 +621,13 @@ export interface Battle {
   terrain_tiles?: Record<string, TerrainTile>;
   /** The tile the game's map cursor is on, as last read (null: not read). The Map tab follows it. */
   cursor?: [number, number] | null;
+  /** The danger zones the game shows now (live): its Danger Area (ZR) on, and the slots of the enemies marked with A. */
+  danger_area?: boolean;
+  danger_marked?: number[];
   /** The outlook over the battle: a point whenever it changed. */
   trend: TrendPoint[];
+  /** Moments the player bookmarked, in time order (absent from older battles). */
+  bookmarks?: BattleBookmark[];
   active: boolean;
   seconds: number;
   level_ups: number;
@@ -778,6 +799,8 @@ export const api = {
   importBattles: (runId: string, body: unknown) => request<{ added: number; ids: string[] }>("POST", `/runs/${enc(runId)}/battles/import`, body),
   /** Takes these battles out of the history (Undo after an import); ids no longer there are skipped. */
   discardBattles: (runId: string, ids: string[]) => request<{ removed: number }>("POST", `/runs/${enc(runId)}/battles/discard`, { ids }),
+  setBookmarks: (runId: string, id: string, bookmarks: BattleBookmark[]) =>
+    request<{ bookmarks: BattleBookmark[] }>("PUT", `/runs/${enc(runId)}/battles/${enc(id)}/bookmarks`, { bookmarks }),
   deleteBattle: (runId: string, id: string) => request<void>("DELETE", `/runs/${enc(runId)}/battles/${enc(id)}`),
   duplicateBattles: (runId: string) => request<DuplicateGroups>("GET", `/runs/${enc(runId)}/battles/duplicates`),
   resolveDuplicates: (runId: string, keep: string, discard: string[]) =>
@@ -786,6 +809,8 @@ export const api = {
   checkMemory: () => request<{ ok: boolean; message: string }>("GET", "/memory/check"),
   about: () => request<About>("GET", "/about"),
   openDataFolder: () => request<void>("POST", "/about/open-data-folder"),
+  /** How much disk space each part of the data folder and each run uses (Settings → Storage). */
+  storage: () => request<StorageReport>("GET", "/storage"),
   saveBackups: () => request<SaveBackupStatus>("GET", "/save-backups"),
   openSaveBackups: () => request<void>("POST", "/save-backups/open"),
   takeSaveSnapshot: (save: string) => request<SaveSnapshot>("POST", "/save-backups/snapshots", { save }),

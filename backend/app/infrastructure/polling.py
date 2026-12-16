@@ -557,18 +557,21 @@ class Scanner:
         read = history(pool) if history and pool else None
         lit_of = getattr(self.memory, "battle_lit", None)
         lit = lit_of() if lit_of and pool else None  # the tiles your side sees while the fog of war is up
+        # The danger zones the game shows (gamemem/danger.py); after the history, whose arena finds the marks.
+        danger_of = getattr(self.memory, "battle_danger", None)
+        danger = danger_of() if danger_of and pool else None
         # Everything the sample is made of. Between two reads nothing in the game usually changed (most are
         # between actions), and then the sample is the one just made: working it out again is most of a read's cost.
         revision = self.store.revision(run_id)
-        key = (snapshot, tuple(pool), located, read, lit, id(data), revision)
+        key = (snapshot, tuple(pool), located, read, lit, danger, id(data), revision)
         if revision is not None and self._sample_made is not None and self._sample_made[0] == key:
             return self._sample_made[1]
-        sample = self._build_sample(snapshot, run_id, data, pool, located, read, lit)
+        sample = self._build_sample(snapshot, run_id, data, pool, located, read, lit, danger)
         self._sample_made = (key, sample)
         return sample
 
     def _build_sample(
-        self, snapshot: Snapshot, run_id: str, data: GameData, pool: list, located: dict, read, lit=None
+        self, snapshot: Snapshot, run_id: str, data: GameData, pool: list, located: dict, read, lit=None, danger=None
     ) -> BattleSample:
         try:
             run = self.store.get(run_id)
@@ -790,6 +793,8 @@ class Scanner:
             quest=located.get("quest"),
             # Out of your units' sight in a battle with fog of war: kept and counted, just not shown.
             fogged=fogged(on_map, lit),
+            danger_area=danger[0] if danger else None,
+            danger_marked=danger[1] if danger else frozenset(),
         )
 
     def _log_flag_changes(self, pool: list, data: GameData, turn: int | None) -> None:

@@ -1,4 +1,5 @@
 /** Pieces the Battle page's tabs share: unit links, the log's rows, chips, the outlook card and chart. */
+import { outlookSummary } from "./chartTable";
 import { CONCEPT_ICON } from "../../icons/concepts";
 import { createContext, Fragment, ReactNode, type RefObject, useContext, useEffect, useRef, useState } from "react";
 import type { Battle, BattleEvent, BattleUnit, Outlook, TrendPoint, Usage, ValueKey } from "../../api";
@@ -78,7 +79,7 @@ const PHASE_CLASS = ["player", "enemy", "ally", "third"];
 
 /** One line of the log: time, the icon of what happened (tinted by its kind), and what happened, with names that open
  * the unit's card and the numbers as chips. Phase starts are thin banners in their army's colour. */
-export function ItemRow({ item, current, future, undone = item.branch > 0, onSelect }: { item: Item; current?: boolean; future?: boolean; undone?: boolean; onSelect?: (item: Item) => void }) {
+export function ItemRow({ item, current, future, undone = item.branch > 0, onSelect, bookmarked, onBookmark }: { item: Item; current?: boolean; future?: boolean; undone?: boolean; onSelect?: (item: Item) => void; bookmarked?: boolean; onBookmark?: (item: Item) => void }) {
   const phase = item.heading && item.phase !== null ? PHASE_CLASS[item.phase] ?? "" : "";
   const pick = onSelect && !item.heading && (item.beat !== undefined ? item.beat !== null || !!item.beats?.length : item.step !== null || !!item.steps?.length);
   return (
@@ -107,6 +108,19 @@ export function ItemRow({ item, current, future, undone = item.branch > 0, onSel
           </span>
         )}
       </span>
+      {onBookmark && !item.heading && (
+        <button
+          type="button"
+          className={`log-bookmark${bookmarked ? " on" : ""}`}
+          aria-pressed={!!bookmarked}
+          aria-label={bookmarked ? "Remove the bookmark" : "Bookmark this moment"}
+          title={bookmarked ? "Bookmarked: click to remove (History lists your bookmarks)" : "Bookmark this moment"}
+          onClick={(e) => { e.stopPropagation(); onBookmark(item); }}
+          onKeyDown={(e) => e.stopPropagation()}
+        >
+          <Icon name={CONCEPT_ICON.star} />
+        </button>
+      )}
     </li>
   );
 }
@@ -434,6 +448,8 @@ export function ItemList({
   current,
   live = false,
   onSelect,
+  bookmarks,
+  onBookmark,
 }: {
   items: Item[];
   empty?: string;
@@ -442,6 +458,9 @@ export function ItemList({
   live?: boolean;
   /** Makes rows pickable (the Overview: show the battle at that row); the row at `current` scrolls into view. */
   onSelect?: (item: Item) => void;
+  /** Rows bookmarked (their keys), with onBookmark: a star on each row to add or remove one. */
+  bookmarks?: ReadonlySet<string>;
+  onBookmark?: (item: Item) => void;
 }) {
   const list = useRef<HTMLOListElement>(null);
   useLogFollow(list, current, live, !items.length);
@@ -462,6 +481,8 @@ export function ItemList({
           future={current != null && first(i) != null && first(i)! > current}
           undone={isUndone(i)}
           onSelect={onSelect}
+          bookmarked={bookmarks?.has(i.key)}
+          onBookmark={onBookmark}
         />
       ))}
     </ol>
@@ -603,9 +624,8 @@ export function TrendChart({ trend, seconds, events = [], at }: { trend: TrendPo
   const army = line((p) => p.army_hp);
   const others = line((p) => p.enemy_hp);
   const turns = events.filter((e) => e.kind === "turn");
-  const last = trend[trend.length - 1];
   return (
-    <figure className="trend" aria-label={`Outlook over the battle, from ${Math.round(trend[0].chance * 100)}% to ${Math.round(last.chance * 100)}%`}>
+    <figure className="trend" aria-label={`Outlook over the battle. ${outlookSummary(trend)}`}>
       <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img">
         <line className="trend-even" x1={0} x2={W} y1={H / 2} y2={H / 2} />
         {turns.map((e, i) => (
