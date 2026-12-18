@@ -1,0 +1,19 @@
+# Plans
+
+Where Divine Pulse could go after 2.0.0. Plans, not commitments: nothing here is built because it is written down.
+Support for another game or platform needs the maintainer's approval of its own issue
+([the loop's rules](../agent-loop.md#approval)).
+
+Statements about this repository come from the code (the branch is named where it matters). Statements about other
+games and emulators are general knowledge that nobody has checked against a copy or a running program here; each
+plan says what to verify first.
+
+| Plan | What it covers |
+|---|---|
+| [Many games: the architecture](many-games-architecture.md) | How the per-game layer that 2.0.0 started grows to host many games |
+| [Games and emulators by console](games-and-emulators.md) | Every Fire Emblem game on GBA, DS, 3DS, Switch and Switch 2, the emulators each runs on, and how each could be read |
+| [Mobile](mobile.md) | Divine Pulse on a phone or tablet: a companion view first, then what else is possible |
+| [Build order](build-order.md) | The order to build all of this in, with size and risk |
+
+[Supporting other Fire Emblem games](../other-games.md) is the earlier, single-game version of this; these plans
+extend it to every console.
