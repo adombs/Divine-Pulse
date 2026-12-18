@@ -548,7 +548,7 @@ code { font: 0.85em var(--text); background: var(--row); border: 1px solid var(-
 
 /* Toasts */
 
-.toasts { position: fixed; right: 1rem; bottom: 4.5rem; display: grid; gap: 0.5rem; width: min(390px, calc(100vw - 2rem)); z-index: 50; }
+.toasts { position: fixed; right: 1rem; bottom: 4.5rem; display: grid; gap: 0.5rem; width: min(390px, calc(100vw - 2rem)); z-index: 90; } /* over windows (80), under tips (100) and pickers (120) */
 .toast {
   display: flex; gap: 0.75rem; justify-content: space-between; align-items: flex-start;
   background: rgb(28 23 38 / 0.97); color: #f1ecf8; border: 1px solid rgb(201 184 255 / 0.3); border-left: 1px solid var(--accent-2);
