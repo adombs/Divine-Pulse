@@ -16,16 +16,17 @@ it, and every day at 3:00 US Eastern. Each cycle goes through these in order:
 4. [Release](#release), if it applies.
 5. [Propose](#propose), if fewer than 5 proposals are waiting for a decision.
 6. [Maintenance](#maintenance), if none was done in the past 7 days (the date is kept in `.git/agent-loop-maintained`).
+7. [Idle work](#idle-work), while weekly usage is under the [pace target](#pace).
 
 Then start the next cycle. The run is blocked, and ends, when a check below stops it, or a whole cycle finds nothing to
-do. Waiting for the loop's own CI or workflow runs is not being blocked: watch them.
+do while usage is at or over the pace target. Under the target there is always Idle work. Waiting for the loop's own CI or workflow runs is not being blocked: watch them.
 
 ## Start of every run
 
 Check these at the start, and again before each step of a cycle. Stop, saying why, at the first that applies:
 
 1. The open issue titled **Loop control** has the `paused` label, or it can't be found or read.
-2. Plan usage can't be read, the weekly (all models) limit is 50% or more used, or the 5-hour limit 80% or more.
+2. Plan usage can't be read, the weekly (all models) limit is 95% or more used, or the 5-hour limit 90% or more.
 3. Another run holds the lock. The lock is the file `.git/agent-loop.lock` in the loop's clone, holding the time it was
    taken or last refreshed; refresh it before each step. One older than 3 hours is stale. Remove your own lock when you
    finish.
@@ -77,13 +78,14 @@ a test in the running game. Don't repeat a closed or rejected one.
 
 ## Self-approval
 
-When a cycle reaches Build with no `approved` issue left to build, and the weekly (all models) limit is under 50% used,
+When a cycle reaches Build with no `approved` issue left to build, and the weekly (all models) limit is under 95% used,
 the loop may approve one of its own proposals itself, then build it:
 
 1. Take the oldest open issue labelled `proposal` and `agent-loop`, with none of `approved`, `self-approved`, `rejected`
    or `blocked`, `priority: high` first. Skip one that [Approval](#approval) says must be proposed on its own (a new
    dependency, another game, writing to the game's memory, a large redesign): those wait for the maintainer.
-2. Don't self-approve while 3 pull requests are already labelled `awaiting approval`.
+2. Self-approve only work whose files no open pull request touches (`gh pr diff N --name-only`). If every candidate
+   would clash with an open pull request, do [Idle work](#idle-work) instead.
 3. Add `self-approved` to the issue and build it as [Build](#build) says. Its pull request gets `awaiting approval`
    as well as `agent-loop`, and says in its first line that the issue was self-approved.
 4. Never merge it until the maintainer approves the pull request: `adombs` adds `approved` to the pull request itself,
@@ -94,6 +96,35 @@ the loop may approve one of its own proposals itself, then build it:
 
 `self-approved` is not `approved`: it never lets the loop merge, and the loop still never adds or removes `approved`,
 `rejected` or `paused`. The loop adds and removes only `self-approved` and `awaiting approval`.
+
+## Pace
+
+Unused weekly usage is waste: the maintainer wants 95% of the weekly (all models) limit used by every weekly reset. The
+week is the 7 days before the weekly limit's reset time. The pace target is 95 × the fraction of the week gone, plus 15,
+at most 95; in the last 24 hours before the reset it is 95. While weekly usage is under the target, a run doesn't end for
+lack of work.
+
+## Idle work
+
+When nothing is approved, and nothing can be self-approved without clashing with an open pull request, take the first of
+these that has something to do, and keep going:
+
+1. **Keep the loop's pull requests healthy**: merge their base branch in, resolve conflicts, fix failing CI, review the
+   diff again. Merge only as [Approval](#approval) allows.
+2. **Plan.** Plans are Markdown files under `docs/plans/`, one topic each, on the branch `docs/plans` with one open pull
+   request into the current release branch (`agent-loop`, `awaiting approval`). Topics, each grounded in the code: how
+   the per-game layer hosts many games; each Fire Emblem game and its emulators (GBA, DS, 3DS, Switch, Switch 2) and
+   what it needs; mobile versions; the order to build them in, with size and risk. A plan is never code: support for
+   another game or platform still needs the maintainer's approval of its own issue. Deepen a thin plan rather than
+   repeat one.
+3. **The website** ([Divine-Pulse-Site](https://github.com/adombs/Divine-Pulse-Site)): keep it matching the app's
+   released features, following that repository's CONTRIBUTING, PRODUCT and DESIGN files. Work on a branch, run
+   `npm run verify`, and open a pull request labelled `agent-loop`. Never merge it or deploy.
+4. **Quality** in files no open pull request touches: tests for untested code, documentation that no longer matches,
+   accessibility, performance, code health. Open a proposal for it, [self-approve](#self-approval) it, and build it.
+5. **More proposals**, up to 10 waiting, in areas the waiting ones don't cover.
+
+Blocked issues stay blocked: idle work never touches one.
 
 ## Build
 
