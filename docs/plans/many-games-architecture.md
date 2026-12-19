@@ -14,7 +14,25 @@ consoles. Built on what `release/2.0.0` already has (issue #352, stages 1 and 2)
 | Runs | `Run.game: GameId = "fe3h"` (`domain/runs.py`); old runs read as Three Houses | Good: this is the key the rest hangs on |
 | Units | `Unit.game_id: int` is the character's index in the game's roster | Means "character id in this run's game": fine as long as every lookup also knows the run's game |
 | Reference data | `backend/app/data/*.json`, `reference/` and the imported game files are Three Houses' | Need a folder per game |
-| Pages | Stage 2 hides what a run's game lacks (eBST, battalions, routes) in Roster and Export Team | Every page needs the same check; a capability list is safer than scattered `game === "fe3h"` |
+| Pages | Stage 2 added `frontend/src/games.ts`: `GAME_FEATURES` (`ebst`, `battalions`, `routes` per game) and `featuresOf(run)`, used by the Roster (`Dashboard.tsx`) and Export Team | The list lives only in the frontend and covers three features; every other page still draws Three Houses' sections for any run |
+
+## Where Three Houses is assumed today
+
+Measured on `release/2.0.0` (commit `aba96c7`) by searching for Three Houses' own words (`fe3h`, crest, battalion,
+gambit, charm, house, monastery, Byleth). Counts are matching lines, so they show where the work is, not its exact size.
+
+| Area | Files with the most matches | What it means |
+|---|---|---|
+| Memory reading | `gamemem/fe3h.py` (895 lines, 58 matches), `combat.py` (676, 27), `units.py` (26), `battle.py`, `history.py`, `pairing.py` | Already the per-game layer in all but name: these become Three Houses' `GameReader` as they are |
+| Polling | `infrastructure/polling.py` (1,065 lines) imports ten names from `gamemem.fe3h` directly (`decode_roster`, `decode_dead`, `save_fingerprint`, `ROSTER_SIZE`, ...) | The one core module that reaches into the game: the hardest part of step 1 |
+| Domain | `domain/battle.py` (22; `WEAPONS = range(10, 510)` is Three Houses' item ID range), `battalions.py`, `routes.py`, `combat.py` (comments point at `fe3h` decoders) | `battalions.py` and `routes.py` are Three Houses only and move under its module; `battle.py`'s item ranges come from the game's reference tables instead |
+| Game files | `gamefiles/extract/exe_tables.py` (42), `data.py` (38), `icons.py`, `text.py` | Three Houses' import, all of it; it stays as that game's importer |
+| Saves | `infrastructure/save_backups.py` (14) knows Three Houses' save folder and title ID | One save location per game and emulator |
+| Frontend | `components/character/Battalion.tsx` (68), `reference/gameData.ts` (53), `CharactersPage.tsx` (53), `ArchivePage.tsx`, `api.ts`, `reference/types.ts`, `UnitPopup.tsx`, `portraits.ts` | The Archive and the unit card are Three Houses' reference pages; a run on another game needs its own reference pages or none, not these with blanks |
+
+`domain/` and `application/` name a game only in `games.py`, `runs.py` (`game: GameId = "fe3h"`, the default for old
+runs) and `create_run`'s default: the domain already reasons in `Reading`s (`domain/readings.py`, 50 lines), which is
+why tracking, deaths and membership can stay game-free.
 
 ## The boundary
 
@@ -32,7 +50,8 @@ class GameModule(Protocol):
 - **`GameReader`** turns memory into the same `Reading`s the domain already uses (`domain/readings.py`), so tracking,
   history, deaths and membership (`domain/handlers.py`, `deaths.py`, `membership.py`) stay game-free.
 - **`capabilities`** go to the frontend with the run, and pages show or hide sections by capability instead of by game.
-  Stage 2's checks become capability checks.
+  Stage 2's `GAME_FEATURES` in `games.ts` is the frontend half of this already: the backend sends the list with the run
+  summary, and `featuresOf(run)` reads it from there instead of from its own table, so a new game is added in one place.
 - **`stat_keys`** replace the fixed FE3H stat set where stats are listed. Charm (`cha`) is Three Houses only;
   constitution and move are GBA, DS and 3DS stats.
 
@@ -68,18 +87,33 @@ reference data without an import; check each source's licence before using any.
 2. A schema bump only when a game adds data Three Houses runs don't have (pair-up partners, rings); old runs keep
    reading as before. Backups and rollbacks stay per run.
 
+## Keeping the boundary
+
+`backend/architecture.py` (run by `tests/test_architecture.py`) already stops `domain` and `application` importing
+infrastructure. Two more rules there keep the per-game layer from leaking back once it exists:
+
+1. Only a game's own package (say `games/fe3h/`) imports that game's reader modules. Today that would flag
+   `infrastructure/polling.py`'s `from ..gamemem.fe3h import ...`, which is the point: step 1 is done when it passes.
+2. Outside `domain/games.py`, `games/<id>/` and tests, no module names a game id as a string literal. A short allowlist
+   covers `runs.py`'s default for old runs.
+
+The frontend gets the same check as a script beside its other tests: no `"fe3h"` outside `games.ts`, `api.ts` and the
+Three Houses reference pages.
+
 ## Steps
 
-Each a small, behaviour-preserving pull request; Three Houses players see no change until a new game ships.
+Each a small, behaviour-preserving pull request; Three Houses players see no change until a new game ships. Sizes are
+from the inventory above.
 
 | Step | Change | Size |
 |---|---|---|
-| 1 | `GameModule` protocol, with Three Houses' existing code behind it | Medium |
-| 2 | Capabilities sent with the run; stage 2's page checks become capability checks | Small |
-| 3 | `ConsoleMemory` and `EmulatorLocator`; Eden, Ryujinx and Recomp become Switch locators | Medium |
+| 1 | `GameModule` protocol, with Three Houses' existing code behind it; `polling.py` stops importing `gamemem.fe3h`; the first boundary rule | Medium-large: `polling.py` is the largest backend file |
+| 2 | Capabilities sent with the run; `GAME_FEATURES` reads them; the remaining pages (unit card, battle popups, Archive) check them | Small backend, medium frontend |
+| 3 | `ConsoleMemory` and `EmulatorLocator`; Eden, Ryujinx and Recomp become Switch locators (`gamemem/emulators.py`, `ryujinx.py`, `recomp.py`: under 300 lines together) | Medium |
 | 4 | Stat keys per game in Roster, Export Team and charts | Medium |
-| 5 | Reference data folders per game | Medium |
-| 6 | The `memory_reader` setting becomes per console | Small |
+| 5 | Reference data folders per game; `domain/battle.py`'s item ID ranges come from them | Medium |
+| 6 | The `memory_reader` setting becomes per console; save backup locations per game | Small |
+| 7 | The second boundary rule and the frontend check | Small |
 
 ## Risks
 
