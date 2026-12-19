@@ -70,6 +70,70 @@ Traffic on the local network is plain HTTP. The token keeps other devices out bu
 network; HTTPS on a LAN needs a certificate the phone trusts, which is hard to make simple. State that plainly in the
 setting's text, keep the companion read-only, and leave HTTPS as a later step if players ask.
 
+### The live stream can't carry a header
+
+The token is planned as a header the frontend adds, but live updates come over `/api/events` through the browser's
+`EventSource` (`frontend/src/eventStream.ts`), and `EventSource` can't set request headers. Three ways round it:
+
+| Way | Cost | Catch |
+|---|---|---|
+| Read the stream with `fetch` and a body reader instead of `EventSource` | `eventStream.ts` already hides the source behind `EventSourceLike`, so a fetch-based reader can stand in for the phone only | Reconnecting, which `EventSource` does by itself, becomes ours to write and test |
+| A one-use stream ticket in the query string, got with the token from a normal request | Small | The ticket appears in URLs and could reach logs: it must expire within seconds and work once |
+| A cookie set at pairing | Smallest | Rejected above: another site open on the phone could make the browser send it |
+
+The first is the one to build: it keeps the token out of URLs and needs no new route. The desktop window keeps
+`EventSource`, since loopback requests need no token.
+
+### Listening on a second address
+
+`__main__.py` starts one `uvicorn.Server` bound to `HOST` on the Settings port, and `_port_free` and `_any_free_port`
+test that port on loopback only. For the companion:
+
+- Bind a second socket on the LAN address (not `0.0.0.0`, which would also take VPN and virtual adapters) and pass
+  both to the one server (`Server.run(sockets=[...])`), so loopback keeps working exactly as now if the LAN bind fails.
+- The port check has to test the LAN address too, or a port free on loopback but taken on the LAN makes the second
+  bind fail quietly. A failed LAN bind turns the setting off and says why on the Settings row.
+- Turning the setting on or off rebinds without a restart only if the server can add and drop a socket; if uvicorn
+  can't, the setting says "applies after restart", the way a port change does today.
+- On Windows the first LAN bind brings up the firewall prompt. The Settings text says to expect it and to allow
+  private networks only.
+
+### Pairing without a QR code
+
+No QR library is in `backend/requirements.txt` or the frontend's dependencies, and a new dependency is proposed on its
+own (the [rules](../agent-loop.md#approval)). Pairing can start without one: the Settings row shows the address to
+type (`http://192.168.x.y:port`) and a six-digit code that lasts two minutes. The phone opens the address, enters the
+code, and gets the token. A QR code can come later as its own proposal, with the library's size and licence stated.
+The code is checked with a constant-time compare and locks after five wrong tries, since six digits can be guessed
+over a few thousand requests otherwise.
+
+### Phone layouts: where the pages stand
+
+The smallest widths the CSS designs for today are 560 and 640 px (five rules each); only three rules go below 500 px,
+and phones are 360 to 430 px wide. The sidebar already collapses (`.app.nav-collapsed` in
+`components/sidebar-motion.css`), but to an icon rail, which still takes width a phone doesn't have. The first layout
+work, before any page:
+
+1. A bottom bar or a menu button in place of the rail below about 600 px, for the three companion pages only.
+2. The Roster as a list of unit cards instead of its table (the wide-table work in issue #446 helps the PC, not this).
+3. The Battle page's unit list stacked under the map, or the map left out on a phone at first.
+
+Each is checked at 375 px in the running app, as [UI design](../ui-design.md) asks, beside the desktop layout so
+neither gets worse.
+
+### Stages and their tests
+
+| Stage | What lands | Tests | Needs the game |
+|---|---|---|---|
+| 1 | The route groups and the test that every `GET` route is in one | Backend unit test over `interface/api.py`'s routes | No |
+| 2 | The setting, the second socket, the token check in `security.py`, pairing by code | `rejection()` with LAN hosts, with and without a token; code expiry and lockout; a failed LAN bind | No |
+| 3 | The fetch-based event reader for paired devices | Reconnect and token refusal with a fake stream, beside `eventStream.ts`'s in `scripts/test-resilience.mjs` | No |
+| 4 | Phone layouts for Roster, Battle, Unit | Frontend scripts at phone width; a check in the running app | Useful, for the live Battle page |
+| 5 | Manifest and icons (option 2) | The manifest is served and the CSP still allows it | No |
+
+Stages 1 to 3 are security work and go into one pull request for review together; nothing listens on the LAN until
+all three are in.
+
 ## Packaging (option 2)
 
 An installable web app needs a manifest file and icons, both static files the frontend can ship, and no service

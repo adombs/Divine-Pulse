@@ -70,6 +70,35 @@ On `release/1.6.0` the emulator list is one tuple, `EMULATORS` in `backend/app/g
 comments, some are behaviour, such as launching with the game). The game side, the reader, is still the larger part for
 an unknown game.
 
+## The recompilation route
+
+An emulator is not the only way a game reaches a PC. FE3H Recomp, a static recompilation of Three Houses that runs as
+a native Windows program, is already supported, and how it was added shows the cheapest path for any later console:
+
+- `gamemem/recomp.py` gives it its own `MemoryLayout`, `Native`: there is no emulated memory to find, because the
+  runtime keeps guest addresses equal to host addresses inside a fixed window (`GUEST_LO` to `GUEST_HI`). Its
+  `module_regions`, `heap_regions` and `arena_candidates` only filter the process's regions to that window.
+- Everything after finding the process (the roster, battle copies, the battle history) is the Eden reader's
+  (`fe3h.py`), because the recompiled game lays out its data exactly as the Switch build does.
+- It joined the readers list as one more entry, `RECOMP_EMULATORS` in `readers.py`, with no change to the game side.
+
+So if a Switch 2 game, or a Switch game in its Switch 2 edition, ever runs as a recompilation, the work is a `Native`
+style layout with that runtime's window, plus a check that the game's data layout matches a build already read. That
+is smaller than an emulator locator, and much smaller than a new game reader. A Switch 2 edition of a Switch game
+that changes the data layout is a new reader, as for any other game.
+
+## When to look again
+
+The plan stays parked until one of these is true; each is something a loop run can check from public sources and
+write up as a proposal, never as code:
+
+| Signal | What it opens |
+|---|---|
+| An emulator or recompilation runs a Switch 2 game on Windows, macOS or Linux | Stage "When an emulator appears" above, for that program |
+| Fortune's Weave is confirmed turn-based with a persistent roster | The Roster, battle log and History fit; plan its reader after the probe |
+| Players ask for a run kept by hand (issues or discussions) | "A run kept by hand" stage 1, proposed on its own |
+| A Switch game's Switch 2 edition ships with new data | Compare its data layout against the Switch build before assuming reuse |
+
 ## Verify first
 
 1. Whether a Switch 2 emulator exists that runs Fortune's Weave, and how it lays out the console's memory.

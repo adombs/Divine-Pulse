@@ -73,6 +73,51 @@ Two things to confirm in stage 0, since they decide whether this works as it doe
    records scattered through the heap with pointers between them. If scattered, the search finds each unit's record
    one by one, as the battle copies are found today, and costs about the same.
 
+### How the Citra family fits today's reader
+
+On `release/1.6.0`, `backend/app/gamemem/emulators.py` describes an emulator as an `Emulator` (name, executables, a
+`MemoryLayout`, a requirement shown when the game isn't found), and `readers.py`'s `READERS` maps the
+`memory_reader` setting (`auto`, `eden`, `ryujinx`, `recomp`) to tuples of them. The `MemoryLayout` protocol is the
+Switch's: `module_regions`, `main_candidates(process, header)`, `heap_regions` and `arena_candidates` (where Switch
+address 0 sits, `Fastmem` looking just past Eden's 4 GiB block). Citra answers two of those questions:
+
+| Today (Switch) | Citra family equivalent |
+|---|---|
+| `arena_candidates`: host address of Switch address 0 | `fcram_base(process)`: host address of FCRAM, the region of FCRAM's size (128 or 256 MiB) |
+| `main_candidates(process, header)`: find the game's main program by its header | Not needed to find units: the game is named by the window title (`game_in_title` on `release/2.0.0`), and its code sits outside FCRAM |
+| `heap_regions`: where the battle copies live | FCRAM itself, the one region searched |
+| `module_regions` | Not needed |
+
+As for DS, that argues for the architecture plan's smaller per-console layout rather than three empty methods.
+`release/2.0.0` already has the other half: `domain/games.py` lists the five forks as `EmulatorProgram`s with
+`console="3ds"`. Today that list only recognises the program; joining it to a reader means one `Emulator` per fork
+sharing a single `CitraLayout`, and a `citra` entry in `READERS`. `runs_here` keeps Auto honest without change: every
+fork ships for Windows, macOS and Linux, so all five are looked for everywhere.
+
+`Emulator.requirement` is the place for the one setup step the scripting RPC would need ("turn on the scripting server
+in Citra's debug settings", if stage 0 chooses it), the same way Eden's line asks for fastmem today.
+
+### Per-game unit shape
+
+The frontend's unit model is Three Houses': `reference/types.ts` fixes `STAT_KEYS` to
+`hp, str, mag, dex, spd, lck, def, res, cha` and `SKILL_KEYS` to the eleven Three Houses skills, and `api.ts` types a
+unit's `skills` against them. The 3DS games differ in ways that touch every page reading those keys:
+
+| | Three Houses | Awakening and Fates | Echoes |
+|---|---|---|---|
+| Stats | `hp str mag dex spd lck def res cha` | HP Str Mag Skl Spd Lck Def Res, Mov (no Charm) | HP Atk Skl Spd Lck Def Res, Mov (one attack stat, to confirm) |
+| Progress per weapon | Eleven skill ranks with points | Weapon ranks E to S per type (Fates adds A+ and its own types) | None: arts learned from weapons by use |
+| Score | eBST over the nine stats | Needs its own formula; hidden until one is designed | Same |
+| Growths | Character + class | Character + class, and for children the parents' growths | Character + class |
+
+So, as the DS plan says for its games, each 3DS stage depends on the architecture plan's per-game key tables: the
+Roster's columns, eBST and the Planner's targets read their keys from the game's description. Echoes is the first case
+with no rank table at all, which is a useful test that pages hide a section rather than show an empty one.
+
+Children (Awakening and Fates) are the new shape: a unit whose growths and starting class come from two other units
+of the run. The run's membership records (`domain/units.py`, `infrastructure/persistence.py`) and Recruitment would record a child's parents with the unit, and the Planner shows the
+inherited class set read from the game rather than worked out by Divine Pulse.
+
 ## Data tables
 
 Names, classes, items, skills and growths from the player's own game files, as Three Houses does today through the
@@ -80,6 +125,20 @@ Game files page (`backend/app/gamefiles`): a decrypted dump of the cartridge or 
 make to run the game in Citra. Nothing is shipped or committed. A per-game folder under `backend/app/data/` and
 `frontend/src/reference/`, as the architecture plan says, with the Three Houses schema reused for the concepts that
 match.
+
+### Reading the game's files
+
+Citra plays decrypted dumps: a cartridge image (`.3ds`/`.cci`), an installed title (`.cia`), or the extracted RomFS.
+A small `gamefiles/ctr.py` beside today's Switch readers (`archive.py`, `tables.py`, `nso.py`) would walk an NCCH's
+RomFS (a level-3 IVFC tree with a directory and file table) to give the import a file system, the same job `archive.py`
+does for Three Houses' DATA0/DATA1. In the Fire Emblem 3DS games most data files are thought to be LZ-compressed
+(type `0x11`, LZ77 with longer lengths) and packed in Intelligent Systems' own container, with text in message
+archives; both to confirm per game. `dump.py`'s approach carries over: it identifies a dump by content (title IDs,
+`SUPPORTED_BUILDS` by hash), so a 3DS import checks the NCCH's title ID against known Awakening, Fates and Echoes IDs
+per region, and the update's version against the builds the reader was mapped on.
+
+Encrypted dumps are not handled: the import asks for a decrypted one, as 3DS players already make for Citra, and never
+asks for console keys.
 
 ## Order, size and risk
 
@@ -93,6 +152,32 @@ match.
 
 Echoes before Fates: smaller, and it proves the rewind handling works for a second game.
 
+## Recording and tests without the game
+
+`gamemem/recorder.py`'s `BattleRecorder` stores each battle as byte blobs (globals, roster, history) with word-level
+diffs between frames, with nothing Switch-specific in the format, so a 3DS unit table records the same way and History
+replays it. Tests follow `tests/test_gamemem_captures.py`: captures from the player's own game stay outside the
+repository behind `needs_captures`, and CI runs on **synthetic FCRAM images**: a `bytearray` of FCRAM's size with
+made-up unit records written at a moving offset. That covers the locator (the right-sized region chosen, others
+skipped), the search and the plausibility check (a record with level 0, an unknown class ID or a stat over its cap is
+rejected), and the unit decoder, with no game data in the repository.
+
+## Stage 0: a time-boxed spike
+
+Before #352 stage 3 is built, one session with the player's own Awakening dump in Azahar answers the riskiest
+questions, with nothing merged:
+
+1. List Azahar's process regions; keep those exactly 128 or 256 MiB. **Exit**: one region, found again after
+   restarting Azahar and the game, on at least one OS.
+2. At a unit's status screen, search that region for the unit's HP, level and Str as consecutive values, as
+   `docs/game-memory.md` records Three Houses' roster. **Exit**: a stride between units that holds for three units,
+   and the table found again at a new address after reloading the save.
+3. Pair two units, and watch which bytes change in both records. **Exit**: the field that says who carries whom.
+4. Write all of it to a `docs/game-memory-fe13.md`, with how each was confirmed and the dead ends.
+
+If step 1 fails on every OS, the locator falls back to the scripting RPC (Verify first, 2), and #352 stage 3 gains a
+setup step; the plan is revised before that stage is built.
+
 ## Verify first
 
 1. Where FCRAM sits in each fork's process on Windows, macOS and Linux, and whether it is a mapped region.
@@ -101,3 +186,5 @@ Echoes before Fates: smaller, and it proves the rewind handling works for a seco
 4. How Echoes records a Turnwheel use, and whether the turn history is kept in memory like Three Houses' Divine Pulse
    list.
 5. Fates' version flag, so a run knows Birthright, Conquest or Revelation without asking.
+6. Echoes' stat set (whether Atk replaces Str and Mag) and how a unit's learned arts are stored.
+7. The RomFS container and compression each game uses, and their title IDs per region and update.
