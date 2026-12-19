@@ -777,3 +777,11 @@ table.sup-matrix {
 /* Spoiler text stays in place as a quiet word; the toolbar switch reveals it all at once. */
 .sup-concealed { color: var(--ink-soft); font-style: italic; letter-spacing: 0.01em; }
 .toolbar > .sup-spoiler-switch:last-child { margin-left: auto; }
+
+/* Contrast themes: every rank looks alike once the theme replaces the backgrounds, so A+ and S get their own border. */
+@media (forced-colors: active) {
+  .sup-page .sup-rank { border-color: CanvasText; color: CanvasText; }
+  .sup-page .sup-rank.r-a, .sup-page .sup-rank.r-bp { border-width: 2px; }
+  .sup-page .sup-rank.r-ap { border: 3px double CanvasText; }
+  .sup-page .sup-rank.r-s { border: 3px solid Highlight; color: CanvasText; }
+}

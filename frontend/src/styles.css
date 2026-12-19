@@ -2254,3 +2254,30 @@ a[href]:is(:hover, :focus-visible), :is(.ref-link, .link-btn, .who-link):is(:hov
 .heat-swatch.heat-l5 { background: #ffb23e; }
 .units td.luck-col.lucky { color: var(--green); }
 .units td.luck-col.unlucky { color: var(--red); }
+
+/* Contrast themes (Windows) and other forced colours: the browser swaps every colour for the theme's and drops box
+   shadows, so anything shown only by a background or a shadow is put back with system colours here. Every focus
+   style above that removes the outline gets it back (scripts/test-snapshot-css.mjs keeps that true). */
+@media (forced-colors: active) {
+  /* The theme draws its own backplate behind text, so a Highlight background would hide the numbers: a heavy
+     Highlight frame marks the selected row instead, and the flash after the tracker changes a unit pulses it. */
+  .units tr.selected td, .ref-table tr.selected td { border-color: Highlight; border-top-width: 3px; border-bottom-width: 3px; }
+  .units tr.selected td:first-child, .ref-table tr.selected td:first-child { border-left-width: 3px; }
+  .units tr.selected td:last-child, .ref-table tr.selected td:last-child { border-right-width: 3px; }
+  @keyframes flash-forced { from { outline-color: Highlight; } to { outline-color: transparent; } }
+  tr.flash { animation: flash-forced 1.6s ease-out; outline: 3px solid transparent; outline-offset: -3px; }
+  tr.flash td { animation: none; }
+  .tl-item.hovered .tl-node, .tl-node:focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
+  .map-piece:focus-visible { outline: 2px solid Highlight; }
+  .map-piece.pickable:hover .map-hit, .map-piece:focus-visible .map-hit { stroke: Highlight; stroke-width: 2.5px; }
+  /* The danger zone and the heat map mean something only by their fills: keep them, in the theme's own colours. */
+  .map-heat, .map-danger { forced-color-adjust: none; }
+  .map-heat rect { fill: Highlight; }
+  .map-heat .heat-l1 { fill-opacity: 0.2; }
+  .map-heat .heat-l2 { fill-opacity: 0.35; }
+  .map-heat .heat-l3 { fill-opacity: 0.5; }
+  .map-heat .heat-l4 { fill-opacity: 0.65; }
+  .map-heat .heat-l5 { fill-opacity: 0.8; }
+  .map-danger.all rect { fill: Mark; fill-opacity: 0.45; }
+  .map-danger.marked rect { fill: Mark; fill-opacity: 0.75; stroke: CanvasText; stroke-width: 1px; stroke-dasharray: 2 2; vector-effect: non-scaling-stroke; }
+}
