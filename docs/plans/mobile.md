@@ -33,6 +33,35 @@ is a second screen for the desktop app, not a separate app.
 Security: binding beyond `127.0.0.1` exposes the API. Pairing tokens, refusing every unpaired request, and the
 firewall prompt on Windows all need to be designed together; this is the part to get reviewed.
 
+## What option 1 changes in the code
+
+| Part | Today | For the companion |
+|---|---|---|
+| Listening address | `HOST = "127.0.0.1"` (`backend/app/__main__.py`) | Also the PC's LAN address while the setting is on; loopback stays as it is |
+| Request checks | `interface/security.py` allows only loopback names in `Host` (`ALLOWED_HOSTS`), checks `Origin` and `Sec-Fetch-Site`, and sends a strict Content-Security-Policy | A paired device's token, checked before those rules for any non-loopback request; the CSP and same-origin checks stay |
+| What a phone may call | `interface/api.py` has 22 `GET` routes and 38 that change something | Paired devices get the `GET` routes and nothing else at first: reading is the companion's job |
+| Live updates | `/api/events`, a server-sent event stream (`frontend/src/eventStream.ts` lists its events: units, runs, battle, auto) | Works over the network as it is; the phone reconnects the same way the desktop window does |
+| Pages | About 80 `@media` rules; nothing designed for a phone | Roster list and unit card, the live Battle page's unit list, then History's battle list |
+
+Traffic on the local network is plain HTTP. The token keeps other devices out but not someone listening on the same
+network; HTTPS on a LAN needs a certificate the phone trusts, which is hard to make simple. State that plainly in the
+setting's text, keep the companion read-only, and leave HTTPS as a later step if players ask.
+
+## Packaging (option 2)
+
+An installable web app needs a manifest file and icons, both static files the frontend can ship, and no service
+worker: a companion that only shows live data from the PC has nothing to do offline. No new dependency is needed.
+A native wrapper (option 4) would add store accounts, signing and review for two platforms for the same pages.
+
+## Emulators on the phone, looked at again
+
+Reading another app's memory on Android needs root, and iOS forbids it, so the phone can't read its own emulator. One
+route is worth checking before ruling option 5 out for good: **if an Android emulator serves memory over the network
+itself** (Citra's scripting RPC, if Azahar's Android build kept it), the desktop app could read the phone's game the
+way it would read a local Citra with the RPC ([3DS plan](3ds.md#reading-the-citra-family)). That would make the phone
+the console and the PC the companion. Verify first: whether any Android build of Azahar, Lime3DS or Eden keeps a
+network memory interface, and whether it is on by default (it should not be, and turning it on is the player's step).
+
 ## Order
 
 Option 1, then 2. Option 3 if players ask. Options 4 and 5 not unless something changes.
