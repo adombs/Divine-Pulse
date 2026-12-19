@@ -42,6 +42,7 @@
 - Compare units opens with the units you compared last in this run, even after a restart, and never with another run's. A unit's card on the Roster has Compare, which opens the window with that unit and the next one in the Roster's order.
 - Character Stats → Records keeps the Record group you picked, along with the section and sort it already kept.
 - Armory reopens on the filter you chose (All, low on uses, below rank), Team plan on the order you chose, and the Characters page on the Byleth you last picked.
+- Wide tables in a narrow window: the name column stays in place while the numbers scroll sideways (the Roster, the Archive, History's and a battle's tables), with a soft edge once they have. The Roster has Columns: untick the stats you don't need (Mv and Cha, say), kept between visits.
 - The Roster keeps its Level-up luck filter (All, Lucky or Unlucky) between visits, once the run has level-ups to judge; until then it lists everyone.
 - Names in Armory, Before battle, See how they fell, Recruitment, Compare units and Compare runs are links, like on the unit cards: a class, weapon, item, battalion or character opens its Archive entry, and a unit of the run opens on the Roster.
 - History's Battalions section, the Chronicle and the Team plan link their names too: a battalion, class or foe opens the Archive, and a unit or battalion leader opens on the Roster. The Chronicle's saved picture stays plain text.
