@@ -15,7 +15,7 @@ import { CharNameLink, ClassLink, UnitLink } from "../Links";
 import { Modal } from "../Modal";
 import { BattleFacts, BattleKindChip } from "./BattleList";
 import { battleName } from "./scenarios";
-import { chronicleScale, chronicleTotals, runChronicle, type Happening } from "./runChronicle";
+import { chronicleScale, chronicleTotals, fallsText, runChronicle, type Happening } from "./runChronicle";
 
 const ICON: Record<Happening["kind"], IconName> = {
   army: CONCEPT_ICON.start,
@@ -68,7 +68,7 @@ export function HappeningLine({ happening: h, unit }: { happening: Happening; un
     case "milestone":
       return <>{unit(h.name)} is the first to reach level {h.level}</>;
     case "fell":
-      return <>{unit(h.name)} fell{h.turn !== null ? ` on turn ${h.turn}` : ""}{h.by ? <>, to <CharNameLink name={h.by} /></> : ""}</>;
+      return <>{unit(h.name)} fell{h.turn !== null ? ` on turn ${h.turn}` : ""}{h.by ? <>, to <CharNameLink name={h.by} /></> : ""}{h.lost ? ", lost for good" : ", and came back"}</>;
   }
 }
 
@@ -77,8 +77,8 @@ function Happenings({ list, className, unit }: { list: Happening[]; className: s
   return (
     <ul className={`chronicle-happenings ${className}`}>
       {list.map((h, i) => (
-        <li key={i} className={`chronicle-${h.kind}`}>
-          <Icon name={ICON[h.kind]} /> <span><HappeningLine happening={h} unit={unit} /></span>
+        <li key={i} className={`chronicle-${h.kind}${h.kind === "fell" && !h.lost ? " came-back" : ""}`}>
+          <Icon name={h.kind === "fell" && !h.lost ? CONCEPT_ICON.fell : ICON[h.kind]} /> <span><HappeningLine happening={h} unit={unit} /></span>
         </li>
       ))}
     </ul>
@@ -144,7 +144,7 @@ function ChronicleWindow({ battles, units, onOpen, onClose }: Props & { battles:
       <div className="chronicle-sheet" ref={sheet}>
         {runName && <h2 className="chronicle-run">{runName}</h2>}
         <p className="chronicle-totals">
-          {plural(totals.battles, "battle")} · {clock(totals.seconds)} in battle · {totals.fallen ? `${plural(totals.fallen, "unit")} fell` : "no one fell"}
+          {plural(totals.battles, "battle")} · {clock(totals.seconds)} in battle · {fallsText(totals.falls, totals.lost)}
           {totals.divinePulses > 0 && ` · ${plural(totals.divinePulses, "Divine Pulse")}`}
         </p>
         <ol className="chronicle">

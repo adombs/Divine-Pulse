@@ -7,6 +7,8 @@
 .chronicle-happenings .icon { flex: none; transform: translateY(0.12em); }
 .chronicle-happenings.before { color: var(--ink-soft); font-style: italic; }
 .chronicle-happenings .chronicle-fell { color: var(--red); font-style: normal; }
+/* A fall the unit came back from (a retreat): told, but not in a death's red. */
+.chronicle-happenings .chronicle-fell.came-back { color: var(--ink-soft); }
 .chronicle-happenings .chronicle-milestone, .chronicle-happenings .chronicle-mastered { color: var(--green); }
 .chronicle-card { border: 1px solid var(--row-border); border-left: 4px solid var(--battle-kind-color, var(--accent)); border-radius: 6px; background: var(--paper-2); padding: 0.5rem 0.75rem; display: grid; gap: 0.3rem; }
 .chronicle-card header { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem; }
