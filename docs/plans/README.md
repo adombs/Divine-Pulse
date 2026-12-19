@@ -15,6 +15,7 @@ plan says what to verify first.
 | [GBA](gba.md) | The Binding Blade, The Blazing Blade and The Sacred Stones on mGBA, RetroArch and NanoBoyAdvance: features, reading, data tables, stages |
 | [DS](ds.md) | Shadow Dragon and New Mystery of the Emblem on melonDS and DeSmuME: finding main RAM by the header copy, Casual mode, stages |
 | [3DS](3ds.md) | Awakening, Fates and Echoes on the Citra family: what each asks of the app (pair-up, children, the Turnwheel), capabilities, reading FCRAM, order |
+| [Switch](switch.md) | Engage, Three Hopes and Warriors on Eden and the Ryujinx family: what is already game-free, telling games apart by build ID, real hardware, order |
 | [Mobile](mobile.md) | Divine Pulse on a phone or tablet: a companion view first, then what else is possible |
 | [Build order](build-order.md) | The order to build all of this in, with size and risk |
 
