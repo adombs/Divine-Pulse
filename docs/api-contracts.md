@@ -85,6 +85,7 @@ unknown fields); 409 when a run name is taken.
 | `POST /api/game-assets/scan` | See [Game assets](#game-assets-imported-from-the-users-dump) |
 | `POST /api/game-assets/import` | See [Game assets](#game-assets-imported-from-the-users-dump) |
 | `POST /api/game-assets/import-nsps` | See [Game assets](#game-assets-imported-from-the-users-dump) |
+| `GET /api/game-assets/suggestions` | See [Game assets](#game-assets-imported-from-the-users-dump) |
 | `POST /api/game-assets/verify` | See [Game assets](#game-assets-imported-from-the-users-dump) |
 | `POST /api/game-assets/pick-folder` | See [Game assets](#game-assets-imported-from-the-users-dump) |
 | `POST /api/game-assets/pick-nsps` | See [Game assets](#game-assets-imported-from-the-users-dump) |
@@ -172,6 +173,7 @@ only reader; callers treat missing assets as not imported yet.
 | `POST /api/game-assets/scan` `{dump}` | What the folder holds: `{romfs, exefs, build, version, supported, dlc: {name: path \| null}, parts, importable, problems}`; a missing base has `romfs: null` and a problem entry |
 | `POST /api/game-assets/import` `{dump}` | 202 `{job}`; extracts into a temporary folder beside `GAME_ASSETS_DIR`, verifies it, then swaps it in, so a failed import keeps the old assets; 409 while a job runs; 400 for an unsupported build |
 | `POST /api/game-assets/import-nsps` `{nsps, keys, keep_dumps?}` | 202 `{job}`. Extracts the selected NSPs using the player's keys and imports the verified outputs. An optional new `keep_dumps` directory retains the raw extraction on success. |
+| `GET /api/game-assets/suggestions` | `{keys: {path, source} \| null, nsps: [{path, part, source}]}`: the first prod.keys and the Three Houses NSPs found in Eden's and Ryujinx's folders, base game first, then the update, then DLC. Paths only; the keys are never read. |
 | `POST /api/game-assets/verify` | `{ok, checked, errors, warnings}` (lists capped at 200) |
 | `POST /api/game-assets/pick-folder` | `{path}` from the desktop folder dialog, `{path: null}` if cancelled; 501 outside the desktop window |
 | `POST /api/game-assets/pick-nsps`, `POST /api/game-assets/pick-keys` | Native file dialogs returning `{paths}` for the selected packages and `{path}` for the keys file. |
