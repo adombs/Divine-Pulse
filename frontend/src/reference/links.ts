@@ -1,4 +1,3 @@
-import { canonical } from "../fuzzy.ts";
 const STORY_CLASSES = new Set(["Enlightened One", "Armored Lord", "High Lord", "Emperor", "Great Lord", "Wyvern Master", "Barbarossa"]);
 export const isStoryClass = (name: string) => STORY_CLASSES.has(name);
 /** A class's place by tier: Noble and Commoner, Beginner up to Master, then the story classes and the DLC's. */
@@ -68,14 +67,4 @@ export function nameParts(text: string, names: string[]): { text: string; name?:
   }
   if (end < text.length) parts.push({ text: text.slice(end) });
   return parts;
-}
-
-/** The battalion whose entry shows a gambit: the one the unit has when it has that gambit (several battalions can
- * share one), else the first that does. Null when no battalion has a gambit of that name. */
-export function gambitOwner(battalions: { name: string; gambit?: { name: string } }[], gambit: string, preferred?: string | null): string | null {
-  const have = battalions.filter((b) => b.gambit?.name);
-  const known = canonical(gambit, have.map((b) => b.gambit!.name));
-  if (!known) return null;
-  const owners = have.filter((b) => b.gambit!.name === known);
-  return (owners.find((b) => b.name === preferred) ?? owners[0]).name;
 }

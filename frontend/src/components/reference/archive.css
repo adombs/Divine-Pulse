@@ -1,4 +1,4 @@
-/* The Archive (ArchivePage.tsx): its nine tabs, and the Battalions tab. */
+/* The Archive (ArchivePage.tsx): its ten tabs, and the Battalions and Gambits tabs. */
 .archive-page .sub-tabs { flex-wrap: wrap; row-gap: 0.25rem; }
 .archive-empty {
   display: flex; align-items: center; gap: 0.8rem; max-width: 40rem; margin: 1.5rem 0; padding: 1rem 1.1rem;
@@ -10,7 +10,11 @@
 .battalion-table .who { display: flex; align-items: center; gap: 0.45rem; }
 .battalion-table td.small { max-width: 14rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .archive-battalions .unit-card .sub-title { margin-top: 0.9rem; }
-/* Phones: the nine tabs are one row that scrolls sideways, so the header that stays put stays short. */
+/* Gambits tab: the gambit alone in its panel, so no divider above it; then the battalions that carry it. */
+.archive-gambit .bp { grid-template-columns: minmax(0, 1fr); max-width: 34rem; }
+.archive-gambit .bp-gambit { border: 0; padding: 0; }
+.archive-gambits .unit-card .sub-title { margin-top: 0.9rem; }
+/* Phones: the ten tabs are one row that scrolls sideways, so the header that stays put stays short. */
 @media (max-width: 760px) {
   .archive-page .sub-tabs { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
   .archive-page .sub-tabs > * { flex: none; }

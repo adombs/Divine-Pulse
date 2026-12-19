@@ -156,8 +156,9 @@ History is a page of its own (HistoryPage.tsx), one page with three blocks:
   (`#/battle/<id>?fell=<unit key>`).
   The shared people filters' Status (Alive / Dead) only counts people in the active run.
 - **Archive, Supports:** header with sub-tabs (with counts where they mean something), `MasterDetail`
-  with a `DetailCard`. The Archive's tabs: Characters, Crests, Battalions, Classes, Combat Arts, Abilities, Magic,
-  Weapons, Items (old `#/characters/...` links open its Characters and Crests tabs).
+  with a `DetailCard`. The Archive's tabs: Characters, Crests, Battalions, Gambits, Classes, Combat Arts, Abilities,
+  Magic, Weapons, Items (Gambits lists each gambit once with the battalions that carry it; copies of a name with
+  differing numbers or areas are separate entries, and a gambit link opens the one its battalion carries; old `#/characters/...` links open its Characters and Crests tabs).
 
 ## Character views
 

@@ -13,10 +13,10 @@ import { CONCEPT_ICON } from "../../icons/concepts";
 import { battalionLevel, battalionReference } from "../../reference/battalions";
 import type { BattleUnit, Unit } from "../../api";
 import { BATTALION_STAT_KEYS, BATTALION_STAT_LABEL, useReference } from "../../reference/types";
-import type { Battalion, BattalionStatKey, GambitArea } from "../../reference/types";
+import type { Battalion, BattalionStatKey, Gambit, GambitArea } from "../../reference/types";
 import { GameImage, useGameImageUrl } from "../GameImage";
 import { Icon } from "../Icon";
-import { BattalionLink } from "../Links";
+import { BattalionLink, GambitLink } from "../Links";
 import { useNav } from "../../nav";
 import { showBattalionsSection } from "../battle/battalionHistory";
 import "./character.css";
@@ -105,6 +105,7 @@ type BattalionState = Pick<BattleUnit, "battalion" | "battalion_id" | "battalion
 export function BattalionPanel({ unit, name: given, scope }: { unit?: BattalionState; name?: string; scope: "battle" | "run" | "reference" }) {
   const [pickedLevel, setPickedLevel] = useState(1);
   const nav = useNav();
+  const ref = useReference();
   const assigned = given ?? unit?.battalion;
   const entry = useBattalion(assigned, given === undefined ? unit?.battalion_id : undefined);
   const name = entry?.name ?? assigned;
@@ -133,10 +134,10 @@ export function BattalionPanel({ unit, name: given, scope }: { unit?: BattalionS
       : <span className={`bp-val ${tone(v)}`} title={`From your imported game files, ${importedAt}`}>{signed(v)}</span>;
   };
   const g = entry?.gambit;
-  const usesMax = g?.uses;
+  const ambiguousName = Boolean(ref?.battalions?.some((other) => other !== entry && other.name === entry?.name));
   // Between battles the game has refilled them: a run whose battalion state was read shows them full.
   const refilled = scope === "run" && (unit?.gambit_uses === undefined || unit?.gambit_uses === null) && progress !== null;
-  const usesNow = refilled ? usesMax : unit?.gambit_uses;
+  const usesNow = refilled ? g?.uses : unit?.gambit_uses;
   const enduranceRatio = enduranceNow !== undefined && enduranceNow !== null && enduranceMax !== undefined && enduranceMax > 0
     ? Math.max(0, Math.min(1, enduranceNow / enduranceMax)) : null;
 
@@ -189,36 +190,51 @@ export function BattalionPanel({ unit, name: given, scope }: { unit?: BattalionS
           ))}
         </dl>
       </section>
-      <section className="bp-half bp-gambit" aria-label="Gambit">
-        <header className="bp-head">
-          <BattalionIcon entry={g} gambit />
-          <h4 className="bp-name">{g ? g.name : <span className="muted">Gambit</span>}</h4>
-          <span className="bp-gauge" title={general ? "Uses per battle" : refilled ? "Uses per battle: the game refills them after every battle" : "Uses left of most"}>
-            <span className="bp-gauge-label">Uses</span>
-            <span className="bp-gauge-num">
-              {!general && <>
-                {usesNow ?? <Missing why={`Uses left: ${unread}`} />}
-                <span className="bp-of">/</span>
-              </>}
-              {usesMax ?? <Missing why={`Uses: ${NOT_IMPORTED}`} />}
-            </span>
+      <GambitHalf gambit={g} battalion={entry && !ambiguousName ? entry.name : null} uses={general ? undefined : { now: usesNow, unread, refilled }} />
+    </div>
+    </div>
+  );
+}
+
+/**
+ * A gambit as the game's panel shows it: icon, name (linked to its entry in the Archive's Gambits tab), uses,
+ * description, Mt, Hit, range and the tiles it hits. `uses` is what's left in a battle or run (none in the Archive,
+ * which shows uses per battle); `battalion` is the one carrying it, which picks the right entry when copies differ.
+ */
+export function GambitHalf({ gambit: g, battalion, uses, linked = true }: {
+  gambit?: Gambit; battalion?: string | null; uses?: { now?: number | null; unread: string; refilled: boolean }; linked?: boolean;
+}) {
+  const usesMax = g?.uses;
+  const usesNow = uses?.now;
+  return (
+    <section className="bp-half bp-gambit" aria-label="Gambit">
+      <header className="bp-head">
+        <BattalionIcon entry={g} gambit />
+        <h4 className="bp-name">{g ? (linked ? <GambitLink name={g.name} battalion={battalion} /> : g.name) : <span className="muted">Gambit</span>}</h4>
+        <span className="bp-gauge" title={!uses ? "Uses per battle" : uses.refilled ? "Uses per battle: the game refills them after every battle" : "Uses left of most"}>
+          <span className="bp-gauge-label">Uses</span>
+          <span className="bp-gauge-num">
+            {uses && <>
+              {usesNow ?? <Missing why={`Uses left: ${uses.unread}`} />}
+              <span className="bp-of">/</span>
+            </>}
+            {usesMax ?? <Missing why={`Uses: ${NOT_IMPORTED}`} />}
           </span>
-        </header>
-        <p className="bp-desc">{g?.description || <span className="muted">{g ? NOT_IMPORTED : `Its gambit: ${NOT_IMPORTED}`}</span>}</p>
-        <div className="bp-gambit-body">
-          <dl className="bp-gambit-stats" aria-label="Gambit performance">
-            <div className="bp-stat"><dt>Mt</dt><dd>{g?.might ?? <Missing why={`Mt: ${NOT_IMPORTED}`} />}</dd></div>
-            <div className="bp-stat"><dt>Hit</dt><dd>{g?.hit ?? <Missing why={`Hit: ${NOT_IMPORTED}`} />}</dd></div>
-            {g?.range && <div className="bp-stat"><dt>Range</dt><dd>{g.range[0] === g.range[1] ? g.range[0] : `${g.range[0]}–${g.range[1]}`}</dd></div>}
-          </dl>
-          <figure className="bp-target-area">
-            <GambitAreaMap area={g?.area} name={g?.name} />
-            <figcaption>Target area</figcaption>
-          </figure>
-        </div>
-      </section>
-    </div>
-    </div>
+        </span>
+      </header>
+      <p className="bp-desc">{g?.description || <span className="muted">{g ? NOT_IMPORTED : `Its gambit: ${NOT_IMPORTED}`}</span>}</p>
+      <div className="bp-gambit-body">
+        <dl className="bp-gambit-stats" aria-label="Gambit performance">
+          <div className="bp-stat"><dt>Mt</dt><dd>{g?.might ?? <Missing why={`Mt: ${NOT_IMPORTED}`} />}</dd></div>
+          <div className="bp-stat"><dt>Hit</dt><dd>{g?.hit ?? <Missing why={`Hit: ${NOT_IMPORTED}`} />}</dd></div>
+          {g?.range && <div className="bp-stat"><dt>Range</dt><dd>{g.range[0] === g.range[1] ? g.range[0] : `${g.range[0]}–${g.range[1]}`}</dd></div>}
+        </dl>
+        <figure className="bp-target-area">
+          <GambitAreaMap area={g?.area} name={g?.name} />
+          <figcaption>Target area</figcaption>
+        </figure>
+      </div>
+    </section>
   );
 }
 

@@ -1,6 +1,6 @@
 /**
- * The Archive: the game's reference in one place. Characters, Crests and Battalions (who and what you field), then
- * Classes and gear. Everything here is general: the same in every run; the run's own units are on the Roster.
+ * The Archive: the game's reference in one place. Characters, Crests, Battalions and their Gambits (who and what you
+ * field), then Classes and gear. Everything here is general: the same in every run; the run's own units are on the Roster.
  */
 import { Fragment, useMemo, useState } from "react";
 import type { Unit } from "../../api";
@@ -24,12 +24,14 @@ import { leadersByBattalion } from "../../archiveRun";
 import { BATTALION_RANKS, authorityOrder, canLead, withinAuthority, type BattalionRank } from "../../reference/battalionAuthority";
 import { readKeptOne, useKept } from "../../keptChoices";
 import { StepSlider } from "../Slider";
+import { GambitTable } from "./GambitsTab";
+import { gambitsOf } from "../../reference/gambits";
 import "./archive.css";
 
-type Tab = "characters" | "crests" | "battalions" | ClassesTab;
-const TABS: Tab[] = ["characters", "crests", "battalions", "classes", "arts", "abilities", "magic", "weapons", "items"];
+type Tab = "characters" | "crests" | "battalions" | "gambits" | ClassesTab;
+const TABS: Tab[] = ["characters", "crests", "battalions", "gambits", "classes", "arts", "abilities", "magic", "weapons", "items"];
 const LABEL: Record<Tab, string> = {
-  characters: "Characters", crests: "Crests", battalions: "Battalions", classes: "Classes", arts: "Combat Arts",
+  characters: "Characters", crests: "Crests", battalions: "Battalions", gambits: "Gambits", classes: "Classes", arts: "Combat Arts",
   abilities: "Abilities", magic: "Magic", weapons: "Weapons", items: "Items",
 };
 
@@ -50,9 +52,10 @@ export function ArchivePage({ units, part2, runId, battleVersion }: Props) {
     characters: data?.characters.length,
     crests: data?.crests.length,
     battalions: data ? data.battalions?.length ?? 0 : undefined,
+    gambits: data ? gambitsOf(data.battalions ?? []).length : undefined,
     ...classesTabCounts(data, showStoryClasses),
   };
-  const listTab = tab === "characters" || tab === "crests" || tab === "battalions";
+  const listTab = tab === "characters" || tab === "crests" || tab === "battalions" || tab === "gambits";
   return (
     <div className={`ref-page archive-page${listTab ? " list-page" : " classes-page"} archive-${tab}`}>
       <PageHeader
@@ -69,6 +72,8 @@ export function ArchivePage({ units, part2, runId, battleVersion }: Props) {
         <CrestTable data={data} units={units} part2={part2} />
       ) : tab === "battalions" ? (
         <BattalionTable data={data} units={units} />
+      ) : tab === "gambits" ? (
+        <GambitTable data={data} units={units} />
       ) : (
         <ClassesView tab={tab} data={data} units={units} part2={part2} runId={runId} battleVersion={battleVersion} />
       )}
