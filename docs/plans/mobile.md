@@ -43,6 +43,29 @@ firewall prompt on Windows all need to be designed together; this is the part to
 | Live updates | `/api/events`, a server-sent event stream (`frontend/src/eventStream.ts` lists its events: units, runs, battle, auto) | Works over the network as it is; the phone reconnects the same way the desktop window does |
 | Pages | About 80 `@media` rules; nothing designed for a phone | Roster list and unit card, the live Battle page's unit list, then History's battle list |
 
+### Which reads a phone gets: an allowlist, not "every GET"
+
+"The `GET` routes and nothing else" is too wide: some reads describe the PC rather than the run. On `release/1.6.0`,
+`interface/api.py`'s reads fall into three groups:
+
+| Group | Routes | For a paired phone |
+|---|---|---|
+| The run and the game as played | `/runs`, `/runs/{id}/units`, `/plans`, `/ebst`, `/ruleset`, `/battle`, `/runs/{id}/battles`, `/battles/records`, `/auto`, `/events`, `/health` | Yes: this is the companion |
+| The PC itself | `/settings` (holds `save_folder`, a local path: `domain/settings.py`), `/about` (the data folder's path), `/save-backups`, `/storage`, `/game-assets/status`, `/memory/check`, `/update`, `/runs/deleted` | No. They describe folders, disks and the install, and none helps beside the game |
+| Whole-run downloads | `/runs/{id}/export`, `/runs/{id}/battles/export`, `/runs/{id}/battles/duplicates` | Not at first: large, and option 3 is where they belong |
+
+So the token check needs a list of what a paired device may read, kept next to the routes, and a test that fails when
+a new `GET` route is added without being put in a group (as `tests/test_frontend_parity.py`, in pull request #412, does for the frontend's
+copies of backend rules). A route left out is refused, which is the safe default.
+
+### How the token fits the checks that exist
+
+`interface/security.py`'s `rejection()` refuses any `Host` outside `ALLOWED_HOSTS` (loopback names), which is what
+stops DNS rebinding. With the setting on, the PC's own LAN address joins that set, and only for requests carrying a
+valid token; the token travels in a header the frontend adds (kept in the phone's browser storage), never in a
+cookie, so another site open on the phone can't make the browser send it. The `Origin` and `Sec-Fetch-Site` checks
+stay as they are: the phone loads the companion from the PC's own address, so its requests are same-origin.
+
 Traffic on the local network is plain HTTP. The token keeps other devices out but not someone listening on the same
 network; HTTPS on a LAN needs a certificate the phone trusts, which is hard to make simple. State that plainly in the
 setting's text, keep the companion read-only, and leave HTTPS as a later step if players ask.
