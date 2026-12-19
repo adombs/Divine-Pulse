@@ -5,12 +5,14 @@ import { ErrorBoundary } from "./components/ErrorBoundary";
 import { applyAppearance, loadAppearance } from "./appearance";
 import "./styles.css";
 import { blockFileNavigation } from "./fileDrop";
+import { markSidewaysScroll } from "./tableScroll";
 
 blockFileNavigation();
 
 // Apply the saved theme and font before the first paint (the hook keeps it in sync after).
 applyAppearance(loadAppearance());
 
+markSidewaysScroll(document);
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <ErrorBoundary><App /></ErrorBoundary>
