@@ -1,0 +1,21 @@
+/* The Roster's Armory window (Armory.tsx). */
+/* A steady height, so the filters stay put when a filter empties the list. */
+.modal.armory-window { height: calc(100dvh - 4rem); }
+.armory-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin-bottom: 0.6rem; }
+.armory-note, .armory-empty { color: var(--ink-soft); font-size: 0.88rem; }
+.armory-section h3 { margin: 0.8rem 0 0.35rem; font: 700 0.78rem var(--ui); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-soft); border-bottom: 1px solid var(--line); padding-bottom: 0.2rem; }
+.armory-section h3 small { font-weight: 400; letter-spacing: 0; text-transform: none; margin-left: 0.4rem; }
+.armory-section ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.25rem; }
+.armory-entry { display: grid; grid-template-columns: minmax(12rem, 18rem) minmax(0, 1fr); gap: 0.3rem 1rem; align-items: center; padding: 0.3rem 0.6rem; border: 1px solid var(--row-border); border-radius: 6px; background: var(--paper-2); }
+.armory-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.5rem; }
+.armory-name b { font: 600 1rem var(--display); }
+.armory-rank { font: 700 0.75rem var(--ui); padding: 0 0.3rem; border: 1px solid var(--line); border-radius: 4px; color: var(--ink-soft); }
+.armory-total { color: var(--ink-soft); font-size: 0.85rem; }
+.armory-carriers { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.armory-carrier { display: inline-flex; align-items: baseline; gap: 0.3rem; padding: 0.1rem 0.45rem; border: 1px solid var(--row-border); border-radius: 999px; background: transparent; color: var(--ink); font: inherit; font-size: 0.88rem; cursor: pointer; }
+.armory-carrier small { color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.armory-carrier:hover, .armory-carrier:focus-visible { border-color: var(--accent); color: var(--link-ink); }
+.armory-carrier.low small { color: var(--red); font-weight: 700; }
+.armory-carrier.below { border-style: dashed; border-color: var(--red); }
+.armory-carrier .icon { align-self: center; color: var(--red); }
+@media (max-width: 640px) { .armory-entry { grid-template-columns: 1fr; } }

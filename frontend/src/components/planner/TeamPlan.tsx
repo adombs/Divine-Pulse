@@ -6,6 +6,7 @@
 import "./team-plan.css";
 import { useMemo, useState } from "react";
 import type { Unit } from "../../api";
+import { useRosterWindow } from "../../useRosterWindow";
 import { tidyAbility } from "../../appearance";
 import { CONCEPT_ICON } from "../../icons/concepts";
 import { characterKeyOfUnit } from "../../portraits";
@@ -13,6 +14,7 @@ import { closestToDone, teamPlanRow, type TeamPlanRow } from "../../planProgress
 import { planIsEmpty } from "../../planTransfer";
 import { SKILL_LABEL, useReference } from "../../reference/types";
 import { Icon } from "../Icon";
+import { ClassLink } from "../Links";
 import { Modal } from "../Modal";
 import { RankIcon } from "../RankIcon";
 import { SkillIcon } from "../SkillIcon";
@@ -45,7 +47,7 @@ function Needs({ row }: { row: TeamPlanRow }) {
 }
 
 export function TeamPlanButton({ units, runId, part2, toasts }: { units: Unit[]; runId: string; part2: boolean; toasts: ToastState }) {
-  const [open, setOpen] = useState(false);
+  const [shown, setOpen] = useRosterWindow("team-plan");
   const [order, setOrder] = useState<Order>("closest");
   const [opened, setOpened] = useState<Unit | null>(null);
   const ref = useReference();
@@ -55,6 +57,7 @@ export function TeamPlanButton({ units, runId, part2, toasts }: { units: Unit[];
     return order === "closest" ? closestToDone(all) : all;
   }, [units, ref, order]);
   const anyPlan = units.some((u) => !planIsEmpty(u.plan));
+  const open = shown && anyPlan;
   return (
     <>
       <button type="button" className="btn small team-plan-open" onClick={() => setOpen(true)} disabled={!anyPlan} title={anyPlan ? "What every unit's plan still needs" : "No unit has a plan yet"}>
@@ -86,7 +89,7 @@ export function TeamPlanButton({ units, runId, part2, toasts }: { units: Unit[];
               {rows.map((r) => (
                 <tr key={r.unit.key} tabIndex={0} onClick={() => setOpened(r.unit)} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), setOpened(r.unit))}>
                   <td className="left"><span className="who"><Portrait unit={r.unit} part2={part2} size={30} /><span className="who-label">{r.unit.name}</span></span></td>
-                  <td className="left">{r.nextClass ?? <span className="muted">-</span>}</td>
+                  <td className="left">{r.nextClass ? <span onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}><ClassLink name={r.nextClass} /></span> : <span className="muted">-</span>}</td>
                   <td className="left">
                     {!r.nextClass || !r.cls ? <span className="muted">-</span> : !r.possible ? <span className="team-plan-no">No</span>
                       : r.needs.ready ? <span className="team-plan-yes"><Icon name={CONCEPT_ICON.done} /> Yes</span> : <span>Not yet</span>}

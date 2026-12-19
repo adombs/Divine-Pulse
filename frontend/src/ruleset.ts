@@ -28,6 +28,7 @@ export const RULE_CHECKS = [
   { id: "low-man", rule: "Low man" },
   { id: "byleth-solo", rule: "Byleth solo" },
   { id: "flying", rule: "No flying classes" },
+  { id: "reclassing", rule: "No reclassing" },
   { id: "house-only", rule: "House only" },
   { id: "lord-fall", rule: "Lord can't fall" },
   { id: "nuzlocke", rule: "Nuzlocke" },
@@ -198,7 +199,7 @@ export const RULE_SUGGESTIONS: SuggestionGroup[] = [
     title: "Classes",
     rules: [
       { name: "Randomized classes", description: "Roll each unit's next class at every certification; it sticks until the next." },
-      { name: "No reclassing", description: "Every unit stays in its starting class line." },
+      { name: "No reclassing", description: "Every unit stays in its starting class line.", check: "reclassing" },
       { name: "No flying classes", description: "No Pegasus Knights, Wyvern Riders or other fliers.", check: "flying" },
     ],
   },

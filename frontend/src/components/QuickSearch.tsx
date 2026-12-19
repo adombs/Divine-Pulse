@@ -8,7 +8,6 @@ import { IS_MAC } from "../platform";
 import { findEntries, rememberPick, searchEntries, type SearchSources } from "../quickSearch";
 import { useReference } from "../reference/types";
 import { useSpoiler } from "../spoilers";
-import { ErrorBoundary } from "./ErrorBoundary";
 import { Modal } from "./Modal";
 import "./quick-search.css";
 
@@ -126,10 +125,8 @@ export function QuickSearch({ open, onOpen, onClose, ...sources }: Props & { ope
 
   return (
     <Modal open={open} onClose={onClose} title="Search" className="quick-search">
-      {/* Reference data that can't be read fails this window only, not the app. */}
-      <ErrorBoundary resetKey={String(open)}>
-        <Results {...sources} onClose={onClose} />
-      </ErrorBoundary>
+      {/* Reference data that can't be read fails this window only, not the app (Modal's own boundary). */}
+      <Results {...sources} onClose={onClose} />
     </Modal>
   );
 }

@@ -199,6 +199,8 @@ ambush's reinforcements.
 | `0xDB0C4` / `0xDB0C8` | i32 / i32 | Map cursor x / y |
 | `0xDB510` | u8 | Divine Pulse charges |
 | `0xDB511` | u8 | Fog of war up (1), else 0. See "Fog of war" above |
+| `0xDD508` | 0x20 + 100 × 0x20 | The enemies marked with A: a list of nodes. See "Danger zones" below |
+| `0xDEE12` | u8 | The Danger Area (ZR) on (1), else 0. See "Danger zones" below |
 | `0xDEE00` | u8 | Turn (0 on the Divine Pulse screen) |
 | `0xDEB20` | 32 × u32 | The tiles your side sees while the fog is up: bit x of row y |
 | `0xDE1A8` | u32 | Number of battle history entries |
@@ -220,6 +222,31 @@ When things show up (recording of A Skirmish at Dawn, Claude's last attack on Ko
   when its action was logged (`BattleTracker._order_growth`).
 - An action's HP usually reaches the pool a read or two before its history entry (Thief 5's defeat: HP 0 at 248.3 s,
   entry at 248.9 s).
+
+## Danger zones
+
+The battle map shows enemy ranges two ways, and the tracker reads both (`gamemem/danger.py`, `GameMemory.battle_danger`):
+
+- **The Danger Area** (ZR): every enemy's range, shaded purple. Global `0xDEE12` is 1 while it's on. Seen live: three
+  times off and on, it was the only byte in the globals or the battle pool that followed ZR.
+- **Marked enemies** (A on an enemy): that enemy's range in red, kept when the cursor moves on; A again unmarks it.
+  Global `0xDD508` starts a list of them:
+
+| Offset | Type | Meaning |
+| --- | --- | --- |
+| `+0x00` | u64 | Switch address of the first node of the pool (`+0x20`; seen `0x81D9F528`) |
+| `+0x08` / `+0x10` | u64 / u64 | Switch address of the list's first / last node |
+| `+0x18` / `+0x1C` | u32 / u32 | Nodes in the pool (100) / marks in the list |
+| `+0x20` | 100 × 0x20 | Nodes: the marked unit's record (Switch address, `+0x00`; 0 once unmarked), the next node (`+0x08`, 0 at the end), the one before (`+0x10`) |
+
+Seen live (an auxiliary battle in the Kingdom, turn 1): marking a Rogue added a node pointing at its record (the
+history's arena plus the address is the record's host address, so `slot = host // 0x330`, as `decode_record` numbers
+units); marking a second enemy added a node after it; unmarking the first cleared its node's record and the list
+started at the second node. Nothing in the unit records changes either way.
+
+The tiles aren't read: the game's own grid of shaded tiles wasn't found in the globals or the pool (it may be in the
+heap or worked out each frame). The tracker works the tiles out itself (`frontend/src/components/battle/dangerZone.ts`:
+each enemy's movement over the terrain, then its weapon's reach), which matched the game's shading on the same map.
 
 ## Map sprites: what the game draws and where it comes from
 

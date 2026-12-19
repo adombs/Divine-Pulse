@@ -42,3 +42,14 @@
 .rewind-label-num { fill: #c8a65c; font-family: var(--nums); font-weight: 700; }
 .rewind-track { fill: #4a3f6e; }
 .rewind-track-fill { fill: #c8a65c; }
+
+/* Bookmarks (#342): a star at the end of each row of a recorded battle's log; shown on hover or focus, kept when on. */
+.log-row:has(> .log-bookmark) { grid-template-columns: 2.2rem 1.45rem minmax(0, 1fr) auto; }
+.log-bookmark {
+  display: grid; place-items: center; width: 1.5rem; height: 1.5rem; padding: 0; border: 0; border-radius: 4px;
+  background: transparent; color: var(--ink-soft); cursor: pointer; opacity: 0; transition: opacity 0.15s, color 0.15s;
+}
+.log-row:hover .log-bookmark, .log-row:focus-within .log-bookmark, .log-bookmark:focus-visible { opacity: 0.75; }
+.log-bookmark:hover { opacity: 1; color: var(--amber); }
+.log-bookmark.on { opacity: 1; color: var(--amber); }
+@media (hover: none) { .log-bookmark { opacity: 0.6; } }

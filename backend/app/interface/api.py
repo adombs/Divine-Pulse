@@ -21,6 +21,7 @@ from ..application.operations import (
     UnitMissing,
 )
 from .inputs import (
+    BookmarksIn,
     DuplicatesResolveIn,
     EbstIn,
     EbstRestoreIn,
@@ -38,6 +39,8 @@ from .inputs import (
 from ..domain.ebst import EbstBackup, EbstConfig
 from ..domain.runs import DeletedRun, RunSummary
 from ..domain.runs import Rule, Run
+from ..domain.storage import StorageReport
+from ..domain.records import BattleSummary
 from ..domain.units import UnitPlan
 from ..domain.battle import Battle
 from pydantic import ValidationError
@@ -320,6 +323,16 @@ def current_battle(request: Request) -> dict:
     }
 
 
+@router.get("/storage")
+def storage_report(request: Request) -> StorageReport:
+    return _state(request).operations.storage_report()
+
+
+@router.get("/battles/records")
+def battle_records(request: Request) -> list[BattleSummary]:
+    return _state(request).operations.battle_records()
+
+
 @router.get("/runs/{run_id}/battles")
 def run_battles(run_id: str, request: Request) -> list[dict]:
     battles = _call(_state(request).operations.run_battles, run_id)
@@ -389,6 +402,12 @@ def resolve_duplicates(run_id: str, body: DuplicatesResolveIn, request: Request)
 @router.post("/runs/{run_id}/battles/restore")
 def restore_battles(run_id: str, body: RestoreIn, request: Request) -> dict:
     return _call(_state(request).operations.restore_battles, run_id, body.ids)
+
+
+@router.put("/runs/{run_id}/battles/{battle_id}/bookmarks")
+def set_bookmarks(run_id: str, battle_id: str, body: BookmarksIn, request: Request) -> dict:
+    saved = _call(_state(request).operations.set_bookmarks, run_id, battle_id, body.bookmarks)
+    return {"bookmarks": [b.model_dump() for b in saved]}
 
 
 @router.delete("/runs/{run_id}/battles/{battle_id}")

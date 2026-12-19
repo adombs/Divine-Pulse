@@ -27,6 +27,8 @@ export interface BattalionRun {
   points: BattalionPoint[];
   /** Everyone who led it, in the order they first did. */
   leaders: string[];
+  /** Their roster keys, in the same order. */
+  leaderKeys: string[];
   /** As of the last battle that read it. */
   level: number | null;
   /** Experience into that level (0 at the top level). */
@@ -47,7 +49,7 @@ export function battalionHistory(battles: readonly Battle[]): BattalionRun[] {
       const key = id !== null ? `id:${id}` : `name:${u.battalion}`;
       let run = runs.get(key);
       if (!run) {
-        run = { key, name: u.battalion, id, points: [], leaders: [], level: null, levelExp: null, endurance: null, cap: null };
+        run = { key, name: u.battalion, id, points: [], leaders: [], leaderKeys: [], level: null, levelExp: null, endurance: null, cap: null };
         runs.set(key, run);
       }
       if (run.points.some((p) => p.battle.id === b.id)) continue;
@@ -63,7 +65,7 @@ export function battalionHistory(battles: readonly Battle[]): BattalionRun[] {
         gambitsLeft: u.gambit_uses ?? null,
         replenished: !!before && before.endurance !== null && endurance !== null && endurance > before.endurance,
       });
-      if (!run.leaders.includes(u.name)) run.leaders.push(u.name);
+      if (!run.leaderKeys.includes(u.key)) { run.leaderKeys.push(u.key); run.leaders.push(u.name); }
     }
   }
   for (const run of runs.values()) {
@@ -75,6 +77,23 @@ export function battalionHistory(battles: readonly Battle[]): BattalionRun[] {
     run.cap = lv ? (lv.level >= 5 ? "max" : lv.level === 4 && lv.exp >= 75 ? "close" : null) : null;
   }
   return [...runs.values()].sort((a, b) => b.points.length - a.points.length || a.name.localeCompare(b.name));
+}
+
+const times = (n: number) => (n === 1 ? "once" : n === 2 ? "twice" : `${n} times`);
+
+/** A battalion's endurance chart in a sentence, for screen readers: "Endurance over 4 battles: 20 to 5 of 30, lowest 3,
+ * replenished twice." The lowest is named only when it is below where it ends. */
+export function enduranceSummary(run: BattalionRun, full: number | undefined): string {
+  const battles = run.points.length === 1 ? "1 battle" : `${run.points.length} battles`;
+  const read = run.points.filter((p) => p.endurance !== null).map((p) => p.endurance as number);
+  if (!read.length) return `Endurance over ${battles}: not read.`;
+  const first = read[0];
+  const last = read[read.length - 1];
+  const low = Math.min(...read);
+  const of = full ? ` of ${full}` : "";
+  const span = read.length === 1 ? `${last}${of}` : `${first} to ${last}${of}`;
+  const replenished = run.points.filter((p) => p.replenished).length;
+  return `Endurance over ${battles}: ${span}${low < last ? `, lowest ${low}` : ""}${replenished ? `, replenished ${times(replenished)}` : ""}.`;
 }
 
 /** Whether a battalion's endurance is at or under `percent` of its full endurance (false when either is unknown). */

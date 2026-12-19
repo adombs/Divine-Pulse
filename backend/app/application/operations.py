@@ -6,7 +6,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from collections.abc import Callable
 
-from ..domain.battle import Battle
+from ..domain.battle import MAX_BOOKMARKS, Battle, BattleBookmark
 from pathlib import Path
 from typing import Any
 from uuid import uuid4
@@ -15,10 +15,13 @@ from ..domain import duplicates
 from ..domain.text import normalize
 from ..domain.ebst import EbstBackup, EbstConfig
 from ..domain.runs import DeletedRun, Rule, Run, RunSummary
+from ..domain.storage import StorageReport
+from ..domain.records import BattleSummary, battle_summaries
 from ..domain.membership import on_roster
 from ..domain.units import Unit, UnitPlan
 from .death_links import relink_deaths
 from .ports import (
+    StorageMeter,
     BattleRepository,
     EventPublisher,
     GameMemoryCheck,
@@ -81,6 +84,7 @@ class BackendOperations:
     updates: UpdateChecks | None = None
     save_backups: SaveBackupOperations | None = None
     launch_with_game: LaunchWithGameSync | None = None
+    storage: StorageMeter | None = None
 
     def _unique_name(self, name: str, run_id: str | None = None) -> None:
         taken = next(
@@ -346,6 +350,23 @@ class BackendOperations:
         except MissingRecord as exc:
             raise RunMissing from exc
 
+    def storage_report(self) -> StorageReport:
+        """How much disk space each part of the data folder and each run uses (Settings → Storage)."""
+        if self.storage is None:
+            return StorageReport(folder=str(self.data_dir), total=0, parts=[], runs=[])
+        return self.storage.measure([(r.id, r.name) for r in self.runs.list()])
+
+    def battle_records(self) -> list[BattleSummary]:
+        """Every run's finished battles in a few fields, for personal bests across runs."""
+        out: list[BattleSummary] = []
+        for run in self.runs.list():
+            try:
+                battles = self.battles.list(run.id)
+            except MissingRecord:
+                continue
+            out.extend(battle_summaries(run.id, run.name, battles, self.battle_route))
+        return out
+
     def delete_battle(self, run_id: str, battle_id: str) -> None:
         """Take a battle out of the history, setting it aside as a discarded copy so restore_battles can undo it."""
         try:
@@ -355,6 +376,19 @@ class BackendOperations:
         if not moved:
             raise BattleMissing
         self._history_changed()
+
+    def set_bookmarks(self, run_id: str, battle_id: str, bookmarks: list[BattleBookmark]) -> list[BattleBookmark]:
+        """Replace a recorded battle's bookmarks: one per log row (the last given wins), in time order, at most
+        MAX_BOOKMARKS."""
+        self._require_run(run_id)
+        by_key = {b.key: b.model_copy(update={"label": " ".join(b.label.split())}) for b in bookmarks}
+        kept = sorted(by_key.values(), key=lambda b: b.t)[:MAX_BOOKMARKS]
+        try:
+            saved = self.battles.set_bookmarks(run_id, battle_id, kept)
+        except MissingRecord as exc:
+            raise BattleMissing from exc
+        self._history_changed()
+        return saved
 
     def duplicate_groups(self, run_id: str) -> dict[str, Any]:
         self._require_run(run_id)

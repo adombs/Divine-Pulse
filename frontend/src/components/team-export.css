@@ -45,6 +45,9 @@
 .team-row { display: flex; gap: 14px; align-items: flex-start; }
 .team-card { display: flex; align-items: flex-start; background: var(--paper-2); border: 1px solid var(--row-border); border-radius: 4px; overflow: hidden; }
 .team-card-col { flex: none; display: flex; flex-direction: column; }
+/* A piece is as tall in any column (TeamExport.tsx packs by measured heights): never squeezed or stretched, and its
+   spacing its own rather than from the piece above it. */
+.team-piece { flex: none; }
 .team-card-col + .team-card-col { padding-left: 14px; margin-left: -1px; border-left: 1px solid var(--line); }
 .team-card-top { display: grid; gap: 10px; padding-bottom: 6px; }
 .team-card-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; }
@@ -78,7 +81,7 @@
 .team-gear-line img, .team-gear-line svg { max-width: 22px; max-height: 22px; }
 .team-gear-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .team-gear-uses { color: var(--ink-soft); font: 0.88rem var(--nums); font-variant-numeric: tabular-nums; }
-.team-piece:not(.title) + .team-piece:has(.team-card-battalion) { padding-top: 8px; }
+.team-piece:has(.team-card-battalion) { padding-top: 8px; }
 .team-card-battalion { display: flex; align-items: center; gap: 6px; margin: 0; padding-top: 6px; border-top: 1px solid var(--line); min-height: 30px; font-size: 0.92rem; color: var(--ink-soft); }
 .team-card-battalion .icon { color: var(--accent); }
 

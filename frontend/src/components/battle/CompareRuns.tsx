@@ -1,9 +1,11 @@
-/** The Compare runs window on the Runs page: two to four runs side by side, chapter by chapter. */
+/** The Compare runs window on the Runs page: two to four runs side by side, chapter by chapter. A top unit's name opens
+ * their character in the Archive (the run may not be the one open, so not the Roster). */
 import { useEffect, useMemo, useState } from "react";
 import { api, type Battle, type RunSummary } from "../../api";
 import { clock, plural } from "../../format";
 import { CONCEPT_ICON } from "../../icons/concepts";
 import { Icon } from "../Icon";
+import { CharNameLink } from "../Links";
 import { Modal } from "../Modal";
 import { countedBattles } from "./rosterRule";
 import { FIGURES, MAX_COMPARED, MIN_COMPARED, compareRuns, type Figures } from "./runComparison";
@@ -65,7 +67,7 @@ export function CompareRuns({ runs, initial, onClose }: Props) {
   </Modal>;
 }
 
-function Result({ runs, comparison }: { runs: RunSummary[]; comparison: ReturnType<typeof compareRuns> }) {
+export function Result({ runs, comparison }: { runs: RunSummary[]; comparison: ReturnType<typeof compareRuns> }) {
   const { totals, top, chapters } = comparison;
   const rows: { label: string; value: (t: typeof totals[number]) => string }[] = [
     { label: "Battles", value: (t) => String(t.battles) },
@@ -83,7 +85,7 @@ function Result({ runs, comparison }: { runs: RunSummary[]; comparison: ReturnTy
       </div></section>
     <section aria-labelledby="compare-top"><h3 id="compare-top">Top units by score</h3>
       <div className="compare-top">{runs.map((r, i) => <div key={r.id}><h4>{r.name}</h4>
-        {top[i].length ? <ol>{top[i].map((u) => <li key={u.key}><span>{u.name}</span><b>{u.score}</b></li>)}</ol> : <p className="muted small">No scores yet.</p>}</div>)}</div></section>
+        {top[i].length ? <ol>{top[i].map((u) => <li key={u.key}><span><CharNameLink name={u.name} /></span><b>{u.score}</b></li>)}</ol> : <p className="muted small">No scores yet.</p>}</div>)}</div></section>
     <section aria-labelledby="compare-chapters"><h3 id="compare-chapters">Chapter by chapter</h3>
       {!chapters.length ? <p className="muted">None of these runs has a recorded battle yet.</p> : <>
         <p className="muted small">The better figure in each chapter is marked; less is better. Battles the runs don't share are listed by name.</p>

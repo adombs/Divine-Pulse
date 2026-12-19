@@ -9,7 +9,7 @@
  */
 import { CONCEPT_ICON } from "../../icons/concepts";
 import { CSSProperties, KeyboardEvent, ReactNode, useMemo, useRef, useState } from "react";
-import { readKeptOne, useKept } from "../../keptChoices";
+import { readKeptList, readKeptOne, useKept } from "../../keptChoices";
 import type { Battle } from "../../api";
 import { useNav } from "../../nav";
 import { characterKeyOfName } from "../../portraits";
@@ -24,7 +24,7 @@ import { armyId, armyTotals, Item, partialSum, statGains } from "./model";
 import { isLost } from "./marks";
 import { AWARDS, battleAwards, MoreStats, moreStats } from "./moreStats";
 import { BattleNav, BattleNavContext, HouseMark, ItemList, TrendChart, UnitFace, useBattleNav, WhoLink } from "./parts";
-import { Empty, MirrorBars, Series, TurnColumns, TurnLines, UnitBars } from "./charts";
+import { ChartAsTable, Empty, MirrorBars, OutlookOrTable, Series, TurnColumns, TurnLines, UnitBars } from "./charts";
 import { Carousel } from "./Carousel";
 import { characterStats, timelines } from "./stats";
 import { RunCharacterCard } from "./RunCharacterCard";
@@ -37,7 +37,10 @@ type Group = "combat" | "support" | "flow" | "growth";
 const PARTS: [Part, string][] = [["totals", "Records"], ["graphs", "Graphs"]];
 const GROUPS: [Group, string][] = [["combat", "Combat"], ["support", "Support"], ["flow", "Board"], ["growth", "Growth & Supplies"]];
 // The section, graph topic and Records panel last chosen, kept from one battle to the next. The picked turn starts empty.
-const KEPT = { part: "divine-pulse-more-stats-part", group: "divine-pulse-more-stats-group", left: "divine-pulse-more-stats-left" };
+const KEPT = { part: "divine-pulse-more-stats-part", group: "divine-pulse-more-stats-group", left: "divine-pulse-more-stats-left", tables: "divine-pulse-more-stats-tables" };
+
+/** Charts that can be shown as a table of their numbers. */
+const TABLE_CHARTS = ["outlook", "dpt", "fpt", "dbu", "kills", "fbu", "dpf", "hpt", "hbu", "recv", "low", "standing", "hp", "tiles", "growth", "used"] as const;
 
 const DEALT: Series = { label: "Dealt", color: "var(--dealt)" };
 const TAKEN: Series = { label: "Taken", color: "var(--taken)" };
@@ -389,16 +392,28 @@ function GraphsPart({ view, group }: { view: View; group: Group }) {
   const time = charts.filter((c) => c.kind === "time");
   const unit = charts.filter((c) => c.kind === "unit");
   const span = (n: number) => (n >= 4 ? 3 : 12 / n);
+  // The charts shown as tables, kept between visits.
+  const [tables, setTables] = useKept<string[]>(KEPT.tables, (raw) => readKeptList<string>(raw, TABLE_CHARTS));
+  const flip = (key: string) => setTables(tables.includes(key) ? tables.filter((k) => k !== key) : [...tables, key]);
   if (!charts.length) return <div className="ms-graphs empty"><Empty>No data for these graphs in this battle yet.</Empty></div>;
   return (
     <div className={`ms-graphs rows-${(time.length ? 1 : 0) + (unit.length ? Math.ceil(unit.length / 4) : 0)}`}>
       {[...time.map((c) => [c, span(time.length)] as const), ...unit.map((c) => [c, span(unit.length)] as const)].map(([c, cols], i) => (
-        <section key={c.key} className={`ms-chart ${c.kind}`} style={{ gridColumn: `span ${cols}`, ["--i" as string]: i } as CSSProperties} aria-label={c.title}>
+        <section key={c.key} className={`ms-chart ${c.kind} ${tables.includes(c.key) ? "as-table" : ""}`} style={{ gridColumn: `span ${cols}`, ["--i" as string]: i } as CSSProperties} aria-label={c.title}>
           <header className="ms-chart-head">
             <h3>{c.title}</h3>
-            {c.right}
+            <span className="ms-chart-tools">
+              {c.right}
+              {(TABLE_CHARTS as readonly string[]).includes(c.key) && (
+                <button type="button" className="ms-chart-table-switch" aria-pressed={tables.includes(c.key)} onClick={() => flip(c.key)} title={tables.includes(c.key) ? `Show ${c.title} as a chart` : `Show the numbers of ${c.title} as a table`}>
+                  Table
+                </button>
+              )}
+            </span>
           </header>
-          <div className="ms-chart-body">{c.node}</div>
+          <div className="ms-chart-body">
+            <ChartAsTable.Provider value={tables.includes(c.key)}>{c.node}</ChartAsTable.Provider>
+          </div>
         </section>
       ))}
     </div>
@@ -446,7 +461,7 @@ function chartsFor({ battle, seconds, stats, pick }: View, group: Group): Chart[
   if (group === "flow") {
     const walked = stats.units.filter((u) => u.tiles > 0).sort((a, b) => b.tiles - a.tiles);
     return [
-      { key: "outlook", title: "Outlook", kind: "time", ok: battle.trend.length > 1, node: <TrendChart trend={battle.trend} seconds={seconds} events={battle.events} /> },
+      { key: "outlook", title: "Outlook", kind: "time", ok: battle.trend.length > 1, node: <OutlookOrTable trend={battle.trend} turns={battle.events.filter((e) => e.kind === "turn")}><TrendChart trend={battle.trend} seconds={seconds} events={battle.events} /></OutlookOrTable> },
       { key: "standing", title: "Units Standing", kind: "time", ok: board.length > 1, node: (
         <TurnLines series={[YOURS, THEIRS]} onPick={pick} rows={board.map((b) => ({ turn: b.turn, values: [b.army, b.foes], title: turnTitle(b.turn, `${b.army} of yours, ${b.foes} of theirs standing`) }))} />
       ) },
