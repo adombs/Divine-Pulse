@@ -356,6 +356,9 @@ type BRow = Record<string, unknown>;
 // The modifiers in the panel's order (the same keys as BATTALION_STAT_KEYS in types.ts).
 const BATTALION_KEYS = ["phys_atk", "mag_atk", "hit", "crit", "avo", "prt", "rsl", "cha"] as const;
 
+// The whole ranks a battalion can ask for (BATTALION_RANKS in battalionAuthority.ts; kept here so this loader imports
+// nothing more, as scripts/test-game-data.mjs loads it with its imports rewritten).
+const BATTALION_AUTHORITY: readonly string[] = ["E", "D", "C", "B", "A"];
 const isBRow = (v: unknown): v is BRow => !!v && typeof v === "object" && !Array.isArray(v);
 const bNum = (v: unknown): number | undefined => (typeof v === "number" && Number.isFinite(v) ? v : undefined);
 const bStr = (v: unknown): string | undefined => (typeof v === "string" && v.trim() ? v : undefined);
@@ -415,5 +418,7 @@ export function parseBattalion(r: BRow, description: string): Battalion | null {
     if (levels.length && levels.every(Boolean)) out.stats_by_level = levels as BattalionStats[];
   }
   if (g) out.gambit = g;
+  // Only a whole rank the game uses for battalions; anything else is left out, as an older import is.
+  if (typeof r.authority === "string" && BATTALION_AUTHORITY.includes(r.authority)) out.authority = r.authority;
   return out;
 }

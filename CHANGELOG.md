@@ -55,6 +55,7 @@
 - Before battle also flags a weapon a unit can't wield yet ("Steel Sword needs rank D in Sword; Raphael has E+"), and says once at the top when nobody in the army can heal: no healing item with uses left and no healing spell. Both can be switched off at the bottom.
 - Before battle names the run's next main-story chapter when you've cleared it in another run, with your best clear of it there ("Next: Chapter 3: The Magdred Ambush. Your best in another run: 11 turns, in VW Ironman #3"). From Part II on, only clears on a route the run can be on count.
 - The battle log's timeline view keeps the zoom you set on its slider, from one battle to the next and between visits.
+- The Archive's Battalions show the Authority rank each one needs (E to A), with a column to sort by and a filter for battalions up to a rank. A battalion's card says who in the run has the Authority to lead it. Reprocess your game files in Settings → Game files once to see the ranks.
 - Personal bests across all your runs: History lists each battle you've cleared more than once with its fewest turns and fastest clear, linked to those battles, and a battle's page says when it has the fewest turns or fastest clear, or shows the best of your other clears on hover.
 - Importing a run as a new run shows Undo, which moves it to Deleted runs. An import that overwrote a run has no Undo.
 - The replay export keeps the camera mode (Dynamic or Static) and zoom you last used. A static camera still starts in the middle of each battle's map.
