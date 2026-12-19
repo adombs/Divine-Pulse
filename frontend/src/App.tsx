@@ -4,6 +4,8 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import { api, AutoStatus, Battle, type GameAssetsJob } from "./api";
 import { useEvents } from "./useEvents";
 import { useBootstrap } from "./useBootstrap";
+import { LAST_PLACE_KEY, placeToKeep, readLastPlace, resumeRoute } from "./resume";
+import { keepChoice, storedRaw } from "./keptChoices";
 import { useBattleSync } from "./useBattleSync";
 import { Home } from "./components/Home";
 import { Icon } from "./components/Icon";
@@ -311,6 +313,28 @@ export default function App() {
     if (nav.route.page === "home") nav.go({ page: "home" }, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // On start: Where I left off. Once startup has read the runs, load the run kept with the last address and reopen it,
+  // unless the app was opened at an address of its own (a battle link). Until that is settled nothing is kept, so the
+  // Home the app opens on can't replace the place to go back to.
+  const resumed = useRef(false);
+  useEffect(() => {
+    if (resumed.current || bootstrap.startup.loading || bootstrap.startup.error) return;
+    resumed.current = true;
+    if (appearance.appearance.onStart !== "resume" || (nav.route.page === "battle" && nav.route.id)) return;
+    const route = resumeRoute(readLastPlace(storedRaw(LAST_PLACE_KEY)), runs.map((r) => r.id), activeRunId);
+    if (!route || !activeRunId) return;
+    void switchRun(activeRunId).then(
+      () => nav.go(route, { replace: true }),
+      () => { /* Couldn't load it: stay on Home, where Load a run still works. */ },
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bootstrap.startup.loading, bootstrap.startup.error]);
+  useEffect(() => {
+    if (!resumed.current || !loaded) return;
+    const place = placeToKeep(nav.route, activeRunId);
+    if (place) keepChoice(LAST_PLACE_KEY, place);
+  }, [activeRunId, loaded, nav.route]);
 
   // Without a loaded run only the reference pages are open; anything else goes back to Home.
   const pages = loaded ? PAGES : PAGES.filter((p) => !RUN_PAGES.has(p.id));
