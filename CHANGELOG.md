@@ -15,6 +15,7 @@
 - Compare runs on the Runs page lines up two to four runs side by side, chapter by chapter, with their totals and top units, and marks the better figure in each chapter.
 - The Characters page keeps the class picked under With class between visits. A class hidden by your spoiler settings isn't kept.
 - The Supports page's By character view keeps the partner sort you last chose: Rank, Name or House.
+- The Supports page marks the pairings your units' plans aim for: a green dot on All Pairings' matrix, and the planned rank beside the partner in By Character, where **Planned** shows only those partners.
 - History has a Battalions section: each battalion the run used, who led it, its level (and when it's at or near the top), the endurance it has left, and a small chart of its endurance battle by battle, with replenishing marked. Battalions low on endurance before the next battle are listed above it. A bar opens that battle.
 - A unit's Battalion panel on the Roster has Over the run, which opens History at the Battalions section.
 - Settings opens on the section you last viewed. A link to a section, such as one from a game-file alert, still opens that section.
