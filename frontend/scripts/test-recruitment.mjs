@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { joinedLine, recruitment, statusLabel } from "../src/recruitment.ts";
+import { deadlineNote, joinedLine, recruitment, statusLabel } from "../src/recruitment.ts";
 
 const unit = (key) => ({ key, name: key[0].toUpperCase() + key.slice(1) });
 const bu = (key, extra = {}) => ({ key, name: key, level: 5, class_name: "Fighter", ...extra });
@@ -65,4 +65,41 @@ test("a Part II route settles it", () => {
   const any = Object.fromEntries(none.houses.flatMap((h) => h.people.map((p) => [p.key, p.status])));
   assert.equal(any.dimitri, "depends");
   assert.equal(any.petra, "recruitable");
+});
+
+test("past Part I, a student of another house who never joined is too late; route-tied and non-students aren't", () => {
+  const chars = [...characters, ch("manuela", "Church of Seiros"), ch("ingrid", "Blue Lions")];
+  const chapterOf = (b) => b.chapter;
+  const partOne = [battle("b1", 1, [bu("claude")], { chapter: 11 })];
+  const partTwo = [...partOne, battle("b2", 2, [bu("claude")], { chapter: 13 }), battle("p", 3, [bu("claude")])];
+  const status = (battles, route) => {
+    const r = recruitment([unit("claude")], battles, chars, route, charKey, name, chapterOf);
+    return { r, s: Object.fromEntries(r.houses.flatMap((h) => h.people.map((p) => [p.key, p.status]))) };
+  };
+
+  const before = status(partOne, "golden-deer");
+  assert.equal(before.s.ashe, "recruitable");
+  assert.equal(before.r.chapter, 11);
+  assert.equal(before.r.partOneLeft, 1);
+  assert.match(deadlineNote(before.r), /until the end of Part I \(Chapter 12\); the run's furthest battle is in Chapter 11\.$/);
+
+  const after = status(partTwo, "vw");
+  assert.equal(after.r.chapter, 13);
+  assert.equal(after.r.partOneLeft, null);
+  assert.equal(after.s.ashe, "too-late");
+  assert.equal(after.s.petra, "too-late");
+  assert.equal(after.s.ingrid, "too-late");
+  assert.equal(after.s.lorenz, "own-house"); // the run's own house joins on its own
+  assert.equal(after.s.dimitri, "lost"); // tied to a route
+  assert.equal(after.s.seteth, "recruitable"); // the church keeps its route status
+  assert.equal(after.s.manuela, "recruitable");
+  assert.equal(after.s.yuri, "recruitable"); // the Ashen Wolves too
+  assert.equal(statusLabel("too-late"), "Too late");
+  assert.match(deadlineNote(after.r), /^Part I is over/);
+
+  // Without chapters (a paralogue only, or none read), nothing is too late.
+  const unknown = status([battle("p", 1, [bu("claude")])], "vw");
+  assert.equal(unknown.r.chapter, null);
+  assert.equal(unknown.s.ashe, "recruitable");
+  assert.equal(deadlineNote(unknown.r), "Students of other houses can be recruited until the end of Part I (Chapter 12).");
 });

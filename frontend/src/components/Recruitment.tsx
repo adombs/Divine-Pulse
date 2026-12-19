@@ -6,14 +6,14 @@
 import { CONCEPT_ICON } from "../icons/concepts";
 import "./recruitment.css";
 import { useMemo } from "react";
-import type { RunRoute, Unit } from "../api";
+import type { Battle, RunRoute, Unit } from "../api";
 import { useRosterWindow } from "../useRosterWindow";
 import { useRunBattles } from "../runBattles";
 import { useSpoiler } from "../spoilers";
-import { joinedLine, recruitment, statusLabel } from "../recruitment";
+import { deadlineNote, joinedLine, recruitment, statusLabel } from "../recruitment";
 import { characterKeyOfUnit } from "../portraits";
 import { useReference } from "../reference/types";
-import { battleName } from "./battle/scenarios";
+import { battleName, battleSlot, kindOfScenario } from "./battle/scenarios";
 import { plural } from "../format";
 import { AffiliationIcon } from "./AffiliationIcon";
 import { BattlesReadError } from "./BattlesReadError";
@@ -22,6 +22,9 @@ import { Icon } from "./Icon";
 import { CharLink, UnitLink } from "./Links";
 import { Modal } from "./Modal";
 import { KeyPortrait, Portrait } from "./ui";
+
+/** A battle's story chapter, from its scenario; undefined for paralogues, auxiliary and DLC battles. */
+const chapterOf = (b: Battle) => (b.scenario !== null && b.scenario !== undefined && kindOfScenario(b.scenario) === "mission" ? battleSlot(b).order : undefined);
 
 interface Props {
   units: Unit[];
@@ -51,7 +54,7 @@ export function RecruitmentWindow({ units, runId, route, part2, battleVersion, o
   const read = useRunBattles(runId, battleVersion);
   const battles = read.state === "ready" ? read.battles : null;
   const r = useMemo(
-    () => recruitment(units, battles ?? [], ref?.characters ?? [], route, characterKeyOfUnit, battleName),
+    () => recruitment(units, battles ?? [], ref?.characters ?? [], route, characterKeyOfUnit, battleName, chapterOf),
     [units, battles, ref, route],
   );
   return (
@@ -77,7 +80,7 @@ export function RecruitmentWindow({ units, runId, route, part2, battleVersion, o
           <p className="recruitment-note">
             {r.house ? `Your house: ${r.house}. ` : "The run's house isn't known yet. "}
             {showRoutes
-              ? <>Recruitment deadlines aren't checked: "Recruitable" means the route allows it. <SpoilerButton conceal onClick={() => setShowRoutes(false)} label="Hide route spoilers" /></>
+              ? <>{deadlineNote(r)} <SpoilerButton conceal onClick={() => setShowRoutes(false)} label="Hide route spoilers" /></>
               : <>Who can still join is hidden by your spoiler settings. <SpoilerButton onClick={() => setShowRoutes(true)} label="Show route spoilers" /></>}
           </p>
           {r.houses.map((h) => (

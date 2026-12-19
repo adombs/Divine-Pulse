@@ -3,11 +3,14 @@
  * not in the army yet and whether the run's route still lets them join. Pure, so it is tested on its own
  * (scripts/test-recruitment.mjs); the Roster's Recruitment window shows it.
  *
- * Recruitment deadlines aren't modelled: a character is "recruitable" unless the route rules them out (filters.ts
- * `routesOf`), and while the run has a house but no Part II route yet, one some of its routes rule out "depends on route".
+ * A character is "recruitable" unless the route rules them out (filters.ts `routesOf`), and while the run has a house but
+ * no Part II route yet, one some of its routes rule out "depends on route". The one deadline checked is the game's
+ * plainest: a student of another house can only be recruited in Part I, so once the run has fought a Part II chapter,
+ * one who never joined is "too late". Faculty, the church, the Ashen Wolves and characters tied to a route keep their
+ * route status, since some of them join later on their own.
  */
 import type { Battle, RunRoute, Unit } from "./api";
-import { routesOf } from "./routeRules.ts";
+import { routesOf, ROUTE_IDS } from "./routeRules.ts";
 import type { RouteId } from "./reference/supports";
 
 export interface JoinedEntry {
@@ -18,7 +21,7 @@ export interface JoinedEntry {
   where: string;
 }
 
-export type RecruitStatus = "own-house" | "recruitable" | "depends" | "lost";
+export type RecruitStatus = "own-house" | "recruitable" | "depends" | "lost" | "too-late";
 
 export interface Recruit {
   key: string;
@@ -37,10 +40,23 @@ export interface Recruitment {
   houses: HouseGroup[];
   /** The run's house, when its route names one. */
   house: string | null;
+  /** The furthest story chapter the run has finished a battle in, or null when none is known. */
+  chapter: number | null;
+  /** Chapters of Part I still to come (0 once the run is in its last), or null once Part I is over or nothing is known. */
+  partOneLeft: number | null;
 }
+
+/** The last chapter of Part I. */
+export const LAST_PART_ONE_CHAPTER = 12;
+
+/** The houses whose students can only be recruited in Part I. */
+const STUDENT_HOUSES = new Set(["Black Eagles", "Blue Lions", "Golden Deer"]);
 
 /** How the page names a battle (battle/scenarios.ts `battleName`), passed in to keep this pure. */
 export type NameBattle = (battle: Battle) => { title: string };
+
+/** A battle's story chapter (1 to 22), undefined for anything that isn't a story chapter; passed in to keep this pure. */
+export type ChapterOf = (battle: Battle) => number | undefined;
 
 /** A reference character, as much of it as this needs. */
 export interface RecruitCharacter {
@@ -86,6 +102,7 @@ export function recruitment(
   route: RunRoute | null,
   charKey: (u: Unit) => string | null,
   name: NameBattle,
+  chapterOf: ChapterOf = () => undefined,
 ): Recruitment {
   const done = battles.filter((b) => b.ended_at && !b.active).sort((a, b) => a.started_at.localeCompare(b.started_at));
   const first = new Map<string, Battle>();
@@ -99,6 +116,11 @@ export function recruitment(
     || (a.battle?.started_at ?? "").localeCompare(b.battle?.started_at ?? "")
     || a.unit.name.localeCompare(b.unit.name));
 
+  const chapters = done.map(chapterOf).filter((c): c is number => c !== undefined);
+  const chapter = chapters.length ? Math.max(...chapters) : null;
+  const pastPartOne = chapter !== null && chapter > LAST_PART_ONE_CHAPTER;
+  const partOneLeft = chapter === null || pastPartOne ? null : LAST_PART_ONE_CHAPTER - chapter;
+
   const house = route ? HOUSE_OF_ROUTE[route] : null;
   const left = routesLeft(route);
   const have = new Set(units.map(charKey).filter((k): k is string => !!k));
@@ -107,16 +129,19 @@ export function recruitment(
     if (!c.key || NOT_RECRUITS.has(c.key) || have.has(c.key)) continue;
     const can = routesOf(c.key);
     const open = left.filter((r) => can.includes(r));
+    // Only a student who could be on every route is a plain recruit: the others are tied to a route (routeRules.ts).
+    const plainStudent = STUDENT_HOUSES.has(c.house) && can.length === ROUTE_IDS.length;
     const status: RecruitStatus = !open.length ? "lost"
       : open.length < left.length ? "depends"
       : house && c.house === house ? "own-house"
+      : pastPartOne && plainStudent ? "too-late"
       : "recruitable";
     groups.set(c.house, [...(groups.get(c.house) ?? []), { key: c.key, name: c.name, status }]);
   }
   const rank = (h: string) => { const i = HOUSE_ORDER.indexOf(h); return i < 0 ? HOUSE_ORDER.length : i; };
   const houses = [...groups].sort(([a], [b]) => rank(a) - rank(b) || a.localeCompare(b))
     .map(([h, people]) => ({ house: h, people: people.sort((a, b) => a.name.localeCompare(b.name)) }));
-  return { joined, houses, house };
+  return { joined, houses, house, chapter, partOneLeft };
 }
 
 /** How the window words a status. */
@@ -126,7 +151,16 @@ export function statusLabel(s: RecruitStatus): string {
     case "recruitable": return "Recruitable";
     case "depends": return "Depends on route";
     case "lost": return "Not on this route";
+    case "too-late": return "Too late";
   }
+}
+
+/** What the window says about the Part I deadline, or "" when there is nothing to say. */
+export function deadlineNote(r: Pick<Recruitment, "chapter" | "partOneLeft">): string {
+  const until = `Students of other houses can be recruited until the end of Part I (Chapter ${LAST_PART_ONE_CHAPTER})`;
+  if (r.chapter === null) return `${until}.`;
+  if (r.partOneLeft === null) return "Part I is over: students of other houses who didn't join can't be recruited now.";
+  return `${until}; the run's furthest battle is in Chapter ${r.chapter}.`;
 }
 
 /** Where a unit joined, in a line. */
