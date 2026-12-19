@@ -815,6 +815,9 @@ export const api = {
   checkMemory: () => request<{ ok: boolean; message: string }>("GET", "/memory/check"),
   about: () => request<About>("GET", "/about"),
   openDataFolder: () => request<void>("POST", "/about/open-data-folder"),
+  /** Settings → About → Copy problem report: version, platform, what the tracker found and recent log warnings, with
+   * the home folder and user name hidden. The app sends it nowhere. */
+  problemReport: () => request<{ text: string }>("GET", "/report"),
   /** How much disk space each part of the data folder and each run uses (Settings → Storage). */
   storage: () => request<StorageReport>("GET", "/storage"),
   saveBackups: () => request<SaveBackupStatus>("GET", "/save-backups"),
