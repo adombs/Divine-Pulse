@@ -56,7 +56,6 @@ def test_valid_inward_and_relative_imports_are_allowed():
 # Backend files already past the limit, with the most lines each may have until it is split (#510). Lower a number
 # when a file shrinks; take a file off the list once it is under the limit.
 LARGE_FILES = {
-    "app/application/battle_tracking.py": 1002,
     "app/infrastructure/polling.py": 1070,
 }
 MAX_LINES = 1000

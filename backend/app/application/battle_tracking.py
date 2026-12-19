@@ -10,24 +10,21 @@ from ..domain.battle import (
     BattleEvent,
     LogEntry,
     Branch,
-    EnemyStats,
     MapStep,
     TrendPoint,
     UnitThreat,
     Battle,
     ArmySample,
-    EnemySample,
     HistoryStep,
     BattleSample,
     PAIRING_BUDGET_S,
     APPROXIMATE_CONFIDENCE,
-    _gain_text,
-    _plus_text,
-    _looks_like_level_up,
 )
 from ..domain.outlook import outlook, turn_phase
-from ..domain.units import VALUE_KEYS, now
-from ..domain.combat import EQUIPMENT, BattleUnit
+from ..domain.units import now
+from ..domain.combat import BattleUnit
+from .battle_enemies import label_enemies, track_enemies
+from .battle_growth import grow, order_growth
 from .battle_replay import ReplayBuilder
 from .battle_support import BattleSupport
 
@@ -188,7 +185,7 @@ class BattleTracker:
 
     def end(self, at: datetime | None = None) -> Battle | None:
         if self.battle is not None and self._settle_unfiled():
-            self._order_growth()
+            order_growth(self.battle)
         battle, self.battle, self._last = self.battle, None, None
         self._reset_history()
         if battle is None:
@@ -238,8 +235,8 @@ class BattleTracker:
         if sample.turn:  # 0 on the Divine Pulse screen
             battle.turn = sample.turn
         battle.divine_pulse_charges = sample.divine_pulse_charges
-        self._label_enemies(sample)
-        self._track_enemies(sample)
+        label_enemies(self.battle, sample)
+        track_enemies(self.battle, sample, self.support)
         self._note_origins(sample)
         if sample.history:
             self._apply_history(sample, 0, rewound=False)
@@ -312,7 +309,7 @@ class BattleTracker:
                 changed = True
             if (a.level, a.values) == (unit.level, unit.now):
                 continue
-            if self._grow(unit, a, t, history=bool(sample.history)):
+            if grow(battle, unit, a, t, history=bool(sample.history)):
                 went_back = stats_undone = True  # undone: Divine Pulse
             changed = True
         for unit in battle.units:
@@ -345,8 +342,8 @@ class BattleTracker:
         self.frame.set_power(battle, sample)
         if self.frame.set_located(battle, sample):
             changed = True
-        self._label_enemies(sample)
-        if self._track_enemies(sample):
+        label_enemies(self.battle, sample)
+        if track_enemies(self.battle, sample, self.support):
             changed = True
         if sample.history:
             if self._apply_history(sample, t, went_back):
@@ -356,7 +353,7 @@ class BattleTracker:
             self._watch_unfiled(sample, t)
         elif self.estimate_fights and not went_back and self._last is not None and self._pair(self._last, sample, t):
             changed = True
-        if self._order_growth():
+        if order_growth(self.battle):
             changed = True
         self._note_origins(sample)  # (after pairing: fights in a read that starts a turn belong to the turn before)
         self._note_phase(
@@ -375,82 +372,6 @@ class BattleTracker:
         self._phase = phase
         self._last = sample
         return changed
-
-    def _grow(self, unit: BattleUnitStats, a: ArmySample, t: float, history: bool) -> bool:
-        """Log a unit's level-up or stat gains and take its new values. Returns True if they went down instead,
-        which only a Divine Pulse does."""
-        battle = self.battle
-        assert battle is not None
-        diff = {k: a.values[k] - unit.now.get(k, 0) for k in VALUE_KEYS if a.values.get(k, 0) != unit.now.get(k, 0)}
-        if a.class_name and unit.class_name and a.class_name != unit.class_name and a.level == unit.level:
-            # Another class (a mounted unit's read without its mount, say): its boosts moved the values. Not growth.
-            for k, v in diff.items():
-                unit.start[k] = unit.start.get(k, 0) + v
-            unit.now, unit.class_name = dict(a.values), a.class_name
-            return False
-        undone = a.level < unit.level or any(v < 0 for v in diff.values())
-        if undone:
-            # Without the game's history there is no branch to move the undone growth to (_branch_off): take it off
-            # the log.
-            if not history:
-                self._undo_growth(unit, a)
-            if a.level < unit.level or any(v < 0 for k, v in diff.items() if k != "mv"):
-                unit.assumed_level_ups = 0
-        elif a.level > unit.level:
-            levels = a.level - unit.level
-            # Gains already logged as a level-up from stats alone were this level-up: name the level on that line.
-            assumed = min(levels, unit.assumed_level_ups)
-            unit.assumed_level_ups -= assumed
-            previous = next(
-                (e for e in reversed(battle.events) if e.unit == a.key and e.kind == "level_up" and e.level is None),
-                None,
-            )
-            if assumed and previous is not None:
-                previous.level = unit.level + 1
-                previous.gains = {
-                    k: previous.gains.get(k, 0) + diff.get(k, 0)
-                    for k in VALUE_KEYS
-                    if previous.gains.get(k, 0) + diff.get(k, 0)
-                }
-                previous.text = f"{a.name} reached level {previous.level} ({_plus_text(previous.gains)})"
-                diff = {}
-            if levels > assumed:
-                text = f"{a.name} reached level {a.level} ({_plus_text(diff)})"
-                battle.events.append(
-                    BattleEvent(t=t, kind="level_up", unit=a.key, gains=diff, level=a.level, text=text)
-                )
-        elif _looks_like_level_up(diff):
-            # +1 in one or more stats and nothing else is what a level-up gives (stat boosters give +2): counted as
-            # one until the level goes up too.
-            unit.assumed_level_ups += 1
-            battle.events.append(
-                BattleEvent(
-                    t=t, kind="level_up", unit=a.key, gains=diff, text=f"{a.name} leveled up ({_plus_text(diff)})"
-                )
-            )
-        elif diff:
-            battle.events.append(
-                BattleEvent(t=t, kind="stat_up", unit=a.key, gains=diff, text=f"{a.name}: {_gain_text(diff)}")
-            )
-        unit.level, unit.now, unit.class_name = a.level, dict(a.values), a.class_name or unit.class_name
-        return undone
-
-    def _undo_growth(self, unit: BattleUnitStats, a: ArmySample) -> None:
-        """Take the unit's level-ups and stat gains that a Divine Pulse undid off the log, newest first, until its
-        values are back where they are now."""
-        battle = self.battle
-        assert battle is not None
-        values, level = dict(unit.now), unit.level
-        for e in reversed(list(battle.events)):
-            if level <= a.level and all(values.get(k, 0) <= a.values.get(k, 0) for k in VALUE_KEYS):
-                break
-            if e.unit != unit.key or e.kind not in ("level_up", "stat_up"):
-                continue
-            battle.events.remove(e)
-            for k, v in e.gains.items():
-                values[k] = values.get(k, 0) - v
-            if e.kind == "level_up" and e.level is not None:
-                level = e.level - 1
 
     def _step_globals(self, sample: BattleSample, t: float) -> bool:
         """The turn and Divine Pulse charges. Returns True if they show time was turned back (the turn went down or
@@ -723,116 +644,6 @@ class BattleTracker:
                     stats.defeats = (stats.defeats or 0) + 1
         return True
 
-    def _order_growth(self) -> bool:
-        """A level-up shows on screen before the game files the action that earned it (its entry comes once the
-        level-up screen closes, and an action worked out from HP changes once its HP shows), so it would read as
-        happening before that action. Move it to when the action was logged, if the next actions logged involve the
-        unit. Returns whether any moved."""
-        battle = self.battle
-        assert battle is not None
-        moved = False
-        for ev in battle.events:
-            if ev.kind != "level_up" or ev.unit is None:
-                continue
-            nxt = min((e.t for e in battle.log if e.t >= ev.t and e.kind != "pulse"), default=None)
-            if nxt is None or nxt == ev.t:
-                continue
-            uid = f"a:{ev.unit}"
-            # Logged in the same read as the level-up (log times are rounded to 0.1 s): already in order.
-            if any(abs(e.t - ev.t) <= 0.05 and uid in (e.actor_id, e.target_id) for e in battle.log):
-                continue
-            for e in battle.log:
-                if e.t != nxt or e.kind == "pulse":
-                    continue
-                if e.kind == "phase":  # a new phase began first: not the action that earned it
-                    break
-                if uid in (e.actor_id, e.target_id):
-                    ev.t, moved = nxt, True
-                    break
-        if moved:
-            battle.events.sort(key=lambda e: e.t)
-        return moved
-
-    def _track_enemies(self, sample: BattleSample) -> bool:
-        """Per-unit stats for the other units on the map (Battle.enemy_stats), as this read shows them: who each
-        one is, where, its HP, and whether it's on the map at all. Damage and moves come from the game's history
-        (ReplayBuilder.replay). Returns whether anything shown on the map changed."""
-        battle = self.battle
-        assert battle is not None
-
-        def shown(stats: EnemyStats) -> tuple:
-            return (
-                stats.label,
-                stats.name,
-                stats.class_name,
-                stats.level,
-                stats.max_hp,
-                stats.hp,
-                stats.on_map,
-                stats.left,
-                stats.fogged,
-                stats.x,
-                stats.y,
-                stats.weapon,
-                stats.movement,
-                stats.class_id,
-                stats.female,
-                stats.side,
-                stats.character,
-                stats.person_id,
-                stats.allegiance,
-                stats.inventory,
-            )
-
-        before = {slot: shown(stats) for slot, stats in battle.enemy_stats.items()}
-        read = set()
-        for e in sample.enemies:
-            if e.slot < 0:
-                continue
-            read.add(e.slot)
-            stats = battle.enemy_stats.get(e.slot)
-            if stats is None:
-                stats = EnemyStats(slot=e.slot, label=battle.enemy_labels.get(e.slot, e.class_name or "Unit"))
-                battle.enemy_stats[e.slot] = stats
-            stats.name, stats.class_name, stats.level, stats.max_hp, stats.hp = (
-                e.name,
-                e.class_name,
-                e.level,
-                e.max_hp,
-                e.hp,
-            )
-            stats.on_map, stats.left = e.alive, False
-            stats.fogged = e.slot in sample.fogged
-            if e.weapon:
-                stats.weapon = e.weapon
-            stats.movement = e.movement
-            if e.items or e.spells:
-                stats.inventory = self.support.inventory(
-                    e.items,
-                    e.spells,
-                    e.spell_ids,
-                    equipped_item_id=e.equipped_item_id if e.equipped_weapon else None,
-                    equipped_accessory_id=next((item for item, _ in e.items if item in EQUIPMENT), None),
-                )
-                stats.accessory = next((item.name for item in stats.inventory if item.kind == "equipment"), None)
-            stats.class_id, stats.female, stats.side, stats.character = e.class_id, e.female, e.side, e.character
-            stats.person_id = e.person_id
-            # Read afresh every time: a reveal changes whose side a unit is on (Chapter 11), and the page follows it.
-            if e.allegiance is not None:
-                stats.allegiance = e.allegiance
-            if e.x is not None and e.y is not None:
-                stats.x, stats.y = e.x, e.y
-            if e.combats is not None:
-                stats.combats = e.combats
-            if e.victories is not None:
-                stats.defeats = e.victories
-        # Not on the map in this read: taken off it (or gone from memory). A defeated unit stays where it fell. (No
-        # units read at all: the battle pool couldn't be read this time, which says nothing about who is on the map.)
-        for slot, stats in battle.enemy_stats.items():
-            if sample.units and slot not in read and not (stats.hp is not None and stats.hp <= 0):
-                stats.on_map, stats.left, stats.fogged = False, True, False
-        return {slot: shown(stats) for slot, stats in battle.enemy_stats.items()} != before
-
     @staticmethod
     def _differs(a: BattleSample | None, b: BattleSample) -> bool:
         """Whether anything a Divine Pulse would change differs between two samples."""
@@ -846,41 +657,6 @@ class BattleTracker:
             return {e.slot: (e.hp, e.x, e.y) for e in s.enemies}
 
         return army(a) != army(b) or others(a) != others(b)
-
-    # Action log
-
-    def _label_enemies(self, sample: BattleSample) -> None:
-        """Name new other units "<name or class> <n>", numbered per name in pool order; a character of their own
-        (Jeralt, Solon) by their name alone."""
-        battle = self.battle
-        assert battle is not None
-
-        def fits(label: str, e: EnemySample) -> bool:
-            if e.character is not None and e.name:
-                return label == e.name
-            return label.rpartition(" ")[0] == (e.name or e.class_name or "Unit")
-
-        # A unit whose label no longer matches its name (the names were corrected since the battle started): number
-        # them all again.
-        if any(not fits(battle.enemy_labels[e.slot], e) for e in sample.enemies if e.slot in battle.enemy_labels):
-            battle.enemy_labels = {}
-        counts: dict[str, int] = {}
-        for label in battle.enemy_labels.values():
-            name, _, number = label.rpartition(" ")
-            if number.isdigit():
-                counts[name] = max(counts.get(name, 0), int(number))
-        for e in sorted(sample.enemies, key=lambda e: e.slot):
-            if e.slot >= 0 and e.slot not in battle.enemy_labels:
-                if e.character is not None and e.name:
-                    battle.enemy_labels[e.slot] = e.name
-                    continue
-                name = e.name or e.class_name or "Unit"
-                counts[name] = counts.get(name, 0) + 1
-                battle.enemy_labels[e.slot] = f"{name} {counts[name]}"
-        names = {e.slot: e.name for e in sample.enemies}
-        for slot, stats in battle.enemy_stats.items():
-            stats.label = battle.enemy_labels.get(slot, stats.label)
-            stats.name = names.get(slot, stats.name)
 
     # The game's own history
 

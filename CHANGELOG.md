@@ -94,7 +94,7 @@
 - The Outlook chart under More stats has Table too: the outlook and each side's HP at the start, at each turn and at the end. Screen readers hear where the outlook started and ended, its lowest point, and how each side's HP went, on the Overview's chart as well.
 - History's Battalions section has Table too: each battalion's endurance battle by battle, with who led it and when it was replenished, and each battle opens from there. Screen readers hear each endurance chart as a sentence, and the Log's Tree view as a summary of its timelines: the one that stands and each one a Divine Pulse undid.
 - Behind the scenes: the fight-pairing check, a developer tool no setting could turn on any more, moved out of the battle tracker into the tests. Nothing changes in the app.
-- Behind the scenes: the battle replay, the log and the map frame moved out of the battle tracker into their own part, so tracking is easier to change safely. Nothing changes in the app.
+- Behind the scenes: the battle replay, the log, the map frame, enemy tracking and level-ups moved out of the battle tracker into parts of their own, so tracking is easier to change safely. Nothing changes in the app.
 
 ## 1.5.4 (2026-12-07)
 
