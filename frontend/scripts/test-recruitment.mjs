@@ -97,6 +97,9 @@ test("past Part I, a student of another house who never joined is too late; rout
   assert.equal(statusLabel("too-late"), "Too late");
   assert.match(deadlineNote(after.r), /^Part I is over/);
 
+  // The prologue is named as such.
+  assert.match(deadlineNote(status([battle("p0", 1, [bu("claude")], { chapter: 0 })], "golden-deer").r), /furthest battle is the prologue\.$/);
+
   // Without chapters (a paralogue only, or none read), nothing is too late.
   const unknown = status([battle("p", 1, [bu("claude")])], "vw");
   assert.equal(unknown.r.chapter, null);

@@ -160,7 +160,7 @@ export function deadlineNote(r: Pick<Recruitment, "chapter" | "partOneLeft">): s
   const until = `Students of other houses can be recruited until the end of Part I (Chapter ${LAST_PART_ONE_CHAPTER})`;
   if (r.chapter === null) return `${until}.`;
   if (r.partOneLeft === null) return "Part I is over: students of other houses who didn't join can't be recruited now.";
-  return `${until}; the run's furthest battle is in Chapter ${r.chapter}.`;
+  return `${until}; the run's furthest battle is ${r.chapter === 0 ? "the prologue" : `in Chapter ${r.chapter}`}.`;
 }
 
 /** Where a unit joined, in a line. */
