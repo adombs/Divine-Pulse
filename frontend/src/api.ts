@@ -423,6 +423,20 @@ export interface Usage {
 }
 
 /** One item or spell a unit carries: uses left, and `full` its uses when new (null when not known). */
+/** A backup of every run (GET /api/backup): each entry is a run export (`divine-pulse-run`). */
+export interface BackupFile {
+  format: "divine-pulse-backup";
+  version: 1;
+  runs: { format: string; version: number; run: { name: string }; battles: unknown[] }[];
+  skipped: string[];
+}
+
+export interface RestoredBackup {
+  added: { id: string; name: string }[];
+  replaced: { id: string; name: string }[];
+  skipped: { name: string; why: string }[];
+}
+
 export interface InventoryItem {
   id: number;
   name: string;
@@ -748,6 +762,11 @@ export const api = {
   /** `entry` is where the run went in Deleted runs: restoreRun(entry) undoes the delete. */
   deleteRun: (id: string) => request<{ entry: string }>("DELETE", `/runs/${enc(id)}`),
   deletedRuns: () => request<DeletedRun[]>("GET", "/runs/deleted"),
+  /** Settings → Storage → Back up everything: every run with its battles (runs it couldn't read are in `skipped`). */
+  backup: () => request<BackupFile>("GET", "/backup"),
+  /** Each run of a backup as a run import: beside the runs here, or `replace` the run of the same name. */
+  restoreBackup: (body: unknown, replace: boolean) =>
+    request<RestoredBackup>("POST", `/backup/restore${replace ? "?replace=true" : ""}`, body),
   restoreRun: (entry: string) => request<RunSummary>("POST", `/runs/deleted/${enc(entry)}/restore`),
   eraseDeletedRun: (entry: string) => request<void>("DELETE", `/runs/deleted/${enc(entry)}`),
   activateRun: (id: string) => request<void>("POST", `/runs/${enc(id)}/activate`),
