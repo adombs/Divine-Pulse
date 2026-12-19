@@ -6,14 +6,11 @@ import { CONCEPT_ICON } from "../../../icons/concepts";
 import type { Unit } from "../../../api";
 import { characterPortraitKey, deadCharacterKeys, runCharacterKeys } from "../../../portraits";
 import { AFFILIATIONS, PeopleFilters, passes, routesOf } from "../../../filters";
-import {
-  ROUTES,
-  RULES,
-  RouteId,
-  SupportPair,
-  SupportRank,
-  pairRoutes,
-} from "../../../reference/supports";
+import { RouteId, SupportPair, SupportRank, pairRoutes } from "../../../reference/supports";
+import { attackPair } from "../../../reference/supportRules";
+
+// The pure rules each view shares live in reference/supportRules.ts (tested on their own).
+export { attackPair, isByleth, pairCharKey, pairsByPartner, sameBase, shortNote } from "../../../reference/supportRules";
 import { Switch } from "../../ui";
 import type { ReactNode } from "react";
 import { FilterChip, FilterMenu, Segmented } from "../../common";
@@ -42,23 +39,8 @@ export interface Filters {
   endingsOnly: boolean;
 }
 
-export const isByleth = (n: string) => n.startsWith("Byleth");
-export const sameBase = (a: string, b: string) => a === b || (isByleth(a) && isByleth(b));
-/** The Characters page key of a name in the support data ("Hilda" → "hilda", "Byleth (F)" → "byleth"). */
-export const pairCharKey = (name: string) => (isByleth(name) ? "byleth" : name.toLowerCase());
 /** Which Byleth the run has, as the support data splits them. */
 export const runBylethGender = (units: Unit[]): "M" | "F" => (characterPortraitKey("byleth", units) === "byleth_f" ? "F" : "M");
-/** One person's pairs (by Characters page key) keyed by the partner's Characters page key, for one Byleth. */
-export function pairsByPartner(pairs: SupportPair[], charKey: string, byleth: "M" | "F"): Map<string, SupportPair> {
-  const m = new Map<string, SupportPair>();
-  for (const p of pairs) {
-    if ([p.a, p.b].some((n) => isByleth(n) && n !== `Byleth (${byleth})`)) continue;
-    const [a, b] = [pairCharKey(p.a), pairCharKey(p.b)];
-    if (a === charKey) m.set(b, p);
-    else if (b === charKey) m.set(a, p);
-  }
-  return m;
-}
 export const visibleRanks = (pair: SupportPair): SupportRank[] => spoilerShown("supports") ? pair.ranks : pair.ranks.filter((rank) => rank !== "S" && rank !== "A+");
 export const visibleMaxRank = (pair: SupportPair): SupportRank => visibleRanks(pair).at(-1) ?? "C";
 export const rankClass = (r: SupportRank) => r.replace("+", "p").toLowerCase();
@@ -81,28 +63,6 @@ export function pairOnRoutes(p: SupportPair, a: Person, b: Person, routes: Route
   return routes.some(
     (r) => (!own || own.includes(r)) && routesOf(personKey(a)).includes(r) && routesOf(personKey(b)).includes(r),
   );
-}
-
-export function attackPair(a: string, b: string): boolean {
-  const base = (n: string) => (isByleth(n) ? "Byleth" : n);
-  return RULES.attackPairs.some(([x, y]) => (x === base(a) && y === base(b)) || (x === base(b) && y === base(a)));
-}
-
-/** The one short note worth showing in a row: a route lock, DLC or a chapter lock. */
-export function shortNote(p: SupportPair): { text: string; title: string; kind: string } | null {
-  const routes = pairRoutes(p);
-  if (routes) {
-    const abbr = (id: RouteId) => ({ cf: "CF", ss: "SS", am: "AM", vw: "VW" })[id];
-    const name = (id: RouteId) => ROUTES.find((r) => r.id === id)!.name;
-    const missing = ROUTES.find((r) => !routes.includes(r.id));
-    return routes.length === 1
-      ? { text: `${abbr(routes[0])} only`, title: `${name(routes[0])} only`, kind: "route" }
-      : { text: `Not ${abbr(missing!.id)}`, title: `Not on ${missing!.name}`, kind: "route" };
-  }
-  if (p.notes.some((n) => /downloadable/i.test(n))) return { text: "DLC", title: "Needs the downloadable content", kind: "dlc" };
-  if (p.notes.some((n) => /S-Supported/i.test(n))) return { text: "S only", title: "Only if Byleth has not S-Supported someone", kind: "lock" };
-  if (p.notes.some((n) => /Chapter/i.test(n))) return { text: "Locked", title: "Chapter lock: see the notes", kind: "lock" };
-  return null;
 }
 
 /* ------------------------------------------------------------------ Rank marks */
