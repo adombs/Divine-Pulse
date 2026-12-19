@@ -207,7 +207,7 @@ ambush's reinforcements.
 | `0xDE228` | u64 array | Switch address of each turn's first history entry |
 | `0x1536FF` | u8 | Quest the battle is for (151 or more = none) |
 | `0x16312C` | u16 | Map ID (`data/maps.json`) |
-| `0x163130` | u16 | Scenario (`app/data/scenarios.json`); `0xFF` outside a battle |
+| `0x163130` | u16 | Scenario, named by the import's `scenario_title` text (`game_tables.scenario_names()`); `0xFF` outside a battle |
 
 Battle history entry layout (the Divine Pulse list): see the module docstring and constants in `gamemem/history.py`.
 

@@ -721,7 +721,7 @@ class BattleSample:
     army_slots: dict[int, str] = field(default_factory=dict)
     # The map's terrain IDs, rows from y = 0 (gamemem/terrain.py), once known; None when it can't be.
     terrain: tuple[tuple[int, ...], ...] | None = None
-    scenario: int | None = None  # which battle this is (app/data/scenarios.json), once located
+    scenario: int | None = None  # which battle this is (named by the import's scenario_title text), once located
     map_id: int | None = None  # which map it's on (the import's data/maps.json), with `terrain`
     cursor: tuple[int, int] | None = None  # the tile the map cursor is on, once located
     hidden: frozenset[str] = frozenset()  # uids of other units in the pool but off the map now (scanner)

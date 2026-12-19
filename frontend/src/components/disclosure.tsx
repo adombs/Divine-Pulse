@@ -1,8 +1,8 @@
 /**
  * Showing more on request, the same way everywhere: `Collapse` slides a body open and shut; an `Accordion` keeps one
  * of its sections open at a time (opening one closes the others), so a card's sections all fit on screen as headers
- * with a preview and none is out of sight below the fold. Detail cards are accordions: their Sections and Folds join
- * in by themselves.
+ * with a preview and none is out of sight below the fold. Detail cards are accordions: their Sections join in by
+ * themselves.
  */
 import { createContext, ReactNode, useContext, useId, useState } from "react";
 
