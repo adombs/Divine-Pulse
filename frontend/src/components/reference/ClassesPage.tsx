@@ -14,7 +14,8 @@ import { canonical, normalize, searchMatches } from "../../fuzzy";
 import { passes, usePeopleFilters } from "../../filters";
 import { PeopleFilterChips, PeopleFilterFields, usePeopleFilterCount } from "../PeopleFilters";
 import { AbilityLink, ArtLink, CharLink, ClassLink, ItemLink, LinkedDescription, UnitLink } from "../Links";
-import { carriersByName, carriersText, carrierUses } from "../../archiveRun";
+import { carriersByName, carriersText, carrierUses, learnersByName } from "../../archiveRun";
+import { tidyAbility } from "../../appearance";
 import { SkillIcon } from "../SkillIcon";
 import { RankIcon } from "../RankIcon";
 import { FilterLabel, GENDER_OPTIONS, SkillFilterLabel } from "../FilterLabel";
@@ -190,7 +191,7 @@ export function ClassesView({ tab, data, units, part2, runId = null, battleVersi
   return tab === "classes" ? (
     <ClassTable data={data} units={units} part2={part2} runId={runId} battleVersion={battleVersion} />
   ) : tab === "arts" ? (
-    <ArtsTable key={q} data={data} initial={q} />
+    <ArtsTable key={q} data={data} units={units} initial={q} />
   ) : tab === "magic" ? (
     <MagicTable key={q} data={data} initial={q} />
   ) : tab === "weapons" ? (
@@ -198,7 +199,7 @@ export function ClassesView({ tab, data, units, part2, runId = null, battleVersi
   ) : tab === "items" ? (
     <InventoryTable key={`items-${q}`} data={data} units={units} initial={q} />
   ) : (
-    <AbilitiesTable key={q} data={data} initial={q} />
+    <AbilitiesTable key={q} data={data} units={units} initial={q} />
   );
 }
 
@@ -853,8 +854,24 @@ function PeopleRow({ people, part2, skills }: { people: Character[]; part2: bool
   );
 }
 
-function ArtsTable({ data, initial }: { data: ReferenceData; initial: string }) {
+/** Who of the run has it, as a table cell: how many, with their names on hover; "—" for nobody. */
+function RunCountCell({ who, verb }: { who: Unit[] | undefined; verb: string }) {
+  return <td className="num" title={who?.length ? `${verb} ${who.map((u) => u.name).join(", ")}` : `Nobody in this run ${verb.toLowerCase()}`}>{who?.length ?? "—"}</td>;
+}
+
+/** The names of who in the run has it, each opening them on the Roster. */
+function RunNames({ who }: { who: Unit[] }) {
+  return <span>{who.map((u, i) => <Fragment key={u.key}>{i > 0 && ", "}<UnitLink unitKey={u.key} name={u.name} /></Fragment>)}</span>;
+}
+
+function ArtsTable({ data, units, initial }: { data: ReferenceData; units: Unit[]; initial: string }) {
   const [showStoryClasses] = useSpoiler("storyClasses");
+  // Who in the run has each art; the column and filter only show while a run with learned arts is loaded.
+  const learned = useMemo(() => learnersByName(units, "art"), [units]);
+  const runRead = units.some((u) => u.learned_arts !== undefined);
+  const [inRunKept, setInRun] = useKept(ARCHIVE_FILTERS.artsInRun, (raw) => readKeptList(raw, ["run"]), Boolean(initial));
+  const inRun = runRead && inRunKept.includes("run");
+  const runOptions = [["run", <FilterLabel key="run" icon={CONCEPT_ICON.art}>Learned in this run</FilterLabel>] as const];
   const weaponNames = [...new Set(data.combat_arts.map((a) => a.weapon))];
   // The filters are kept between visits; an art opened from a link starts with none.
   const [weapons, setWeapons] = useKept(ARCHIVE_FILTERS.arts, (raw) => readKeptList(raw, weaponNames), Boolean(initial));
@@ -884,7 +901,7 @@ function ArtsTable({ data, initial }: { data: ReferenceData; initial: string }) 
   const order = new Map(data.combat_arts.map((a, i) => [a.name + a.weapon, i]));
   const numOf = (s: string) => (s && /^-?\d+/.test(s) ? parseInt(s, 10) : -999);
   const rows = data.combat_arts
-    .filter((a) => (!weapons.length || weapons.includes(a.weapon)) && searchMatches(filter, a.name, a.description, ...learnerText(a.name)))
+    .filter((a) => (!weapons.length || weapons.includes(a.weapon)) && (!inRun || learned.has(a.name)) && searchMatches(filter, a.name, a.description, ...learnerText(a.name)))
     .sort((a, b) => {
       const v = (x: CombatArt): number | string =>
         sort.key === "name" ? x.name : sort.key === "weapon" ? order.get(x.name + x.weapon)! : numOf(x[sort.key]);
@@ -895,8 +912,13 @@ function ArtsTable({ data, initial }: { data: ReferenceData; initial: string }) 
     <>
       <div className="toolbar">
         <SearchBox placeholder="Search art, effect, who learns it" value={filter} onChange={setFilter} />
-        <FilterMenu count={weapons.length} onClear={() => { const was = weapons; setWeapons([]); return () => setWeapons(was); }} chips={<CheckChips options={weaponOptions} value={weapons} onChange={setWeapons} />}>
+        <FilterMenu
+          count={weapons.length + Number(inRun)}
+          onClear={() => { const [was, wasInRun] = [weapons, inRunKept]; setWeapons([]); setInRun([]); return () => { setWeapons(was); setInRun(wasInRun); }; }}
+          chips={<><CheckChips options={weaponOptions} value={weapons} onChange={setWeapons} />{inRun && <FilterChip onClear={() => setInRun([])}>Learned in this run</FilterChip>}</>}
+        >
           <CheckList label="Weapon" columns={2} options={weaponOptions} value={weapons} onChange={setWeapons} />
+          {runRead && <CheckList label="This run" options={runOptions} value={inRun ? ["run"] : []} onChange={setInRun} />}
         </FilterMenu>
         <span className="muted small">{rows.length} arts</span>
       </div>
@@ -912,6 +934,7 @@ function ArtsTable({ data, initial }: { data: ReferenceData; initial: string }) 
               <th title="Range">Rng</th>
               {header("cost", "Cost", { title: "Sort by durability cost" })}
               <th className="left">Effect</th>
+              {runRead && <th title="How many of the run's living units have learned it, as the game was last read">This run</th>}
               <th aria-label="Expand" />
             </tr>
           </thead>
@@ -936,13 +959,14 @@ function ArtsTable({ data, initial }: { data: ReferenceData; initial: string }) 
                 <td className="num">{a.range || "·"}</td>
                 <td className="num">{a.cost || "·"}</td>
                 <td className="left wrap">{a.description ? <LinkedDescription text={a.description} /> : <span className="muted">?</span>}</td>
+                {runRead && <RunCountCell who={learned.get(a.name)} verb="Learned by" />}
                 <td className="chevron" aria-hidden>
                   <RowCaret open={isOpen} />
                 </td>
               </tr>
               {isOpen && (
                 <tr className="expand-row">
-                  <td colSpan={9}>
+                  <td colSpan={9 + Number(runRead)}>
                     <span className="expand-label">Learned by</span>
                     {who.length ? (
                       <span className="chip-list">
@@ -964,6 +988,7 @@ function ArtsTable({ data, initial }: { data: ReferenceData; initial: string }) 
                     ) : (
                       <span className="muted">No unit or class learns it by rank.</span>
                     )}
+                    {learned.has(a.name) && <div className="archive-run-line"><span className="expand-label">This run</span><RunNames who={learned.get(a.name)!} /></div>}
                   </td>
                 </tr>
               )}
@@ -978,6 +1003,7 @@ function ArtsTable({ data, initial }: { data: ReferenceData; initial: string }) 
             onReset={() => {
               setFilter("");
               setWeapons([]);
+              setInRun([]);
             }}
           />
         )}
@@ -1003,10 +1029,19 @@ const ARCHIVE_FILTERS = {
   weaponRank: "divine-pulse-archive-weapons-rank",
   items: "divine-pulse-archive-items-kinds",
   inRun: "divine-pulse-archive-gear-in-run",
+  artsInRun: "divine-pulse-archive-arts-in-run",
+  abilitiesInRun: "divine-pulse-archive-abilities-in-run",
 } as const;
 
-function AbilitiesTable({ data, initial }: { data: ReferenceData; initial: string }) {
+function AbilitiesTable({ data, units, initial }: { data: ReferenceData; units: Unit[]; initial: string }) {
   const [filter, setFilter] = useState(initial);
+  // Who in the run has each ability, by its tidied name; shown while a run with learned abilities is loaded.
+  const learned = useMemo(() => learnersByName(units, "ability", tidyAbility), [units]);
+  const runRead = units.some((u) => u.learned_abilities !== undefined);
+  const [inRunKept, setInRun] = useKept(ARCHIVE_FILTERS.abilitiesInRun, (raw) => readKeptList(raw, ["run"]), Boolean(initial));
+  const inRun = runRead && inRunKept.includes("run");
+  const runOptions = [["run", <FilterLabel key="run" icon={CONCEPT_ICON.ability}>Learned in this run</FilterLabel>] as const];
+  const whoHas = (name: string) => learned.get(tidyAbility(name));
   const [kinds, setKinds] = useKept(ARCHIVE_FILTERS.abilities, (raw) => readKeptList(raw, KINDS.map(([k]) => k)), Boolean(initial));
   const { sort, header } = useSort<"name" | "kind">({ key: "name", dir: 1 }, ["name", "kind"], { key: "divine-pulse-archive-abilities-sort", columns: ["name", "kind"] });
   // Leave out what a player never meets: unused entries and abilities only enemies have.
@@ -1018,7 +1053,7 @@ function AbilitiesTable({ data, initial }: { data: ReferenceData; initial: strin
   const q = normalize(filter);
   const rows = data.abilities
     .filter(usable)
-    .filter((a) => (!kinds.length || kinds.includes(kindOf(a) as never)) && searchMatches(filter, a.name, a.description))
+    .filter((a) => (!kinds.length || kinds.includes(kindOf(a) as never)) && (!inRun || !!whoHas(a.name)) && searchMatches(filter, a.name, a.description))
     // An exact name match (from a link) comes first.
     .sort(
       (a, b) =>
@@ -1029,8 +1064,13 @@ function AbilitiesTable({ data, initial }: { data: ReferenceData; initial: strin
     <>
       <div className="toolbar">
         <SearchBox placeholder="Search ability, effect, source" value={filter} onChange={setFilter} />
-        <FilterMenu count={kinds.length} onClear={() => { const was = kinds; setKinds([]); return () => setKinds(was); }} chips={<CheckChips options={KINDS} value={kinds} onChange={setKinds} />}>
+        <FilterMenu
+          count={kinds.length + Number(inRun)}
+          onClear={() => { const [was, wasInRun] = [kinds, inRunKept]; setKinds([]); setInRun([]); return () => { setKinds(was); setInRun(wasInRun); }; }}
+          chips={<><CheckChips options={KINDS} value={kinds} onChange={setKinds} />{inRun && <FilterChip onClear={() => setInRun([])}>Learned in this run</FilterChip>}</>}
+        >
           <CheckList label="Obtainable By" options={KINDS} value={kinds} onChange={setKinds} />
+          {runRead && <CheckList label="This run" options={runOptions} value={inRun ? ["run"] : []} onChange={setInRun} />}
         </FilterMenu>
         <span className="muted small">{rows.length} abilities</span>
       </div>
@@ -1041,6 +1081,7 @@ function AbilitiesTable({ data, initial }: { data: ReferenceData; initial: strin
               {header("name", "Ability", { className: "left" })}
               <th className="left">Effect</th>
               {header("kind", "Obtainable By", { className: "left" })}
+              {runRead && <th className="left" title="The run's living units who have it, as the game was last read">This run</th>}
             </tr>
           </thead>
           <tbody>
@@ -1052,6 +1093,7 @@ function AbilitiesTable({ data, initial }: { data: ReferenceData; initial: strin
                 </td>
                 <td className="left wrap"><LinkedDescription text={a.description} /></td>
                 <td className="left wrap small">{KIND_LABEL[kindOf(a) as keyof typeof KIND_LABEL] || "—"}</td>
+                {runRead && <td className="left wrap small">{whoHas(a.name) ? <RunNames who={whoHas(a.name)!} /> : <span className="muted">—</span>}</td>}
               </tr>
             ))}
           </tbody>

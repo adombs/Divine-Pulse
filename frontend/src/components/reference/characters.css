@@ -1,2 +1,7 @@
 /* Character reference skills need space before the stats table. */
 .character-stats { margin-top: 1.15rem; }
+
+/* A character's card, for a unit in the loaded run: what it has learned is ticked, and the next one is named. */
+.learned-mark { color: var(--green); font-weight: 700; margin-right: 0.45rem; }
+.next-learned { margin: 0 0 0.4rem; font-size: 0.95rem; }
+.next-learned .skill-icon { vertical-align: -0.2em; }
