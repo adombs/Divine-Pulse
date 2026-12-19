@@ -173,3 +173,15 @@ export function luckLabel(difference: number): string {
 
 /** Points to one decimal, without a trailing ".0". */
 export const points = (n: number): string => String(Math.round(n * 10) / 10);
+
+/** The Roster's Level-up luck filter. */
+export type LuckFilter = "all" | "lucky" | "unlucky";
+export const LUCK_FILTERS: readonly LuckFilter[] = ["all", "lucky", "unlucky"];
+
+/**
+ * The luck filter the Roster applies: the kept one once the run's luck is read and has someone to show; All while it
+ * is read or when there is none, so a kept filter never leaves the Roster empty.
+ */
+export function shownLuckFilter(kept: LuckFilter, luck: ReadonlyMap<string, unknown> | null): LuckFilter {
+  return luck && luck.size > 0 ? kept : "all";
+}

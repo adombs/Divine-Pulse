@@ -1,6 +1,7 @@
 import { CONCEPT_ICON } from "../icons/concepts";
 import "./character/panels.css";
 import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { readKeptOne, useKept } from "../keptChoices";
 import { Icon, IconButton } from "./Icon";
 import { BeforeBattleButton } from "./BeforeBattle";
 import { api, LABELS, type Battle, RunSummary, STAT_KEYS, StatKey, Unit, VALUE_KEYS, ValueKey } from "../api";
@@ -55,7 +56,7 @@ import { openRosterWindow } from "../useRosterWindow";
 import { RecruitmentButton } from "./Recruitment";
 import { SCORE_EXPLANATION, fmtScore } from "../score";
 import { readRosterView, type RosterView } from "../rosterView";
-import { luckKind, luckLabel, points, type Luck } from "../growthLuck";
+import { LUCK_FILTERS, luckKind, luckLabel, points, shownLuckFilter, type Luck, type LuckFilter } from "../growthLuck";
 import { useRunGrowthLuck } from "../useRunGrowthLuck";
 import { useRunBattles } from "../runBattles";
 import { ClassHistoryPanel } from "./character/ClassHistoryPanel";
@@ -64,7 +65,6 @@ type SortKey = "name" | "ebst" | "score" | "luck" | ValueKey;
 type Mode = "base" | "displayed";
 
 const LUCK_EXPLANATION = "Luck: stat points gained from level-ups in battle, minus the points their growth rates expected. Above 0 is lucky. Level-ups outside battle aren't recorded.";
-type LuckFilter = "all" | "lucky" | "unlucky";
 
 const NUMERIC_COLS: { key: SortKey; label: string; title?: string }[] = [
   { key: "hp", label: "HP" },
@@ -134,6 +134,8 @@ function useCompare(): [CompareState, (v: CompareState) => void] {
 }
 
 const VIEW_KEY = "divine-pulse-roster-view";
+/** The Roster's Level-up luck filter (All, Lucky, Unlucky), kept between visits. */
+const LUCK_KEY = "divine-pulse-roster-luck";
 const DEFAULT_VIEW: RosterView<SortKey> = { sort: { key: "ebst", dir: -1 }, mode: "displayed" };
 
 function savedView(): RosterView<SortKey> {
@@ -181,11 +183,14 @@ export function Dashboard({ run, units, flashKey, part2, onGoToRuns, toasts, bat
     }
   }, [sort, mode]);
   const [filter, setFilter] = useState("");
-  const [luckFilter, setLuckFilter] = useState<LuckFilter>("all");
+  const [keptLuck, setLuckFilter] = useKept<LuckFilter>(LUCK_KEY, (raw) => readKeptOne(raw, LUCK_FILTERS, "all"));
   const rosterKeys = useMemo(() => new Set(units.map((u) => u.key)), [units]);
   const battlesRead = useRunBattles(run?.id ?? null, battleVersion);
   const runBattles = battlesRead.state === "ready" ? battlesRead.battles : null;
   const luck = useRunGrowthLuck(run?.id ?? null, battleVersion, rosterKeys);
+  // The kept luck filter applies once the run has level-up luck to show: while it is read, or with none, everyone is
+  // listed, rather than an empty Roster.
+  const luckFilter = shownLuckFilter(keptLuck, luck);
   const nav = useNav();
   const selected = nav.route.id ?? null;
   const setSelected = (key: string, replace = false) => nav.go({ page: "roster", id: key }, { replace });
