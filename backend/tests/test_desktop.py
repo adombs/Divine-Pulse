@@ -117,6 +117,65 @@ def test_a_cancelled_media_dialog_saves_nothing(monkeypatch):
     assert bridge.begin_media_save("png", ["a.png", "b.png"]) is None
 
 
+def test_a_cancelled_save_as_for_one_file_saves_nothing(monkeypatch, tmp_path):
+    bridge, calls = _media_bridge(monkeypatch, ())
+    assert bridge.begin_media_save("mp4", ["Battle replay.mp4"]) is None
+    assert calls[0][0] == (1,)  # Save As, not a folder
+    assert not list(tmp_path.iterdir())
+
+
+def test_a_media_save_needs_the_window(monkeypatch):
+    bridge, _ = _media_bridge(monkeypatch, None)
+    bridge._window = None
+    with pytest.raises(RuntimeError):
+        bridge.begin_media_save("png", ["a.png"])
+
+
+def test_the_suffix_is_put_back_when_the_dialog_drops_it(monkeypatch, tmp_path):
+    import base64
+
+    bridge, _ = _media_bridge(monkeypatch, str(tmp_path / "my replay"))  # a plain string, as some dialogs return
+    token = bridge.begin_media_save("mp4", ["Battle replay.mp4"])
+    bridge.write_media_chunk(token, 0, base64.b64encode(b"\x00\x00\x00\x18ftypisom").decode())
+    assert bridge.finish_media_save(token) == [str(tmp_path / "my replay.mp4")]
+
+
+def test_writes_to_an_unknown_save_or_file_are_refused(monkeypatch, tmp_path):
+    import base64
+
+    bridge, _ = _media_bridge(monkeypatch, (str(tmp_path / "x.png"),))
+    piece = base64.b64encode(b"\x89PNG\r\n\x1a\n").decode()
+    with pytest.raises(ValueError):
+        bridge.write_media_chunk("no-such-token", 0, piece)
+    token = bridge.begin_media_save("png", ["x.png"])
+    for index in (-1, 1):
+        with pytest.raises(ValueError):
+            bridge.write_media_chunk(token, index, piece)
+    with pytest.raises(ValueError):
+        bridge.write_media_chunk(token, 0, "not base64!")
+    with pytest.raises(ValueError):
+        bridge.finish_media_save("no-such-token")
+    assert not bridge.cancel_media_save("no-such-token")
+    assert bridge.cancel_media_save(token)
+    assert not list(tmp_path.iterdir())
+
+
+def test_a_file_over_the_limit_is_cancelled_and_its_part_removed(monkeypatch, tmp_path):
+    import base64
+
+    from app import desktop
+
+    monkeypatch.setattr(desktop, "MEDIA_LIMIT", 20)
+    bridge, _ = _media_bridge(monkeypatch, (str(tmp_path / "x.mp4"),))
+    token = bridge.begin_media_save("mp4", ["x.mp4"])
+    assert bridge.write_media_chunk(token, 0, base64.b64encode(b"\x00\x00\x00\x18ftypisom").decode())
+    with pytest.raises(ValueError, match="too large"):
+        bridge.write_media_chunk(token, 0, base64.b64encode(b"more than the limit").decode())
+    assert not list(tmp_path.iterdir())
+    with pytest.raises(ValueError):  # the save is gone: nothing more can be written or finished
+        bridge.finish_media_save(token)
+
+
 def test_geometry_keeps_the_normal_bounds_and_the_maximized_state():
     rect = (2800, 200, 3800, 900)  # physical pixels on a second monitor
     expected = {"x": 2800, "y": 200, "width": 1000, "height": 700, "physical": True}
