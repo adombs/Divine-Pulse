@@ -60,7 +60,7 @@ Components (frontend/src/components/layout.tsx unless noted):
 | `Meter` | A thin bar for a share (HP, magic left). |
 | `RowList` / `ListRow` | A list of selectable rows with a lead chip, a title, facts and "Open ›" (battle history, runs). |
 | `EmptyState` | What to do when there's nothing to show yet. |
-| `Fold` (common.tsx) | An expandable group with a summary line. |
+| `Collapse`, `Accordion`, `useDisclosure` (disclosure.tsx) | Showing more on request: a body that slides open and shut, one section open at a time, and the open state a `Section` uses to join its card's accordion. |
 | `Segmented` (ui.tsx) | One-of-several filters, with counts in the labels ("Defeated 4"). |
 | `useSort` (common.tsx) | Sortable table headers. |
 | `NoMatches` (common.tsx) | A filter left nothing: says so, with a button to show everything. |

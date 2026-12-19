@@ -53,7 +53,7 @@ class BattleFields:
     y: int | None = None
     turn: int | None = None  # u8 in the global data (0 on the Divine Pulse screen)
     divine_pulse_charges: int | None = None  # u8 in the global data
-    scenario: int | None = None  # u16 in the global data: which battle this is (app/data/scenarios.json)
+    scenario: int | None = None  # u16 in the global data: which battle this is (named by the import's scenario_title text)
     map: int | None = None  # u16 in the global data: which map the battle is on (the import's data/maps.json)
     quest: int | None = None  # u8 in the global data: the quest this battle is for (its row in the quest table); 151 for none
     cursor_x: int | None = None  # i32 each in the global data: the tile the map cursor is on

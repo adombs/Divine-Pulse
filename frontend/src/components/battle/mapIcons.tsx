@@ -3,7 +3,7 @@
  * `kind` is EnemyStats.weapon ("sword", "lance", "axe", "bow", "gauntlets", "reason", "faith", "dark");
  * a unit with no weapon (a villager) fights with its fists, the game's gauntlets icon. The minimap's own pieces
  * (mini-*.png: its tiles, army badges, weapon glyphs, tile icons, cursors) come from its atlas, named by what the game
- * draws them for (our labels in tools/minimap_atlas.json). Units' sprites are put together from the game's
+ * draws them for (our labels: MINIMAP_PIECES in backend/app/gamefiles/extract/map.py). Units' sprites are put together from the game's
  * map sprite layers like the game does (class-sprites.png: class bodies and characters' finished sprites, a column per army; map-heads.png: heads;
  * their index in class-sprites.json).
  */
