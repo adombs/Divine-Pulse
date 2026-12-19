@@ -38,9 +38,9 @@ import NSP files, download the Linux NSTool from [its releases page](https://git
 
 Linux support is **experimental**: the program is tested on Linux, but reading the game from the real emulators there
 hasn't been confirmed yet. If it isn't found, please [open an issue](https://github.com/adombs/Divine-Pulse/issues)
-with your distribution, the emulator's version and how it was installed (AppImage, Flatpak and so on), and
-`tracker.log` from the data folder (Settings > About > Open). It says what was found; it holds folder names, so look
-it over first.
+with your distribution, the emulator's version and how it was installed (AppImage, Flatpak and so on), and the text
+from Settings > About > Copy problem report. It says what was found, with your home folder and user name hidden; read
+it in the window before copying.
 
 On all of them, close the window to exit the app. Divine Pulse finds the emulator on its own (Settings > General > Game is
 **Auto** by default). macOS lets another program read an app's memory only when the app allows debugging, as Astris's
