@@ -148,6 +148,18 @@ def test_battalion_fields():
     assert record["id"] == 0 and record["endurance"] == 60
     assert record["name"] == "Company" and record["description"] == "Description"
     assert set(record["stats"].values()) == {0}
+    assert record["authority"] == "E"
+
+
+def test_battalion_authority_counts_whole_ranks():
+    def authority(value):
+        row = bytearray(44)
+        row[0x26] = value
+        [record] = data.battalions([bytes(row)], text_with(i9096="Company", i9297="Description"))
+        return record.get("authority")
+
+    assert [authority(v) for v in range(5)] == ["E", "D", "C", "B", "A"]
+    assert authority(5) is None and authority(0xFF) is None
 
 
 def test_extract_battalion_reference_with_gambit(tmp_path, monkeypatch):
@@ -318,7 +330,11 @@ def test_real_dump_counts(tmp_path):
     assert len(read("spells")["spells"]) == 38
     assert len(read("combat-arts")["combat_arts"]) == 80
     assert len(read("abilities")["abilities"]) == 250
+    battalions = {b["name"]: b for b in read("battalions")["battalions"]}
     assert len(read("battalions")["battalions"]) == 200
+    assert battalions["Church of Seiros Soldiers"]["authority"] == "E"
+    assert battalions["Knights of Seiros"]["authority"] == "C"
+    assert battalions["Indech Sword Fighters"]["authority"] == "A"
     assert len(read("supports")["pairs"]) == 267
     dining = read("meals")
     assert len(dining["meals"]) == 32 and len(dining["characters"]) == 39

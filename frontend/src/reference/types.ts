@@ -204,6 +204,8 @@ export interface Battalion {
   description: string;
   /** Maximum endurance. */
   endurance: number;
+  /** The Authority rank a unit needs to lead it (E, D, C, B or A); absent in imports read before it was kept. */
+  authority?: string;
   /** game-assets relative image path. */
   icon?: string;
   /** Modifiers at level 1, and by level (index 0 is level 1). */
