@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test, { after } from "node:test";
 import { createServer } from "vite";
+import { cleanText, duplicateName, MAX_LEN, runNameError, textError } from "../src/validation.ts";
 
 const vite = await createServer({ configFile: false, optimizeDeps: { noDiscovery: true, entries: [] }, server: { middlewareMode: true }, appType: "custom" });
 after(() => vite.close());
@@ -43,4 +44,26 @@ test("actions on one unit play together; another target, a phase change or a Div
 test("an attack and moves stay apart", () => {
   const beats = [start, beat(E), beat(F, A), beat(E)];
   assert.deepEqual(actionRuns(beats, new Map([[2, "attack"]])).end, [0, 1, 2, 3]);
+});
+
+// The checks on a run's name, as the Runs page and Home run them while typing (validation.ts).
+
+test("a run name is cleaned like the server cleans it", () => {
+  assert.equal(cleanText("  Azure\tMoon\n\u0007Hard  "), "Azure Moon Hard");
+  assert.equal(textError("   ", "Run name", 60), "Run name can't be empty.");
+  assert.equal(textError("", "Note", 10, false), null);
+  assert.equal(textError("x".repeat(MAX_LEN.runName + 1), "Run name", MAX_LEN.runName), `Run name must be at most ${MAX_LEN.runName} characters.`);
+  assert.equal(textError(`  ${"x".repeat(MAX_LEN.runName)}  `, "Run name", MAX_LEN.runName), null);
+});
+
+test("a run name already taken is found whatever its case, spacing or punctuation", () => {
+  const runs = [{ id: "a", name: "Azure Moon, Hard" }, { id: "b", name: "NG+ Maddening" }];
+  assert.equal(runNameError("azure  moon hard", runs), 'There is already a run called "Azure Moon, Hard".');
+  assert.equal(runNameError("ng+ maddening!", runs), 'There is already a run called "NG+ Maddening".');
+  // "+" counts: NG and NG+ are different names.
+  assert.equal(runNameError("NG Maddening", runs), null);
+  // Renaming a run to its own name (in another case) is fine.
+  assert.equal(runNameError("AZURE MOON, HARD", runs, runs[0]), null);
+  assert.equal(duplicateName("Verdant Wind", runs, (r) => r.name), undefined);
+  assert.equal(runNameError("", runs), "Run name can't be empty.");
 });
