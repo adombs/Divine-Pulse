@@ -246,6 +246,8 @@ def test_failed_unit_save_does_not_publish_durable_success(operations):
 
     runs.put_unit = fail_save
     event_count = len(events.items)
+    with pytest.raises(OSError, match="disk full"):
+        ops.set_unit_ebst(created.id, "felix", {"defense": "flex"})
     assert len(events.items) == event_count
 
 
