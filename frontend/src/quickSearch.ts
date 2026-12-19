@@ -1,6 +1,7 @@
 /** What the quick search (components/QuickSearch.tsx) can jump to, and which of it a query finds. */
 import { normalize, searchMatches } from "./fuzzy.ts";
 import { isStoryClass } from "./reference/links.ts";
+import { gambitsOf } from "./reference/gambits.ts";
 import type { ReferenceData } from "./reference/types";
 import { toHash, type Route } from "./routes.ts";
 import { ROSTER_WINDOWS } from "./rosterWindows.ts";
@@ -58,6 +59,7 @@ export function searchEntries({ pages, units, data, storyClasses, battles = [], 
     ...data.classes.filter((c) => storyClasses || !isStoryClass(c.name)).map((c) => entry("Class", c.name, "classes", "id")),
     ...data.crests.map((c) => entry("Crest", c.name, "crests", "id")),
     ...(data.battalions ?? []).map((b) => entry("Battalion", b.name, "battalions", "id")),
+    ...gambitsOf(data.battalions ?? []).map((g) => entry("Gambit", g.gambit.name, "gambits", "id", g.key)),
     ...data.combat_arts.map((a) => entry("Combat art", a.name, "arts", "q")),
     // As the Abilities tab: unused entries are left out.
     ...data.abilities.filter((a) => !/^on hold$/i.test(a.description)).map((a) => entry("Ability", a.name, "abilities", "q")),

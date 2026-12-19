@@ -9,7 +9,8 @@ import { isMysteryCrest } from "../reference/crests";
 import { useNav } from "../nav";
 import { useReference, type ReferenceData } from "../reference/types";
 import { useSpoiler } from "../spoilers";
-import { gambitOwner, isStoryClass, matchNames } from "../reference/links";
+import { isStoryClass, matchNames } from "../reference/links";
+import { gambitEntryFor, gambitsOf } from "../reference/gambits";
 import { RefLink } from "./common";
 
 /** A character by Characters page key ("edelgard", "byleth"). Renders plain text when there's no key. */
@@ -123,15 +124,16 @@ export function BattalionLink({ name, children }: { name: string; children?: Rea
   );
 }
 
-/** A battalion gambit by name, linked to the battalion that has it in the Archive's Battalions tab (`battalion`: the
- * one the unit is known to have, since several share a gambit). Plain text when no imported battalion has it. */
+/** A battalion gambit by name, linked to its entry in the Archive's Gambits tab (`battalion`: the one the unit is known
+ * to have, which picks the right version when battalions carry differing copies of a name). Plain text when no
+ * imported battalion has it. */
 export function GambitLink({ name, battalion, children }: { name: string; battalion?: string | null; children?: ReactNode }) {
   const nav = useNav();
   const ref = useReference();
-  const owner = ref?.battalions?.length ? gambitOwner(ref.battalions, name, battalion) : null;
-  if (!owner) return <>{children ?? name}</>;
+  const entry = ref?.battalions?.length ? gambitEntryFor(gambitsOf(ref.battalions), name, battalion) : null;
+  if (!entry) return <>{children ?? name}</>;
   return (
-    <RefLink onClick={() => nav.go({ page: "archive", tab: "battalions", id: owner })} title={`Open ${owner} in the Archive`}>
+    <RefLink onClick={() => nav.go({ page: "archive", tab: "gambits", id: entry.key })} title={`Open ${entry.gambit.name} in the Archive`}>
       {children ?? name}
     </RefLink>
   );

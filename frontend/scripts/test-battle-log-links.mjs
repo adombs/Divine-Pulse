@@ -59,10 +59,10 @@ test("log rows link their units, gambits and other named things", async (t) => {
     };
     const links = (html) => [...html.matchAll(/<button[^>]*>(.*?)<\/button>/g)].map((m) => textOf(m[1]));
 
-    await t.test("a gambit opens the battalion its user has, and its target opens a card", () => {
+    await t.test("a gambit opens its entry in Gambits, and its target opens a card", () => {
       const html = render(row("gambit", { actor: "a:marianne", target: "a:raphael", detail: "Stride", text: "Marianne used Stride on Raphael." }));
       assert.deepEqual(links(html), ["Marianne", "Stride", "Raphael"]);
-      assert.match(html, /title="Open Beta Company in the Archive"/);
+      assert.match(html, /title="Open Stride in the Archive"/);
       assert.doesNotMatch(html, /Marianne used Stride/);
     });
     await t.test("a gambit nobody in the import has stays plain text", () => {
