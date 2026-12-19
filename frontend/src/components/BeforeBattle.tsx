@@ -5,8 +5,10 @@
  */
 import { CONCEPT_ICON } from "../icons/concepts";
 import "./before-battle.css";
-import { useMemo } from "react";
-import type { Unit } from "../api";
+import { useEffect, useMemo, useState } from "react";
+import { api, type Battle, type BattleSummary, type RunSummary, type Unit } from "../api";
+import { nextChapterClears } from "../nextChapter";
+import { battleName, missionChapter } from "./battle/scenarios";
 import { useRosterWindow } from "../useRosterWindow";
 import { useRunBattles } from "../runBattles";
 import { armyHealingLine, beforeBattleChecks, readLimits, type BeforeBattleLimits, type CheckKind } from "../beforeBattle";
@@ -106,6 +108,7 @@ function BeforeBattleWindow({ units, runId, part2, battleVersion, onOpen, onClos
         </div>
       }
     >
+      <NextChapterNote runId={runId} battleVersion={battleVersion} />
       <p className="muted small before-battle-note">
         As the game was last read. Levels are from each unit's last recorded battle{read.state === "loading" ? " (reading the run's battles…)" : ""}. Fallen units and units no longer in the army are left out.
       </p>
@@ -137,6 +140,39 @@ function BeforeBattleWindow({ units, runId, part2, battleVersion, onOpen, onClos
         </>
       )}
     </Modal>
+  );
+}
+
+/** A battle record named as History names it ("Chapter 5: Tempest of Swords"). */
+const recordName = (r: BattleSummary) => battleName({ scenario: r.scenario, quest: r.quest, map_name: r.map_name, route: r.route, units: [] } as unknown as Battle).title;
+
+/**
+ * The next main-story chapter and the player's own best clear of it in another run: a reminder of what's coming that
+ * names only what they've already played. Nothing shows until a record exists.
+ */
+function NextChapterNote({ runId, battleVersion }: { runId: string; battleVersion: number }) {
+  const [records, setRecords] = useState<BattleSummary[] | null>(null);
+  const [run, setRun] = useState<RunSummary | null>(null);
+  // Read when the window opens and after each battle: the run's last chapter, and every run's records.
+  useEffect(() => {
+    let live = true;
+    Promise.all([api.battleRecords(), api.runs()]).then(
+      ([r, list]) => { if (live) { setRecords(r); setRun(list.runs.find((x) => x.id === runId) ?? null); } },
+      () => { if (live) setRecords(null); },
+    );
+    return () => { live = false; };
+  }, [runId, battleVersion]);
+  const next = useMemo(() => (run && records ? nextChapterClears(run, records, missionChapter) : null), [run, records]);
+  if (!next) return null;
+  const best = next.clears[0];
+  const pulses = best.divine_pulses ? `, ${plural(best.divine_pulses, "Divine Pulse")}` : "";
+  return (
+    <p className="before-battle-next">
+      <Icon name={CONCEPT_ICON.turn} /> <span>
+        Next: <b>{recordName(best)}</b>. Your best in another run: {plural(best.turn, "turn")}{pulses}, in {best.run_name}
+        <span className="muted"> ({plural(next.clears.length, "clear")} in {plural(next.runs, "other run")})</span>
+      </span>
+    </p>
   );
 }
 

@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { clearStanding, personalBests, recordKey } from "../src/battleRecords.ts";
+import { nextChapterClears } from "../src/nextChapter.ts";
 
 let n = 0;
 const clear = (run, scenario, turn, seconds, extra = {}) => {
@@ -44,4 +45,39 @@ test("how a clear stands against the others", () => {
   // A first clear, and a battle whose scenario wasn't read.
   assert.deepEqual(clearStanding(records, { id: "x", scenario: 9, turn: 3, seconds: 10 }), { bestTurns: null, bestTime: null, recordTurns: true, recordTime: true });
   assert.equal(clearStanding(records, { id: "x", scenario: null, turn: 3, seconds: 10 }), null);
+});
+
+// The next chapter (nextChapter.ts), from the same records.
+
+// A stand-in for scenarios.ts: scenario n is chapter n in Part I; from 12 on, scenarios differ by route.
+const PART_TWO = { 13: { vw: 13, am: 13 }, 31: { cf: 13 }, 14: { vw: 14 } };
+const chapterOf = (s, route) => (s <= 12 ? s : PART_TWO[s]?.[route ?? ""]);
+const nextRec = (run_id, scenario, turn, extra = {}) => ({ run_id, run_name: run_id, battle_id: `${run_id}-${scenario}-${turn}`, scenario, quest: null, map_name: "", turn, seconds: turn * 60, started_at: "2026-12-01", divine_pulses: 0, route: null, ...extra });
+
+test("the next chapter's clears in other runs, fewest turns first", () => {
+  const records = [nextRec("old-1", 5, 14), nextRec("old-2", 5, 11), nextRec("mine", 5, 20), nextRec("old-1", 6, 9), nextRec("old-3", 5, 12, { quest: 7 })];
+  const next = nextChapterClears({ id: "mine", route: "golden-deer", last_chapter: { scenario: 4 } }, records, chapterOf);
+  assert.equal(next.chapter, 5);
+  // The run's own clear and a quest on the same map are left out.
+  assert.deepEqual(next.clears.map((c) => c.battle_id), ["old-2-5-11", "old-1-5-14"]);
+  assert.equal(next.runs, 2);
+});
+
+test("after the routes part, only clears on a route the run can be on", () => {
+  const records = [nextRec("deer", 13, 10, { route: "vw" }), nextRec("lions", 13, 8, { route: "am" }), nextRec("eagles", 31, 7, { route: "cf" })];
+  const deer = nextChapterClears({ id: "mine", route: "golden-deer", last_chapter: { scenario: 12 } }, records, chapterOf);
+  assert.deepEqual(deer.clears.map((c) => c.run_id), ["deer"]);
+  const vw = nextChapterClears({ id: "mine", route: "vw", last_chapter: { scenario: 12 } }, records, chapterOf);
+  assert.deepEqual(vw.clears.map((c) => c.run_id), ["deer"]);
+  const eagles = nextChapterClears({ id: "mine", route: "black-eagles", last_chapter: { scenario: 12 } }, records, chapterOf);
+  assert.deepEqual(eagles.clears.map((c) => c.run_id), ["eagles"]);
+  // Records carry their run's route or house, as GET /battles/records gives them.
+  const byHouse = [nextRec("deer", 13, 10, { route: "golden-deer" }), nextRec("lions", 13, 8, { route: "blue-lions" })];
+  assert.deepEqual(nextChapterClears({ id: "mine", route: "golden-deer", last_chapter: { scenario: 12 } }, byHouse, chapterOf).clears.map((c) => c.run_id), ["deer"]);
+});
+
+test("nothing before the first main battle, past what is known, or never cleared elsewhere", () => {
+  assert.equal(nextChapterClears({ id: "mine", route: null, last_chapter: null }, [nextRec("old", 1, 5)], chapterOf), null);
+  assert.equal(nextChapterClears({ id: "mine", route: "vw", last_chapter: { scenario: 99 } }, [], chapterOf), null);
+  assert.equal(nextChapterClears({ id: "mine", route: null, last_chapter: { scenario: 3 } }, [nextRec("mine", 4, 9)], chapterOf), null);
 });

@@ -20,3 +20,6 @@
 @media (max-width: 720px) {
   .before-battle-units > li { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* The next chapter, from the player's other runs: above the checks, as quiet as the note under it. */
+.before-battle-next { display: flex; gap: 0.45rem; align-items: baseline; margin: 0 0 0.5rem; }

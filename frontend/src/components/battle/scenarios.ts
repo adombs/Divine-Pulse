@@ -175,6 +175,12 @@ export function battleSlot(battle: Battle): BattleSlot {
   return { key: `scenario:${id}`, title, order: chapter !== undefined ? chapter : 1000 + id };
 }
 
+/** A main-story battle's chapter (0: the prologue) on a route, or undefined for any other battle or an unknown route. */
+export function missionChapter(scenarioId: number, route: string | null | undefined): number | undefined {
+  const s = scenario(scenarioId);
+  return s?.kind === "mission" ? chapterNumber(s, () => route) : undefined;
+}
+
 /** A run's chapter ("Chapter 7: Battle of the Eagle and Lion") from its scenario id and the run's route. */
 export function chapterTitle(scenarioId: number, name: string, route: string | null): string {
   const prefix = chapterPrefix(scenario(scenarioId), () => route);
