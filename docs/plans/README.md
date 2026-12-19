@@ -12,6 +12,7 @@ plan says what to verify first.
 |---|---|
 | [Many games: the architecture](many-games-architecture.md) | How the per-game layer that 2.0.0 started grows to host many games |
 | [Games and emulators by console](games-and-emulators.md) | Every Fire Emblem game on GBA, DS, 3DS, Switch and Switch 2, the emulators each runs on, and how each could be read |
+| [Game files for many games](game-files.md) | The game-file importer, its imported tables and the Archive: what is already game-free, one folder and one importer per game, and what each console's files need |
 | [GBA](gba.md) | The Binding Blade, The Blazing Blade and The Sacred Stones on mGBA, RetroArch and NanoBoyAdvance: socket and scan readers against today's emulator interface, unit shape, ROM tables, tests and a first spike |
 | [DS](ds.md) | Shadow Dragon and New Mystery of the Emblem on melonDS and DeSmuME: finding main RAM by the header copy, Casual mode, stages |
 | [3DS](3ds.md) | Awakening, Fates and Echoes on the Citra family: what each asks of the app (pair-up, children, the Turnwheel), capabilities, reading FCRAM, order |
