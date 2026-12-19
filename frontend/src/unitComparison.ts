@@ -164,6 +164,30 @@ export function initialPicks(listed: readonly string[], current: string | null, 
   return next ? [first, next] : [first];
 }
 
+/** Where a run's last picks are kept between visits, one key per run so another run's never open. */
+export const comparePicksKey = (runId: string) => `divine-pulse-compare-units:${runId}`;
+
+/** The unit keys kept under comparePicksKey: strings only, no repeats, at most MAX_COMPARED; none when unreadable. */
+export function readKeptPicks(raw: string | null): string[] {
+  let saved: unknown;
+  try {
+    saved = JSON.parse(raw ?? "null");
+  } catch {
+    return [];
+  }
+  if (!Array.isArray(saved)) return [];
+  const keys = saved.filter((k): k is string => typeof k === "string" && k.length > 0 && k.length <= 200);
+  return keys.filter((k, i) => keys.indexOf(k) === i).slice(0, MAX_COMPARED);
+}
+
+/** The picks when opened from a unit's card: that unit, then the next one listed (the first when it is last). */
+export function picksFrom(listed: readonly string[], key: string): string[] {
+  const at = listed.indexOf(key);
+  if (at < 0) return initialPicks(listed, null);
+  const next = listed.slice(at + 1).concat(listed.slice(0, at)).find((k) => k !== key);
+  return next ? [key, next] : [key];
+}
+
 /** The picks with `key` added (at most MAX_COMPARED, no repeats) or taken out. */
 export function togglePick(picks: readonly string[], key: string): string[] {
   if (picks.includes(key)) return picks.filter((k) => k !== key);

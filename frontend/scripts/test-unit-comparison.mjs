@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { bestMarks, compareUnits, initialPicks, MAX_COMPARED, togglePick } from "../src/unitComparison.ts";
+import { bestMarks, comparePicksKey, compareUnits, initialPicks, MAX_COMPARED, picksFrom, readKeptPicks, togglePick } from "../src/unitComparison.ts";
 
 const unit = (key, extra = {}) => ({
   key, values: { hp: 30, str: 12 }, ebst: 20, personal: null, cls: null, skills: {}, mastered: null, run: null, ...extra,
@@ -85,4 +85,25 @@ test("picks are added up to the limit and taken out", () => {
   assert.deepEqual(togglePick(["a", "b"], "a"), ["b"]);
   const full = Array.from({ length: MAX_COMPARED }, (_, i) => `u${i}`);
   assert.deepEqual(togglePick(full, "x"), full);
+});
+
+test("each run keeps its own picks", () => {
+  assert.notEqual(comparePicksKey("run-a"), comparePicksKey("run-b"));
+  assert.deepEqual(readKeptPicks(JSON.stringify(["d", "e", "d", 3, "", "f", "g", "h"])), ["d", "e", "f", "g"]);
+  assert.deepEqual(readKeptPicks(null), []);
+  assert.deepEqual(readKeptPicks("not json"), []);
+  assert.deepEqual(readKeptPicks(JSON.stringify({ d: 1 })), []);
+  // Another run's units aren't on this Roster, so its picks can't open here.
+  assert.deepEqual(initialPicks(["a", "b", "c"], null, readKeptPicks(JSON.stringify(["x", "y"]))), ["a", "b"]);
+  // A unit gone from the Roster is dropped; one left is not enough to reopen with.
+  assert.deepEqual(initialPicks(["a", "b", "c"], null, readKeptPicks(JSON.stringify(["c", "gone", "a"]))), ["c", "a"]);
+});
+
+test("a card's Compare starts with that unit and the next one listed", () => {
+  const listed = ["a", "b", "c"];
+  assert.deepEqual(picksFrom(listed, "a"), ["a", "b"]);
+  assert.deepEqual(picksFrom(listed, "b"), ["b", "c"]);
+  assert.deepEqual(picksFrom(listed, "c"), ["c", "a"]);
+  assert.deepEqual(picksFrom(["a"], "a"), ["a"]);
+  assert.deepEqual(picksFrom(listed, "gone"), ["a", "b"]);
 });

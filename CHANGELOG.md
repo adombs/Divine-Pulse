@@ -32,6 +32,7 @@
 - Settings has a Storage section: how much disk space Divine Pulse uses, part by part (runs, recorded battles, set-aside battles, deleted runs, game save backups, imported game files, logs) and run by run. It only measures; nothing is removed.
 - The Roster has a Team plan overview: each unit with a plan, the next class planned, whether they can take it now, what is still missing, and how many skill ranks, combat arts and abilities are reached. Sort by closest to done, and click a row to open that unit in the Planner.
 - Compare units on the Roster puts two to four units side by side: stats and eBST as the Roster shows them, growth rates with their class's, skill ranks and mastered classes, and their score, defeats and damage in the run, with the best figure in each row marked.
+- Compare units opens with the units you compared last in this run, even after a restart, and never with another run's. A unit's card on the Roster has Compare, which opens the window with that unit and the next one in the Roster's order.
 - Character Stats → Records keeps the Record group you picked, along with the section and sort it already kept.
 - Armory reopens on the filter you chose (All, low on uses, below rank), Team plan on the order you chose, and the Characters page on the Byleth you last picked.
 - Names in Armory, Before battle, See how they fell, Recruitment, Compare units and Compare runs are links, like on the unit cards: a class, weapon, item, battalion or character opens its Archive entry, and a unit of the run opens on the Roster.
