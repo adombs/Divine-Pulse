@@ -990,6 +990,8 @@ code.path { word-break: break-all; font-size: 0.9rem; }
   .battle-body, .battle-body.view-overview { overflow: visible; }
   .overview { height: auto; grid-template: "map map" 70vh "units log" auto "cards cards" auto / minmax(0, 1fr) minmax(0, 1fr); }
   .overview-log { max-height: 70vh; }
+  /* The units list scrolls like the log beside it, so a long list doesn't push the Heatmap switch a screen away. */
+  .overview-units-list { max-height: 70vh; }
 }
 @media (max-width: 700px) {
   .overview { grid-template: "map" 70vh "units" auto "log" auto "cards" auto / minmax(0, 1fr); }
