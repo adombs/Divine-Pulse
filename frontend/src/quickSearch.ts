@@ -4,6 +4,7 @@ import { isStoryClass } from "./reference/links.ts";
 import type { ReferenceData } from "./reference/types";
 import { toHash, type Route } from "./routes.ts";
 import { ROSTER_WINDOWS } from "./rosterWindows.ts";
+import { SETTINGS_SECTIONS } from "./settingsSections.ts";
 
 export interface SearchEntry {
   /** What it is, as the results show it ("Class", "Page"). */
@@ -11,7 +12,16 @@ export interface SearchEntry {
   name: string;
   /** Another name it is also found by (a character's full name). */
   also?: string;
+  /** A second, muted line (a battle's turns and date). */
+  detail?: string;
   route: Route;
+}
+
+/** A recorded battle as the search lists it: named as History names it, newest first. */
+export interface SearchBattle {
+  id: string;
+  title: string;
+  detail: string;
 }
 
 export interface SearchSources {
@@ -22,15 +32,25 @@ export interface SearchSources {
   data: ReferenceData | null;
   /** The "Story classes" spoiler: off, they stay unfindable, as in the Archive. */
   storyClasses: boolean;
+  /** The loaded run's finished battles (none with no run loaded, or before they are read). */
+  battles?: SearchBattle[];
+  /** Every run, found while the Runs page can be opened. */
+  runs?: { id: string; name: string }[];
 }
 
-export function searchEntries({ pages, units, data, storyClasses }: SearchSources): SearchEntry[] {
+export function searchEntries({ pages, units, data, storyClasses, battles = [], runs = [] }: SearchSources): SearchEntry[] {
+  const open = new Set(pages.map((p) => p.id));
   const entries: SearchEntry[] = [
     ...pages.map((p) => ({ kind: "Page", name: p.label, route: { page: p.id } })),
     ...units.map((u) => ({ kind: "Roster", name: u.name, also: u.full_name ?? undefined, route: { page: "roster" as const, id: u.key } })),
     ...(units.length ? ROSTER_WINDOWS.map((w) => ({ kind: "Roster window", name: w.label, route: { page: "roster" as const, tab: w.id } })) : []),
+    // Found by what they hold too: "text size" finds Appearance.
+    ...(open.has("settings") ? SETTINGS_SECTIONS.map((s) => ({ kind: "Settings", name: s.label, also: s.blurb, route: { page: "settings" as const, tab: s.id } })) : []),
+    ...(open.has("runs") ? runs.map((r) => ({ kind: "Run", name: r.name, route: { page: "runs" as const, id: r.id } })) : []),
   ];
-  if (!data) return entries;
+  // Last, so a tie goes to the rest: every chapter's name starts with "Chapter".
+  const recorded = battles.map((b) => ({ kind: "Battle", name: b.title, detail: b.detail, route: { page: "battle" as const, id: b.id } }));
+  if (!data) return [...entries, ...recorded];
   const entry = (kind: string, name: string, tab: string, by: "id" | "q", id: string = name): SearchEntry =>
     ({ kind, name, route: { page: "archive", tab, [by]: id } });
   entries.push(
@@ -44,6 +64,7 @@ export function searchEntries({ pages, units, data, storyClasses }: SearchSource
     ...data.magic.map((m) => entry("Magic", m.name, "magic", "q")),
     ...data.items.map((i) => (i.kind === "Weapon" ? entry("Weapon", i.name, "weapons", "q") : entry("Item", i.name, "items", "q"))),
   );
+  entries.push(...recorded);
   // An art several weapons have, or an item listed twice, is one result.
   const seen = new Set<string>();
   return entries.filter((e) => {
@@ -52,6 +73,25 @@ export function searchEntries({ pages, units, data, storyClasses }: SearchSource
     seen.add(key);
     return true;
   });
+}
+
+/**
+ * The run's finished battles as search entries, newest first: `name` names one as History does, and the detail line
+ * gives its turns and date. Unfinished and live battles are left out, as History lists them apart.
+ */
+export function searchBattles(
+  battles: readonly { id: string; started_at: string; ended_at: string | null; active?: boolean; turn: number | null }[],
+  name: (id: string) => string,
+  locale?: string,
+): SearchBattle[] {
+  return battles
+    .filter((b) => b.ended_at && !b.active)
+    .sort((a, b) => Date.parse(b.started_at) - Date.parse(a.started_at))
+    .map((b) => {
+      const date = new Date(b.started_at).toLocaleDateString(locale, { month: "short", day: "numeric", year: "numeric" });
+      const turns = b.turn === null ? "" : `${b.turn} ${b.turn === 1 ? "turn" : "turns"} · `;
+      return { id: b.id, title: name(b.id), detail: `${turns}${date}` };
+    });
 }
 
 /** How well a name answers the query: lower is better. */

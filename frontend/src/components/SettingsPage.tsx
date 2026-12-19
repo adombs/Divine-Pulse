@@ -13,6 +13,7 @@ import { DEFAULT_CONFIG, EBST_TYPES, EbstConfig, EbstType, multiplierOf, Multipl
 import { SPOILER_CATEGORIES, SpoilerCategory, setAllSpoilers, setSpoilers, useSpoilers } from "../spoilers";
 import { ToastState } from "./Toasts";
 import { Segmented, Switch } from "./ui";
+import { SETTINGS_SECTIONS, type SettingsTab } from "../settingsSections";
 import { AppearanceState, FONTS, TEXT_SCALE, loadFont } from "../appearance";
 import { useNav } from "../nav";
 import { keepChoice, readKeptOne, storedRaw } from "../keptChoices";
@@ -53,20 +54,14 @@ const SAVES_FOUND = IS_LINUX ? "Eden's and Ryubing's" : "Eden's, Astris's and Ry
 /** Astris only runs on macOS. */
 const readerName = (id: Settings["memory_reader"], name: string) => (id === "ryujinx" && IS_LINUX ? "Ryubing / Ryujinx" : name);
 
-type SettingsTab = "game-files" | "general" | "saves" | "ebst" | "spoilers" | "appearance" | "battle-replay" | "storage" | "about";
 /** The Settings section last viewed, opened when the link names none. */
 const SETTINGS_TAB_KEY = "divine-pulse-settings-tab";
-const TABS: { id: SettingsTab; label: string; icon: IconName; blurb: string }[] = [
-  { id: "general", label: "General", icon: CONCEPT_ICON.settings, blurb: "Game connection and window" },
-  { id: "saves", label: "Game Saves", icon: CONCEPT_ICON.archive, blurb: "Snapshots of your saves, to restore" },
-  { id: "game-files", label: "Game files", icon: CONCEPT_ICON.item, blurb: "Import from your own game" },
-  { id: "storage", label: "Storage", icon: CONCEPT_ICON.archive, blurb: "Disk space Divine Pulse uses" },
-  { id: "ebst", label: "eBST", icon: CONCEPT_ICON.statUp, blurb: "How effective stats are counted" },
-  { id: "spoilers", label: "Spoilers", icon: CONCEPT_ICON.hide, blurb: "What stays hidden for now" },
-  { id: "battle-replay", label: "Battle Replay", icon: CONCEPT_ICON.play, blurb: "Units, playback and overlays" },
-  { id: "appearance", label: "Appearance", icon: CONCEPT_ICON.edit, blurb: "Text size, font and colours" },
-  { id: "about", label: "About", icon: CONCEPT_ICON.info, blurb: "Version, data folder, credits" },
-];
+const SECTION_ICON: Record<SettingsTab, IconName> = {
+  general: CONCEPT_ICON.settings, saves: CONCEPT_ICON.archive, "game-files": CONCEPT_ICON.item, storage: CONCEPT_ICON.archive,
+  ebst: CONCEPT_ICON.statUp, spoilers: CONCEPT_ICON.hide, "battle-replay": CONCEPT_ICON.play, appearance: CONCEPT_ICON.edit,
+  about: CONCEPT_ICON.info,
+};
+const TABS = SETTINGS_SECTIONS.map((s) => ({ ...s, icon: SECTION_ICON[s.id] }));
 
 /** A group of settings under a small title, in one framed panel. */
 function Group({ title, right, note, children }: { title: string; right?: ReactNode; note?: ReactNode; children: ReactNode }) {
