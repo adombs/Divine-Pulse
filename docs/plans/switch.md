@@ -82,6 +82,42 @@ differ from Three Houses:
 That moves stage 2 from medium to medium-high risk. The upside is that IL2CPP metadata gives field names, so probing
 may be faster than Three Houses' byte-by-byte search.
 
+### Following pointers: what Three Houses already does
+
+Reading Engage through pointer chains sounds new, but Three Houses' reader already follows Switch pointers. Its battle
+history is a linked structure in the game's heap, and `GameMemory._switch_host(address)` (`gamemem/fe3h.py`) turns a
+Switch address found in memory into a host address:
+
+| Layout | How a Switch address becomes a host address today |
+|---|---|
+| Eden (`Fastmem`) | `arena + address`: one base for all of Switch memory, found once by `_find_arena` and checked against a known structure |
+| Ryujinx family (`GuestRam`, `paged`) | Through the 2 MiB block the address is in: `layout.locate` finds where that block sits on the host the first time, checked with a predicate (`history.looks_like_entry`), then caches the offset per block in `_blocks`, retrying later if it fails |
+
+An Engage reader needs exactly this, plus one step Three Houses never takes: the **first** pointer. Three Houses' roster
+sits at `main + VERSIONS[...]` offsets; an IL2CPP game's units hang off a class's static fields, whose address is
+itself read from the class's runtime data. A stage-0 finding would give a fixed chain per build ID
+(`main + a → +b → +c`), which fits `GameVersion` as a tuple of offsets instead of one. The predicate that checks each
+hop (as `looks_like_entry` does for history entries) is what keeps a stale chain from reading garbage after a game
+update: a unit object whose class pointer or level field doesn't make sense stops the read rather than shows nonsense.
+
+So `_switch_host` and the block cache move out of `fe3h.py` into the console layer with the architecture plan, and a
+`follow(chain, check)` helper on top of them is the only new reading primitive Engage needs.
+
+### Per-game unit shape
+
+The frontend's unit model is Three Houses': `reference/types.ts` fixes `STAT_KEYS` to
+`hp, str, mag, dex, spd, lck, def, res, cha` and `SKILL_KEYS` to the eleven Three Houses skills.
+
+| | Three Houses | Engage (to confirm) | Three Hopes (to confirm) |
+|---|---|---|---|
+| Stats | `hp str mag dex spd lck def res cha` | HP Str Mag Dex Spd Def Res Lck Bld, Mov: Build in place of Charm | Close to Three Houses' set |
+| Progress per weapon | Eleven skill ranks with points | Weapon proficiencies per class, no points; ranks on the class | Skill ranks like Three Houses' |
+| Equipment beyond items | Battalion, equipped ability slots | An emblem ring (one of twelve), a bond ring, inherited skills | Battalions, strongholds |
+| Score | eBST over nine stats | Needs its own; Build changes weight and weapon speed | Possibly close to eBST |
+
+Engage needs the architecture plan's per-game key tables as much as the DS and 3DS games do; Three Hopes may reuse
+most of Three Houses' keys, which is a reason to check its roster first in stage 0 (Verify first, 4).
+
 ## Stage 0 toolkit: probing a new game with what exists
 
 The tools that found Three Houses' fields can probe another game with small changes, before any reader is written:
@@ -96,6 +132,32 @@ The tools that found Three Houses' fields can probe another game with small chan
 
 None of these touch the running app or Three Houses' reading. Each still needs the maintainer's own copy of the game
 and a session in front of it, so stage 0 stays the maintainer's call.
+
+## Recording and tests without the game
+
+Each stage tests like Three Houses does today: captures from the maintainer's own game stay outside the repository
+behind the `needs_captures` marker (`tests/conftest.py`, `tests/helpers/captures.py`), and CI runs on synthetic
+memory. For Engage that means a fake process (a `ProcessMemory` whose `regions()` and `read()` serve a `bytearray`)
+holding a made-up main program with a `MOD0` header and a build ID, and a chain of made-up objects at heap addresses:
+the tests cover a chain followed to the units, a chain broken at each hop (stops, reads nothing), a build ID that isn't
+known (not read), and the unit decoder. For the paged Ryujinx layout the fake process splits that memory into 2 MiB
+blocks at scattered host addresses, so `follow` is tested through the block cache too.
+
+## Stage 0: a time-boxed spike for Engage
+
+One session with the maintainer's own Engage dump in Eden, nothing merged:
+
+1. Read the main program's build ID with `gamefiles/nso.py` from the dump, and confirm `_find_main`'s `MOD0` search
+   finds Engage's main program in Eden. **Exit**: the build ID read from memory matches the dump's.
+2. Confirm the engine: IL2CPP's `global-metadata.dat` in the RomFS (if it is there, class and field names can be
+   listed from the player's own copy, never committed).
+3. Find one unit's HP and level by value search at its status screen, then walk back to a pointer that leads to it
+   from the main program, and repeat after restarting Eden. **Exit**: the same chain finds three units after a restart.
+4. Write it to `docs/game-memory-engage.md`, with how each step was confirmed and the dead ends.
+
+If step 3 finds no stable chain, the reader searches the heap for unit objects the way Three Houses finds battle copies
+(`_find_battle_copies`, a fixed pattern plus a plausibility check), and stage 2's risk is restated before it is
+proposed.
 
 ## Real hardware
 
@@ -127,3 +189,5 @@ Engage when it is running, so it can wait for stage 0.
 3. Engage's unit and ring structures (stage 0).
 4. Whether Three Hopes keeps a roster structure close to Three Houses' (shared developer lineage), or nothing carries
    over.
+5. Engage's engine (IL2CPP metadata present in the dump) and its stat set, including whether Build replaces Charm.
+6. Whether a pointer chain from the main program to the units survives a restart and a save load in Eden and Ryujinx.
