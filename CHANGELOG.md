@@ -8,6 +8,7 @@
 - History, Export Team and the active run on the Runs page show its battles straight away, from the same read as the Roster, and Export Team's statistics refresh when a battle ends while it is open. If the battles can't be read, each says so with Try again instead of an empty list.
 - The live battle map shows the game's own danger zones: every enemy's range in purple while the Danger Area is on in the game (ZR), and the ranges of the enemies you've selected in the game (A) in red. Weapons and magic are counted; combat arts and gambits that change range aren't.
 - Renaming a run on the Runs page shows Undo, which puts the old name back.
+- The Runs page is quieter and tighter: a run's ruleset marks only the rules it checks (Kept, or the battles that broke them), and Compare runs has one scroll bar, closer rows and its figures given the width.
 - Importing game files from NSP files starts filled in from the emulator you already use: prod.keys from Eden's or Ryujinx's folder, and Three Houses' base game, update and DLC from the game folders it lists, with a note saying where they came from. Only the file paths are read; check them, or clear them and choose your own.
 - Apply to all units in Settings → eBST shows Undo, which gives every unit back its own eBST setup and the playthrough its previous default.
 - A recorded battle opens on the tab you last chose there: Overview, Units or More Stats.
