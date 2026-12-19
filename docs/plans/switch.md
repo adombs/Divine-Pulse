@@ -14,7 +14,7 @@ The hardest, most platform-specific part of Divine Pulse is already built for th
 | Finding the Switch's memory in Eden (fastmem views) | `gamemem/emulators.py`, `Fastmem` | No |
 | The same in Ryujinx, Ryubing and Astris (guest RAM block) | `gamemem/ryujinx.py`, `GuestRam` | No |
 | Process memory on Windows, macOS (signed helper) and Linux | `system/memory*.py`, `system/macos/dp_memreader.c` | No |
-| Telling games apart | The main program is found by its `MOD0` header (`gamemem/fe3h.py`, `MODULE_HEADER`), which every Switch program has | Needs a build ID check: `gamefiles/nso.py` reads a main program's `build_id` already |
+| Telling games apart | The main program is found by its `MOD0` header (`gamemem/fe3h.py`, `MODULE_HEADER`), which every Switch program has, then matched against Three Houses' known build IDs (`VERSIONS`, `_find_main`); every read checks the build ID again (`_read_once`) | The check exists; only the list of build IDs is per game. `gamefiles/nso.py` reads a dump's `build_id` for a new game's list |
 | Importing game files from a dump | `gamefiles/` (NSP unpacking, title IDs in `dump.py`) | Unpacking is general; the extractors are Three Houses' |
 
 So a second Switch game starts at its own reader and tables, not at memory access. On `release/2.0.0`, the game list
@@ -56,14 +56,15 @@ player away from the PC can still get.
 | Stage | What | Size | Risk |
 |---|---|---|---|
 | 0 | Probe Engage (as `other-games.md` stage 0): a memory map like `docs/game-memory.md` | Medium to large | Needs the maintainer's copy and time |
-| 1 | Build ID check so Three Houses' reader never reads Engage, and Engage is "detected" | Small | Low |
+| 1 | Engage is "detected": its build IDs in the game list, so the app names it instead of saying Three Houses isn't running | Small | Low |
 | 2 | Engage roster: units, classes, rings, inherited skills | Large | Medium |
 | 3 | Engage battles: the log and map first | Large | Medium to high |
 | 4 | Three Hopes roster and progress, no battles | Medium | Medium |
 | 5 | Warriors, if players ask | Medium | Medium |
 
-Stage 1 is worth doing early on its own: it protects Three Houses players who also own Engage from a reader mistaking
-one main program for the other.
+Three Houses' reader can't mistake Engage for Three Houses today: `_find_main` accepts a main program only when its
+build ID is one of `VERSIONS`, and `_read_once` checks it again before every read. Stage 1 is only about naming
+Engage when it is running, so it can wait for stage 0.
 
 ## Verify first
 
