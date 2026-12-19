@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { expectedGains, growthLookup, growthLuck, levelUpChances, luckByUnit, luckKind, luckLabel, points } from "../src/growthLuck.ts";
+import { expectedGains, growthLookup, growthLuck, levelUpChances, luckByUnit, luckKind, luckLabel, points, shownLuckFilter } from "../src/growthLuck.ts";
 
 const stats = (o = {}) => ({ hp: 0, str: 0, mag: 0, dex: 0, spd: 0, lck: 0, def: 0, res: 0, cha: 0, ...o });
 const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} should be ${b}`);
@@ -162,4 +162,13 @@ test("a recording with level-ups but no level_up events is left out, not read fr
   assert.equal(luck.counted, 1);
   assert.equal(luck.skipped, 2);
   assert.equal(luck.actual, 1);
+});
+
+test("the kept luck filter applies only once there is luck to show", () => {
+  const some = new Map([["u1", {}]]);
+  assert.equal(shownLuckFilter("lucky", some), "lucky");
+  assert.equal(shownLuckFilter("unlucky", some), "unlucky");
+  // Still being read, or a run with no level-ups yet: everyone is listed.
+  assert.equal(shownLuckFilter("lucky", null), "all");
+  assert.equal(shownLuckFilter("unlucky", new Map()), "all");
 });
