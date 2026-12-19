@@ -26,8 +26,8 @@ from ..domain.battle import (
     BattleSample,
     WEAPONS,
     CONSUMABLES,
-    _uses_by_item,
-    _spent,
+    uses_by_item,
+    uses_spent,
     power,
 )
 from ..domain.units import byleth_look
@@ -649,11 +649,11 @@ class ReplayBuilder:
         if not before.spells or not after.spells:
             return False  # the unit's battle record wasn't read for one of the samples: nothing to compare
         unit.weapon_uses = max(
-            0, unit.weapon_uses + _spent(_uses_by_item(before.items, WEAPONS), _uses_by_item(after.items, WEAPONS))
+            0, unit.weapon_uses + uses_spent(uses_by_item(before.items, WEAPONS), uses_by_item(after.items, WEAPONS))
         )
         unit.item_uses = max(
             0,
-            unit.item_uses + _spent(_uses_by_item(before.items, CONSUMABLES), _uses_by_item(after.items, CONSUMABLES)),
+            unit.item_uses + uses_spent(uses_by_item(before.items, CONSUMABLES), uses_by_item(after.items, CONSUMABLES)),
         )
         if len(before.spells) != len(after.spells):
             return False
