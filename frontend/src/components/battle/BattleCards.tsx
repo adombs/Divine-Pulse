@@ -105,7 +105,7 @@ export function BattleCards({ history, live, roster, part2, broke = null, onOpen
   const [open, setOpen] = useState(false);
   // Stable, so the window doesn't take focus back from its search box on every keystroke.
   const close = useCallback(() => setOpen(false), []);
-  const heading = <span className="history-stats-heading">Battles{onStats && <button type="button" className="btn small" onClick={onStats} aria-label="Run battle statistics"><Icon name={CONCEPT_ICON.history} /> Stats</button>}</span>;
+  const heading = <span className="history-stats-heading">Battles{onStats && <button type="button" className="btn small" onClick={onStats} aria-label="Run battle statistics"><Icon name={CONCEPT_ICON.growth} /> Stats</button>}</span>;
   if (history === null) return <Section title={heading}><p className="muted" role="status">Loading battles…</p></Section>;
   if (!live && history.length === 0)
     return (

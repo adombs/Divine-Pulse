@@ -39,7 +39,7 @@ export function ChronicleButton({ battles, units, onOpen }: Props) {
   return (
     <>
       <button type="button" className="btn small" onClick={() => setOpen(true)} disabled={!any} title={any ? "The run's story, battle by battle" : "Record a battle first"}>
-        <Icon name={CONCEPT_ICON.history} /> Chronicle
+        <Icon name={CONCEPT_ICON.chronicle} /> Chronicle
       </button>
       {open && battles && <ChronicleWindow battles={battles} units={units} onOpen={(b) => { setOpen(false); onOpen(b); }} onClose={() => setOpen(false)} />}
     </>
@@ -128,7 +128,7 @@ function ChronicleWindow({ battles, units, onOpen, onClose }: Props & { battles:
       open
       onClose={() => { if (saving !== "working") onClose(); }}
       title="Run chronicle"
-      icon={<Icon name={CONCEPT_ICON.history} />}
+      icon={<Icon name={CONCEPT_ICON.chronicle} />}
       wide
       className="run-chronicle"
       actions={
