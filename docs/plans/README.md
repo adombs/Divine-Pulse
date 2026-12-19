@@ -20,6 +20,7 @@ plan says what to verify first.
 | [Switch](switch.md) | Engage, Three Hopes and Warriors on Eden and the Ryujinx family: what is already game-free, telling games apart by build ID, real hardware, order |
 | [Switch 2](switch-2.md) | Fortune's Weave and Switch games on a Switch 2: nothing to read yet, what could work without memory access, and what to add when an emulator appears |
 | [Mobile](mobile.md) | Divine Pulse on a phone or tablet: a companion view first (pairing, the live stream, phone layouts, stages), then what else is possible |
+| [Testing many games](testing.md) | How tests work for Three Houses today (synthetic data, stand-in emulators, captures) and what each new game needs, with shared checks every game passes |
 | [Build order](build-order.md) | The order to build all of this in, with size and risk |
 
 [Supporting other Fire Emblem games](../other-games.md) is the earlier, single-game version of this; these plans
