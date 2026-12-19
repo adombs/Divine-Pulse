@@ -3,7 +3,7 @@ import "./character/panels.css";
 import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Icon, IconButton } from "./Icon";
 import { BeforeBattleButton } from "./BeforeBattle";
-import { api, LABELS, RunSummary, STAT_KEYS, StatKey, Unit, VALUE_KEYS, ValueKey } from "../api";
+import { api, LABELS, type Battle, RunSummary, STAT_KEYS, StatKey, Unit, VALUE_KEYS, ValueKey } from "../api";
 import { characterKeyOfUnit } from "../portraits";
 import { useNav } from "../nav";
 import { searchMatches } from "../fuzzy";
@@ -57,6 +57,8 @@ import { SCORE_EXPLANATION, fmtScore } from "../score";
 import { readRosterView, type RosterView } from "../rosterView";
 import { luckKind, luckLabel, points, type Luck } from "../growthLuck";
 import { useRunGrowthLuck } from "../useRunGrowthLuck";
+import { useRunBattles } from "../runBattles";
+import { ClassHistoryPanel } from "./character/ClassHistoryPanel";
 
 type SortKey = "name" | "ebst" | "score" | "luck" | ValueKey;
 type Mode = "base" | "displayed";
@@ -181,6 +183,8 @@ export function Dashboard({ run, units, flashKey, part2, onGoToRuns, toasts, bat
   const [filter, setFilter] = useState("");
   const [luckFilter, setLuckFilter] = useState<LuckFilter>("all");
   const rosterKeys = useMemo(() => new Set(units.map((u) => u.key)), [units]);
+  const battlesRead = useRunBattles(run?.id ?? null, battleVersion);
+  const runBattles = battlesRead.state === "ready" ? battlesRead.battles : null;
   const luck = useRunGrowthLuck(run?.id ?? null, battleVersion, rosterKeys);
   const nav = useNav();
   const selected = nav.route.id ?? null;
@@ -380,6 +384,7 @@ export function Dashboard({ run, units, flashKey, part2, onGoToRuns, toasts, bat
               unit={current}
               units={planOrder}
               runId={run.id}
+              battles={runBattles}
               mode={mode}
               lens={lens}
               part2={part2}
@@ -606,9 +611,11 @@ interface CardProps {
   toasts: ToastState;
   /** The unit's Roster marks as they stand (saving included), drawn left of the name in the Name field. */
   marks: Mark[];
+  /** The run's battles, for the Class history; null while they're read. */
+  battles: Battle[] | null;
 }
 
-function UnitCard({ unit, units, runId, mode, lens, part2, toasts, marks }: CardProps) {
+function UnitCard({ unit, units, runId, mode, lens, part2, toasts, marks, battles }: CardProps) {
   const left: StatKey[] = ["str", "mag", "dex", "spd"];
   const right: StatKey[] = ["lck", "def", "res", "cha"];
   const values = valuesFor(unit, mode);
@@ -893,6 +900,8 @@ function UnitCard({ unit, units, runId, mode, lens, part2, toasts, marks }: Card
       <Section title="Class Mastery" icon={CONCEPT_ICON.mastery} summary={unit.mastered_classes ? plural(unit.mastered_classes.length, "class", "classes") : "Not read yet"}>
         <ClassMasteryPanel unit={unit} />
       </Section>
+
+      <ClassHistoryPanel unitKey={unit.key} battles={battles} />
 
       {unit.boosted_unexplained.length > 0 && (
         <p className="notice">
