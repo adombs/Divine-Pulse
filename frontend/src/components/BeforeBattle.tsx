@@ -6,11 +6,12 @@
 import { CONCEPT_ICON } from "../icons/concepts";
 import "./before-battle.css";
 import { useMemo } from "react";
-import type { Battle, Unit } from "../api";
+import type { Unit } from "../api";
 import { useRosterWindow } from "../useRosterWindow";
 import { useRunBattles } from "../runBattles";
 import { armyHealingLine, beforeBattleChecks, readLimits, type BeforeBattleLimits, type CheckKind } from "../beforeBattle";
 import { useKept } from "../keptChoices";
+import { lastLevels } from "../classTakers";
 import { characterKeyOfUnit } from "../portraits";
 import { useReference } from "../reference/types";
 import { battalionReference } from "../reference/battalions";
@@ -53,14 +54,6 @@ export function BeforeBattleButton(props: Props) {
       {open && <BeforeBattleWindow {...props} onOpen={props.onOpen} onClose={() => setOpen(false)} />}
     </>
   );
-}
-
-/** Each unit's level in the last finished battle it was in. */
-function lastLevels(battles: readonly Battle[]): Map<string, number> {
-  const out = new Map<string, number>();
-  const done = battles.filter((b) => b.ended_at && !b.active).sort((a, b) => a.started_at.localeCompare(b.started_at));
-  for (const b of done) for (const u of b.units) if (!u.guest) out.set(u.key, u.level);
-  return out;
 }
 
 function BeforeBattleWindow({ units, runId, part2, battleVersion, onOpen, onClose }: Props & { onClose: () => void }) {

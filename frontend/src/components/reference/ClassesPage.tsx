@@ -22,6 +22,9 @@ import { StepSlider } from "../Slider";
 import { WEAPON_RANKS, withinWeaponRank, type WeaponRank } from "../../reference/weaponRanks";
 import { readKeptList, readKeptOne, useKept } from "../../keptChoices";
 import { SkillChips } from "./SkillChips";
+import { classTakers, lastLevels, type ClassTaker } from "../../classTakers";
+import { useRunBattles } from "../../runBattles";
+import { characterKeyOfUnit } from "../../portraits";
 import {
   Character,
   ClassStats,
@@ -73,6 +76,10 @@ const COLS: ColKey[] = [...STAT_KEYS, "mv"];
 interface Props {
   units: Unit[];
   part2: boolean;
+  /** The loaded run, whose battles give its units' levels; null without one. */
+  runId?: string | null;
+  /** Changes when a battle ends, to read the levels again. */
+  battleVersion?: number;
 }
 
 
@@ -176,12 +183,12 @@ export function classesTabCounts(data: ReferenceData | null, showStoryClasses: b
 }
 
 /** One of the Archive's classes and gear tabs. */
-export function ClassesView({ tab, data, units, part2 }: Props & { tab: ClassesTab; data: ReferenceData }) {
+export function ClassesView({ tab, data, units, part2, runId = null, battleVersion = 0 }: Props & { tab: ClassesTab; data: ReferenceData }) {
   const nav = useNav();
   if (import.meta.env.DEV) assertClassSpriteRotation(data.classes, data.characters);
   const q = nav.route.q ?? "";
   return tab === "classes" ? (
-    <ClassTable data={data} units={units} part2={part2} />
+    <ClassTable data={data} units={units} part2={part2} runId={runId} battleVersion={battleVersion} />
   ) : tab === "arts" ? (
     <ArtsTable key={q} data={data} initial={q} />
   ) : tab === "magic" ? (
@@ -216,7 +223,7 @@ function Requirements({ c }: { c: GameClass }) {
   );
 }
 
-function ClassTable({ data, units, part2 }: { data: ReferenceData } & Props) {
+function ClassTable({ data, units, part2, runId = null, battleVersion = 0 }: { data: ReferenceData } & Props) {
   const nav = useNav();
   const [showStoryClasses] = useSpoiler("storyClasses");
   const availableClasses = data.classes.filter((c) => showStoryClasses || !isStoryClass(c.name));
@@ -262,7 +269,7 @@ function ClassTable({ data, units, part2 }: { data: ReferenceData } & Props) {
   const current = availableClasses.find((c) => c.name === wanted) ?? rows[0] ?? null;
 
   const detail = current && (
-    <ClassCard key={current.name} c={current} data={data} units={units} part2={part2} sprites={sprites} />
+    <ClassCard key={current.name} c={current} data={data} units={units} part2={part2} sprites={sprites} runId={runId} battleVersion={battleVersion} />
   );
 
   return (
@@ -407,12 +414,16 @@ function ClassCard({
   units,
   part2,
   sprites,
+  runId,
+  battleVersion,
 }: {
   c: GameClass;
   data: ReferenceData;
   units: Unit[];
   part2: boolean;
   sprites: SpriteIndex | null;
+  runId: string | null;
+  battleVersion: number;
 }) {
   const [people] = usePeopleFilters();
   const runKeys = runCharacterKeys(units);
@@ -448,6 +459,7 @@ function ClassCard({
 
         <Section title="Units" icon={CONCEPT_ICON.roster}>
           <>
+            {runId && units.length > 0 && <ClassRunTakers c={c} data={data} units={units} runId={runId} battleVersion={battleVersion} />}
             <WhoFilters />
             {starters.length > 0 && (
               <>
@@ -469,6 +481,59 @@ function ClassCard({
         </Section>
       </div>
     </DetailCard>
+  );
+}
+
+/** What one unit still needs for the class: the ranks, then the level. */
+function takerNeeds(c: GameClass, t: ClassTaker): string {
+  const ranks = t.missing.map((m) => `${SKILL_LABEL[m.skill]} ${m.rank}`).join(c.requirement_any ? " or " : ", ");
+  const level = t.levelShort ? `level ${c.level} (now ${t.level})` : "";
+  return [ranks, level].filter(Boolean).join(", ");
+}
+
+/**
+ * The class's card in the Archive, This run: who of the loaded run's living units could take its exam today, who is
+ * one step short and what that step is, and who is in it or has mastered it. Levels come from the run's battles; while
+ * they are read, or if they can't be, only the skill ranks are checked.
+ */
+function ClassRunTakers({ c, data, units, runId, battleVersion }: { c: GameClass; data: ReferenceData; units: Unit[]; runId: string; battleVersion: number }) {
+  const read = useRunBattles(runId, battleVersion);
+  const levels = useMemo(() => (read.state === "ready" ? lastLevels(read.battles) : null), [read]);
+  const takers = useMemo(() => classTakers(units, c, {
+    characterKey: characterKeyOfUnit,
+    character: (u) => data.characters.find((ch) => ch.key === characterKeyOfUnit(u)),
+    levelOf: (u) => levels?.get(u.key),
+  }), [units, c, data.characters, levels]);
+  const names = (list: { unit: Unit }[]) => list.map(({ unit }, i) => (
+    <Fragment key={unit.key}>{i > 0 && ", "}<UnitLink unitKey={unit.key} name={unit.name} /></Fragment>
+  ));
+  const inClass = takers.has.filter((h) => !h.mastered);
+  const mastered = takers.has.filter((h) => h.mastered);
+  const none = !takers.ready.length && !takers.short.length && !takers.has.length;
+  return (
+    <div className="class-run">
+      <h3 className="class-subhead">This run</h3>
+      {none ? (
+        <p className="muted small">Nobody in the run is ready or one step away.</p>
+      ) : (
+        <dl className="class-run-list">
+          {takers.ready.length > 0 && <><dt>Ready</dt><dd>{names(takers.ready)}</dd></>}
+          {takers.short.length > 0 && (
+            <>
+              <dt>One step short</dt>
+              <dd>
+                <ul className="class-run-short">
+                  {takers.short.map((t) => <li key={t.unit.key}><UnitLink unitKey={t.unit.key} name={t.unit.name} />: needs {takerNeeds(c, t)}</li>)}
+                </ul>
+              </dd>
+            </>
+          )}
+          {inClass.length > 0 && <><dt>In this class</dt><dd>{names(inClass)}</dd></>}
+          {mastered.length > 0 && <><dt>Mastered</dt><dd>{names(mastered)}</dd></>}
+        </dl>
+      )}
+      {read.state === "error" && <p className="muted small">Levels couldn't be read from the run's battles, so only skill ranks are checked.</p>}
+    </div>
   );
 }
 
