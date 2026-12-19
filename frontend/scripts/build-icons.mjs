@@ -50,6 +50,7 @@ const ICONS = {
   edit: ["pencil-simple"],
   delete: ["trash"],
   done: ["check-circle"],
+  checklist: ["list-checks"],
   info: ["info"],
   warning: ["warning", "fill"],
   section: ["gear-six", "fill"],

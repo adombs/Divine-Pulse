@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { armyHealingLine, beforeBattleChecks, DEFAULT_LIMITS, readLimits } from "../src/beforeBattle.ts";
+import { armyHealingLine, beforeBattleChecks, DEFAULT_LIMITS, readLimits, withoutArmyHealing } from "../src/beforeBattle.ts";
 
 const item = (name, uses, full, kind = "weapon") => ({ id: 1, name, kind, uses, full });
 const vulnerary = item("Vulnerary", 3, 3, "item");
@@ -89,7 +89,7 @@ test("the army line when nobody can heal", () => {
   const sword = { inventory: [weapon("Iron Sword", "sword")] };
   const line = armyHealingLine([unit("a", sword), unit("b", sword)]);
   assert.equal(line?.kind, "healing");
-  assert.match(line.text, /^Nobody in the army can heal/);
+  assert.match(line.text, /^The army has no healing/);
   // A healing item with uses left, or a healing spell, is enough.
   assert.equal(armyHealingLine([unit("a", sword), unit("b")]), null);
   assert.equal(armyHealingLine([unit("a", sword), unit("b", { inventory: [item("Heal", 3, 3, "spell")] })]), null);
@@ -98,4 +98,13 @@ test("the army line when nobody can heal", () => {
   assert.notEqual(armyHealingLine([unit("a", sword), unit("b", { death: { battle_id: "b1" } })]), null);
   assert.equal(armyHealingLine([unit("a", { inventory: undefined })]), null);
   assert.equal(armyHealingLine([unit("a", sword)], { ...DEFAULT_LIMITS, armyHealing: false }), null);
+});
+
+test("the army line stands in for each unit's missing healing item", () => {
+  const sword = { inventory: [weapon("Iron Sword", "sword")] };
+  const worn = { inventory: [weapon("Iron Sword", "sword", 2)] };
+  const checks = beforeBattleChecks([unit("a", sword), unit("b", worn)], lookup());
+  assert.deepEqual(checks.map((c) => c.lines.map((l) => l.kind)), [["healing"], ["uses", "healing"]]);
+  // a had only the healing line, so a goes; b keeps what is still its own.
+  assert.deepEqual(withoutArmyHealing(checks).map((c) => [c.unit.key, c.lines.map((l) => l.kind)]), [["b", ["uses"]]]);
 });

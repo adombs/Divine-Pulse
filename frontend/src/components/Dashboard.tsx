@@ -423,7 +423,7 @@ export function Dashboard({ run, units, flashKey, part2, onGoToRuns, toasts, bat
             </span>
           )}
           {units.length > 0 && <MarkMenu units={planOrder} marksOf={marksOf} part2={part2} onChange={saveMarks} onClearAll={clearAllMarks} />}
-          {units.length > 0 && <TeamPlanButton units={planOrder} runId={run.id} part2={part2} toasts={toasts} />}
+          {units.length > 0 && <TeamPlanButton units={planOrder} runId={run.id} part2={part2} toasts={toasts} battleVersion={battleVersion} />}
           {units.length > 0 && (
             <CompareUnitsButton
               units={planOrder}

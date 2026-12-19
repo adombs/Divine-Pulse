@@ -11,7 +11,7 @@ import { nextChapterClears } from "../nextChapter";
 import { battleName, missionChapter } from "./battle/scenarios";
 import { useRosterWindow } from "../useRosterWindow";
 import { useRunBattles } from "../runBattles";
-import { armyHealingLine, beforeBattleChecks, readLimits, type BeforeBattleLimits, type CheckKind } from "../beforeBattle";
+import { armyHealingLine, beforeBattleChecks, readLimits, withoutArmyHealing, type BeforeBattleLimits, type CheckKind } from "../beforeBattle";
 import { useKept } from "../keptChoices";
 import { lastLevels } from "../classTakers";
 import { characterKeyOfUnit } from "../portraits";
@@ -51,7 +51,7 @@ export function BeforeBattleButton(props: Props) {
   return (
     <>
       <button type="button" className="btn small" onClick={() => setOpen(true)} title="What to sort out before deploying">
-        <Icon name={CONCEPT_ICON.battle} /> Before battle
+        <Icon name={CONCEPT_ICON.checklist} /> Before battle
       </button>
       {open && <BeforeBattleWindow {...props} onOpen={props.onOpen} onClose={() => setOpen(false)} />}
     </>
@@ -65,7 +65,7 @@ function BeforeBattleWindow({ units, runId, part2, battleVersion, onOpen, onClos
   const levels = useMemo(() => (done ? lastLevels(done) : null), [done]);
   const ref = useReference();
   const ranks = useMemo(() => new Map((ref?.items ?? []).filter((i) => i.rank).map((i) => [i.name, i.rank!] as const)), [ref]);
-  const checks = useMemo(() => beforeBattleChecks(units, {
+  const unitChecks = useMemo(() => beforeBattleChecks(units, {
     character: (u) => ref?.characters.find((c) => c.key === characterKeyOfUnit(u)),
     characterKey: characterKeyOfUnit,
     classes: ref?.classes ?? [],
@@ -75,6 +75,8 @@ function BeforeBattleWindow({ units, runId, part2, battleVersion, onOpen, onClos
     rankOf: (name) => ranks.get(name),
   }, limits), [units, ref, levels, limits, ranks]);
   const army = useMemo(() => armyHealingLine(units, limits), [units, limits]);
+  // Once the army's line says nobody can heal, each unit's "No healing item" would only repeat it.
+  const checks = useMemo(() => (army ? withoutArmyHealing(unitChecks) : unitChecks), [army, unitChecks]);
   const count = checks.reduce((n, c) => n + c.lines.length, 0) + (army ? 1 : 0);
 
   const number = (label: string, value: number, max: number, suffix: string, set: (n: number) => void) => (
@@ -96,7 +98,7 @@ function BeforeBattleWindow({ units, runId, part2, battleVersion, onOpen, onClos
       open
       onClose={onClose}
       title="Before battle"
-      icon={<Icon name={CONCEPT_ICON.battle} />}
+      icon={<Icon name={CONCEPT_ICON.checklist} />}
       wide
       className="before-battle"
       footer={
@@ -118,7 +120,7 @@ function BeforeBattleWindow({ units, runId, part2, battleVersion, onOpen, onClos
       ) : (
         <>
           <p className="before-battle-count" role="status">{plural(count, "thing")} to sort out{checks.length ? `, for ${plural(checks.length, "unit")}` : ""}</p>
-          {army && <p className="before-battle-army before-battle-healing"><Icon name={ICON.healing} /> <LinkedDescription text={army.text} /></p>}
+          {army && <p className="before-battle-army before-battle-healing"><Icon name={ICON.healing} /><span><LinkedDescription text={army.text} /></span></p>}
           <ul className="before-battle-units">
             {checks.map(({ unit, lines }) => (
               <li key={unit.key}>
