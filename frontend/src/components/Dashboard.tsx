@@ -12,7 +12,7 @@ import { passes, usePeopleFilters } from "../filters";
 import { heightOf, isFemale, useReference } from "../reference/types";
 import { crestLabel } from "../reference/crests";
 import { PeopleFilterChips, PeopleFilterFields, usePeopleFilterCount } from "./PeopleFilters";
-import { Dropdown, FilterMenu, NoMatches, SearchBox, Segmented, compareValues, useSort } from "./common";
+import { Dropdown, FilterChip, FilterMenu, NoMatches, SearchBox, Segmented, compareValues, useSort } from "./common";
 import { AbilityLink, ArtLink, CharLink, ClassLink, CrestLink, ItemLink, SpellLink } from "./Links";
 import { AbilityIcon, ArtIcon, ItemIcon } from "../reference/icons";
 import { SkillIcon } from "./SkillIcon";
@@ -54,9 +54,10 @@ import { ArmoryButton } from "./Armory";
 import { usePageKeys } from "./Shortcuts";
 import { openRosterWindow } from "../useRosterWindow";
 import { RecruitmentButton } from "./Recruitment";
+import { RosterMore } from "./RosterMore";
 import { SCORE_EXPLANATION, fmtScore } from "../score";
 import { readHiddenColumns, readRosterView, type RosterView } from "../rosterView";
-import { LUCK_FILTERS, luckKind, luckLabel, points, shownLuckFilter, type Luck, type LuckFilter } from "../growthLuck";
+import { LUCK_FILTERS, clearWithLuck, luckFilterCount, luckKind, luckLabel, points, shownLuckFilter, type Luck, type LuckFilter } from "../growthLuck";
 import { useRunGrowthLuck } from "../useRunGrowthLuck";
 import { useRunBattles } from "../runBattles";
 import { ClassHistoryPanel } from "./character/ClassHistoryPanel";
@@ -374,10 +375,35 @@ export function Dashboard({ run, units, flashKey, part2, onGoToRuns, toasts, bat
         title="Roster"
         actions={
           <>
-            {units.length > 0 && <RecruitmentButton units={units} runId={run.id} route={run.route} part2={part2} battleVersion={battleVersion} />}
-            {units.length > 0 && <ArmoryButton units={planOrder} onOpen={(key) => setSelected(key)} />}
-            {units.length > 0 && <BeforeBattleButton units={planOrder} runId={run.id} part2={part2} battleVersion={battleVersion} onOpen={(key) => setSelected(key)} />}
-            <TeamExportButton run={run} units={[...sorted, ...units.filter((u) => !sorted.includes(u))]} part2={part2} battleVersion={battleVersion} />
+            {/* Every Roster window, most used first; in a narrow window the last three fold into More (styles.css). */}
+            {units.length > 0 && (
+              <>
+                <BeforeBattleButton units={planOrder} runId={run.id} part2={part2} battleVersion={battleVersion} onOpen={(key) => setSelected(key)} />
+                <TeamPlanButton units={planOrder} runId={run.id} part2={part2} toasts={toasts} battleVersion={battleVersion} />
+                <CompareUnitsButton
+                  units={planOrder}
+                  runId={run.id}
+                  current={current?.key ?? null}
+                  part2={part2}
+                  valuesOf={(u) => valuesFor(u, mode)}
+                  ebstOf={(u) => resultFor(u, mode, lens).ebst}
+                  fmtEbst={fmtEbst}
+                  valuesLabel={mode === "base" ? "Base values" : "On screen"}
+                  lensName={lens?.name ?? null}
+                  battleVersion={battleVersion}
+                />
+                <span className="roster-fold">
+                  <RecruitmentButton units={units} runId={run.id} route={run.route} part2={part2} battleVersion={battleVersion} />
+                </span>
+                <span className="roster-fold">
+                  <ArmoryButton units={planOrder} onOpen={(key) => setSelected(key)} />
+                </span>
+              </>
+            )}
+            <span className={units.length > 0 ? "roster-fold" : undefined}>
+              <TeamExportButton run={run} units={[...sorted, ...units.filter((u) => !sorted.includes(u))]} part2={part2} battleVersion={battleVersion} />
+            </span>
+            {units.length > 0 && <RosterMore />}
           </>
         }
         status={
@@ -411,42 +437,43 @@ export function Dashboard({ run, units, flashKey, part2, onGoToRuns, toasts, bat
         <div className="toolbar">
           <span className="toolbar-count">{plural(sorted.length, "Unit")}</span>
           <SearchBox placeholder="Search name or class" value={filter} onChange={setFilter} />
-          <FilterMenu count={peopleCount} onClear={clearPeople} chips={<PeopleFilterChips fields={["affiliation", "status"]} />}>
+          <FilterMenu
+            count={peopleCount + luckFilterCount(luckFilter)}
+            onClear={() => clearWithLuck(clearPeople, keptLuck, setLuckFilter)}
+            chips={
+              <>
+                <PeopleFilterChips fields={["affiliation", "status"]} />
+                {luckFilter !== "all" && (
+                  <FilterChip onClear={() => setLuckFilter("all")}>{luckFilter === "lucky" ? "Lucky" : "Unlucky"}</FilterChip>
+                )}
+              </>
+            }
+          >
             <PeopleFilterFields fields={["affiliation", "status"]} />
+            {units.length > 0 && (
+              <fieldset className="checklist roster-luck-field">
+                <legend>Level-up luck</legend>
+                <Segmented
+                  label="Level-up luck"
+                  value={luckFilter}
+                  onChange={setLuckFilter}
+                  disabled={!luck || luck.size === 0}
+                  options={[
+                    ["all", "All units"],
+                    ["lucky", "Lucky", "Units at least 1 stat point over what their growth rates expected"],
+                    ["unlucky", "Unlucky", "Units at least 1 stat point under what their growth rates expected"],
+                  ]}
+                />
+                {(!luck || luck.size === 0) && <p className="muted small">Once the run has level-ups in recorded battles.</p>}
+              </fieldset>
+            )}
           </FilterMenu>
-          {units.length > 0 && (
-            <Segmented
-              label="Level-up luck"
-              value={luckFilter}
-              onChange={setLuckFilter}
-              options={[
-                ["all", "All units"],
-                ["lucky", "Lucky", "Units at least 1 stat point over what their growth rates expected"],
-                ["unlucky", "Unlucky", "Units at least 1 stat point under what their growth rates expected"],
-              ]}
-            />
-          )}
           {units.length > 0 && (
             <span className="battle-filter" title="Compare everyone with the same offense and defense types">
               <Switch checked={compare.on} onChange={(on) => setCompare({ ...compare, on })} label="Compare as" />
             </span>
           )}
           {units.length > 0 && <MarkMenu units={planOrder} marksOf={marksOf} part2={part2} onChange={saveMarks} onClearAll={clearAllMarks} />}
-          {units.length > 0 && <TeamPlanButton units={planOrder} runId={run.id} part2={part2} toasts={toasts} battleVersion={battleVersion} />}
-          {units.length > 0 && (
-            <CompareUnitsButton
-              units={planOrder}
-              runId={run.id}
-              current={current?.key ?? null}
-              part2={part2}
-              valuesOf={(u) => valuesFor(u, mode)}
-              ebstOf={(u) => resultFor(u, mode, lens).ebst}
-              fmtEbst={fmtEbst}
-              valuesLabel={mode === "base" ? "Base values" : "On screen"}
-              lensName={lens?.name ?? null}
-              battleVersion={battleVersion}
-            />
-          )}
           {units.length > 0 && (
             <Dropdown label="Columns" badge={hiddenCols.length || undefined} small>
               <div className="roster-columns" role="group" aria-label="Columns to show">
@@ -595,6 +622,7 @@ export function Dashboard({ run, units, flashKey, part2, onGoToRuns, toasts, bat
                 onReset={() => {
                   setFilter("");
                   clearPeople();
+                  setLuckFilter("all");
                 }}
               />
             )}

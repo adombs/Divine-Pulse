@@ -2095,6 +2095,18 @@ a[href]:is(:hover, :focus-visible), :is(.ref-link, .link-btn, .who-link):is(:hov
 .people-filter-fields .checklist-items label { min-width: 0; }
 .people-filter-fields .with-crest { min-width: 0; white-space: nowrap; }
 @media (max-width: 560px) { .people-filter-fields .checklist-items { grid-template-columns: 1fr !important; } }
+/* The Roster's header: every window, with the less-used ones folded into More when there isn't room. */
+.roster-fold { display: contents; }
+.roster-more { display: none; }
+.roster-more .dropdown-panel { left: auto; right: 0; min-width: 12rem; }
+.roster-more-items { display: grid; gap: 0.3rem; }
+.roster-more-items .btn { justify-content: flex-start; width: 100%; }
+@media (max-width: 1240px) {
+  .roster-fold > .btn { display: none; }
+  .roster-more { display: block; }
+}
+.roster-luck-field .segmented { justify-self: start; }
+.roster-luck-field .muted { margin: 0.3rem 0 0; }
 
 /* Settings: a narrower label column. */
 .settings .field-row { grid-template-columns: 10rem minmax(0, 1fr); gap: 0.8rem; }
