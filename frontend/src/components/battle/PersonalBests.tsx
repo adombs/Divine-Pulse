@@ -43,12 +43,18 @@ export function PersonalBestChip({ battle }: { battle: Battle }) {
 /** A clear as the Battle page names it. */
 const nameOf = (r: BattleSummary) => battleName({ scenario: r.scenario, quest: r.quest, map_name: r.map_name, route: r.route, units: [] } as unknown as Battle).title;
 
+/** Rows shown before Show all. */
+const BESTS_SHOWN = 6;
+
 /** History's Personal bests: each battle's fewest turns and fastest clear over every run. Shown once a battle was cleared twice. */
 export function PersonalBestsSection({ version }: { version: unknown }) {
   const records = useBattleRecords(version);
   const nav = useNav();
   const bests = useMemo(() => (records ? personalBests(records).filter((b) => b.clears > 1) : []), [records]);
+  const [all, setAll] = useState(false);
   if (!bests.length) return null;
+  // A long list would push Records and Characters far down the page: the first few, then Show all.
+  const shown = all ? bests : bests.slice(0, BESTS_SHOWN);
   const open = (r: BattleSummary) => nav.go({ page: "battle", id: r.battle_id });
   const link = (r: BattleSummary, text: string) => (
     <button type="button" className="link-btn personal-best-link" onClick={() => open(r)} title={`Open it (${where(r)})`}>{text}</button>
@@ -67,7 +73,7 @@ export function PersonalBestsSection({ version }: { version: unknown }) {
             </tr>
           </thead>
           <tbody>
-            {bests.map((b) => (
+            {shown.map((b) => (
               <tr key={b.key}>
                 <td className="left"><b>{nameOf(b.latest)}</b></td>
                 <td className="left">{link(b.fewestTurns, turns(b.fewestTurns.turn))} <span className="muted small">{b.fewestTurns.run_name}</span></td>
@@ -78,6 +84,11 @@ export function PersonalBestsSection({ version }: { version: unknown }) {
           </tbody>
         </table>
       </div>
+      {bests.length > BESTS_SHOWN && (
+        <button type="button" className="btn small personal-bests-more" onClick={() => setAll((a) => !a)} aria-expanded={all}>
+          {all ? "Show fewer" : `Show all ${bests.length}`}
+        </button>
+      )}
     </Section>
   );
 }

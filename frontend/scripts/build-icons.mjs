@@ -58,6 +58,7 @@ const ICONS = {
   reset: ["arrow-counter-clockwise"],
   plan: ["strategy"],
   notes: ["note-pencil"],
+  chronicle: ["book-open-text"],
   drag: ["dots-six-vertical"],
   // What happened in a battle (the log, model.ts ICON)
   phase: ["flag"],

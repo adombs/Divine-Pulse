@@ -54,6 +54,7 @@ export const CONCEPT_ICON = {
   reset: "reset",
   plan: "plan",
   notes: "notes",
+  chronicle: "chronicle",
   drag: "drag",
   // Battle events.
   phase: "phase",
