@@ -103,3 +103,33 @@ def test_class_and_gender_are_stored_and_kept_when_not_shown():
     out = apply_unit_stats(promoted, run_with(first), TABLE)
     u = out.changes[0].after
     assert (u.class_name, u.gender) == ("Warlock", "Female") and out.changed
+
+
+def test_byleths_birthday_is_kept_from_a_reading():
+    reading = status_reading()
+    reading.birthday = "3/5"
+    assert apply_unit_stats(reading, run_with(), TABLE).changes[0].after.birthday == "3/5"
+    # A later reading without it keeps the one stored.
+    first = apply_unit_stats(reading, run_with(), TABLE).changes[0].after
+    assert apply_unit_stats(status_reading(), run_with(first), TABLE).changes[0].after.birthday == "3/5"
+
+
+def test_a_big_jump_in_a_stat_is_warned_about():
+    first = apply_unit_stats(status_reading(), run_with(), TABLE).changes[0].after
+    out = apply_unit_stats(status_reading(str=4 + 16), run_with(first), TABLE)
+    assert out.warnings == ["Str changed a lot (4 → 20)."]
+    assert apply_unit_stats(status_reading(str=4 + 15), run_with(first), TABLE).warnings == []  # up to the limit is fine
+
+
+def test_a_blue_stat_no_bonus_explains_is_warned_about():
+    reading = status_reading()
+    reading.blue = {"hp", "mag", "spd"}  # Speed shown boosted, but nothing equipped gives Speed
+    warnings = apply_unit_stats(reading, run_with(), TABLE).warnings
+    assert warnings == ["Spd is boosted (blue) but no known bonus explains it; set the bonus manually."]
+
+
+def test_an_ability_bonus_on_a_stat_not_shown_in_blue_is_warned_about():
+    reading = status_reading()
+    reading.blue = {"hp"}  # Magic+2 is equipped, but Magic isn't blue on screen
+    warnings = apply_unit_stats(reading, run_with(), TABLE).warnings
+    assert warnings == ["Mag has a +2 ability bonus but isn't shown in blue; check it."]
