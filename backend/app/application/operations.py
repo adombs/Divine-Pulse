@@ -20,6 +20,7 @@ from ..domain.records import BattleSummary, battle_summaries
 from ..domain.membership import on_roster
 from ..domain.units import Unit, UnitPlan
 from .death_links import relink_deaths
+from .problem_report import problem_lines, report_text
 from .ports import (
     StorageMeter,
     BattleRepository,
@@ -495,6 +496,23 @@ class BackendOperations:
             "desktop": desktop,
             "platform": self.system.platform,
         }
+
+    def problem_report(self, game_files: str) -> str:
+        """Settings > About > Copy problem report: the app, the game connection and the log's recent problems, with
+        the home folder and user name taken out (problem_report.py). `game_files` is the import's state in words."""
+        settings = self.settings.get()
+        auto = self.scanner.auto_status() if self.scanner is not None else {}
+        facts = {
+            "Version": self.version,
+            "Platform": self.system.platform,
+            "Game setting": settings.memory_reader,
+            "Tracker": auto.get("state"),
+            "Tracker message": auto.get("message") or None,
+            "Game files": game_files,
+            "Active run": "yes" if settings.active_run_id else "no",
+        }
+        problems = problem_lines(self.system.text_lines(self.data_dir / "tracker.log"))
+        return report_text(facts, problems, self.system.home_folder(), self.system.user_name())
 
     def open_data_folder(self) -> None:
         self.system.open_folder(self.data_dir)

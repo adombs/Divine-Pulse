@@ -114,3 +114,15 @@ class SystemInformation(Protocol):
     platform: str  # "windows", "macos", "linux"
 
     def open_folder(self, folder: Path) -> None: ...
+
+    def home_folder(self) -> str:
+        """The player's home folder, to take out of a problem report ("" when unknown)."""
+        ...
+
+    def user_name(self) -> str:
+        """The player's user name, to take out of a problem report ("" when unknown)."""
+        ...
+
+    def text_lines(self, path: Path) -> list[str]:
+        """A text file's lines; none when it can't be read."""
+        ...
