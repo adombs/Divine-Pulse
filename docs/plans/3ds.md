@@ -48,6 +48,31 @@ family behind a `ConsoleMemory("3ds")`:
 
 One locator serves all three games, so Fates and Echoes cost only their readers once Awakening's works.
 
+### The heap search Three Houses already does, applied to a 3DS game
+
+Three Houses' battle copies sit at moving heap addresses, and `gamemem/fe3h.py` already finds them. The same pattern
+fits a 3DS unit table found inside FCRAM:
+
+| Step | Three Houses today (`release/1.6.0`) | A 3DS game |
+|---|---|---|
+| Where to look | `emulator.layout.heap_regions(process)`: the emulator says which regions can hold the game's heap | The Citra locator gives one region: FCRAM's host allocation |
+| What to look for | `BATTLE_MARKER`, 9 fixed bytes that sit `BATTLE_MARKER_TO_COPY` (`0x14`) before every unit record | A fixed pattern next to each unit record, found in stage 0 (a class or character ID pair at a known offset, or the record's own header) |
+| Searching | `system/memory.search()`, in `SEARCH_CHUNK` pieces, or the reader's own `search` where it has one (the macOS helper searches without copying memory over) | The same function. FCRAM is 128 MiB (256 MiB on a New 3DS), smaller than the Switch heap regions searched today |
+| Telling real records from leftovers | `is_live_copy(slot, copy)` compares each hit with the roster's slot; the best per character (highest level, then stats) wins | Without a fixed roster to compare with, check the record itself: plausible level (1 to 30), class ID in the class table, stats under the class caps |
+| Cost | Off the read loop: `_scan_in_background` runs it on a thread, and the next reads use the addresses found (`_hints`), checked again on each read | The same: search once when the game is found and after a chapter loads; read the found addresses every tick |
+
+So the reading side of a 3DS game needs no new search machinery. The new work is the pattern and the plausibility
+check (stage 0), and deciding when to search again: Three Houses searches when a battle starts, a 3DS game would
+search when the found addresses stop passing the check (a chapter or save loaded).
+
+Two things to confirm in stage 0, since they decide whether this works as it does on the Switch:
+
+1. That Citra keeps FCRAM as one host allocation the locator can tell apart by size (it is how `Region` filtering
+   finds the Switch's memory in Eden; Citra's own allocation may be split or reserved differently on each OS).
+2. That Awakening keeps its army in one table of fixed-size records, as Three Houses keeps its roster, rather than
+   records scattered through the heap with pointers between them. If scattered, the search finds each unit's record
+   one by one, as the battle copies are found today, and costs about the same.
+
 ## Data tables
 
 Names, classes, items, skills and growths from the player's own game files, as Three Houses does today through the
