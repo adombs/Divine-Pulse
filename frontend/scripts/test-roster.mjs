@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { onRoster, rosterUnits } from "../src/roster.ts";
 import { readRosterView } from "../src/rosterView.ts";
+import { computeEbst, DEFAULT_CONFIG, fmtEbst } from "../src/ebst.ts";
 
 const fallback = { sort: { key: "ebst", dir: -1 }, mode: "displayed" };
 const read = (saved) => readRosterView(saved, ["name", "ebst", "str"], fallback);
@@ -33,4 +34,38 @@ test("the server's on_roster wins, and older servers' units are all on the Roste
   assert.equal(onRoster({ on_roster: true, in_army: false }), true);
   assert.equal(onRoster({}), true);
   assert.equal(onRoster({ in_army: false }), false);
+});
+
+// eBST: the number the Roster sorts by (ebst.ts).
+const values = { hp: 30, mv: 5, str: 20, mag: 8, dex: 12, spd: 14, lck: 6, def: 10, res: 4, cha: 9 };
+const ebst = (cfg) => computeEbst(values, { ...DEFAULT_CONFIG, ...cfg });
+
+test("eBST: the default is HP, the higher offense, the higher defense and Spd, averaged", () => {
+  const r = ebst({});
+  assert.equal(r.ebst, (30 + 20 + 10 + 14) / 4);
+  assert.deepEqual([...r.used].sort(), ["def", "hp", "spd", "str"]);
+  assert.equal(fmtEbst(r.ebst), "18.5");
+});
+
+test("eBST: each offense and defense type picks its stat", () => {
+  assert.equal(ebst({ offense: "magical", defense: "magical", stats: [] }).ebst, (8 + 4) / 2);
+  assert.equal(ebst({ offense: "physical", defense: "physical", stats: [] }).ebst, (20 + 10) / 2);
+  const flex = ebst({ offense: "flex", defense: "flex", stats: [] });
+  assert.equal(flex.ebst, ((20 + 8) / 2 + (10 + 4) / 2) / 2);
+  assert.deepEqual([...flex.used].sort(), ["def", "mag", "res", "str"]);
+  // Auto takes Str on a tie.
+  assert.deepEqual([...computeEbst({ ...values, mag: 20 }, { ...DEFAULT_CONFIG, stats: [] }).used].sort(), ["def", "str"]);
+});
+
+test("eBST: toggled stats, in any order, and missing values count as 0", () => {
+  assert.equal(ebst({ stats: ["cha", "lck", "mv", "dex"] }).ebst, (20 + 10 + 5 + 12 + 6 + 9) / 6);
+  assert.equal(computeEbst({ str: 10, def: 6 }, { ...DEFAULT_CONFIG, stats: ["hp"] }).ebst, (10 + 6 + 0) / 3);
+});
+
+test("eBST: multipliers weigh the picked stats, Flex has its own, and all zero gives 0", () => {
+  // Auto picked Str and Def, so their multipliers apply; Mag's doesn't.
+  assert.equal(ebst({ stats: [], multipliers: { str: 3, mag: 10 } }).ebst, (20 * 3 + 10) / 4);
+  assert.equal(ebst({ offense: "flex", stats: [], multipliers: { off_flex: 2, str: 10 } }).ebst, (14 * 2 + 10) / 3);
+  assert.equal(ebst({ stats: ["spd"], multipliers: { spd: 0 } }).ebst, (20 + 10) / 2);
+  assert.equal(ebst({ stats: [], multipliers: { str: 0, def: 0 } }).ebst, 0);
 });

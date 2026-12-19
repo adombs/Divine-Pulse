@@ -2,7 +2,7 @@
  * Form checks, mirroring the backend's (backend/app/interface/inputs.py) so problems show up while typing rather than
  * as an error after saving. The backend still checks everything again.
  */
-import { RunSummary } from "./api";
+import type { RunSummary } from "./api";
 
 export const MAX_LEN = { runName: 60 };
 

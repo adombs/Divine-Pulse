@@ -76,6 +76,14 @@ The check (`infrastructure/update_check.py`, rules in `domain/updates.py`) start
 | SSE `update` `{current, latest, url, available, checked}` | published when a check succeeds, same payload as `GET /api/update` |
 | `PUT /api/settings` `{check_updates, update_dismissed}` | `check_updates` bool; `update_dismissed` a version like "1.4.4" (the dashboard hides the banner while it equals `latest`); `""` clears it (stored as null); `GET /api/settings` returns null when unset |
 
+## Problem report
+
+`GET /api/report` is always 200 with `{text}`: a plain-text report for the player to paste into an issue (Settings >
+About > Copy problem report). It lists the version, platform, Game setting, the tracker's state and message, the game
+files' state and whether a run is active, then up to 50 of tracker.log's newest WARNING, ERROR and CRITICAL lines with
+their tracebacks. The player's home folder is written as `~` and their user name, wherever it is a folder in a path, as
+`<user>` (`application/problem_report.py`). Read-only; the app sends it nowhere.
+
 ## Game assets (imported from the user's dump)
 
 Assets extracted by `app.gamefiles` live in `GAME_ASSETS_DIR` (`infrastructure/paths.py`: `DIVINE_PULSE_GAME_ASSETS`,

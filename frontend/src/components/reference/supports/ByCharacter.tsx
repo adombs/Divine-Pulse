@@ -17,7 +17,8 @@ import {
   hasEnding,
 } from "../../../reference/supports";
 import { KeyPortrait } from "../../ui";
-import { unitForCharacter } from "../../../portraits";
+import { characterKeyOfUnit, unitForCharacter } from "../../../portraits";
+import { pairId, plannedPairs, plannedTitle } from "../../../plannedSupports";
 import { DetailCard, EmptyState, MasterDetail, Section } from "../../layout";
 import { NoMatches, SearchBox, Segmented } from "../../common";
 import { Icon } from "../../Icon";
@@ -40,6 +41,7 @@ import {
   inRun,
   isByleth,
   passesPeople,
+  personKey,
   shortNote,
   visibleMaxRank,
 } from "./shared";
@@ -128,6 +130,9 @@ export function ByCharacter({ data, people, selected, onSelect, pairsFor, routeO
   const [open, setOpen] = useState<string | null>(null);
   const [sort, setSort] = useKept<SortKey>("divine-pulse-supports-character-sort", (raw) => readKeptOne<SortKey>(raw, ["rank", "name", "house"], "rank"));
   const [q, setQ] = useState("");
+  // Pairs the run's unit plans aim for; "Planned only" narrows the list to them, kept between visits.
+  const planned = useMemo(() => plannedPairs(units, characterKeyOfUnit), [units]);
+  const [plannedOnly, setPlannedOnly] = useKept<boolean>("divine-pulse-supports-planned-only", (raw) => raw === "true");
   const me = people.find((p) => p.name === selected) ?? people[0];
   const byName = useMemo(() => new Map(people.map((p) => [p.name, p] as const)), [people]);
 
@@ -138,14 +143,18 @@ export function ByCharacter({ data, people, selected, onSelect, pairsFor, routeO
 
   const all = pairsFor(me.name)
     .map((p) => ({ pair: p, other: byName.get(p.a === me.name ? p.b : p.a) }))
-    .filter((r): r is { pair: SupportPair; other: Person } => !!r.other);
+    .filter((r): r is { pair: SupportPair; other: Person } => !!r.other)
+    .map((r) => ({ ...r, plan: planned.get(pairId(personKey(me), personKey(r.other))) }));
+  const plannedHere = all.filter((r) => r.plan).length;
+  const onlyPlanned = plannedOnly && plannedHere > 0;
   const rows = all
     .filter(
       (r) =>
         routeOk(r.pair) &&
         passesPeople({ ...peopleFilters, routes: [] }, r.other, units) &&
         (!showSupports || !filters.endingsOnly || hasEnding(r.pair)) &&
-        searchMatches(q, r.other.label, r.other.house),
+        searchMatches(q, r.other.label, r.other.house) &&
+        (!onlyPlanned || !!r.plan),
     )
     .sort((x, y) => {
       if (sort === "name") return x.other.label.localeCompare(y.other.label);
@@ -176,6 +185,11 @@ export function ByCharacter({ data, people, selected, onSelect, pairsFor, routeO
             ]}
           />
           <FilterControls filters={filters} setFilters={setFilters} />
+          {plannedHere > 0 && (
+            <button type="button" className={`btn small sup-planned-only${onlyPlanned ? " on" : ""}`} aria-pressed={onlyPlanned} onClick={() => setPlannedOnly(!onlyPlanned)} title="Only the partners your unit plans aim for">
+              <Icon name={CONCEPT_ICON.target} /> Planned {plannedHere}
+            </button>
+          )}
           <SpoilerSwitch />
           <span className="sup-stats">
             <span title="Partners shown of all">{rows.length === all.length ? all.length : `${rows.length}/${all.length}`}</span>
@@ -187,7 +201,7 @@ export function ByCharacter({ data, people, selected, onSelect, pairsFor, routeO
         </div>
         <div className="table-wrap sup-scroll">
           <ul className="sup-rows">
-            {rows.map(({ pair, other }) => {
+            {rows.map(({ pair, other, plan }) => {
               const isOpen = open === other.name;
               const note = shortNote(pair);
               return (
@@ -214,6 +228,11 @@ export function ByCharacter({ data, people, selected, onSelect, pairsFor, routeO
                       </span>
                       <span className="sup-row-marks">
                         <PairMarks pair={pair} a={me.name} b={other.name} />
+                        {plan && (
+                          <span className="sup-planned" title={plannedTitle(plan)}>
+                            <Icon name={CONCEPT_ICON.target} /> {plan.rank}
+                          </span>
+                        )}
                         {note && <NoteChip note={note} />}
                       </span>
                       <Icon name={CONCEPT_ICON.open} className={`sup-caret${isOpen ? " open" : ""}`} />
@@ -252,12 +271,13 @@ export function ByCharacter({ data, people, selected, onSelect, pairsFor, routeO
               what="partners"
               onReset={() => {
                 setQ("");
+                setPlannedOnly(false);
                 setFilters({ ...filters, endingsOnly: false });
               }}
             />
           )}
         </div>
-        <Legend />
+        <Legend planned={plannedHere ? "chip" : undefined} />
       </MasterDetail>
     </>
   );

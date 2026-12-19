@@ -803,3 +803,10 @@
   color: var(--ink-soft);
   white-space: pre-line;
 }
+
+/* A class card's This run: who in the loaded run is ready for the exam, one step short, in the class or mastered. */
+.class-run { margin-bottom: 0.6rem; }
+.class-run-list { display: grid; grid-template-columns: max-content 1fr; gap: 0.3rem 0.9rem; margin: 0; }
+.class-run-list dt { color: var(--ink-soft); }
+.class-run-list dd { margin: 0; }
+.class-run-short { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.15rem; }

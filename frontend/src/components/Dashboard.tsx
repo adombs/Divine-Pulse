@@ -3,7 +3,7 @@ import "./character/panels.css";
 import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Icon, IconButton } from "./Icon";
 import { BeforeBattleButton } from "./BeforeBattle";
-import { api, LABELS, RunSummary, STAT_KEYS, StatKey, Unit, VALUE_KEYS, ValueKey } from "../api";
+import { api, LABELS, type Battle, RunSummary, STAT_KEYS, StatKey, Unit, VALUE_KEYS, ValueKey } from "../api";
 import { characterKeyOfUnit } from "../portraits";
 import { useNav } from "../nav";
 import { searchMatches } from "../fuzzy";
@@ -44,7 +44,7 @@ import { TeamExportButton } from "./TeamExport";
 import { plural } from "../format";
 import { PlannerButton } from "./planner/Planner";
 import { TeamPlanButton } from "./planner/TeamPlan";
-import { CompareUnitsButton } from "./CompareUnits";
+import { CompareFromCardButton, CompareUnitsButton } from "./CompareUnits";
 import { MarkMenu, UnitMarks } from "./MarkMenu";
 import { validMarks, type Mark } from "../marks";
 import { deathText } from "../deaths";
@@ -57,6 +57,8 @@ import { SCORE_EXPLANATION, fmtScore } from "../score";
 import { readRosterView, type RosterView } from "../rosterView";
 import { luckKind, luckLabel, points, type Luck } from "../growthLuck";
 import { useRunGrowthLuck } from "../useRunGrowthLuck";
+import { useRunBattles } from "../runBattles";
+import { ClassHistoryPanel } from "./character/ClassHistoryPanel";
 
 type SortKey = "name" | "ebst" | "score" | "luck" | ValueKey;
 type Mode = "base" | "displayed";
@@ -181,6 +183,8 @@ export function Dashboard({ run, units, flashKey, part2, onGoToRuns, toasts, bat
   const [filter, setFilter] = useState("");
   const [luckFilter, setLuckFilter] = useState<LuckFilter>("all");
   const rosterKeys = useMemo(() => new Set(units.map((u) => u.key)), [units]);
+  const battlesRead = useRunBattles(run?.id ?? null, battleVersion);
+  const runBattles = battlesRead.state === "ready" ? battlesRead.battles : null;
   const luck = useRunGrowthLuck(run?.id ?? null, battleVersion, rosterKeys);
   const nav = useNav();
   const selected = nav.route.id ?? null;
@@ -359,7 +363,7 @@ export function Dashboard({ run, units, flashKey, part2, onGoToRuns, toasts, bat
             {units.length > 0 && <RecruitmentButton units={units} runId={run.id} route={run.route} part2={part2} battleVersion={battleVersion} />}
             {units.length > 0 && <ArmoryButton units={planOrder} onOpen={(key) => setSelected(key)} />}
             {units.length > 0 && <BeforeBattleButton units={planOrder} runId={run.id} part2={part2} battleVersion={battleVersion} onOpen={(key) => setSelected(key)} />}
-            <TeamExportButton run={run} units={[...sorted, ...units.filter((u) => !sorted.includes(u))]} part2={part2} />
+            <TeamExportButton run={run} units={[...sorted, ...units.filter((u) => !sorted.includes(u))]} part2={part2} battleVersion={battleVersion} />
           </>
         }
         status={
@@ -380,6 +384,7 @@ export function Dashboard({ run, units, flashKey, part2, onGoToRuns, toasts, bat
               unit={current}
               units={planOrder}
               runId={run.id}
+              battles={runBattles}
               mode={mode}
               lens={lens}
               part2={part2}
@@ -606,9 +611,11 @@ interface CardProps {
   toasts: ToastState;
   /** The unit's Roster marks as they stand (saving included), drawn left of the name in the Name field. */
   marks: Mark[];
+  /** The run's battles, for the Class history; null while they're read. */
+  battles: Battle[] | null;
 }
 
-function UnitCard({ unit, units, runId, mode, lens, part2, toasts, marks }: CardProps) {
+function UnitCard({ unit, units, runId, mode, lens, part2, toasts, marks, battles }: CardProps) {
   const left: StatKey[] = ["str", "mag", "dex", "spd"];
   const right: StatKey[] = ["lck", "def", "res", "cha"];
   const values = valuesFor(unit, mode);
@@ -713,6 +720,7 @@ function UnitCard({ unit, units, runId, mode, lens, part2, toasts, marks }: Card
         <>
           <IconButton icon={CONCEPT_ICON.history} label="Battle Stats" onClick={() => nav.go({ page: "history", tab: "stats", id: unit.key })} className="card-history" />
           <PlannerButton unit={unit} units={units} runId={runId} toasts={toasts} shortcut />
+          <CompareFromCardButton unitKey={unit.key} name={unit.name} enough={units.length >= 2} />
         </>
       }
     >
@@ -893,6 +901,8 @@ function UnitCard({ unit, units, runId, mode, lens, part2, toasts, marks }: Card
       <Section title="Class Mastery" icon={CONCEPT_ICON.mastery} summary={unit.mastered_classes ? plural(unit.mastered_classes.length, "class", "classes") : "Not read yet"}>
         <ClassMasteryPanel unit={unit} />
       </Section>
+
+      <ClassHistoryPanel unitKey={unit.key} battles={battles} />
 
       {unit.boosted_unexplained.length > 0 && (
         <p className="notice">

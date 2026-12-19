@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { api, ApiError, errorDetail, UNREACHABLE } from "../src/api.ts";
+import { acceptUpdate, bannerFor, dismissUpdate, loadUpdate, setUpdateDismissed, updateBannerNow } from "../src/updateStatus.ts";
 
 async function withFetch(fake, run) {
   const original = globalThis.fetch;
@@ -46,4 +47,44 @@ test("failed replies carry the status; empty successes are null; missing game as
   await withFetch(reply(204, undefined), async () => {
     assert.equal(await api.deleteRun("a"), null);
   });
+});
+
+// The update banner's rule and store (updateStatus.ts).
+test("the update banner shows only a newer version that wasn't dismissed", () => {
+  const status = (over) => ({ current: "1.5.4", latest: "1.6.0", url: "u", available: true, checked: true, ...over });
+  assert.equal(bannerFor(null, null), null);
+  assert.deepEqual(bannerFor(status({}), null), status({}));
+  assert.equal(bannerFor(status({}), "1.6.0"), null, "dismissed");
+  assert.deepEqual(bannerFor(status({}), "1.5.9"), status({}), "an older dismissal doesn't hide a newer version");
+  assert.equal(bannerFor(status({ available: false }), null), null);
+  assert.equal(bannerFor(status({ latest: null }), null), null);
+});
+
+test("the update store: a failed load leaves the banner hidden; a malformed event is ignored; dismissing hides it", async () => {
+  const status = { current: "1.5.4", latest: "1.6.0", url: "u", available: true, checked: true };
+  await withFetch(async () => { throw new TypeError("Failed to fetch"); }, () => loadUpdate());
+  assert.equal(updateBannerNow(), null);
+
+  acceptUpdate({ latest: "9.9.9" });
+  acceptUpdate(null);
+  assert.equal(updateBannerNow(), null);
+
+  await withFetch(async (url) => {
+    const body = url === "/api/update" ? status : { update_dismissed: null };
+    return { ok: true, status: 200, statusText: "", json: async () => body, text: async () => JSON.stringify(body) };
+  }, () => loadUpdate());
+  assert.deepEqual(updateBannerNow(), status);
+
+  let saved = null;
+  await withFetch(async (url, init) => {
+    saved = JSON.parse(init.body);
+    const body = { update_dismissed: saved.update_dismissed };
+    return { ok: true, status: 200, statusText: "", json: async () => body, text: async () => JSON.stringify(body) };
+  }, () => dismissUpdate("1.6.0"));
+  assert.deepEqual(saved, { update_dismissed: "1.6.0" });
+  assert.equal(updateBannerNow(), null);
+
+  acceptUpdate({ ...status, latest: "1.6.1" });
+  assert.equal(updateBannerNow()?.latest, "1.6.1", "a newer release brings the banner back");
+  setUpdateDismissed(null);
 });

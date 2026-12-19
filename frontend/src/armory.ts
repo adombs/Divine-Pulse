@@ -25,7 +25,7 @@ export const GROUP_LABEL: Record<ArmoryGroup, string> = {
 const GROUP_ORDER = Object.keys(GROUP_LABEL) as ArmoryGroup[];
 
 /** The skill a weapon type is ranked in. */
-const SKILL_OF: Record<string, SkillKey> = { sword: "sword", lance: "lance", axe: "axe", bow: "bow", gauntlets: "brawling", reason: "reason", faith: "faith", dark: "reason" };
+export const SKILL_OF: Record<string, SkillKey> = { sword: "sword", lance: "lance", axe: "axe", bow: "bow", gauntlets: "brawling", reason: "reason", faith: "faith", dark: "reason" };
 
 export interface ArmoryCarrier {
   unit: Unit;

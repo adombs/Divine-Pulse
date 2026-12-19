@@ -1,0 +1,87 @@
+# Games and emulators by console
+
+Every Fire Emblem game a player might want Divine Pulse for, the emulators it runs on, and how it could be read. Facts
+about games and emulators here are general knowledge, unchecked against a copy or a running program: each section
+ends with what to verify first. Only Three Houses on Eden has been tested.
+
+## At a glance
+
+| Console | Games | Emulators | How memory could be read | Fit |
+|---|---|---|---|---|
+| Switch | Three Houses (supported), Engage, Three Hopes, Warriors | Eden, Ryujinx forks, FE3H Recomp (supported); other yuzu forks | The existing Switch layouts (`gamemem/emulators.py`, `ryujinx.py`) | Engage reuses the most |
+| 3DS | Awakening (detected in 2.0.0), Fates (three versions), Echoes | Citra and forks: Azahar, Lime3DS, Mandarine, Borked3DS | FCRAM in the emulator's process; Citra's scripting RPC | #352 stage 3 is already planned |
+| GBA | FE6 (Binding Blade, Japan only), FE7 (Blazing Blade), FE8 (Sacred Stones) | mGBA, RetroArch (mGBA and VBA-M cores), NanoBoyAdvance | Fixed map: EWRAM `0x02000000`; mGBA scripting or GDB stub; RetroArch network commands | Easiest to read; decompilation projects document the structures |
+| DS | FE11 (Shadow Dragon), FE12 (New Mystery, Japan only) | melonDS, DeSmuME | Fixed map: main RAM `0x02000000` (4 MiB); DeSmuME has Lua scripting | Small, well-understood memory |
+| GameCube, Wii | Path of Radiance, Radiant Dawn | Dolphin | Dolphin's emulated RAM, found the way Dolphin Memory Engine does | Popular; large community |
+| SNES and earlier | FE1 to FE5 (Japan only) | Many | Fixed maps | Smallest audience |
+| Switch 2 | Fortune's Weave (announced) | None usable | None: see below | Wait |
+
+## Switch
+
+**Engage** and **Three Hopes** run on the same emulators as Three Houses, so the cross-platform memory work carries
+over (see [other games](../other-games.md#what-is-specific-to-three-houses) for the code split). Engage is a
+roster-and-class game: emblem rings, bond rings and inheritance are new. Three Hopes and Warriors are action games,
+so only roster, classes and progress apply: no battle log, map or turn history.
+
+**Real hardware** has no memory access without custom firmware. Homebrew sysmodules that serve memory over the network
+exist on modded consoles; Divine Pulse should not depend on modding a console, so treat this as out of scope unless the
+maintainer decides otherwise.
+
+**Verify first:** Engage's main program can be told apart from Three Houses' by the existing search; the roster table's
+location; which yuzu forks besides Eden keep the fastmem layout.
+
+## 3DS
+
+#352 plans Awakening first. **Fates** (Birthright, Conquest, Revelation) and **Echoes** share the 3DS memory work, so
+once Awakening's FCRAM locator exists each is a new game reader on the same console. Fates adds My Castle and the
+child units; Echoes has a different stat and class system (no weapon ranks, skills come from weapons).
+
+Citra and its forks keep the same internals, so one locator should serve the family. Citra's scripting RPC (a UDP
+server that reads and writes memory) may avoid scanning the process; check whether each fork kept it and whether it is
+on by default.
+
+**Verify first:** the RPC in Azahar and Lime3DS; FCRAM's position in the process on each OS; Awakening's unit table.
+
+## GBA
+
+Three games, the most documented memory in the series: decompilation projects for FE8 and others describe unit
+structures, the unit table and the chapter state. Memory is a fixed map, so a reader only needs to find EWRAM in the
+host process (or ask the emulator).
+
+- **mGBA** has a Lua scripting API and a GDB stub; either could serve memory without scanning.
+- **RetroArch** has network commands that read core memory, if enabled in its settings.
+- Window titles often show the ROM's file name rather than the game's, so detection should also read the cartridge
+  header (game code at `0x080000AC`) from memory.
+
+**Verify first:** the unit table address in each region's build (US, EU, JP and fan translations differ); mGBA's
+scripting on Windows, macOS and Linux; licences of any documentation used.
+
+## DS
+
+**Shadow Dragon** (FE11) had an English release; **New Mystery** (FE12) is played in English through a fan
+translation, which may move addresses. melonDS and DeSmuME keep main RAM as one 4 MiB block, which a scan for a known
+header can find. DeSmuME's Lua scripting is another way in.
+
+**Verify first:** the unit table in FE11 US and EU; whether the FE12 translation changes it.
+
+## GameCube and Wii
+
+Path of Radiance and Radiant Dawn on **Dolphin**. Dolphin's emulated RAM is found the same way across its versions by
+tools like Dolphin Memory Engine, so this is a well-trodden path. Large games with supports, bonus experience and
+transfers between the two.
+
+**Verify first:** the Dolphin memory locator on all three OSes; whether a community memory map exists for each game.
+
+## Switch 2
+
+**Fire Emblem: Fortune's Weave** is announced for Switch 2. No usable Switch 2 emulator exists, and real hardware has no
+memory access, so memory reading isn't possible. The one route that doesn't need memory is reading the screen: a
+capture card and text recognition of the unit screens, as the maintainer's earlier OCR stat tracker did. That is a
+different product (slower, less complete, sensitive to language and resolution) and would be its own large proposal.
+
+**Verify first:** nothing until the game is out; then whether its unit screens are readable at capture resolution.
+
+## What this means for the order
+
+See [build order](build-order.md). In short: finish the 3DS through Awakening (already planned), then the GBA (cheap,
+well documented, three games at once), then Engage on Switch, then DS and Dolphin. Switch 2 waits.

@@ -15,3 +15,6 @@
   .archive-page .sub-tabs { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
   .archive-page .sub-tabs > * { flex: none; }
 }
+
+/* Who in the run has a weapon, item or battalion (archiveRun.ts). */
+.archive-run-line { margin: 0.4rem 0 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.2rem; }

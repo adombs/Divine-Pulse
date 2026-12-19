@@ -60,3 +60,26 @@ assert.equal(teamPlanRow(unit(), plan({ classes: ["Knight"] }), null, undefined,
 // Closest to done: fewest left first, the finished last, ties in the order given.
 const order = closestToDone([{ id: "a", left: 3 }, { id: "b", left: 0 }, { id: "c", left: 1 }, { id: "d", left: 3 }]);
 assert.deepEqual(order.map((r) => r.id), ["c", "a", "d", "b"]);
+
+// The Supports page's planned pairs (plannedSupports.ts).
+const { pairId, plannedPairs, plannedTitle } = await import("../src/plannedSupports.ts");
+const withPlan = (key, name, supports) => ({ key, name, plan: { classes: [], skills: {}, arts: [], abilities: [], equipment: [], battalion: "", supports, notes: "" } });
+
+// Planned support pairs, merged from both sides with the higher rank.
+{
+  const units = [
+    withPlan("hilda", "Hilda", [{ partner: "marianne", rank: "A" }, { partner: "byleth", rank: "S" }]),
+    withPlan("marianne", "Marianne", [{ partner: "hilda", rank: "A+" }]),
+    withPlan("claude", "Claude", [{ partner: "claude", rank: "A" }]), // themselves: ignored
+    { key: "lorenz", name: "Lorenz" }, // no plan
+  ];
+  const pairs = plannedPairs(units, (u) => u.key);
+  assert.equal(pairId("marianne", "hilda"), pairId("hilda", "marianne"));
+  assert.deepEqual(pairs.get(pairId("hilda", "marianne")), { rank: "A+", by: ["Hilda", "Marianne"] });
+  assert.deepEqual(pairs.get(pairId("byleth", "hilda")), { rank: "S", by: ["Hilda"] });
+  assert.equal(pairs.size, 2);
+  assert.equal(plannedTitle(pairs.get(pairId("byleth", "hilda"))), "Planned: S, in Hilda's plan");
+  assert.equal(plannedTitle(pairs.get(pairId("hilda", "marianne"))), "Planned: A+, in Hilda's and Marianne's plans");
+  // A unit whose character isn't known plans nothing here.
+  assert.equal(plannedPairs(units, () => null).size, 0);
+}
