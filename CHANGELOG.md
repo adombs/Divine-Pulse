@@ -4,6 +4,7 @@
 
 - When one part of a page fails, only that part says so: a section, a battle's tab or a window shows Try again and Copy details (the version and the error, for a bug report) in its own space, and the rest of the page keeps working.
 - Export Team opens for every run again: a run with a fallen unit could replace the page with "Something went wrong".
+- Before battle, Compare units, See how they fell and Recruitment on the Roster open already filled in, without reading the run's battles again each time. If the battles can't be read, they say so with Try again instead of showing wrong figures.
 - The live battle map shows the game's own danger zones: every enemy's range in purple while the Danger Area is on in the game (ZR), and the ranges of the enemies you've selected in the game (A) in red. Weapons and magic are counted; combat arts and gambits that change range aren't.
 - Renaming a run on the Runs page shows Undo, which puts the old name back.
 - Apply to all units in Settings → eBST shows Undo, which gives every unit back its own eBST setup and the playthrough its previous default.
@@ -31,9 +32,12 @@
 - Compare units on the Roster puts two to four units side by side: stats and eBST as the Roster shows them, growth rates with their class's, skill ranks and mastered classes, and their score, defeats and damage in the run, with the best figure in each row marked.
 - Character Stats → Records keeps the Record group you picked, along with the section and sort it already kept.
 - Names in Armory, Before battle, See how they fell, Recruitment, Compare units and Compare runs are links, like on the unit cards: a class, weapon, item, battalion or character opens its Archive entry, and a unit of the run opens on the Roster.
+- History's Battalions section, the Chronicle and the Team plan link their names too: a battalion, class or foe opens the Archive, and a unit or battalion leader opens on the Roster. The Chronicle's saved picture stays plain text.
 - Recruitment on the Roster lists who joined the army, in the order they first fought for it, and, house by house, who isn't in it yet: Your house, Recruitable, Depends on route while the run's Part II route isn't settled, or Not on this route.
+- Recruitment follows Settings → Spoilers → Recruitment and route conditions: while it is hidden, people not in the army are listed by house without Recruitable, Depends on route or Not on this route. The eye button beside the note shows or hides them.
 - Armory on the Roster lists every weapon, item and piece of equipment the army carries, grouped by kind, with who carries each, uses left and a total per kind. Show only what is low on uses or what a carrier's rank is too low to wield; a name opens that unit.
 - Keyboard shortcuts: press ? for the list. g then a letter goes to a page (g r Roster, g h History, g b Battle, g a Archive, g s Supports, g u Runs), / searches the page, j and k step through the Roster's units and History's battles, p opens the unit's Planner, and Enter opens a battle. They never act while you type in a field.
+- The Roster's windows (Before battle, Compare units, Team plan, Recruitment, Armory, See how they fell and Export Team) work with Back: Back closes the window, and after following a link out of one, Back opens it again. Quick search finds them by name, and on the Roster b opens Before battle and c Compare units.
 - Before battle on the Roster lists what to sort out before deploying, unit by unit: weapons and items about to run out, no healing item, a battalion low on endurance, and a planned class whose exam is ready or whose level or skill ranks are still short. Set what counts as low at the bottom; a unit's name opens them.
 - The battle log's timeline view keeps the zoom you set on its slider, from one battle to the next and between visits.
 - Personal bests across all your runs: History lists each battle you've cleared more than once with its fewest turns and fastest clear, linked to those battles, and a battle's page says when it has the fewest turns or fastest clear, or shows the best of your other clears on hover.

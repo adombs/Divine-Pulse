@@ -28,6 +28,7 @@ test("each battalion battle by battle: leaders, level, endurance, replenishing",
   assert.equal(mercs.name, "Leicester Mercenaries");
   assert.equal(mercs.points.length, 3);
   assert.deepEqual(mercs.leaders, ["Hilda", "Claude"]);
+  assert.deepEqual(mercs.leaderKeys, ["hilda", "claude"]);
   assert.deepEqual(mercs.points.map((p) => [p.level, p.endurance, p.replenished]), [[1, 20, false], [2, 8, false], [4, 20, true]]);
   assert.equal(mercs.level, 4);
   assert.equal(mercs.levelExp, 40);
