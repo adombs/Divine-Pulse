@@ -23,6 +23,7 @@
 - The Roster's Fallen group has See how they fell: every unit the run lost, in the order they fell, with the battle, turn and who struck the blow, their class and level then, and the battles they fought before. Replay opens the battle at the fall.
 - History has Search battle logs: type a unit, an item, or an event such as divine pulse or level up to find every matching moment in the run's recorded battles, with the battle, date and turn. A result opens that battle's replay and log at that moment.
 - Reset to current in the Planner shows Undo, which brings the plan back as it was.
+- Windows contrast themes (and forced colours elsewhere) keep what the colours meant: the Roster's selected row is framed, A+ and S support ranks have their own borders, the battle map's heat map and danger zones stay visible, and keyboard focus shows wherever it was drawn with a shadow.
 - Removing a class, skill rank target, support partner, ability, combat art, equipment or battalion from a unit's plan shows Undo, which puts it back where it was. So does removing a bookmark in History, or un-starring one in a battle's log: Undo brings it back with its label.
 - A unit's Growth card and the Roster show how lucky level-ups in battle have been: stat points gained next to what their growth rates expected, with a Luck column to sort by and Lucky and Unlucky filters.
 - Importing a ruleset into a run that already has rules shows Undo, which gives the run back the rules it had.
