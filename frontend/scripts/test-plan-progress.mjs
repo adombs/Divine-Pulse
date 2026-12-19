@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { classNeeds, closestToDone, learnedAbilities, learnedArts, skillReached, skillTargets, teamPlanRow } from "../src/planProgress.ts";
+import { classNeeds, closestToDone, learnedAbilities, learnedArts, skillReached, skillTargets, teamPlanRow, battalionReady } from "../src/planProgress.ts";
 
 const unit = (extra = {}) => ({
   key: "u1", name: "Test", class_name: "Noble", gender: "Female", abilities: [], personal_ability: "", skills: {}, ...extra,
@@ -82,4 +82,21 @@ const withPlan = (key, name, supports) => ({ key, name, plan: { classes: [], ski
   assert.equal(plannedTitle(pairs.get(pairId("hilda", "marianne"))), "Planned: A+, in Hilda's and Marianne's plans");
   // A unit whose character isn't known plans nothing here.
   assert.equal(plannedPairs(units, () => null).size, 0);
+}
+
+// The planned battalion's Authority: met, short of it, or nothing to say when its rank isn't known.
+{
+  const battalions = [{ name: "Knights of Seiros", description: "", endurance: 30, authority: "C" }, { name: "Old", description: "", endurance: 20 }];
+  const felix = unit({ name: "Felix", skills: { authority: { rank: "D+" } } });
+  const planned = plan({ battalion: "Knights of Seiros" });
+  assert.deepEqual(battalionReady(felix, planned, battalions), { battalion: "Knights of Seiros", needed: "C", now: "D+", met: false });
+  assert.equal(battalionReady(unit({ skills: { authority: { rank: "B" } } }), planned, battalions).met, true);
+  assert.equal(battalionReady(unit(), planned, battalions).now, "");
+  assert.equal(battalionReady(felix, plan({ battalion: "Old" }), battalions), null);
+  assert.equal(battalionReady(felix, plan(), battalions), null);
+  assert.equal(battalionReady(felix, planned, undefined), null);
+  // The Team plan counts it as one more thing left, and only once when Authority is also a skill target.
+  assert.equal(teamPlanRow(felix, planned, null, undefined, [], tidy, battalions).left, 1);
+  assert.equal(teamPlanRow(felix, planned, null, undefined, [], tidy).left, 0);
+  assert.equal(teamPlanRow(felix, plan({ battalion: "Knights of Seiros", skills: { authority: "C" } }), null, undefined, [], tidy, battalions).left, 1);
 }

@@ -5,7 +5,7 @@
  */
 import type { Unit, UnitPlan } from "./api";
 import { canTakeClass, reaches, type ClassCandidate } from "./planner.ts";
-import type { Character, GameClass, SkillKey } from "./reference/types";
+import type { Battalion, Character, GameClass, SkillKey } from "./reference/types";
 
 /** A unit's own skill ranks, the part of a unit the checks read. */
 type Skills = Unit["skills"];
@@ -38,6 +38,28 @@ export function skillTargets(unit: Unit, plan: UnitPlan): { reached: number; tot
   return { reached: keys.length - left.length, total: keys.length, left };
 }
 
+/** What the planned battalion asks of the unit's Authority. */
+export interface BattalionNeed {
+  battalion: string;
+  /** The Authority rank it asks for. */
+  needed: string;
+  /** The unit's Authority rank now; "" when it has none. */
+  now: string;
+  met: boolean;
+}
+
+/**
+ * Whether the unit can lead its planned battalion. Null when there is no planned battalion, or its Authority rank isn't
+ * known (no game files, or an import read before the rank was kept): nothing is said then.
+ */
+export function battalionReady(unit: Unit, plan: UnitPlan, battalions: readonly Battalion[] | undefined): BattalionNeed | null {
+  if (!plan.battalion) return null;
+  const needed = battalions?.find((b) => b.name === plan.battalion)?.authority;
+  if (!needed) return null;
+  const now = unit.skills?.authority?.rank ?? "";
+  return { battalion: plan.battalion, needed, now, met: skillReached(unit.skills, "authority", needed) };
+}
+
 /** What a class asks of the unit's skills now. */
 export interface ClassNeeds {
   /** The skill ranks asked for that aren't reached yet. */
@@ -65,11 +87,16 @@ export interface TeamPlanRow {
   skills: { reached: number; total: number; left: SkillKey[] };
   arts: { reached: number; total: number };
   abilities: { reached: number; total: number };
+  /** The planned battalion's Authority, when it is known. */
+  battalion: BattalionNeed | null;
   /** How many things still stand between the unit and its plan; fewer means closer to done. */
   left: number;
 }
 
-/** Reads a unit's plan against the unit. `classes` are the game's classes; `tidy` cleans ability names. */
+/**
+ * Reads a unit's plan against the unit. `classes` are the game's classes; `tidy` cleans ability names; `battalions` are
+ * the game's battalions, for the planned one's Authority.
+ */
 export function teamPlanRow(
   unit: Unit,
   plan: UnitPlan,
@@ -77,6 +104,7 @@ export function teamPlanRow(
   character: Character | undefined,
   classes: readonly GameClass[],
   tidy: (name: string) => string,
+  battalions?: readonly Battalion[],
 ): TeamPlanRow {
   const mastered = new Set(unit.mastered_classes ?? []);
   const nextClass = plan.classes.find((n) => n !== unit.class_name && !mastered.has(n)) ?? null;
@@ -90,11 +118,14 @@ export function teamPlanRow(
   const abilitiesLeft = plan.abilities.filter((a) => !abilities.has(a)).length;
   // Taking the class is a step of its own, so a unit that is ready for it still has one left.
   const classLeft = !nextClass ? 0 : Math.max(1, needs.missing.length);
+  const battalion = battalionReady(unit, plan, battalions);
+  // An unmet Authority that is already a skill target counts once, as that target.
+  const authorityLeft = battalion && !battalion.met && !skills.left.includes("authority") ? 1 : 0;
   return {
-    unit, nextClass, cls, possible, needs, skills,
+    unit, nextClass, cls, possible, needs, skills, battalion,
     arts: { reached: plan.arts.length - artsLeft, total: plan.arts.length },
     abilities: { reached: plan.abilities.length - abilitiesLeft, total: plan.abilities.length },
-    left: classLeft + skills.left.length + artsLeft + abilitiesLeft,
+    left: classLeft + skills.left.length + artsLeft + abilitiesLeft + authorityLeft,
   };
 }
 

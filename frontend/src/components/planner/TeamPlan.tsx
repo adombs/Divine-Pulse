@@ -40,8 +40,20 @@ const levelReached = (row: TeamPlanRow, levelOf: LevelOf) => {
   return !row.cls?.level || level === undefined || level >= row.cls.level;
 };
 
+/** The planned battalion's Authority, while the unit's rank doesn't reach it. */
+function BattalionNeed({ row }: { row: TeamPlanRow }) {
+  const b = row.battalion;
+  if (!b || b.met) return null;
+  return (
+    <span className="plan-req" title={`${b.battalion} needs Authority ${b.needed} (now ${b.now || "unranked"})`}>
+      <SkillIcon skill="authority" /><RankIcon rank={b.needed} />
+    </span>
+  );
+}
+
 function Needs({ row, levelOf }: { row: TeamPlanRow; levelOf: LevelOf }) {
-  if (!row.nextClass) return <span className="muted">No class left to take</span>;
+  const battalion = <BattalionNeed row={row} />;
+  if (!row.nextClass) return row.battalion && !row.battalion.met ? <span className="team-plan-needs">{battalion}</span> : <span className="muted">No class left to take</span>;
   if (!row.cls) return <span className="muted">Class details need the game files</span>;
   if (!row.possible) return <span className="team-plan-no">This unit can't take it</span>;
   const { missing } = row.needs;
@@ -59,6 +71,7 @@ function Needs({ row, levelOf }: { row: TeamPlanRow; levelOf: LevelOf }) {
         const what = [reached ? null : `Lv ${row.cls.level}${level !== undefined ? ` (now ${level})` : ""}`, row.cls.seal].filter(Boolean).join(" · ");
         return what ? <span className="team-plan-exam" title={row.cls.seal ?? undefined}>{what}</span> : null;
       })()}
+      {battalion}
     </span>
   );
 }
@@ -74,7 +87,7 @@ export function TeamPlanButton({ units, runId, part2, toasts, battleVersion }: {
   const levelOf: LevelOf = useMemo(() => (u: Unit) => levels?.get(u.key), [levels]);
   const rows = useMemo(() => {
     const planned = units.filter((u) => u.on_roster !== false && !planIsEmpty(u.plan));
-    const all = planned.map((u) => teamPlanRow(u, u.plan!, characterKeyOfUnit(u), ref?.characters.find((c) => c.key === characterKeyOfUnit(u)), ref?.classes ?? [], tidyAbility));
+    const all = planned.map((u) => teamPlanRow(u, u.plan!, characterKeyOfUnit(u), ref?.characters.find((c) => c.key === characterKeyOfUnit(u)), ref?.classes ?? [], tidyAbility, ref?.battalions));
     if (order !== "closest") return all;
     // Closest to done, with those who can take their exam now (ranks and level) first.
     const now = (r: TeamPlanRow) => (r.possible && r.needs.ready && levelReached(r, levelOf) ? 0 : 1);
