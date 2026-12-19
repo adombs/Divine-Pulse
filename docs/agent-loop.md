@@ -6,24 +6,20 @@ change this file, `.github/workflows/`, `.github/rulesets/` or its own schedule 
 
 ## What the maintainer does
 
-Three things, all from the [report](#report):
+Everything from one page, the [report](#report): each waiting pull request and proposal has **Approve**, **Ask for
+changes** and **Close** (blocked issues have **Unblock**), and test-only pull requests can be approved in one go. The
+loop applies those decisions on GitHub at its next run. To stop the loop, add `paused` to the **Loop control** issue
+(remove it to resume).
 
-| To | Do this |
-|---|---|
-| Say yes to a proposal | Add `approved` to the issue |
-| Merge a pull request the loop finished | Add `approved` to the pull request |
-| Say no to either | Close it |
-| Stop the loop | Add `paused` to the **Loop control** issue (remove it to resume) |
-
-Everything else is the loop's job.
+Adding `approved` or closing an item on GitHub still works the same way.
 
 ## Labels
 
 | Label | On | Means | Added by |
 |---|---|---|---|
 | `proposal` | issue | An idea from the loop, waiting for a yes (`approved`) or a no (closed) | loop |
-| `approved` | issue | Yes: build it, and merge it once every check passes | maintainer |
-| `approved` | pull request | Yes: merge it. Counts only if added after the pull request's last commit | maintainer |
+| `approved` | issue | Yes: build it, and merge it once every check passes | maintainer, or the loop applying the maintainer's decision |
+| `approved` | pull request | Yes: merge it. Counts only if added after the pull request's last commit | maintainer, or the loop applying the maintainer's decision |
 | `blocked` | issue | Waiting on something; the report says what | maintainer, or the loop on its own issues |
 | `needs game test` | pull request | Must be tried in the running game before it merges | loop |
 | `paused` | Loop control | The loop does nothing | maintainer |
@@ -31,7 +27,8 @@ Everything else is the loop's job.
 
 The other labels only sort things: `area: …`, `bug`, `documentation`, `priority: high`, and Dependabot's own. A closed,
 unmerged proposal or pull request is a no: the loop never builds it or proposes it again. The loop never adds or
-removes `approved` or `paused`, and never removes `blocked`.
+removes `approved` or `paused`, and never removes `blocked`, except when it applies the maintainer's own decision from
+the report.
 
 ## The loop
 
@@ -61,7 +58,9 @@ Check these at the start, and again before each step of a cycle. Stop, saying wh
    taken or last refreshed; refresh it before each step. One older than 3 hours is stale. Remove your own lock when you
    finish.
 
-Then work only in the loop's own clone: fetch, and bring it to a clean, current state. Never touch the maintainer's
+Then apply the maintainer's decisions from the [report](#report), before anything else.
+
+Work only in the loop's own clone: fetch, and bring it to a clean, current state. Never touch the maintainer's
 other checkouts, worktrees or branches. Nobody is watching a run: never wait on a question. Anything that needs the
 maintainer goes in the report.
 
@@ -97,7 +96,8 @@ rough size, the risk, and whether it needs a test in the running game. Don't rep
 
 ## Build
 
-1. **Pick.** Take an open `approved` issue with no open pull request and no `blocked` label, `priority: high` first,
+1. **Pick.** Changes the maintainer asked for in the report come first, oldest first: make them on the item's branch
+   (or rewrite the proposal), then mark the request done. Otherwise take an open `approved` issue with no open pull request and no `blocked` label, `priority: high` first,
    then oldest. If none is left and weekly usage is under 95%, the loop may pick its own oldest waiting proposal
    instead, except one that must be proposed on its own (see [What it may do](#what-it-may-do)), and only if no open
    pull request touches the files it would change (`gh pr diff N --name-only`). If every candidate would clash, do
@@ -186,16 +186,23 @@ Blocked issues stay blocked: idle work never touches one.
 
 ## Report
 
-The maintainer reads one short report instead of following GitHub: a private Claude artifact titled **Divine Pulse
-loop report**, built by the report script beside the loop's scheduled task. Every run ends by rebuilding it; it is
-published again only when its content changed, so an unchanged report means nothing new happened.
+The maintainer reviews and decides from one page instead of GitHub: a private Claude artifact titled **Divine Pulse
+loop report**, built by `loop_report.py` beside the loop's scheduled task. It shows every pull request and proposal
+waiting on the maintainer as a card (a plain summary of what a player gets, size and checks, details on demand, the
+loop's note), what changed, and what is in progress.
 
-1. **Your move**: everything waiting on the maintainer, one line each with what to do. Pull requests ready to merge,
-   proposals waiting for a yes or no, `blocked` issues with what they need, an `approved` that came before a newer
-   commit, and drafts ready to publish.
-2. **What changed**: since the report last changed, what merged, what opened and what closed.
-3. **In progress**: what the loop has open and is still working on.
+**Decisions.** The page's buttons save one document per item in the artifact's database collection `decisions`, which
+only the owner can write. At the start of each run, list the collection (`db_list`, saved to a file), run
+`loop_report.py apply <file>`, and delete each document it prints as `DONE` (`db_write`, with its version). `apply`
+does what the maintainer chose: **approve** adds `approved` (this is the maintainer's approval, given in the report),
+**close** closes the item (a pull request with its branch and its issue), **unblock** removes `blocked`, and **ask
+for changes** records a request that [Build](#build) takes first; `loop_report.py done <key>` clears it when finished.
+A decision on an item that is no longer open is dropped.
 
-The loop records why it blocked something, or anything else the maintainer must know, as a one-line note in the
-script's notes file (keyed by issue or pull request number), and removes the note when it no longer applies. The run's
-own final message is at most five lines: what changed, and whether the report did.
+**Notes.** Anything the maintainer must know (why something is blocked, a draft ready to publish) is a one-line note
+(`loop_report.py note <number> "text"`), removed when it no longer applies.
+
+**Publishing.** Every run ends with `loop_report.py build`. It prints `UNCHANGED`, or a `publish` line naming
+`index.html` and `data.json`: publish both with `publish_files` to the report's slug and base version, then run
+`loop_report.py published <version> <slug>`. So the page only changes when something happened. The run's own final
+message is at most five lines.
