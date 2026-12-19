@@ -169,6 +169,19 @@ function AppearanceSection({ state }: { state: AppearanceState }) {
           <Switch checked={appearance.colourBlind} label="Colour-blind friendly colours" onChange={(colourBlind) => update({ colourBlind })} />
         </Row>
       </Group>
+      <Group title="Start">
+        <Row label="On start" hint="Where I left off loads the run you had open and reopens its page after a restart. If that run is gone, Home opens.">
+          <Segmented
+            label="On start"
+            value={appearance.onStart}
+            onChange={(onStart) => update({ onStart })}
+            options={[
+              ["home", "Home", "Open on Home and choose a run to load"],
+              ["resume", "Where I left off", "Load the last run and reopen its page"],
+            ]}
+          />
+        </Row>
+      </Group>
     </>
   );
 }

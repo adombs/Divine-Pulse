@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { beforeBattleChecks, DEFAULT_LIMITS, readLimits } from "../src/beforeBattle.ts";
+import { armyHealingLine, beforeBattleChecks, DEFAULT_LIMITS, readLimits } from "../src/beforeBattle.ts";
 
 const item = (name, uses, full, kind = "weapon") => ({ id: 1, name, kind, uses, full });
 const vulnerary = item("Vulnerary", 3, 3, "item");
@@ -64,6 +64,38 @@ test("the fallen and units out of the army are left out", () => {
 
 test("saved limits are kept within sense", () => {
   assert.deepEqual(readLimits(null), DEFAULT_LIMITS);
-  assert.deepEqual(readLimits({ usesAtMost: 3.4, endurancePercent: 250 }), { usesAtMost: 3, endurancePercent: 100 });
-  assert.deepEqual(readLimits({ usesAtMost: -2, endurancePercent: "x" }), { usesAtMost: 0, endurancePercent: DEFAULT_LIMITS.endurancePercent });
+  assert.deepEqual(readLimits({ usesAtMost: 3.4, endurancePercent: 250 }), { usesAtMost: 3, endurancePercent: 100, ranks: true, armyHealing: true });
+  assert.deepEqual(readLimits({ usesAtMost: -2, endurancePercent: "x", ranks: false, armyHealing: "no" }), { usesAtMost: 0, endurancePercent: DEFAULT_LIMITS.endurancePercent, ranks: false, armyHealing: true });
+});
+
+const weapon = (name, weaponType, uses = 40) => ({ id: 2, name, kind: "weapon", uses, full: 40, weapon: weaponType });
+const rankOf = (name) => ({ "Steel Sword": "D", "Iron Sword": "E", "Silver Axe": "C", "Iron Gauntlets": "D" })[name];
+
+test("a weapon the unit's skill rank is still below, only when the rank it needs is known", () => {
+  const u = unit("raphael", {
+    inventory: [vulnerary, weapon("Steel Sword", "sword"), weapon("Iron Sword", "sword"), weapon("Silver Axe", "axe"), weapon("Iron Gauntlets", "gauntlets"), weapon("Training Bow", "bow")],
+    skills: { sword: { rank: "E+", exp: 0 }, axe: { rank: "C", exp: 0 }, brawling: { rank: "E", exp: 0 } },
+  });
+  assert.deepEqual(linesOf(beforeBattleChecks([u], lookup({ rankOf })), "raphael"), [
+    "rank: Steel Sword needs rank D in Sword; Raphael has E+",
+    "rank: Iron Gauntlets needs rank D in Brawling; Raphael has E",
+  ]);
+  // Without the reference's ranks, or with the check off, nothing is said.
+  assert.deepEqual(beforeBattleChecks([u], lookup()), []);
+  assert.deepEqual(beforeBattleChecks([u], lookup({ rankOf }), { ...DEFAULT_LIMITS, ranks: false }), []);
+});
+
+test("the army line when nobody can heal", () => {
+  const sword = { inventory: [weapon("Iron Sword", "sword")] };
+  const line = armyHealingLine([unit("a", sword), unit("b", sword)]);
+  assert.equal(line?.kind, "healing");
+  assert.match(line.text, /^Nobody in the army can heal/);
+  // A healing item with uses left, or a healing spell, is enough.
+  assert.equal(armyHealingLine([unit("a", sword), unit("b")]), null);
+  assert.equal(armyHealingLine([unit("a", sword), unit("b", { inventory: [item("Heal", 3, 3, "spell")] })]), null);
+  assert.notEqual(armyHealingLine([unit("a", sword), unit("b", { inventory: [item("Vulnerary", 0, 3, "item"), item("Fire", 5, 5, "spell")] })]), null);
+  // The fallen don't count, nothing read says nothing, and the check can be off.
+  assert.notEqual(armyHealingLine([unit("a", sword), unit("b", { death: { battle_id: "b1" } })]), null);
+  assert.equal(armyHealingLine([unit("a", { inventory: undefined })]), null);
+  assert.equal(armyHealingLine([unit("a", sword)], { ...DEFAULT_LIMITS, armyHealing: false }), null);
 });

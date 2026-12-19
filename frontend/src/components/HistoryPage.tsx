@@ -4,8 +4,10 @@
  * Battle page (#/battle/<id>), where the selected recording stays available while navigating. A card says which of the
  * run's rules its battle broke, as the Runs page's Ruleset checks them.
  */
-import { useEffect, useMemo, useState } from "react";
-import { api, Battle, Unit, type RunRoute } from "../api";
+import { useMemo, useState } from "react";
+import type { Battle, Unit, RunRoute } from "../api";
+import { useRunBattles } from "../runBattles";
+import { BattlesReadError } from "./BattlesReadError";
 import { useRunRuleMarks } from "./Ruleset";
 import { useNav } from "../nav";
 import { PageHeader } from "./layout";
@@ -29,28 +31,18 @@ interface Props {
   onOpenRecording: (battle: Battle, at?: string) => void;
 }
 
+/** No run: no battles. */
+const NO_BATTLES: Battle[] = [];
+
 export function HistoryPage({ runId, live, version, units, part2, route, onOpenRecording }: Props) {
   const nav = useNav();
-  const [history, setHistory] = useState<Battle[] | null>(null);
+  // The run's battles, read once per battle version and shared with the Roster's windows (runBattles.ts).
+  const read = useRunBattles(runId, version);
+  const history = !runId ? NO_BATTLES : read.state === "ready" ? read.battles : null;
+  const error = !!runId && read.state === "error";
   // j and k move through the battle cards; Enter opens the one with the focus (shortcuts.ts).
   usePageKeys({ j: () => focusStep(".bc-open", 1), k: () => focusStep(".bc-open", -1) });
-  const [error, setError] = useState(false);
-  const [retry, setRetry] = useState(0);
   const [stats, setStats] = useState<"battles" | "characters" | null>(null);
-  useEffect(() => {
-    let cancelled = false;
-    setError(false);
-    if (!runId) {
-      setHistory([]);
-      return () => { cancelled = true; };
-    }
-    setHistory(null);
-    api.battles(runId).then(
-      (battles) => { if (!cancelled) setHistory(battles); },
-      () => { if (!cancelled) { setHistory([]); setError(true); } },
-    );
-    return () => { cancelled = true; };
-  }, [runId, version, retry]);
   // The run's rules, to mark the battles that broke one.
   const broke = useRunRuleMarks(runId, version, history, units, route);
   const roster = useMemo(() => new Map(units.map((u) => [u.key, u])), [units]);
@@ -72,9 +64,9 @@ export function HistoryPage({ runId, live, version, units, part2, route, onOpenR
           const battle = history?.find((b) => b.id === battleId);
           if (battle) onOpenRecording(battle, key);
         }}
-        battlesSection={<>{error && <p className="notice" role="alert">Battle history could not be loaded. <button type="button" className="btn small" onClick={() => setRetry((n) => n + 1)}>Try again</button></p>}<BattleCards history={history?.filter((b) => !b.active && b.id !== live?.id) ?? null} live={live?.run_id === runId ? live : null} roster={roster} part2={part2} broke={broke} onOpenRecording={onOpenRecording} onStats={() => setStats("battles")} /></>}
+        battlesSection={<>{error ? <BattlesReadError onRetry={read.retry} /> : <BattleCards history={history?.filter((b) => !b.active && b.id !== live?.id) ?? null} live={live?.run_id === runId ? live : null} roster={roster} part2={part2} broke={broke} onOpenRecording={onOpenRecording} onStats={() => setStats("battles")} />}</>}
       />
-      <RunStatsPopup kind={stats} onClose={() => setStats(null)} battles={battles} error={error} onRetry={() => setRetry((n) => n + 1)} />
+      <RunStatsPopup kind={stats} onClose={() => setStats(null)} battles={battles} error={error} onRetry={read.retry} />
     </section>
   );
 }

@@ -192,7 +192,7 @@ export function PairMarks({ pair, a, b }: { pair: SupportPair; a: string; b: str
 
 
 /** What the marks under a list or the matrix mean. */
-export function Legend({ ranks }: { ranks?: boolean }) {
+export function Legend({ ranks, planned }: { ranks?: boolean; /** Explain the planned-pair mark: "dot" on the matrix, "chip" on By Character's rows. */ planned?: "dot" | "chip" }) {
   const [shown] = useSpoiler("supports");
   return (
     <p className="sup-legend">
@@ -219,6 +219,12 @@ export function Legend({ ranks }: { ranks?: boolean }) {
         </span>
         in your run
       </span>
+      {planned && (
+        <span className="sup-key">
+          {planned === "dot" ? <span className="sup-planned-dot" aria-hidden="true" /> : <span className="sup-planned"><Icon name={CONCEPT_ICON.target} /></span>}
+          planned in a unit&rsquo;s plan
+        </span>
+      )}
     </p>
   );
 }

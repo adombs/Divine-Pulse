@@ -17,6 +17,8 @@ import { Icon } from "../../Icon";
 import { usePeopleFilters } from "../../../filters";
 import { searchMatches } from "../../../fuzzy";
 import { CharLink } from "../../Links";
+import { characterKeyOfUnit } from "../../../portraits";
+import { pairId, plannedPairs, plannedTitle } from "../../../plannedSupports";
 import {
   Filters,
   Concealed,
@@ -32,6 +34,7 @@ import {
   WikiCredit,
   inRun,
   passesPeople,
+  personKey,
   rankClass,
   sameBase,
   shortNote,
@@ -197,6 +200,7 @@ export function Pairings({ data, people, part2, units, routeOk, filters, setFilt
           picked={current?.id ?? null}
           onPick={setPicked}
           onOpen={onOpen}
+          units={units}
         />
       )}
     </MasterDetail>
@@ -213,6 +217,7 @@ function Matrix({
   picked,
   onPick,
   onOpen,
+  units,
 }: {
   people: Person[];
   pairs: Row[];
@@ -221,9 +226,12 @@ function Matrix({
   picked: string | null;
   onPick: (id: string) => void;
   onOpen: (name: string) => void;
+  units: Unit[];
 }) {
   const [showSupports] = useSpoiler("supports");
   const [hot, setHot] = useState<[number, number] | null>(null);
+  // Pairs the run's unit plans aim for get a corner mark.
+  const planned = useMemo(() => plannedPairs(units, characterKeyOfUnit), [units]);
   const lookup = useMemo(() => {
     const m = new Map<string, Row>();
     for (const r of pairs) {
@@ -265,7 +273,9 @@ function Matrix({
                 {people.map((col, j) => {
                   if (sameBase(row.name, col.name)) return <td key={col.name} className="self" />;
                   const r = lookup.get(`${row.name}|${col.name}`);
+                  const plan = r ? planned.get(pairId(personKey(row), personKey(col))) : undefined;
                   const cls = [
+                    plan ? "planned" : "",
                     r ? `has r-${rankClass(visibleMaxRank(r.pair))}` : "none",
                     r && showSupports && !routeOk(r.pair) ? "locked" : "",
                     hot?.[1] === j ? "hot" : "",
@@ -280,7 +290,8 @@ function Matrix({
                           type="button"
                           className="sup-cell"
                           aria-pressed={r.id === picked}
-                          aria-label={`${row.label} and ${col.label}: up to ${visibleMaxRank(r.pair)}`}
+                          aria-label={`${row.label} and ${col.label}: up to ${visibleMaxRank(r.pair)}${plan ? `. ${plannedTitle(plan)}` : ""}`}
+                          title={plan ? plannedTitle(plan) : undefined}
                           onFocus={() => setHot([i, j])}
                           onClick={() => onPick(r.id)}
                         >
@@ -295,7 +306,7 @@ function Matrix({
           </tbody>
         </table>
       </div>
-      <Legend ranks />
+      <Legend ranks planned={planned.size ? "dot" : undefined} />
     </>
   );
 }

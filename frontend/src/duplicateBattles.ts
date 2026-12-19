@@ -1,8 +1,8 @@
 // The active run's repeated one-time battles, shared by every page header (the warning button) and the app (events).
 import { useSyncExternalStore } from "react";
-import { api, DuplicateGroup, DuplicateGroups } from "./api";
+import { api, type DuplicateGroup, type DuplicateGroups } from "./api.ts";
 
-export { defaultKeep, discardFor } from "./duplicateChoice";
+export { defaultKeep, discardFor } from "./duplicateChoice.ts";
 
 /** The `duplicate_battles` server event: a repeat was resolved automatically. */
 export interface DuplicateEvent {
@@ -55,10 +55,15 @@ export async function restoreDuplicates(run: string, ids: string[]): Promise<voi
   apply(run, await api.restoreBattles(run, ids));
 }
 
+/** The active run's groups as they stand now. */
+export function duplicateGroupsNow(): DuplicateGroup[] {
+  return groups;
+}
+
 export function useDuplicateGroups(): DuplicateGroup[] {
   return useSyncExternalStore(
     (l) => { listeners.add(l); return () => listeners.delete(l); },
-    () => groups,
+    duplicateGroupsNow,
     () => NONE,
   );
 }

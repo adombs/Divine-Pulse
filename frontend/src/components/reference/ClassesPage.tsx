@@ -13,7 +13,8 @@ import { useNav } from "../../nav";
 import { canonical, normalize, searchMatches } from "../../fuzzy";
 import { passes, usePeopleFilters } from "../../filters";
 import { PeopleFilterChips, PeopleFilterFields, usePeopleFilterCount } from "../PeopleFilters";
-import { AbilityLink, ArtLink, CharLink, ClassLink, ItemLink, LinkedDescription } from "../Links";
+import { AbilityLink, ArtLink, CharLink, ClassLink, ItemLink, LinkedDescription, UnitLink } from "../Links";
+import { carriersByName, carriersText, carrierUses } from "../../archiveRun";
 import { SkillIcon } from "../SkillIcon";
 import { RankIcon } from "../RankIcon";
 import { FilterLabel, GENDER_OPTIONS, SkillFilterLabel } from "../FilterLabel";
@@ -21,6 +22,9 @@ import { StepSlider } from "../Slider";
 import { WEAPON_RANKS, withinWeaponRank, type WeaponRank } from "../../reference/weaponRanks";
 import { readKeptList, readKeptOne, useKept } from "../../keptChoices";
 import { SkillChips } from "./SkillChips";
+import { classTakers, lastLevels, type ClassTaker } from "../../classTakers";
+import { useRunBattles } from "../../runBattles";
+import { characterKeyOfUnit } from "../../portraits";
 import {
   Character,
   ClassStats,
@@ -72,6 +76,10 @@ const COLS: ColKey[] = [...STAT_KEYS, "mv"];
 interface Props {
   units: Unit[];
   part2: boolean;
+  /** The loaded run, whose battles give its units' levels; null without one. */
+  runId?: string | null;
+  /** Changes when a battle ends, to read the levels again. */
+  battleVersion?: number;
 }
 
 
@@ -175,20 +183,20 @@ export function classesTabCounts(data: ReferenceData | null, showStoryClasses: b
 }
 
 /** One of the Archive's classes and gear tabs. */
-export function ClassesView({ tab, data, units, part2 }: Props & { tab: ClassesTab; data: ReferenceData }) {
+export function ClassesView({ tab, data, units, part2, runId = null, battleVersion = 0 }: Props & { tab: ClassesTab; data: ReferenceData }) {
   const nav = useNav();
   if (import.meta.env.DEV) assertClassSpriteRotation(data.classes, data.characters);
   const q = nav.route.q ?? "";
   return tab === "classes" ? (
-    <ClassTable data={data} units={units} part2={part2} />
+    <ClassTable data={data} units={units} part2={part2} runId={runId} battleVersion={battleVersion} />
   ) : tab === "arts" ? (
     <ArtsTable key={q} data={data} initial={q} />
   ) : tab === "magic" ? (
     <MagicTable key={q} data={data} initial={q} />
   ) : tab === "weapons" ? (
-    <InventoryTable key={`weapons-${q}`} data={data} initial={q} weapons />
+    <InventoryTable key={`weapons-${q}`} data={data} units={units} initial={q} weapons />
   ) : tab === "items" ? (
-    <InventoryTable key={`items-${q}`} data={data} initial={q} />
+    <InventoryTable key={`items-${q}`} data={data} units={units} initial={q} />
   ) : (
     <AbilitiesTable key={q} data={data} initial={q} />
   );
@@ -215,7 +223,7 @@ function Requirements({ c }: { c: GameClass }) {
   );
 }
 
-function ClassTable({ data, units, part2 }: { data: ReferenceData } & Props) {
+function ClassTable({ data, units, part2, runId = null, battleVersion = 0 }: { data: ReferenceData } & Props) {
   const nav = useNav();
   const [showStoryClasses] = useSpoiler("storyClasses");
   const availableClasses = data.classes.filter((c) => showStoryClasses || !isStoryClass(c.name));
@@ -261,7 +269,7 @@ function ClassTable({ data, units, part2 }: { data: ReferenceData } & Props) {
   const current = availableClasses.find((c) => c.name === wanted) ?? rows[0] ?? null;
 
   const detail = current && (
-    <ClassCard key={current.name} c={current} data={data} units={units} part2={part2} sprites={sprites} />
+    <ClassCard key={current.name} c={current} data={data} units={units} part2={part2} sprites={sprites} runId={runId} battleVersion={battleVersion} />
   );
 
   return (
@@ -406,12 +414,16 @@ function ClassCard({
   units,
   part2,
   sprites,
+  runId,
+  battleVersion,
 }: {
   c: GameClass;
   data: ReferenceData;
   units: Unit[];
   part2: boolean;
   sprites: SpriteIndex | null;
+  runId: string | null;
+  battleVersion: number;
 }) {
   const [people] = usePeopleFilters();
   const runKeys = runCharacterKeys(units);
@@ -447,6 +459,7 @@ function ClassCard({
 
         <Section title="Units" icon={CONCEPT_ICON.roster}>
           <>
+            {runId && units.length > 0 && <ClassRunTakers c={c} data={data} units={units} runId={runId} battleVersion={battleVersion} />}
             <WhoFilters />
             {starters.length > 0 && (
               <>
@@ -468,6 +481,59 @@ function ClassCard({
         </Section>
       </div>
     </DetailCard>
+  );
+}
+
+/** What one unit still needs for the class: the ranks, then the level. */
+function takerNeeds(c: GameClass, t: ClassTaker): string {
+  const ranks = t.missing.map((m) => `${SKILL_LABEL[m.skill]} ${m.rank}`).join(c.requirement_any ? " or " : ", ");
+  const level = t.levelShort ? `level ${c.level} (now ${t.level})` : "";
+  return [ranks, level].filter(Boolean).join(", ");
+}
+
+/**
+ * The class's card in the Archive, This run: who of the loaded run's living units could take its exam today, who is
+ * one step short and what that step is, and who is in it or has mastered it. Levels come from the run's battles; while
+ * they are read, or if they can't be, only the skill ranks are checked.
+ */
+function ClassRunTakers({ c, data, units, runId, battleVersion }: { c: GameClass; data: ReferenceData; units: Unit[]; runId: string; battleVersion: number }) {
+  const read = useRunBattles(runId, battleVersion);
+  const levels = useMemo(() => (read.state === "ready" ? lastLevels(read.battles) : null), [read]);
+  const takers = useMemo(() => classTakers(units, c, {
+    characterKey: characterKeyOfUnit,
+    character: (u) => data.characters.find((ch) => ch.key === characterKeyOfUnit(u)),
+    levelOf: (u) => levels?.get(u.key),
+  }), [units, c, data.characters, levels]);
+  const names = (list: { unit: Unit }[]) => list.map(({ unit }, i) => (
+    <Fragment key={unit.key}>{i > 0 && ", "}<UnitLink unitKey={unit.key} name={unit.name} /></Fragment>
+  ));
+  const inClass = takers.has.filter((h) => !h.mastered);
+  const mastered = takers.has.filter((h) => h.mastered);
+  const none = !takers.ready.length && !takers.short.length && !takers.has.length;
+  return (
+    <div className="class-run">
+      <h3 className="class-subhead">This run</h3>
+      {none ? (
+        <p className="muted small">Nobody in the run is ready or one step away.</p>
+      ) : (
+        <dl className="class-run-list">
+          {takers.ready.length > 0 && <><dt>Ready</dt><dd>{names(takers.ready)}</dd></>}
+          {takers.short.length > 0 && (
+            <>
+              <dt>One step short</dt>
+              <dd>
+                <ul className="class-run-short">
+                  {takers.short.map((t) => <li key={t.unit.key}><UnitLink unitKey={t.unit.key} name={t.unit.name} />: needs {takerNeeds(c, t)}</li>)}
+                </ul>
+              </dd>
+            </>
+          )}
+          {inClass.length > 0 && <><dt>In this class</dt><dd>{names(inClass)}</dd></>}
+          {mastered.length > 0 && <><dt>Mastered</dt><dd>{names(mastered)}</dd></>}
+        </dl>
+      )}
+      {read.state === "error" && <p className="muted small">Levels couldn't be read from the run's battles, so only skill ranks are checked.</p>}
+    </div>
   );
 }
 
@@ -936,6 +1002,7 @@ const ARCHIVE_FILTERS = {
   weaponTypes: "divine-pulse-archive-weapons-types",
   weaponRank: "divine-pulse-archive-weapons-rank",
   items: "divine-pulse-archive-items-kinds",
+  inRun: "divine-pulse-archive-gear-in-run",
 } as const;
 
 function AbilitiesTable({ data, initial }: { data: ReferenceData; initial: string }) {
@@ -1036,8 +1103,14 @@ function MagicTable({ data, initial }: { data: ReferenceData; initial: string })
   </>;
 }
 
-function InventoryTable({ data, initial, weapons = false }: { data: ReferenceData; initial: string; weapons?: boolean }) {
+function InventoryTable({ data, units, initial, weapons = false }: { data: ReferenceData; units: Unit[]; initial: string; weapons?: boolean }) {
   const [filter, setFilter] = useState(initial);
+  // Who in the run carries each one; the column and filter only show while a run with inventories is loaded.
+  const carried = useMemo(() => carriersByName(units), [units]);
+  const runRead = units.some((u) => u.inventory);
+  const [inRunKept, setInRun] = useKept(ARCHIVE_FILTERS.inRun, (raw) => readKeptList(raw, ["run"]), Boolean(initial));
+  const inRun = runRead && inRunKept.includes("run");
+  const runOptions = [["run", <FilterLabel key="run" icon={CONCEPT_ICON.weapon}>Carried in this run</FilterLabel>] as const];
   const typeNames = [...new Set(data.items.filter((i) => i.kind === "Weapon").map((i) => i.weapon_type ?? "Other"))].sort();
   const kindNames = [...new Set(data.items.filter((i) => i.kind !== "Weapon").map((i) => i.kind))].sort();
   const fresh = Boolean(initial);
@@ -1052,47 +1125,54 @@ function InventoryTable({ data, initial, weapons = false }: { data: ReferenceDat
     { key: weapons ? "divine-pulse-archive-weapons-sort" : "divine-pulse-archive-items-sort", columns: sortKeys });
   const rows = data.items.filter((i) => (i.kind === "Weapon") === weapons &&
     (!weapons || ((!types.length || types.includes(i.weapon_type ?? "Other")) && withinWeaponRank(i.rank, maximumRank))) &&
-    (weapons || !kinds.length || kinds.includes(i.kind)) && searchMatches(filter, i.name, i.kind, i.weapon_type ?? "", i.rank ?? "", i.effect ?? ""))
+    (weapons || !kinds.length || kinds.includes(i.kind)) && (!inRun || carried.has(i.name)) && searchMatches(filter, i.name, i.kind, i.weapon_type ?? "", i.rank ?? "", i.effect ?? ""))
     .sort((a, b) => compareValues((a as unknown as Record<string, string | number>)[sort.key] ?? "", (b as unknown as Record<string, string | number>)[sort.key] ?? "") * sort.dir);
-  const count = weapons ? types.length + Number(maximumRank !== null) : kinds.length;
+  const count = (weapons ? types.length + Number(maximumRank !== null) : kinds.length) + Number(inRun);
   const options = weapons ? typeOptions : kindOptions;
   const selected = weapons ? types : kinds;
   const change = weapons ? setTypes : setKinds;
   // Each tab clears only its own kept filters.
   const clearFilters = () => {
-    const [wasTypes, wasRank, wasKinds] = [types, maximumRank, kinds];
+    const [wasTypes, wasRank, wasKinds, wasInRun] = [types, maximumRank, kinds, inRunKept];
     if (weapons) {
       setTypes([]);
       setMaximumRank(null);
     } else setKinds([]);
+    setInRun([]);
     return () => {
       if (weapons) {
         setTypes(wasTypes);
         setMaximumRank(wasRank);
       } else setKinds(wasKinds);
+      setInRun(wasInRun);
     };
   };
   return <>
     <div className="toolbar"><SearchBox placeholder={weapons ? "Search weapon or effect" : "Search item, equipment or effect"} value={filter} onChange={setFilter} />
-      <FilterMenu count={count} onClear={clearFilters} chips={<><CheckChips options={options} value={selected} onChange={change} />{weapons && maximumRank !== null && <FilterChip onClear={() => setMaximumRank(null)}>Up to rank {maximumRank}</FilterChip>}</>}>
+      <FilterMenu count={count} onClear={clearFilters} chips={<><CheckChips options={options} value={selected} onChange={change} />{inRun && <FilterChip onClear={() => setInRun([])}>Carried in this run</FilterChip>}{weapons && maximumRank !== null && <FilterChip onClear={() => setMaximumRank(null)}>Up to rank {maximumRank}</FilterChip>}</>}>
         {weapons ? <><CheckList label="Weapon type" columns={2} options={typeOptions} value={types} onChange={setTypes} /><fieldset className="checklist weapon-rank-filter">
           <legend>Weapon rank<button type="button" className="checklist-clear" onClick={() => setMaximumRank(null)} disabled={maximumRank === null}>Any</button></legend>
           <StepSlider bare label="Maximum weapon rank" stops={WEAPON_RANKS.length + 1} value={maximumRank === null ? WEAPON_RANKS.length : WEAPON_RANKS.indexOf(maximumRank)} onChange={(at) => setMaximumRank(WEAPON_RANKS[at] ?? null)} valueText={maximumRank === null ? "Any rank" : `Up to rank ${maximumRank}`} />
           <output className="rank-threshold" aria-live="polite">{maximumRank === null ? "Any rank" : `Up to rank ${maximumRank}`}</output>
         </fieldset></> : <CheckList label="Kind" options={kindOptions} value={kinds} onChange={setKinds} />}
+        {runRead && <CheckList label="This run" options={runOptions} value={inRun ? ["run"] : []} onChange={setInRun} />}
       </FilterMenu><span className="muted small">{rows.length} {weapons ? "weapons" : "items"}</span>
     </div>
     <div className="table-wrap"><table className="units ref-table plain"><thead><tr>
       {header("name", weapons ? "Weapon" : "Item", { className: "left" })}
       {weapons ? <>{header("weapon_type", "Type", { className: "left" })}{header("rank", "Rank")}{header("might", "Mt")}{header("hit", "Hit")}{header("crit", "Crit")}{header("weight", "Wt")}{header("range", "Range")}{header("uses", "Uses")}</> : header("kind", "Kind", { className: "left" })}
+      {runRead && <th title="How many of the run's living units carry it, as the game was last read">This run</th>}
       <th aria-label="Expand" />
     </tr></thead><tbody>{rows.map((item) => { const expanded = open === item.name; return <Fragment key={item.name}>
       <tr className={`expandable${expanded ? " open" : ""}`} tabIndex={0} aria-expanded={expanded} onClick={() => setOpen(expanded ? null : item.name)} onKeyDown={(event) => { if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); setOpen(expanded ? null : item.name); } }}>
         <td className="left name-cell"><ItemIcon name={item.name} /><ItemLink name={item.name} /></td>
         {weapons ? <><td className="left">{item.weapon_type}</td><td>{item.rank ? <RankIcon rank={item.rank} /> : "—"}</td><td className="num">{item.might}</td><td className="num">{item.hit}</td><td className="num">{item.crit ?? "—"}</td><td className="num">{item.weight ?? "—"}</td><td>{item.range}</td><td className="num">{item.uses}</td></> : <td className="left">{item.kind}</td>}
+        {runRead && <td className="num" title={carried.has(item.name) ? `Carried by ${carriersText(carried.get(item.name)!)}` : "Nobody in this run carries it"}>{carried.get(item.name)?.length ?? "—"}</td>}
         <td className="chevron"><RowCaret open={expanded} /></td>
       </tr>
-      {expanded && <tr className="expand-row"><td colSpan={weapons ? 10 : 3}><span className="expand-label">Details</span><span><LinkedDescription text={item.effect || item.description || item.kind} /></span></td></tr>}
+      {expanded && <tr className="expand-row"><td colSpan={(weapons ? 10 : 3) + Number(runRead)}><span className="expand-label">Details</span><span><LinkedDescription text={item.effect || item.description || item.kind} /></span>
+        {carried.has(item.name) && <div className="archive-run-line"><span className="expand-label">This run</span><span>{carried.get(item.name)!.map((c, i) => { const uses = carrierUses(c); return <Fragment key={c.unit.key}>{i > 0 && ", "}<UnitLink unitKey={c.unit.key} name={c.unit.name} />{uses && <span className="muted"> ({uses})</span>}</Fragment>; })}</span></div>}
+      </td></tr>}
     </Fragment>; })}</tbody></table>{rows.length === 0 && <NoMatches what={weapons ? "weapons" : "items"} onReset={() => { setFilter(""); clearFilters(); }} />}</div>
   </>;
 }

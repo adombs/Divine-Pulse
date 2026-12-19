@@ -6,11 +6,12 @@
 import { CONCEPT_ICON } from "../icons/concepts";
 import "./before-battle.css";
 import { useMemo } from "react";
-import type { Battle, Unit } from "../api";
+import type { Unit } from "../api";
 import { useRosterWindow } from "../useRosterWindow";
 import { useRunBattles } from "../runBattles";
-import { beforeBattleChecks, readLimits, type BeforeBattleLimits, type CheckKind } from "../beforeBattle";
+import { armyHealingLine, beforeBattleChecks, readLimits, type BeforeBattleLimits, type CheckKind } from "../beforeBattle";
 import { useKept } from "../keptChoices";
+import { lastLevels } from "../classTakers";
 import { characterKeyOfUnit } from "../portraits";
 import { useReference } from "../reference/types";
 import { battalionReference } from "../reference/battalions";
@@ -27,6 +28,7 @@ const LIMITS_KEY = "divine-pulse-before-battle-limits";
 const ICON: Record<CheckKind, IconName> = {
   uses: CONCEPT_ICON.worn,
   healing: CONCEPT_ICON.heal,
+  rank: CONCEPT_ICON.warning,
   battalion: CONCEPT_ICON.battalion,
   exam: CONCEPT_ICON.classes,
   "exam-level": CONCEPT_ICON.classes,
@@ -54,20 +56,13 @@ export function BeforeBattleButton(props: Props) {
   );
 }
 
-/** Each unit's level in the last finished battle it was in. */
-function lastLevels(battles: readonly Battle[]): Map<string, number> {
-  const out = new Map<string, number>();
-  const done = battles.filter((b) => b.ended_at && !b.active).sort((a, b) => a.started_at.localeCompare(b.started_at));
-  for (const b of done) for (const u of b.units) if (!u.guest) out.set(u.key, u.level);
-  return out;
-}
-
 function BeforeBattleWindow({ units, runId, part2, battleVersion, onOpen, onClose }: Props & { onClose: () => void }) {
   const [limits, setLimits] = useKept<BeforeBattleLimits>(LIMITS_KEY, (raw) => readLimits(raw ? safeParse(raw) : null));
   const read = useRunBattles(runId, battleVersion);
   const done = read.state === "ready" ? read.battles : null;
   const levels = useMemo(() => (done ? lastLevels(done) : null), [done]);
   const ref = useReference();
+  const ranks = useMemo(() => new Map((ref?.items ?? []).filter((i) => i.rank).map((i) => [i.name, i.rank!] as const)), [ref]);
   const checks = useMemo(() => beforeBattleChecks(units, {
     character: (u) => ref?.characters.find((c) => c.key === characterKeyOfUnit(u)),
     characterKey: characterKeyOfUnit,
@@ -75,14 +70,22 @@ function BeforeBattleWindow({ units, runId, part2, battleVersion, onOpen, onClos
     tidy: tidyAbility,
     battalionEndurance: (u) => battalionReference(ref?.battalions ?? [], u.battalion, u.battalion_id)?.endurance,
     levelOf: (u) => levels?.get(u.key),
-  }, limits), [units, ref, levels, limits]);
-  const count = checks.reduce((n, c) => n + c.lines.length, 0);
+    rankOf: (name) => ranks.get(name),
+  }, limits), [units, ref, levels, limits, ranks]);
+  const army = useMemo(() => armyHealingLine(units, limits), [units, limits]);
+  const count = checks.reduce((n, c) => n + c.lines.length, 0) + (army ? 1 : 0);
 
   const number = (label: string, value: number, max: number, suffix: string, set: (n: number) => void) => (
     <label className="before-battle-limit">
       <span>{label}</span>
       <input type="number" min={0} max={max} value={value} onChange={(e) => set(Number(e.target.value))} />
       <span>{suffix}</span>
+    </label>
+  );
+  const toggle = (label: string, on: boolean, set: (on: boolean) => void) => (
+    <label className="before-battle-limit">
+      <input type="checkbox" checked={on} onChange={(e) => set(e.target.checked)} />
+      <span>{label}</span>
     </label>
   );
 
@@ -98,6 +101,8 @@ function BeforeBattleWindow({ units, runId, part2, battleVersion, onOpen, onClos
         <div className="before-battle-limits">
           {number("Weapons and items at", limits.usesAtMost, 99, "uses or fewer", (n) => setLimits(readLimits({ ...limits, usesAtMost: n })))}
           {number("Battalions at", limits.endurancePercent, 100, "% endurance or less", (n) => setLimits(readLimits({ ...limits, endurancePercent: n })))}
+          {toggle("Weapon ranks", limits.ranks, (on) => setLimits(readLimits({ ...limits, ranks: on })))}
+          {toggle("Army healing", limits.armyHealing, (on) => setLimits(readLimits({ ...limits, armyHealing: on })))}
         </div>
       }
     >
@@ -105,11 +110,12 @@ function BeforeBattleWindow({ units, runId, part2, battleVersion, onOpen, onClos
         As the game was last read. Levels are from each unit's last recorded battle{read.state === "loading" ? " (reading the run's battles…)" : ""}. Fallen units and units no longer in the army are left out.
       </p>
       {read.state === "error" && <BattlesReadError onRetry={read.retry} />}
-      {checks.length === 0 ? (
+      {checks.length === 0 && !army ? (
         <p role="status">Nothing to sort out: everyone is ready.</p>
       ) : (
         <>
-          <p className="before-battle-count" role="status">{plural(count, "thing")} to sort out, for {plural(checks.length, "unit")}</p>
+          <p className="before-battle-count" role="status">{plural(count, "thing")} to sort out{checks.length ? `, for ${plural(checks.length, "unit")}` : ""}</p>
+          {army && <p className="before-battle-army before-battle-healing"><Icon name={ICON.healing} /> <LinkedDescription text={army.text} /></p>}
           <ul className="before-battle-units">
             {checks.map(({ unit, lines }) => (
               <li key={unit.key}>
