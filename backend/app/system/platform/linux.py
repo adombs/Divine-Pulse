@@ -10,13 +10,13 @@ import shutil
 import subprocess
 import sys
 import threading
-import time
 import webbrowser
 from collections.abc import Mapping
 from pathlib import Path
 from types import ModuleType
 
-from .base import Answer, NotSupported, WindowBehaviour, check_executable, env_dir, launch, signal_says_gone, wait_by_polling
+from .base import (Answer, NotSupported, WindowBehaviour, check_executable, env_dir, launch, settle_page_threads,
+                   signal_says_gone, wait_by_polling)
 
 log = logging.getLogger(__name__)
 
@@ -268,20 +268,17 @@ def prepare_qt() -> None:
 
 def release_page_waits(native, timeout_s: float = 5.0) -> bool:
     """End pywebview's threads that wait for the page to answer. Each load starts one (its generate_js_object, not a
-    daemon), and a window closed before the answer came would leave it waiting, and the program running, for good.
-    True once none is left."""
-    deadline = time.monotonic() + timeout_s
-    while True:
-        waiting = [t for t in threading.enumerate()
-                   if not t.daemon and t is not threading.main_thread() and t is not threading.current_thread()]
-        if not waiting:
-            return True
-        if time.monotonic() >= deadline:
-            log.warning("Still running after the window closed: %s", ", ".join(t.name for t in waiting))
-            return False
+    daemon), and a window closed before the answer came would leave it waiting, and the program running, for good:
+    Qt's window keeps the waits in _js_results, so they can be let go. True once none is left."""
+
+    def release() -> None:
         for result in list(getattr(native, "_js_results", {}).values()):
             result["semaphore"].release()
-        time.sleep(0.02)
+
+    left = settle_page_threads(timeout_s, release)
+    if left:
+        log.warning("Still running after the window closed: %s", ", ".join(t.name for t in left))
+    return not left
 
 
 class _Browser(webbrowser.BaseBrowser):
@@ -326,9 +323,10 @@ class Window(WindowBehaviour):
                 return {**previous, "maximized": True}  # keep the normal bounds
         return super().current_place(window, previous, min_size)
 
-    def closed(self, window) -> None:
+    def closed(self, window) -> bool:
         if (native := getattr(window, "native", None)) is not None and hasattr(native, "_js_results"):  # Qt's window
-            release_page_waits(native)
+            return release_page_waits(native)
+        return super().closed(window)
 
     def focus(self, window) -> None:
         native = getattr(window, "native", None)

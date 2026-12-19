@@ -275,3 +275,78 @@ def test_a_second_launch_brings_the_window_to_the_front():
     app.window = FakeWindow()
     app.show()
     assert calls == ["show", ("on_top", True), ("on_top", False)]
+
+
+class _PageThread:
+    """A thread like pywebview's generate_js_object: not a daemon, waiting for the window to answer the page."""
+
+    def __init__(self):
+        import threading
+
+        self.answered = threading.Event()
+        self.thread = threading.Thread(target=self.answered.wait, args=(10,), name="generate_js_object", daemon=False)
+        self.thread.start()
+
+    def finish(self):
+        self.answered.set()
+        self.thread.join(5)
+
+
+def _quitting_app(tmp_path):
+    from app.config import SettingsStore
+    from app.desktop import DesktopApp
+
+    events = []
+
+    class FakeWindow:
+        def destroy(self):
+            events.append(("destroy", page.thread.is_alive()))
+
+    page = _PageThread()
+    app = DesktopApp("http://x", SettingsStore(tmp_path / "settings.json"), None, None, macos.Window())
+    app.window = FakeWindow()
+    return app, page, events
+
+
+def test_quitting_closes_the_window_only_once_pywebview_is_done_with_it(tmp_path):
+    """POST /api/quit right after the page loaded closed the window under pywebview's bridge thread: on macOS the
+    thread waited for good and the app never exited, on Windows it called into the gone UI thread and crashed."""
+    import threading
+    import time
+
+    app, page, events = _quitting_app(tmp_path)
+    quitting = threading.Thread(target=app.quit, daemon=True)
+    quitting.start()
+    time.sleep(0.2)
+    assert events == [] and quitting.is_alive()
+    page.finish()
+    quitting.join(5)
+    assert events == [("destroy", False)]
+
+
+def test_closing_the_window_mid_load_waits_for_the_page_then_closes(tmp_path):
+    import time
+
+    app, page, events = _quitting_app(tmp_path)
+    assert app._on_closing() is False  # not yet: pywebview is still at work
+    time.sleep(0.2)
+    assert events == []
+    page.finish()
+    for _ in range(250):
+        if events:
+            break
+        time.sleep(0.02)
+    assert events == [("destroy", False)]
+    assert app._on_closing() is True  # the close quit asked for goes through
+
+
+def test_after_the_window_closes_a_thread_left_waiting_is_reported(monkeypatch):
+    from app.system.platform import base
+
+    monkeypatch.setattr(base, "CLOSED_WAIT_S", 0.1)
+    page = _PageThread()
+    try:
+        assert macos.Window().closed(None) is False
+    finally:
+        page.finish()
+    assert windows.Window().closed(None) is True
