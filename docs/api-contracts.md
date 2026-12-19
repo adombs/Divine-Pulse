@@ -54,6 +54,8 @@ unknown fields); 409 when a run name is taken.
 | `DELETE /api/runs/deleted/{entry}` | Erases a deleted run for good |
 | `GET /api/runs/{run_id}/export` | The run with its battles, as a `divine-pulse-run` file (version 1) |
 | `POST /api/runs/import` | Imports a run file (`?name=`, `?overwrite=`); 422 for an unknown format or a battle of another run; 400 when it would overwrite the run whose battle is being recorded |
+| `GET /api/backup` | Every run with its battles, as a `divine-pulse-backup` file (version 1): `{runs: [<run export>], skipped: [run names that couldn't be read]}`. Deleted runs and set-aside battles are left out |
+| `POST /api/backup/restore` | Imports each run of a backup as `POST /api/runs/import` does (`?replace=`: a run with the same name is replaced; otherwise it comes in as "<name> (restored)"); `{added, replaced, skipped: [{name, why}]}`, a damaged run skipped rather than failing; 422 for an unknown format |
 | `GET /api/runs/{run_id}/units` | The run's units (see [Units](#units)) |
 | `PUT /api/runs/{run_id}/units/{key}/ebst` | Sets one unit's eBST setup and returns the unit |
 | `PUT /api/runs/{run_id}/units/{key}/plan` | Sets one unit's plan and returns the unit |

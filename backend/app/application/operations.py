@@ -434,6 +434,36 @@ class BackendOperations:
         return {"format": "divine-pulse-run", "version": 1, "run": run.model_dump(mode="json"),
                 "battles": [battle.model_dump(mode="json") for battle in battles]}
 
+    def backup(self) -> dict[str, Any]:
+        """Every run with its battles, each as its own run export; a run that can't be read is named in `skipped`
+        instead of failing the whole backup. Deleted runs and set-aside battles are left out (they are Undo copies)."""
+        runs: list[dict[str, Any]] = []
+        skipped: list[str] = []
+        for summary in self.runs.list():
+            try:
+                runs.append(self.export_run(summary.id))
+            except (RunMissing, OSError, ValueError):
+                skipped.append(summary.name)
+        return {"format": "divine-pulse-backup", "version": 1, "runs": runs, "skipped": skipped}
+
+    def restore_backup(self, entries: list[tuple[Run, list[Battle]]], replace: bool) -> dict[str, list[dict[str, str]]]:
+        """Each run of a backup through `import_run`: one with the same name as a run here replaces it when `replace`,
+        or comes in beside it as "<name> (restored)". One that can't be imported is skipped, with why."""
+        added: list[dict[str, str]] = []
+        replaced: list[dict[str, str]] = []
+        skipped: list[dict[str, str]] = []
+        for source, battles in entries:
+            taken = {normalize(run.name) for run in self.runs.list()}
+            exists = normalize(source.name) in taken
+            name = source.name if not exists or replace else _free_name(source.name, taken)
+            try:
+                summary = self.import_run(source, battles, name, overwrite=exists and replace)
+            except OperationError as exc:
+                skipped.append({"name": source.name, "why": str(exc)})
+                continue
+            (replaced if exists and replace else added).append({"id": summary.id, "name": summary.name})
+        return {"added": added, "replaced": replaced, "skipped": skipped}
+
     def export_battles(self, run_id: str) -> dict[str, Any]:
         return {"format": "divine-pulse-battles", "version": 1,
                 "battles": [battle.model_dump(mode="json") for battle in self.run_battles(run_id)]}
@@ -563,3 +593,13 @@ def _group_out(group: duplicates.DuplicateGroup) -> dict[str, Any]:
             for b in group.battles
         ],
     }
+
+
+def _free_name(name: str, taken: set[str], limit: int = 60) -> str:
+    """`name` with " (restored)", then " (restored 2)" and so on, kept within the run name's length."""
+    for n in range(1, 1000):
+        suffix = " (restored)" if n == 1 else f" (restored {n})"
+        candidate = name[: limit - len(suffix)].rstrip() + suffix
+        if normalize(candidate) not in taken:
+            return candidate
+    raise RunNameTaken(name)

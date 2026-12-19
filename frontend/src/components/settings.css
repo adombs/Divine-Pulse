@@ -185,3 +185,7 @@
   .storage-parts li { grid-template-columns: minmax(0, 1fr) 5.5rem; }
   .storage-bar { grid-column: 1 / -1; grid-row: 2; }
 }
+/* Settings → Storage → Back up (BackupGroup). */
+.backup-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.8rem; }
+.backup-runs { margin: 0 0 0.6rem; padding-left: 1.1rem; max-height: 40vh; overflow: auto; }
+.backup-restore-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.8rem; }
