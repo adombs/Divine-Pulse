@@ -12,6 +12,7 @@ plan says what to verify first.
 |---|---|
 | [Many games: the architecture](many-games-architecture.md) | How the per-game layer that 2.0.0 started grows to host many games |
 | [Games and emulators by console](games-and-emulators.md) | Every Fire Emblem game on GBA, DS, 3DS, Switch and Switch 2, the emulators each runs on, and how each could be read |
+| [GBA](gba.md) | The Binding Blade, The Blazing Blade and The Sacred Stones on mGBA, RetroArch and NanoBoyAdvance: features, reading, data tables, stages |
 | [Mobile](mobile.md) | Divine Pulse on a phone or tablet: a companion view first, then what else is possible |
 | [Build order](build-order.md) | The order to build all of this in, with size and risk |
 
