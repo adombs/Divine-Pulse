@@ -265,3 +265,16 @@ test("Jeralt as a Paladin rides in his own sprite, with his own head, framed as 
   };
   assert.deepEqual(spriteLayers(index, { classId: 51, female: false, side: "ally", character: 35 }, true), { row: 116, head: null, mounted: true });
 });
+
+test("class sprites: names ignore case and spaces, exclusive classes use their owner, shared IDs are one class", async () => {
+  const { CLASS_UNIT, EXCLUSIVE_CLASS_OWNERS, classIdOf } = await import("../src/reference/classSprites.ts");
+  assert.equal(classIdOf("  myrmidon "), CLASS_UNIT.Myrmidon.id);
+  assert.equal(classIdOf("WAR MONK"), CLASS_UNIT["War Monk"].id);
+  for (const none of [null, undefined, "", "Not a class"]) assert.equal(classIdOf(none), null);
+  for (const [name, owner] of Object.entries(EXCLUSIVE_CLASS_OWNERS)) assert.equal(CLASS_UNIT[name]?.who, owner, name);
+  // A class ID drawn for two names is one game class with a name per gender, nothing else.
+  const byId = new Map();
+  for (const [name, { id }] of Object.entries(CLASS_UNIT)) byId.set(id, [...(byId.get(id) ?? []), name]);
+  const shared = [...byId.values()].filter((names) => names.length > 1).map((names) => names.sort());
+  assert.deepEqual(shared, [["War Cleric", "War Monk"]]);
+});
