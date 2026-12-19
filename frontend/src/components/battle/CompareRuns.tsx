@@ -50,7 +50,7 @@ export function CompareRuns({ runs, initial, onClose }: Props) {
     [ready, picked, loaded]);
   const retryFailed = () => { setLoaded((now) => Object.fromEntries(Object.entries(now).filter(([, v]) => v !== "error"))); setRetry((n) => n + 1); };
 
-  return <Modal open onClose={onClose} title="Compare runs" icon={<Icon name={CONCEPT_ICON.history} />} wide className="run-stats-popup compare-runs-popup">
+  return <Modal open onClose={onClose} title="Compare runs" icon={<Icon name={CONCEPT_ICON.runs} />} wide className="run-stats-popup compare-runs-popup">
     <div className="compare-runs">
       <fieldset className="compare-runs-picker">
         <legend>Pick {MIN_COMPARED} to {MAX_COMPARED} runs ({picked.length} picked)</legend>
@@ -60,7 +60,7 @@ export function CompareRuns({ runs, initial, onClose }: Props) {
       </fieldset>
       {failed ? <div className="run-stats-state" role="alert"><Icon name={CONCEPT_ICON.warning} /><h3>A run's battles could not be loaded</h3>
         <button type="button" className="btn" onClick={retryFailed}>Try again</button></div>
-        : chosen.length < MIN_COMPARED ? <div className="run-stats-state" role="status"><Icon name={CONCEPT_ICON.history} /><h3>Pick at least {MIN_COMPARED} runs</h3><p>They will be lined up here, chapter by chapter.</p></div>
+        : chosen.length < MIN_COMPARED ? <div className="run-stats-state" role="status"><Icon name={CONCEPT_ICON.runs} /><h3>Pick at least {MIN_COMPARED} runs</h3><p>They will be lined up here, chapter by chapter.</p></div>
         : !comparison ? <div className="run-stats-loading" role="status" aria-busy="true"><span>Loading runs…</span></div>
         : <Result runs={chosen} comparison={comparison} />}
     </div>
@@ -80,7 +80,7 @@ export function Result({ runs, comparison }: { runs: RunSummary[]; comparison: R
   return <div className="compare-runs-result">
     <section aria-labelledby="compare-totals"><h3 id="compare-totals">Run totals</h3>
       <div className="run-stats-table-scroll" tabIndex={0} role="region" aria-label="Run totals, scroll for more">
-        <table className="run-stats-table compare-table"><thead><tr><th scope="col">Whole run</th>{runs.map((r) => <th scope="col" key={r.id}>{r.name}</th>)}</tr></thead>
+        <table className="run-stats-table compare-table compare-totals"><thead><tr><th scope="col">Whole run</th>{runs.map((r) => <th scope="col" key={r.id}>{r.name}</th>)}</tr></thead>
           <tbody>{rows.map((row) => <tr key={row.label}><th scope="row">{row.label}</th>{totals.map((t, i) => <td key={runs[i].id}>{row.value(t)}</td>)}</tr>)}</tbody></table>
       </div></section>
     <section aria-labelledby="compare-top"><h3 id="compare-top">Top units by score</h3>
