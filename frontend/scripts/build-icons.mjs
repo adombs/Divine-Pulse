@@ -41,6 +41,7 @@ const ICONS = {
   // Controls
   close: ["x"],
   search: ["magnifying-glass"],
+  keyboard: ["keyboard"],
   zoomOut: ["magnifying-glass-minus"],
   zoomIn: ["magnifying-glass-plus"],
   camera: ["camera"],

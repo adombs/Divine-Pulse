@@ -37,6 +37,7 @@ export const CONCEPT_ICON = {
   // Controls.
   close: "close",
   search: "search",
+  keyboard: "keyboard",
   zoomOut: "zoomOut",
   zoomIn: "zoomIn",
   camera: "camera",
