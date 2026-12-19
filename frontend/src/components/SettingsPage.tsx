@@ -9,6 +9,7 @@ import { CONCEPT_ICON } from "../icons/concepts";
 import { FormEvent, KeyboardEvent, ReactNode, useEffect, useId, useRef, useState } from "react";
 import { About, api, LABELS, SaveBackupStatus, SaveFolderBackups, SaveSnapshot, Settings, type StorageReport } from "../api";
 import { fileSize, plural } from "../format";
+import { eraseAllDeletedQuestion } from "../storageActions";
 import { DEFAULT_CONFIG, EBST_TYPES, EbstConfig, EbstType, multiplierOf, MultiplierKey, OTHER_KEYS } from "../ebst";
 import { SPOILER_CATEGORIES, SpoilerCategory, setAllSpoilers, setSpoilers, useSpoilers } from "../spoilers";
 import { ToastState } from "./Toasts";
@@ -624,7 +625,7 @@ export function SettingsPage({ toasts, onSaved, appearance }: SettingsProps) {
               {tab === "ebst" && <EbstSection key={settings.active_run_id} runId={settings.active_run_id} toasts={toasts} />}
               {tab === "appearance" && <AppearanceSection state={appearance} />}
               {tab === "battle-replay" && <BattleReplaySection state={appearance} />}
-              {tab === "storage" && <StorageSection />}
+              {tab === "storage" && <StorageSection toasts={toasts} onSaves={() => setTab("saves")} />}
               {tab === "about" && <AboutSection toasts={toasts} />}
             </div>
           </div>
@@ -987,11 +988,37 @@ function GameSavesSection({ toasts, id, limit, setLimit, invalid, folder, setFol
 
 /** Version and the data folder, so it's easy to back up, move to another PC, or find the log. Also shown in a window
  * from the game files gate, so its groups don't depend on the Settings page around them. */
-/** Settings > Storage: how much disk space each part of the data folder and each run uses. It only reads sizes. */
-function StorageSection() {
+/** Settings > Storage: how much disk space each part of the data folder and each run uses, with a way to free the
+ * parts that can be freed: Deleted runs are erased here after a question; game save backups go to Game Saves, where
+ * how many are kept is set and single snapshots are deleted. */
+function StorageSection({ toasts, onSaves }: { toasts: ToastState; onSaves: () => void }) {
+  const nav = useNav();
   const [report, setReport] = useState<StorageReport | null>(null);
   const [failed, setFailed] = useState(false);
   const [retry, setRetry] = useState(0);
+  const [erasing, setErasing] = useState(false);
+  const eraseDeleted = async (bytes: number) => {
+    let list;
+    try {
+      list = await api.deletedRuns();
+    } catch (err) {
+      toasts.push({ kind: "error", title: "Couldn't list the deleted runs", body: (err as Error).message });
+      return;
+    }
+    if (list.length === 0) { setRetry((n) => n + 1); return; }
+    if (!confirm(eraseAllDeletedQuestion(list, bytes))) return;
+    setErasing(true);
+    let erased = 0;
+    try {
+      for (const r of list) { await api.eraseDeletedRun(r.entry); erased += 1; }
+      toasts.push({ kind: "ok", title: `Erased ${plural(erased, "deleted run")}` });
+    } catch (err) {
+      toasts.push({ kind: "error", title: "Couldn't erase every deleted run", body: `${erased} of ${list.length} erased. ${(err as Error).message}` });
+    } finally {
+      setErasing(false);
+      setRetry((n) => n + 1);
+    }
+  };
   useEffect(() => {
     let live = true;
     setFailed(false);
@@ -1015,6 +1042,17 @@ function StorageSection() {
               <span className="storage-label"><b>{p.label}</b>{p.note && <span className="set-hint">{p.note}</span>}</span>
               <span className="storage-bar" aria-hidden><span style={{ width: `${(100 * p.bytes) / top}%` }} /></span>
               <span className="storage-size" title={plural(p.files, "file")}>{fileSize(p.bytes)}</span>
+              {p.id === "deleted-runs" && (
+                <span className="storage-action">
+                  <button type="button" className="link-btn" onClick={() => nav.go({ page: "runs" })} title="Restore or erase them one by one on Runs">See them</button>
+                  <button type="button" className="btn small danger" disabled={erasing} onClick={() => eraseDeleted(p.bytes)} title="Erase every deleted run, with its battles, for good">Erase all</button>
+                </span>
+              )}
+              {p.id === "save-backups" && (
+                <span className="storage-action">
+                  <button type="button" className="link-btn" onClick={onSaves} title="Choose how many backups are kept, or delete snapshots">Game Saves</button>
+                </span>
+              )}
             </li>
           ))}
         </ul>
