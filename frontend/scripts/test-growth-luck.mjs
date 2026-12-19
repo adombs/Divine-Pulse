@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { expectedGains, growthLookup, growthLuck, levelUpChances, luckByUnit, luckKind, luckLabel, points, shownLuckFilter } from "../src/growthLuck.ts";
+import { expectedGains, growthLookup, growthLuck, levelUpChances, luckByUnit, luckKind, luckLabel, points, shownLuckFilter, luckFilterCount, clearWithLuck } from "../src/growthLuck.ts";
 
 const stats = (o = {}) => ({ hp: 0, str: 0, mag: 0, dex: 0, spd: 0, lck: 0, def: 0, res: 0, cha: 0, ...o });
 const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} should be ${b}`);
@@ -171,4 +171,26 @@ test("the kept luck filter applies only once there is luck to show", () => {
   // Still being read, or a run with no level-ups yet: everyone is listed.
   assert.equal(shownLuckFilter("lucky", null), "all");
   assert.equal(shownLuckFilter("unlucky", new Map()), "all");
+});
+
+test("the luck filter counts in the Roster's Filters badge while it narrows the list", () => {
+  assert.equal(luckFilterCount("all"), 0);
+  assert.equal(luckFilterCount("lucky"), 1);
+  assert.equal(luckFilterCount("unlucky"), 1);
+});
+
+test("Clear Filters clears the luck filter with the others, and Undo puts both back", () => {
+  let people = ["Golden Deer"];
+  let luck = "unlucky";
+  const clearPeople = () => {
+    const before = people;
+    people = [];
+    return () => { people = before; };
+  };
+  const undo = clearWithLuck(clearPeople, luck, (f) => { luck = f; });
+  assert.deepEqual(people, []);
+  assert.equal(luck, "all");
+  undo();
+  assert.deepEqual(people, ["Golden Deer"]);
+  assert.equal(luck, "unlucky");
 });

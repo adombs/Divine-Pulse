@@ -48,6 +48,7 @@
 - Armory reopens on the filter you chose (All, low on uses, below rank), Team plan on the order you chose, and the Characters page on the Byleth you last picked.
 - Wide tables in a narrow window: the name column stays in place while the numbers scroll sideways (the Roster, the Archive, History's and a battle's tables), with a soft edge once they have. The Roster has Columns: untick the stats you don't need (Mv and Cha, say), kept between visits.
 - The Roster keeps its Level-up luck filter (All, Lucky or Unlucky) between visits, once the run has level-ups to judge; until then it lists everyone.
+- A tidier Roster toolbar: every Roster window is in the header, with Recruitment, Armory and Export Team under More in a narrow window, and All units, Lucky and Unlucky are in Filters as Level-up luck, where Clear Filters (and its Undo) includes them.
 - Names in Armory, Before battle, See how they fell, Recruitment, Compare units and Compare runs are links, like on the unit cards: a class, weapon, item, battalion or character opens its Archive entry, and a unit of the run opens on the Roster.
 - History's Battalions section, the Chronicle and the Team plan link their names too: a battalion, class or foe opens the Archive, and a unit or battalion leader opens on the Roster. The Chronicle's saved picture stays plain text.
 - Quitting right after the window opens, as the uninstaller does, no longer leaves Divine Pulse running on macOS or makes it crash on Windows.

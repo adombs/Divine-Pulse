@@ -185,3 +185,21 @@ export const LUCK_FILTERS: readonly LuckFilter[] = ["all", "lucky", "unlucky"];
 export function shownLuckFilter(kept: LuckFilter, luck: ReadonlyMap<string, unknown> | null): LuckFilter {
   return luck && luck.size > 0 ? kept : "all";
 }
+
+/** The luck filter's part of the Roster's Filters badge: 1 while it narrows the list. */
+export function luckFilterCount(shown: LuckFilter): number {
+  return shown === "all" ? 0 : 1;
+}
+
+/**
+ * The Roster's Clear Filters: the people filters and the luck filter together. Returns how to put both back, as they
+ * were (its Undo).
+ */
+export function clearWithLuck(clearPeople: () => () => void, kept: LuckFilter, setLuck: (f: LuckFilter) => void): () => void {
+  const restorePeople = clearPeople();
+  setLuck("all");
+  return () => {
+    restorePeople();
+    setLuck(kept);
+  };
+}

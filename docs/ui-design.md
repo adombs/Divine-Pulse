@@ -136,7 +136,7 @@ History is a page of its own (HistoryPage.tsx), one page with three blocks:
 
 ## Other pages
 
-- **Roster:** header with the unit count and chips for what changes the view (in-battle filter, units to check); the run picker is the header's action. The toolbar's Mark menu (MarkMenu.tsx), between Compare as and Base | On
+- **Roster:** header with the unit count and chips for what changes the view (in-battle filter, units to check); the header's actions are every Roster window (Before battle, Team plan, Compare units, Recruitment, Armory, Export Team), the last three folded into More below 1,240px (RosterMore.tsx). The toolbar's Filters hold status, affiliation and Level-up luck. Its Mark menu (MarkMenu.tsx), between Compare as and Base | On
   screen, holds a brush grid (five shapes down five colors, marks.ts, plus an Eraser; the brush is remembered in this browser) and every
   Roster unit as a two-column list: clicking a unit adds the brush's mark (up to 5 different marks, in the order put on; a full unit's row
   dims and refuses a sixth), clicking again takes that mark off, and the Eraser takes all of a unit's marks off; Clear All Marks empties
