@@ -11,7 +11,8 @@ import { nextChapterClears } from "../nextChapter";
 import { battleName, missionChapter } from "./battle/scenarios";
 import { useRosterWindow } from "../useRosterWindow";
 import { useRunBattles } from "../runBattles";
-import { armyHealingLine, beforeBattleChecks, readLimits, withoutArmyHealing, type BeforeBattleLimits, type CheckKind } from "../beforeBattle";
+import { armyHealingLine, beforeBattleChecks, countsAsThing, readLimits, withoutArmyHealing, type BeforeBattleLimits, type CheckKind } from "../beforeBattle";
+import { describeSince, lastBattleWithRoster, sinceLastBattle } from "./character/sinceLastBattle";
 import { useKept } from "../keptChoices";
 import { lastLevels } from "../classTakers";
 import { characterKeyOfUnit } from "../portraits";
@@ -35,6 +36,7 @@ const ICON: Record<CheckKind, IconName> = {
   exam: CONCEPT_ICON.classes,
   "exam-level": CONCEPT_ICON.classes,
   level: CONCEPT_ICON.levelUp,
+  since: CONCEPT_ICON.history,
 };
 
 interface Props {
@@ -63,6 +65,7 @@ function BeforeBattleWindow({ units, runId, part2, battleVersion, onOpen, onClos
   const read = useRunBattles(runId, battleVersion);
   const done = read.state === "ready" ? read.battles : null;
   const levels = useMemo(() => (done ? lastLevels(done) : null), [done]);
+  const last = useMemo(() => (done ? lastBattleWithRoster(done) : null), [done]);
   const ref = useReference();
   const ranks = useMemo(() => new Map((ref?.items ?? []).filter((i) => i.rank).map((i) => [i.name, i.rank!] as const)), [ref]);
   const unitChecks = useMemo(() => beforeBattleChecks(units, {
@@ -73,11 +76,17 @@ function BeforeBattleWindow({ units, runId, part2, battleVersion, onOpen, onClos
     battalionEndurance: (u) => battalionReference(ref?.battalions ?? [], u.battalion, u.battalion_id)?.endurance,
     levelOf: (u) => levels?.get(u.key),
     rankOf: (name) => ranks.get(name),
-  }, limits), [units, ref, levels, limits, ranks]);
+    sinceOf: (u) => {
+      const since = sinceLastBattle(u, last);
+      return since ? `Since the last battle: ${describeSince(since).join(" · ")}` : null;
+    },
+  }, limits), [units, ref, levels, limits, ranks, last]);
   const army = useMemo(() => armyHealingLine(units, limits), [units, limits]);
   // Once the army's line says nobody can heal, each unit's "No healing item" would only repeat it.
   const checks = useMemo(() => (army ? withoutArmyHealing(unitChecks) : unitChecks), [army, unitChecks]);
-  const count = checks.reduce((n, c) => n + c.lines.length, 0) + (army ? 1 : 0);
+  // Since the last battle is shown with the rest but isn't a thing to sort out.
+  const count = checks.reduce((n, c) => n + c.lines.filter(countsAsThing).length, 0) + (army ? 1 : 0);
+  const sorting = checks.filter((c) => c.lines.some(countsAsThing)).length;
 
   const number = (label: string, value: number, max: number, suffix: string, set: (n: number) => void) => (
     <label className="before-battle-limit">
@@ -107,6 +116,7 @@ function BeforeBattleWindow({ units, runId, part2, battleVersion, onOpen, onClos
           {number("Battalions at", limits.endurancePercent, 100, "% endurance or less", (n) => setLimits(readLimits({ ...limits, endurancePercent: n })))}
           {toggle("Weapon ranks", limits.ranks, (on) => setLimits(readLimits({ ...limits, ranks: on })))}
           {toggle("Army healing", limits.armyHealing, (on) => setLimits(readLimits({ ...limits, armyHealing: on })))}
+          {toggle("Since the last battle", limits.since, (on) => setLimits(readLimits({ ...limits, since: on })))}
         </div>
       }
     >
@@ -119,7 +129,7 @@ function BeforeBattleWindow({ units, runId, part2, battleVersion, onOpen, onClos
         <p role="status">Nothing to sort out: everyone is ready.</p>
       ) : (
         <>
-          <p className="before-battle-count" role="status">{plural(count, "thing")} to sort out{checks.length ? `, for ${plural(checks.length, "unit")}` : ""}</p>
+          <p className="before-battle-count" role="status">{count === 0 ? "Nothing to sort out: everyone is ready." : `${plural(count, "thing")} to sort out${sorting ? `, for ${plural(sorting, "unit")}` : ""}`}</p>
           {army && <p className="before-battle-army before-battle-healing"><Icon name={ICON.healing} /><span><LinkedDescription text={army.text} /></span></p>}
           <ul className="before-battle-units">
             {checks.map(({ unit, lines }) => (

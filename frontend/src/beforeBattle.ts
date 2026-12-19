@@ -13,7 +13,7 @@ import type { Character, GameClass } from "./reference/types";
 
 /**
  * The limits the player can change: a weapon or item at or under this many uses, a battalion at or under this share,
- * and whether to check weapon ranks and the army's healing.
+ * whether to check weapon ranks and the army's healing, and whether to say what changed since the last battle.
  */
 export interface BeforeBattleLimits {
   usesAtMost: number;
@@ -23,9 +23,11 @@ export interface BeforeBattleLimits {
   ranks: boolean;
   /** Say when nobody in the army can heal. */
   armyHealing: boolean;
+  /** A line per unit on what changed since the last battle started: not a thing to sort out, so it isn't counted. */
+  since: boolean;
 }
 
-export const DEFAULT_LIMITS: BeforeBattleLimits = { usesAtMost: 5, endurancePercent: 30, ranks: true, armyHealing: true };
+export const DEFAULT_LIMITS: BeforeBattleLimits = { usesAtMost: 5, endurancePercent: 30, ranks: true, armyHealing: true, since: true };
 
 /** The items that restore HP in battle. */
 export const HEALING_ITEMS = ["Vulnerary", "Concoction", "Elixir"] as const;
@@ -33,7 +35,7 @@ export const HEALING_ITEMS = ["Vulnerary", "Concoction", "Elixir"] as const;
 /** The spells that restore HP. */
 export const HEALING_SPELLS = ["Heal", "Recover", "Physic", "Fortify"] as const;
 
-export type CheckKind = "uses" | "healing" | "rank" | "battalion" | "exam" | "exam-level" | "level";
+export type CheckKind = "uses" | "healing" | "rank" | "battalion" | "exam" | "exam-level" | "level" | "since";
 
 export interface CheckLine {
   kind: CheckKind;
@@ -57,7 +59,12 @@ export interface BeforeBattleLookup {
   levelOf: (u: Unit) => number | undefined;
   /** The rank a weapon needs, by name (the reference's items), or undefined when it isn't known. */
   rankOf?: (name: string) => string | undefined;
+  /** What changed for the unit since the last battle started, as one line, or null (sinceLastBattle.ts). */
+  sinceOf?: (u: Unit) => string | null;
 }
+
+/** The lines that are things to sort out: all but Since the last battle. */
+export const countsAsThing = (line: CheckLine) => line.kind !== "since";
 
 /** "heavy_armor" as "Heavy Armor". */
 const skillName = (skill: string) => skill.split("_").map((w) => w[0].toUpperCase() + w.slice(1)).join(" ");
@@ -136,6 +143,8 @@ export function beforeBattleChecks(units: readonly Unit[], lookup: BeforeBattleL
         }
       }
     }
+    const since = limits.since ? lookup.sinceOf?.(u) : null;
+    if (since) lines.push({ kind: "since", text: since });
     return lines.length ? [{ unit: u, lines }] : [];
   });
 }
@@ -150,5 +159,6 @@ export function readLimits(saved: unknown): BeforeBattleLimits {
     endurancePercent: num(s.endurancePercent, DEFAULT_LIMITS.endurancePercent, 0, 100),
     ranks: typeof s.ranks === "boolean" ? s.ranks : DEFAULT_LIMITS.ranks,
     armyHealing: typeof s.armyHealing === "boolean" ? s.armyHealing : DEFAULT_LIMITS.armyHealing,
+    since: typeof s.since === "boolean" ? s.since : DEFAULT_LIMITS.since,
   };
 }
