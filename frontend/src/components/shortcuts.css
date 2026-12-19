@@ -3,6 +3,11 @@
 .shortcut-group h3 { margin: 0.8rem 0 0.35rem; font: 700 0.78rem var(--ui); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-soft); border-bottom: 1px solid var(--line); padding-bottom: 0.2rem; }
 .shortcut-group dl { display: grid; grid-template-columns: minmax(7rem, auto) 1fr; gap: 0.35rem 1rem; margin: 0; align-items: baseline; }
 .shortcut-group dt { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem; }
-.shortcut-group dd { margin: 0; }
+.shortcut-group dd { margin: 0; font: 0.95rem var(--ui); }
 .shortcut-sheet kbd { display: inline-block; min-width: 1.5em; padding: 0.05rem 0.4rem; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; background: var(--paper-2); font: 600 0.85rem var(--ui); text-align: center; color: var(--ink); }
 .shortcut-then, .shortcut-plus { color: var(--ink-soft); font-size: 0.8rem; }
+/* Two columns when the window is wide enough, so the whole list fits without scrolling. */
+.shortcut-groups { columns: 2 17rem; column-gap: 2rem; }
+.shortcut-group { break-inside: avoid; }
+.shortcut-group:first-child h3 { margin-top: 0; }
+.shortcut-group dl { grid-template-columns: 6.2rem 1fr; gap: 0.25rem 0.8rem; }

@@ -85,8 +85,9 @@ export function focusStep(selector: string, delta: number): boolean {
 
 export function ShortcutSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   return (
-    <Modal open={open} onClose={onClose} title="Keyboard shortcuts" icon={<Icon name={CONCEPT_ICON.info} />} className="shortcut-sheet">
+    <Modal open={open} onClose={onClose} title="Keyboard shortcuts" icon={<Icon name={CONCEPT_ICON.keyboard} />} className="shortcut-sheet">
       <p className="shortcut-note">These keys work outside text fields. Esc leaves a field.</p>
+      <div className="shortcut-groups">
       {shortcutSheet(IS_MAC).map((group) => (
         <section key={group.title} className="shortcut-group">
           <h3>{group.title}</h3>
@@ -112,6 +113,7 @@ export function ShortcutSheet({ open, onClose }: { open: boolean; onClose: () =>
           </dl>
         </section>
       ))}
+      </div>
     </Modal>
   );
 }
