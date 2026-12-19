@@ -1,6 +1,7 @@
 import { CONCEPT_ICON } from "../icons/concepts";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { api, Battle, DeletedRun, RunSummary, Unit } from "../api";
+import { useRunBattles } from "../runBattles";
 import { ToastState } from "./Toasts";
 import { Icon, IconButton } from "./Icon";
 import { useNav } from "../nav";
@@ -21,9 +22,11 @@ interface Props {
   activeRunId: string | null;
   onActivate: (id: string) => void;
   toasts: ToastState;
+  /** Changes when the active run's battles change, to read them again. */
+  battleVersion: number;
 }
 
-export function Runs({ runs, activeRunId, onActivate, toasts }: Props) {
+export function Runs({ runs, activeRunId, onActivate, toasts, battleVersion }: Props) {
   const nav = useNav();
   const [name, setName] = useState("");
   const [copyFrom, setCopyFrom] = useState("");
@@ -90,7 +93,7 @@ export function Runs({ runs, activeRunId, onActivate, toasts }: Props) {
       />
       {comparing && <CompareRuns runs={runs} initial={current?.id ?? null} onClose={() => setComparing(false)} />}
       <MasterDetail
-        detail={current && <RunCard key={current.id} run={current} runs={runs} active={current.id === activeRunId} onActivate={onActivate} toasts={toasts} />}
+        detail={current && <RunCard key={current.id} run={current} runs={runs} active={current.id === activeRunId} onActivate={onActivate} toasts={toasts} battleVersion={battleVersion} />}
       >
         <form className="new-run" onSubmit={create}>
           <label htmlFor="new-run-name">New run name</label>
@@ -228,12 +231,17 @@ This can't be undone: it can no longer be restored.`)) return;
 }
 
 /** The selected run: its facts, its battles, and what can be done with it. */
-function RunCard({ run, runs, active, onActivate, toasts }: { run: RunSummary; runs: RunSummary[]; active: boolean; onActivate: (id: string) => void; toasts: ToastState }) {
+function RunCard({ run, runs, active, onActivate, toasts, battleVersion }: { run: RunSummary; runs: RunSummary[]; active: boolean; onActivate: (id: string) => void; toasts: ToastState; battleVersion: number }) {
   const nav = useNav();
   const [renaming, setRenaming] = useState<string | null>(null);
-  const [battles, setBattles] = useState<Battle[] | null>(null);
-  const [battleError, setBattleError] = useState(false);
+  // The active run's battles are the copy History and the Roster share; another run's are read here.
+  const shared = useRunBattles(active ? run.id : null, battleVersion);
+  const [own, setOwn] = useState<Battle[] | null>(null);
+  const [ownError, setOwnError] = useState(false);
   const [battleRetry, setBattleRetry] = useState(0);
+  const battles = active ? (shared.state === "ready" ? shared.battles : null) : own;
+  const battleError = active ? shared.state === "error" : ownError;
+  const retryBattles = () => (active ? shared.retry() : setBattleRetry((n) => n + 1));
   // The run's roster: a guest's numbers count in the totals only once its key is on it (unknown: none counts).
   const [rosterKeys, setRosterKeys] = useState<ReadonlySet<string> | null>(null);
   // The roster itself, for the deaths the ruleset check looks at.
@@ -242,13 +250,15 @@ function RunCard({ run, runs, active, onActivate, toasts }: { run: RunSummary; r
 
   useEffect(() => {
     let cancelled = false;
-    setBattleError(false);
+    setOwnError(false);
+    if (active) return () => { cancelled = true; };
+    setOwn(null);
     api.battles(run.id).then(
-      (loaded) => { if (!cancelled) setBattles(loaded); },
-      () => { if (!cancelled) setBattleError(true); },
+      (loaded) => { if (!cancelled) setOwn(loaded); },
+      () => { if (!cancelled) setOwnError(true); },
     );
     return () => { cancelled = true; };
-  }, [run.id, run.updated_at, battleRetry]);
+  }, [run.id, run.updated_at, battleRetry, active]);
 
   useEffect(() => {
     let cancelled = false;
@@ -371,7 +381,7 @@ function RunCard({ run, runs, active, onActivate, toasts }: { run: RunSummary; r
         {battleError ? (
           <div className="runs-battle-error" role="status">
             <p>Couldn't load this run's battles.</p>
-            <button type="button" className="btn small" onClick={() => setBattleRetry((n) => n + 1)}>Try again</button>
+            <button type="button" className="btn small" onClick={retryBattles}>Try again</button>
           </div>
         ) : battles === null ? (
           <p className="muted">Loading…</p>

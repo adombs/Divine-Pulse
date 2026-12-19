@@ -516,7 +516,7 @@ export default function App() {
             )}
             {page === "archive" && <ArchivePage units={units} part2={part2} />}
             {page === "supports" && <SupportsPage units={units} part2={part2} />}
-            {loaded && page === "runs" && <Runs runs={runs} activeRunId={activeRunId} onActivate={switchRun} toasts={toasts} />}
+            {loaded && page === "runs" && <Runs runs={runs} activeRunId={activeRunId} onActivate={switchRun} toasts={toasts} battleVersion={battleVersion} />}
             {page === "settings" && (
               <SettingsPage
                 appearance={appearance}
