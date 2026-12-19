@@ -67,6 +67,7 @@
 - A unit's card on the Roster has a Class history: each class they were in this run, from which battle to which and in how many battles, and each battle opens from there. A class change at the monastery shows at the next battle they were in.
 - The ruleset check also covers Byleth solo: a battle where anyone but Byleth and the house leaders the game deploys was on the map.
 - Battle cards in History say which of the run's rules the battle broke ("Broke No Divine Pulse"), with what broke it on hover.
+- History's All battles has two more filters: Unit (only the battles a unit fought in) and Rules (battles that broke one of the run's rules, or kept them all; shown once a battle broke one). Both are kept with the window's other filters.
 - A battle's page says in its header which of the run's rules it broke, live or recorded, with what broke it on hover.
 - A rule of your own can be checked against your battles too: edit it and pick a check under Checked as (Low man for "Max four units", say). Not checked turns off the check for any rule.
 - Every chart under a battle's More stats can be read as a table: Table beside its title shows the same numbers (click it again for the chart) turn by turn or unit by unit, and the choice is kept for each chart. Screen readers hear a short summary of each chart, and each turn's column says its numbers.
