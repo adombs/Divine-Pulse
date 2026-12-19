@@ -277,3 +277,9 @@ class GameAssetsImport:
         report = verify.check(game_assets().root, require_complete=True)
         return {"ok": report.ok, "checked": report.checked, "errors": report.errors[:200],
                 "warnings": report.warnings[:200]}
+
+    def suggestions(self) -> dict:
+        """Where prod.keys and the game's NSP files probably are, from the emulators' folders (paths only)."""
+        from .game_file_suggestions import suggestions
+
+        return suggestions()

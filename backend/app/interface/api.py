@@ -86,6 +86,12 @@ def game_assets_import_nsps(body: GameNspsIn, request: Request) -> dict:
         raise HTTPException(400, str(exc)) from exc
 
 
+@router.get("/game-assets/suggestions")
+def game_assets_suggestions(request: Request) -> dict:
+    """prod.keys and NSP files found in the emulators' folders: paths only, never the keys themselves."""
+    return _state(request).game_import.suggestions()
+
+
 @router.post("/game-assets/pick-nsps")
 def game_assets_pick_nsps(request: Request) -> dict:
     pick = getattr(request.app.state, "pick_game_nsps", None)
