@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { findEntries, rememberPick, searchEntries } from "../src/quickSearch.ts";
+import { findEntries, rememberPick, searchBattles, searchEntries } from "../src/quickSearch.ts";
 import { toHash } from "../src/routes.ts";
 
 // Made-up names, but for the story class, which the spoiler rule goes by.
@@ -73,4 +73,36 @@ test("the Roster's windows are found by name while the run has units", () => {
   assert.equal(toHash(found[0].route), "#/roster/before-battle");
   assert.equal(toHash(findEntries(searchEntries(sources), "armory")[0].route), "#/roster/armory");
   assert.deepEqual(findEntries(searchEntries({ ...sources, units: [] }), "armory"), []);
+});
+
+test("recorded battles, runs and Settings sections are found", () => {
+  const battles = searchBattles([
+    { id: "b1", started_at: "2026-12-01T10:00:00Z", ended_at: "x", turn: 9 },
+    { id: "b2", started_at: "2026-12-12T10:00:00Z", ended_at: "x", turn: 1 },
+    { id: "live", started_at: "2026-12-13T10:00:00Z", ended_at: null, active: true, turn: 3 },
+  ], (id) => ({ b1: "Chapter 4: Oil and Water", b2: "Magdred Ambush" })[id], "en-US");
+  // Newest first, unfinished left out, turns and date in the detail line.
+  assert.deepEqual(battles, [
+    { id: "b2", title: "Magdred Ambush", detail: "1 turn · Dec 12, 2026" },
+    { id: "b1", title: "Chapter 4: Oil and Water", detail: "9 turns · Dec 1, 2026" },
+  ]);
+  const withRun = {
+    ...sources,
+    pages: [...sources.pages, { id: "runs", label: "Runs" }, { id: "settings", label: "Settings" }],
+    battles,
+    runs: [{ id: "vw-2", name: "Verdant Wind #2" }],
+  };
+  const first = (query) => findEntries(searchEntries(withRun), query)[0];
+  assert.equal(toHash(first("oil and").route), "#/battle/b1");
+  assert.equal(first("magdred").detail, "1 turn · Dec 12, 2026");
+  assert.equal(toHash(first("verdant").route), "#/runs//vw-2");
+  assert.equal(toHash(first("game saves").route), "#/settings/saves");
+  // A section is found by what it holds.
+  assert.equal(toHash(first("text size").route), "#/settings/appearance");
+});
+
+test("runs and Settings sections are found only while their page can be opened", () => {
+  const kinds = new Set(searchEntries({ ...sources, runs: [{ id: "r", name: "Run" }] }).map((e) => e.kind));
+  assert.equal(kinds.has("Run"), false);
+  assert.equal(kinds.has("Settings"), false);
 });

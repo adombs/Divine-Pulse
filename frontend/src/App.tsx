@@ -476,6 +476,9 @@ export default function App() {
         onClose={closeSearch}
         pages={pages.filter((p) => p.id !== "battle" || battleAvailable)}
         units={loaded ? roster : []}
+        runs={loaded ? runs : []}
+        runId={loaded ? activeRunId : null}
+        battleVersion={battleVersion}
       />
 
       <main className="sheet">
