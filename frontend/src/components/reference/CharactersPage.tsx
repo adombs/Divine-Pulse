@@ -9,7 +9,7 @@ import { characterPortraitKey, deadCharacterKeys, runCharacterKeys, unitForChara
 import { onRoster } from "../../roster";
 import { crestLabel, crestName } from "../../reference/crests";
 import { canonical, searchMatches } from "../../fuzzy";
-import { readKeptName, useKept } from "../../keptChoices";
+import { readKeptName, readKeptOne, useKept } from "../../keptChoices";
 import {
   Character,
   GameClass,
@@ -240,8 +240,9 @@ function CharacterCard({
   withClass?: GameClass;
 }) {
   const nav = useNav();
-  // Byleth starts as the tracked Byleth's portrait (see the Portrait setting on their roster card).
-  const [bylethGenderChoice, setBylethGender] = useState<"m" | "f" | null>(null);
+  // Byleth starts as the tracked Byleth's portrait (see the Portrait setting on their roster card), until one is
+  // picked here; the pick is kept between visits, as the Supports page keeps its Byleth.
+  const [bylethGenderChoice, setBylethGender] = useKept<"m" | "f" | null>("divine-pulse-characters-byleth", (raw) => readKeptOne<"m" | "f" | null>(raw, ["m", "f"], null));
   const bylethGender = bylethGenderChoice ?? (unit && characterPortraitKey("byleth", [unit]) === "byleth_f" ? "f" : "m");
   const isByleth = c.key === "byleth";
   const portraitKeyName = isByleth ? `byleth_${bylethGender}` : c.key;

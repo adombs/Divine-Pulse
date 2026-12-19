@@ -33,6 +33,7 @@
 - The Roster has a Team plan overview: each unit with a plan, the next class planned, whether they can take it now, what is still missing, and how many skill ranks, combat arts and abilities are reached. Sort by closest to done, and click a row to open that unit in the Planner.
 - Compare units on the Roster puts two to four units side by side: stats and eBST as the Roster shows them, growth rates with their class's, skill ranks and mastered classes, and their score, defeats and damage in the run, with the best figure in each row marked.
 - Character Stats → Records keeps the Record group you picked, along with the section and sort it already kept.
+- Armory reopens on the filter you chose (All, low on uses, below rank), Team plan on the order you chose, and the Characters page on the Byleth you last picked.
 - Names in Armory, Before battle, See how they fell, Recruitment, Compare units and Compare runs are links, like on the unit cards: a class, weapon, item, battalion or character opens its Archive entry, and a unit of the run opens on the Roster.
 - History's Battalions section, the Chronicle and the Team plan link their names too: a battalion, class or foe opens the Archive, and a unit or battalion leader opens on the Roster. The Chronicle's saved picture stays plain text.
 - Recruitment on the Roster lists who joined the army, in the order they first fought for it, and, house by house, who isn't in it yet: Your house, Recruitable, Depends on route while the run's Part II route isn't settled, or Not on this route.
