@@ -46,6 +46,7 @@ export const CONCEPT_ICON = {
   edit: "edit",
   delete: "delete",
   done: "done",
+  checklist: "checklist",
   info: "info",
   warning: "warning",
   section: "section",

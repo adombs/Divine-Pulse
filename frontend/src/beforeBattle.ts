@@ -92,7 +92,15 @@ export function armyHealingLine(units: readonly Unit[], limits: BeforeBattleLimi
   const items = new Set<string>(HEALING_ITEMS);
   const spells = new Set<string>(HEALING_SPELLS);
   const canHeal = army.some((u) => u.inventory!.some((i) => (i.kind === "spell" ? spells.has(i.name) : items.has(i.name) && i.uses > 0)));
-  return canHeal ? null : { kind: "healing", text: "Nobody in the army can heal: no Vulnerary, Concoction or Elixir with uses left, and no Heal, Recover, Physic or Fortify" };
+  return canHeal ? null : { kind: "healing", text: "The army has no healing: no Vulnerary, Concoction or Elixir with uses left, and no Heal, Recover, Physic or Fortify" };
+}
+
+/**
+ * The units' lines once the army's own line says nobody can heal: each unit's "No healing item" would only repeat it, so
+ * those go, and a unit with nothing else to sort out is left out.
+ */
+export function withoutArmyHealing(checks: readonly UnitChecks[]): UnitChecks[] {
+  return checks.map((c) => ({ ...c, lines: c.lines.filter((l) => l.kind !== "healing") })).filter((c) => c.lines.length > 0);
 }
 
 /** Each unit with something to sort out, in the order given, with its lines. */

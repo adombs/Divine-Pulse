@@ -3,6 +3,8 @@
 .team-plan-table th { padding: 0.4rem 0.7rem; font: 700 0.78rem var(--ui); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-soft); text-align: center; border-bottom: 1px solid var(--line); }
 .team-plan-table td { padding: 0.3rem 0.7rem; text-align: center; border-bottom: 1px solid var(--row-border); }
 .team-plan-table .left { text-align: left; }
+/* Headers and class names stay on one line; the Still needs column takes what is left. */
+.team-plan-table th, .team-plan-table td:nth-child(-n + 3) { white-space: nowrap; }
 .team-plan-table tbody tr { cursor: pointer; }
 .team-plan-table tbody tr:is(:hover, :focus-visible) td { background: color-mix(in srgb, var(--accent) 18%, transparent); }
 .team-plan-table .who { display: inline-flex; align-items: center; gap: 0.5rem; }
