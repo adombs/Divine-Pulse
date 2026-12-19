@@ -38,3 +38,24 @@ test("Mac paths pasted from Terminal or a shell lose their quotes and escapes; W
 test("paths already selected are kept exactly as they are", () => {
   assert.deepEqual(mergeNspPaths(["/Users/me/odd\\name.nsp"], []), ["/Users/me/odd\\name.nsp"]);
 });
+
+test("the emulator's suggestions fill only the fields the player left empty, and say where they came from", async () => {
+  const { suggestedStart } = await import("../src/components/game-files/selection.ts");
+  const found = {
+    keys: { path: "C:\\Users\\me\\AppData\\Roaming\\eden\\keys\\prod.keys", source: "Eden" },
+    nsps: [
+      { path: "D:\\Switch Games\\Fire Emblem Three Houses.nsp", part: "base", source: "Eden" },
+      { path: "E:\\Ryu\\Fire Emblem Three Houses [010055D009F78800].nsp", part: "update", source: "Ryujinx" },
+    ],
+  };
+  assert.deepEqual(suggestedStart([], "", found), {
+    nsps: ["D:\\Switch Games\\Fire Emblem Three Houses.nsp", "E:\\Ryu\\Fire Emblem Three Houses [010055D009F78800].nsp"],
+    keys: "C:\\Users\\me\\AppData\\Roaming\\eden\\keys\\prod.keys", nspsFrom: "Eden and Ryujinx", keysFrom: "Eden",
+  });
+  assert.deepEqual(suggestedStart(["C:\\mine.nsp"], "C:\\my.keys", found),
+    { nsps: ["C:\\mine.nsp"], keys: "C:\\my.keys", nspsFrom: null, keysFrom: null });
+  assert.deepEqual(suggestedStart([], "  ", { keys: null, nsps: [] }), { nsps: [], keys: "  ", nspsFrom: null, keysFrom: null });
+  // A Mac path keeps a real backslash: suggestions are the server's own paths, not pasted text.
+  assert.deepEqual(suggestedStart([], "", { keys: null, nsps: [{ path: "/Users/me/FE3H\\x.nsp", part: "base", source: "Eden" }] }).nsps,
+    ["/Users/me/FE3H\\x.nsp"]);
+});

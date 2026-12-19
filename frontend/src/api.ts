@@ -675,6 +675,11 @@ export interface GameFilesScan {
 }
 export interface GameFilesPart { id: string; name: string; found: boolean; detail: string | null; required: boolean }
 export interface GameFilesVerify { ok: boolean; checked: number; errors: string[]; warnings: string[] }
+/** prod.keys and the game's NSP files found in the emulators' folders: paths only. */
+export interface GameFilesSuggestions {
+  keys: { path: string; source: string } | null;
+  nsps: { path: string; part: "base" | "update" | "dlc"; source: string }[];
+}
 
 export class ApiError extends Error {
   readonly status?: number;
@@ -777,6 +782,7 @@ export const api = {
   pickGameFilesFolder: () => request<{ path: string | null }>("POST", "/game-assets/pick-folder"),
   pickGameFilesNsps: () => request<{ paths: string[] }>("POST", "/game-assets/pick-nsps"),
   pickGameFilesKeys: () => request<{ path: string | null }>("POST", "/game-assets/pick-keys"),
+  gameFilesSuggestions: () => request<GameFilesSuggestions>("GET", "/game-assets/suggestions"),
   importGameFilesNsps: (nsps: string[], keys: string, keepDumps?: string) => request<{ job: GameAssetsJob }>("POST", "/game-assets/import-nsps", { nsps, keys, keep_dumps: keepDumps }),
   removeGameFiles: () => request<void>("DELETE", "/game-assets"),
   settings: () => request<Settings>("GET", "/settings"),
