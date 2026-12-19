@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { chronicleScale, chronicleTotals, happeningText, MAX_PICTURE_PX, runChronicle } from "../src/components/battle/runChronicle.ts";
+import { battleFalls, chronicleScale, chronicleTotals, fallsText, happeningText, MAX_PICTURE_PX, runChronicle } from "../src/components/battle/runChronicle.ts";
 
-const unit = (key, cls, level, extra = {}) => ({ key, name: key[0].toUpperCase() + key.slice(1), class_name: cls, start_level: level, level, ...extra });
+const unit = (key, cls, level, extra = {}) => ({ key, name: key[0].toUpperCase() + key.slice(1), class_name: cls, start_level: level, level, on_map: true, hp: 20, ...extra });
 let n = 0;
 const battle = (units, extra = {}) => {
   n += 1;
@@ -49,15 +49,55 @@ test("who fell, where and to whom; masteries from the roster before each battle"
   const snap = (mastered) => ({ hilda: { key: "hilda", name: "Hilda", mastered_classes: mastered } });
   const a = battle([unit("hilda", "Fighter", 5)], { roster_snapshot: snap([]) });
   const b = battle([unit("hilda", "Fighter", 6)]);
-  const c = battle([unit("hilda", "Wyvern Rider", 7)], { roster_snapshot: snap(["Fighter", "Brigand"]) });
+  const c = battle([unit("hilda", "Wyvern Rider", 7, { hp: 0 })], { roster_snapshot: snap(["Fighter", "Brigand"]) });
   const fallen = { key: "hilda", name: "Hilda", death: { battle_id: c.id, by: "Bandit 3", turn: 4 } };
   const manual = { key: "x", name: "X", death: { battle_id: null, by: null, turn: null, manual: true } };
   const entries = runChronicle([a, b, c], [fallen, manual], name);
   assert.deepEqual(kinds(entries[2].before), ["class", "mastered"]);
   assert.deepEqual(entries[2].before[1], { kind: "mastered", name: "Hilda", classes: ["Fighter", "Brigand"] });
-  assert.deepEqual(entries[2].during, [{ kind: "fell", name: "Hilda", by: "Bandit 3", turn: 4 }]);
+  assert.deepEqual(entries[2].during, [{ kind: "fell", name: "Hilda", by: "Bandit 3", turn: 4, lost: true }]);
   const totals = chronicleTotals(entries);
-  assert.deepEqual(totals, { battles: 3, seconds: 1800, fallen: 1, divinePulses: 0 });
+  assert.deepEqual(totals, { battles: 3, seconds: 1800, falls: 1, lost: 1, divinePulses: 0 });
+});
+
+test("falls the roster doesn't keep are told too, as coming back; a fall a Divine Pulse undid isn't one", () => {
+  n = 0;
+  const log = [
+    { t: 40, turn: 3, kind: "fell", unit: "byleth", target_id: "e:7" },
+    { t: 90, turn: 8, kind: "fell", unit: "marianne", target_id: "e:5" },
+    { t: 120, turn: 9, kind: "fell", unit: "leonie", target_id: "e:6" },
+  ];
+  // The mock battle: two fall and retreat (no one dies in it); Byleth fell too, but a Divine Pulse undid it.
+  const mock = battle([
+    unit("byleth", "Commoner", 1),
+    unit("leonie", "Commoner", 1, { hp: 0 }),
+    unit("marianne", "Noble", 1, { hp: 0 }),
+    unit("adjutant", "Noble", 1, { on_map: false, adjutant_of: "byleth" }),
+    unit("guesty", "Thief", 3, { guest: true, hp: 0 }),
+  ], { log, enemy_labels: { 5: "Edelgard", 6: "Dorothea", 7: "Dimitri" } });
+  // A Classic death: one unit dies, another leaves the map and lives.
+  const classic = battle([unit("leonie", "Fighter", 5, { hp: 0 }), unit("marianne", "Monk", 5, { on_map: false })]);
+  const roster = [{ key: "leonie", name: "Leonie", death: { battle_id: classic.id, by: "Bandit 3", turn: 4, t: 200 } }];
+  assert.deepEqual(battleFalls(mock, roster), [
+    { name: "Marianne", by: "Edelgard", turn: 8, lost: false },
+    { name: "Leonie", by: "Dorothea", turn: 9, lost: false },
+  ]);
+  assert.deepEqual(battleFalls(classic, roster), [
+    { name: "Leonie", by: "Bandit 3", turn: 4, lost: true },
+    { name: "Marianne", by: null, turn: null, lost: false },
+  ]);
+  const entries = runChronicle([mock, classic], roster, name);
+  assert.deepEqual(chronicleTotals(entries), { battles: 2, seconds: 1200, falls: 4, lost: 1, divinePulses: 0 });
+  // A death the battle's record missed is still the roster's.
+  const missed = battle([unit("hilda", "Fighter", 5)]);
+  assert.deepEqual(battleFalls(missed, [{ key: "hilda", name: "Hilda", death: { battle_id: missed.id, by: null, turn: 2 } }]), [{ name: "Hilda", by: null, turn: 2, lost: true }]);
+});
+
+test("falls and losses in a few words", () => {
+  assert.equal(fallsText(0, 0), "no one fell");
+  assert.equal(fallsText(2, 0), "2 falls, nobody lost for good");
+  assert.equal(fallsText(1, 1), "1 fall, 1 lost for good");
+  assert.equal(fallsText(3, 1), "3 falls, 1 lost for good");
 });
 
 test("happenings read as sentences", () => {
@@ -66,8 +106,8 @@ test("happenings read as sentences", () => {
   assert.equal(happeningText({ kind: "class", name: "Hilda", from: "Noble", to: "Fighter" }), "Hilda went from Noble to Fighter");
   assert.equal(happeningText({ kind: "mastered", name: "Hilda", classes: ["Fighter", "Brigand"] }), "Hilda mastered Fighter and Brigand");
   assert.equal(happeningText({ kind: "milestone", name: "Hilda", level: 20 }), "Hilda is the first to reach level 20");
-  assert.equal(happeningText({ kind: "fell", name: "Hilda", by: "Bandit 3", turn: 4 }), "Hilda fell on turn 4, to Bandit 3");
-  assert.equal(happeningText({ kind: "fell", name: "Hilda", by: null, turn: null }), "Hilda fell");
+  assert.equal(happeningText({ kind: "fell", name: "Hilda", by: "Bandit 3", turn: 4, lost: true }), "Hilda fell on turn 4, to Bandit 3, lost for good");
+  assert.equal(happeningText({ kind: "fell", name: "Hilda", by: null, turn: null, lost: false }), "Hilda fell, and came back");
 });
 
 test("the picture is saved at twice the size, unless that would be too tall", () => {
