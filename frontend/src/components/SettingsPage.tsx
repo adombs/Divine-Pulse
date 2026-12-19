@@ -1034,17 +1034,17 @@ function StorageSection({ toasts, onSaves }: { toasts: ToastState; onSaves: () =
               <span className="storage-label"><b>{p.label}</b>{p.note && <span className="set-hint">{p.note}</span>}</span>
               <span className="storage-bar" aria-hidden><span style={{ width: `${(100 * p.bytes) / top}%` }} /></span>
               <span className="storage-size" title={plural(p.files, "file")}>{fileSize(p.bytes)}</span>
-              <span className="storage-action">
-                {p.id === "deleted-runs" && (
-                  <>
-                    <button type="button" className="link-btn" onClick={() => nav.go({ page: "runs" })} title="Restore or erase them one by one on Runs">See them</button>
-                    <button type="button" className="btn small danger" disabled={erasing} onClick={() => eraseDeleted(p.bytes)} title="Erase every deleted run, with its battles, for good">Erase all</button>
-                  </>
-                )}
-                {p.id === "save-backups" && (
+              {p.id === "deleted-runs" && (
+                <span className="storage-action">
+                  <button type="button" className="link-btn" onClick={() => nav.go({ page: "runs" })} title="Restore or erase them one by one on Runs">See them</button>
+                  <button type="button" className="btn small danger" disabled={erasing} onClick={() => eraseDeleted(p.bytes)} title="Erase every deleted run, with its battles, for good">Erase all</button>
+                </span>
+              )}
+              {p.id === "save-backups" && (
+                <span className="storage-action">
                   <button type="button" className="link-btn" onClick={onSaves} title="Choose how many backups are kept, or delete snapshots">Game Saves</button>
-                )}
-              </span>
+                </span>
+              )}
             </li>
           ))}
         </ul>
