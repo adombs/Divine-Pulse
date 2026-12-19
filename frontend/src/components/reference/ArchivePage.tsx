@@ -33,9 +33,12 @@ const LABEL: Record<Tab, string> = {
 interface Props {
   units: Unit[];
   part2: boolean;
+  /** The loaded run (null without one) and its battle version, for a class card's This run. */
+  runId: string | null;
+  battleVersion: number;
 }
 
-export function ArchivePage({ units, part2 }: Props) {
+export function ArchivePage({ units, part2, runId, battleVersion }: Props) {
   const data = useReference();
   const nav = useNav();
   const [showStoryClasses] = useSpoiler("storyClasses");
@@ -64,7 +67,7 @@ export function ArchivePage({ units, part2 }: Props) {
       ) : tab === "battalions" ? (
         <BattalionTable data={data} units={units} />
       ) : (
-        <ClassesView tab={tab} data={data} units={units} part2={part2} />
+        <ClassesView tab={tab} data={data} units={units} part2={part2} runId={runId} battleVersion={battleVersion} />
       )}
     </div>
   );
