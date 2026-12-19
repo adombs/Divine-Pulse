@@ -19,6 +19,7 @@
 - History has a Battalions section: each battalion the run used, who led it, its level (and when it's at or near the top), the endurance it has left, and a small chart of its endurance battle by battle, with replenishing marked. Battalions low on endurance before the next battle are listed above it. A bar opens that battle.
 - A unit's Battalion panel on the Roster has Over the run, which opens History at the Battalions section.
 - Settings opens on the section you last viewed. A link to a section, such as one from a game-file alert, still opens that section.
+- Settings → Appearance → On start can be Where I left off: a restart or reload loads the run you had open and reopens its page, with the unit, tab or Roster window. If that run is gone or another run became active, Home opens as before, which stays the default.
 - The Roster's Fallen group has See how they fell: every unit the run lost, in the order they fell, with the battle, turn and who struck the blow, their class and level then, and the battles they fought before. Replay opens the battle at the fall.
 - History has Search battle logs: type a unit, an item, or an event such as divine pulse or level up to find every matching moment in the run's recorded battles, with the battle, date and turn. A result opens that battle's replay and log at that moment.
 - Reset to current in the Planner shows Undo, which brings the plan back as it was.
