@@ -88,8 +88,8 @@ possible if the socket allows it.
 The backend's `UnitStatsReading` (`domain/readings.py`) keeps stats as `values: dict[str, int]`, so it already
 accepts other keys. The frontend is where Three Houses is fixed: `reference/types.ts` sets `STAT_KEYS` to
 `hp, str, mag, dex, spd, lck, def, res, cha` and `SKILL_KEYS` to the eleven Three Houses skills, and
-`reference/weaponRanks.ts` lists ranks with pluses (`E` to `S+`). A GBA unit has `hp, pow, skl, spd, lck, def, res,
-con, mov` (one stat for Str and Mag), weapon ranks rather than skills (Sword, Lance, Axe, Bow, Staff, Anima, Light,
+`reference/weaponRanks.ts` lists ranks with pluses (`E` to `S+`). A GBA unit has `hp, str, skl, spd, lck, def, res,
+con, mov` (the architecture plan's `stat_keys`; one stat serves as Str and Mag), weapon ranks rather than skills (Sword, Lance, Axe, Bow, Staff, Anima, Light,
 Dark) and ranks `E` to `S` with no pluses. So GBA stage 2 depends on the architecture plan's per-game key tables, as
 the DS plan does: the Roster's columns, the Planner's targets and the rank filters read their keys from the game's
 description, and eBST stays hidden for a GBA run until a GBA score is designed.
@@ -166,7 +166,7 @@ nothing merged:
 1. Load a scripting file in mGBA that serves reads on a local port, and read the header from Python. **Exit**: the
    title and game code come back, on Windows at least, and again after reopening mGBA.
 2. With the game at a unit's status screen, read EWRAM through that socket and search it for the unit's HP, level
-   and Pow, as `docs/game-memory.md` records Three Houses' roster. **Exit**: a stride between units that holds for
+   and Str, as `docs/game-memory.md` records Three Houses' roster. **Exit**: a stride between units that holds for
    three units, and the same offset after a restart.
 3. Write both into a `docs/game-memory-fe8.md` with how each was confirmed, and the dead ends.
 

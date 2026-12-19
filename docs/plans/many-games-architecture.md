@@ -109,8 +109,8 @@ from the inventory above.
 |---|---|---|
 | 1 | `GameModule` protocol, with Three Houses' existing code behind it; `polling.py` stops importing `gamemem.fe3h`; the first boundary rule | Medium-large: `polling.py` is the largest backend file |
 | 2 | Capabilities sent with the run; `GAME_FEATURES` reads them; the remaining pages (unit card, battle popups, Archive) check them | Small backend, medium frontend |
-| 3 | `ConsoleMemory` and `EmulatorLocator`; Eden, Ryujinx and Recomp become Switch locators (`gamemem/emulators.py`, `ryujinx.py`, `recomp.py`: under 300 lines together) | Medium |
-| 4 | Stat keys per game in Roster, Export Team and charts | Medium |
+| 3 | `ConsoleMemory` and `EmulatorLocator`; Eden, Ryujinx and Recomp become Switch locators (`gamemem/emulators.py`, `ryujinx.py`, `recomp.py`: under 300 lines together). `ConsoleMemory` takes a socket backend as well as a process scan, since GBA's best ways in are mGBA's scripting and RetroArch's network commands ([GBA](gba.md#how-a-gba-emulator-fits-todays-reader)) | Medium |
+| 4 | Stat keys per game in Roster, Export Team and charts; with them the skill or weapon-rank keys and the rank list (`reference/types.ts` `SKILL_KEYS`, `reference/weaponRanks.ts`), which GBA, DS and the Tellius games all need ([GBA](gba.md#per-game-unit-shape), [DS](ds.md#per-game-unit-shape)) | Medium |
 | 5 | Reference data folders per game; `domain/battle.py`'s item ID ranges come from them | Medium |
 | 6 | The `memory_reader` setting becomes per console; save backup locations per game | Small |
 | 7 | The second boundary rule and the frontend check | Small |

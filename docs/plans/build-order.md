@@ -21,6 +21,22 @@ Switch game. That check already exists on `main`, `release/1.6.0` and `release/2
 `_find_main` accepts a main program only when its build ID is one of `VERSIONS`, and `_read_once` checks it again
 before every read. Naming Engage when it runs is Switch stage 1, which waits for Engage's build IDs (stage 0).
 
+## Spikes before stages
+
+The GBA, DS and Dolphin plans each start with a **stage 0 spike**: one session with the maintainer's own copy that
+finds the console's memory in one emulator and the unit table in it, writes a `docs/game-memory-<game>.md`, and merges
+no code. A spike needs nothing from steps 1 and 2, so it can run any time a copy and a free afternoon exist, and its
+result is the best input to the order below:
+
+| Spike | Emulator | Exit | If it fails |
+|---|---|---|---|
+| [FE8 US](gba.md#stage-0-a-time-boxed-spike) | mGBA, through its scripting | The header read over a socket; a unit stride that holds for three units, again after a restart | The process-scan locator comes first for GBA |
+| [FE11 US](ds.md#stage-0-a-time-boxed-spike) | melonDS | One 4 MiB region ending in the header copy; a unit stride | DS needs the emulator's help (GDB stub or Lua); DS moves after GBA's socket backend |
+| [Path of Radiance US](dolphin.md#stage-0-a-time-boxed-spike) | Dolphin | One 24 MiB view starting with the game ID; a big-endian unit stride | Dolphin needs its own debugger or memory engine; step 8 moves last |
+
+A spike that passes moves its step up past any step whose probe hasn't been tried; one that fails moves its step down
+until another way in is found. Three spikes cost less than one failed stage 2.
+
 ## What depends on what
 
 - **Step 2 waits for step 1.** The architecture plan draws the `GameModule` boundary from Three Houses and Awakening
@@ -29,6 +45,12 @@ before every read. Naming Engage when it runs is Switch stage 1, which waits for
   GBA stage 2 is the first reader to use it for something new, so DS and Dolphin wait for GBA stage 2, as their plans
   say. If GBA is set aside, DS takes its place and carries the same risk.
 - **Steps 3, 5, 6, 7 and 8 wait for step 2.** Each adds a game behind the boundary rather than beside Three Houses.
+- **Steps 5, 7 and 8 need architecture step 4 in full**: not only stat keys but the skill or weapon-rank keys and the
+  rank list, since the frontend fixes all three to Three Houses' today (`reference/types.ts`,
+  `reference/weaponRanks.ts`). A reader that lands before them has nowhere to put its numbers.
+- **GBA needs architecture step 3's socket backend**, because mGBA's scripting and RetroArch's network commands are its
+  best ways in. If step 3 ships with the process scan only, GBA starts on NanoBoyAdvance-style scanning, the riskier
+  route.
 - **Step 4 depends on nothing above.** It reads the same API every page reads, so it can be built at any time; it
   only gets more useful as games arrive.
 - **Every reader needs the maintainer's copy of the game** for its probe and game tests. Which copies exist decides
