@@ -15,10 +15,86 @@ maintained TypeScript client and API types are in `frontend/src/api.ts`.
 - Add or update focused tests in `backend/tests/test_api_contracts.py` for observable route, validation, status-code,
   and response-shape changes. Run the backend suite for the complete check.
 
-Useful routes include `/api/runs`, `/api/runs/{run_id}/units`, `/api/settings`, `/api/battle`, `/api/events` (SSE),
-`/api/memory/check`, `/api/health`, and `/api/quit` (quits the app after answering with its `pid`, for the uninstaller's
-`--quit`; 404 when no window is attached). The route declarations and contract tests are authoritative for the complete
-surface; this guide intentionally does not duplicate every payload schema.
+The [route index](#route-index) lists every route. The route declarations and contract tests are authoritative for
+payloads; this guide intentionally does not duplicate every payload schema.
+
+## Route index
+
+Every route the app answers, one line each. `backend/tests/test_api_route_index.py` fails when a route is added,
+renamed or removed without changing this table. Payload details are in the sections below, in `inputs.py` and in
+`responses.py`.
+
+Common statuses: 404 for an unknown run, unit or battle; 422 for a body that fails validation (request models reject
+unknown fields); 409 when a run name is taken.
+
+| Route | What it does |
+| --- | --- |
+| `GET /api/health` | `{ok, app: "divine-pulse", version}`: a second launch and `tools/smoke_app.py` use it to find a running app |
+| `GET /api/about` | `{version, data_dir, desktop, platform}` for Settings → About |
+| `GET /api/report` | The problem report (see [Problem report](#problem-report)) |
+| `POST /api/about/open-data-folder` | Opens the data folder in the file manager; 500 when the OS can't |
+| `GET /api/settings` | The settings |
+| `PUT /api/settings` | Changes the settings named in the body and returns them all |
+| `GET /api/update` | The update check (see [Update check](#update-check)) |
+| `GET /api/events` | The event stream (SSE): `hello` with pending notices first, then every event, with a keep-alive every 15 s |
+| `POST /api/window/show` | Brings the desktop window forward (a second launch uses it); 404 without a window |
+| `POST /api/quit` | Quits the app after answering with its `pid`, for the uninstaller's `--quit`; 404 without a window |
+| `GET /api/auto` | The tracker's state and message, the battle it is watching, and a held-back save waiting for "Sync with this Run" |
+| `POST /api/auto/sync-save` | Syncs the game save the tracker held back with the active run anyway ("Sync with this Run") |
+| `GET /api/memory/check` | `{ok, message}`: reads the roster once now, and says how many units it found or why it couldn't |
+| `GET /api/battle` | `{battle}`: the battle in progress, or null |
+| `GET /api/storage` | Disk space used by each part of the data folder and each run (Settings → Storage) |
+| `GET /api/runs` | `{runs, active_run_id}` |
+| `POST /api/runs` | Creates a run (`{name, copy_from?}`) and returns its summary |
+| `PATCH /api/runs/{run_id}` | Renames a run |
+| `DELETE /api/runs/{run_id}` | Moves a run to Deleted runs and returns `{entry}`, its key there |
+| `POST /api/runs/{run_id}/activate` | Makes a run the one the tracker follows |
+| `GET /api/runs/deleted` | The runs in Deleted runs |
+| `POST /api/runs/deleted/{entry}/restore` | Brings a deleted run back and returns its summary |
+| `DELETE /api/runs/deleted/{entry}` | Erases a deleted run for good |
+| `GET /api/runs/{run_id}/export` | The run with its battles, as a `divine-pulse-run` file (version 1) |
+| `POST /api/runs/import` | Imports a run file (`?name=`, `?overwrite=`); 422 for an unknown format or a battle of another run; 400 when it would overwrite the run whose battle is being recorded |
+| `GET /api/runs/{run_id}/units` | The run's units (see [Units](#units)) |
+| `PUT /api/runs/{run_id}/units/{key}/ebst` | Sets one unit's eBST setup and returns the unit |
+| `PUT /api/runs/{run_id}/units/{key}/plan` | Sets one unit's plan and returns the unit |
+| `PUT /api/runs/{run_id}/marks` | Replaces units' Roster marks and returns those units |
+| `GET /api/runs/{run_id}/ebst` | The run's default eBST setup |
+| `PUT /api/runs/{run_id}/ebst` | Applies an eBST setup to every unit; `{config, previous}`, `previous` for Undo |
+| `PUT /api/runs/{run_id}/ebst/restore` | Undo of the above: puts back the default and each unit's setup |
+| `GET /api/runs/{run_id}/plans` | `{plans}`: the Planner's plans, by character key |
+| `PUT /api/runs/{run_id}/plans/{key}` | Sets one character's plan; 422 when `key` isn't a character's key |
+| `GET /api/runs/{run_id}/ruleset` | `{rules}`: the run's challenge rules |
+| `PUT /api/runs/{run_id}/ruleset` | Replaces the rules and returns them |
+| `GET /api/runs/{run_id}/battles` | The run's recorded battles, newest first |
+| `GET /api/runs/{run_id}/battles/export` | The run's battles, as a `divine-pulse-battles` file (version 1) |
+| `POST /api/runs/{run_id}/battles/import` | Adds battles from such a file; `{added, ids}` |
+| `GET /api/runs/{run_id}/battles/duplicates` | See [Duplicate battles](#duplicate-battles) |
+| `POST /api/runs/{run_id}/battles/duplicates/resolve` | See [Duplicate battles](#duplicate-battles) |
+| `POST /api/runs/{run_id}/battles/restore` | See [Duplicate battles](#duplicate-battles) |
+| `POST /api/runs/{run_id}/battles/discard` | See [Duplicate battles](#duplicate-battles) |
+| `PUT /api/runs/{run_id}/battles/{battle_id}/bookmarks` | Replaces a battle's bookmarks; `{bookmarks}` |
+| `DELETE /api/runs/{run_id}/battles/{battle_id}` | Deletes a recorded battle |
+| `GET /api/battles/records` | Every run's finished battles in a few fields, for bests across runs |
+| `GET /api/save-backups` | `{sources, folder, game_running, saves}`: the game saves found and their snapshots |
+| `POST /api/save-backups/open` | Opens the save backups folder; 500 when the OS can't |
+| `POST /api/save-backups/snapshots` | Takes a snapshot of a save (`{save}`); 409 with the reason when it can't |
+| `POST /api/save-backups/restore` | Puts a snapshot back (`{save, snapshot}`); 409 while the game runs or the snapshot is gone |
+| `POST /api/save-backups/delete` | Deletes a snapshot; 409 with the reason when it can't |
+| `POST /api/save-backups/undelete` | Brings a deleted snapshot back; 409 with the reason when it can't |
+| `GET /api/game-assets/status` | See [Game assets](#game-assets-imported-from-the-users-dump) |
+| `POST /api/game-assets/scan` | See [Game assets](#game-assets-imported-from-the-users-dump) |
+| `POST /api/game-assets/import` | See [Game assets](#game-assets-imported-from-the-users-dump) |
+| `POST /api/game-assets/import-nsps` | See [Game assets](#game-assets-imported-from-the-users-dump) |
+| `POST /api/game-assets/verify` | See [Game assets](#game-assets-imported-from-the-users-dump) |
+| `POST /api/game-assets/pick-folder` | See [Game assets](#game-assets-imported-from-the-users-dump) |
+| `POST /api/game-assets/pick-nsps` | See [Game assets](#game-assets-imported-from-the-users-dump) |
+| `POST /api/game-assets/pick-keys` | See [Game assets](#game-assets-imported-from-the-users-dump) |
+| `DELETE /api/game-assets` | See [Game assets](#game-assets-imported-from-the-users-dump) |
+| `GET /game-assets/{path}` | See [Game assets](#game-assets-imported-from-the-users-dump) |
+
+Outside the index: FastAPI's own `GET /openapi.json`, `/docs` and `/redoc` (the generated schema and its viewers),
+and, when `frontend/dist` exists, `GET /assets/...` and every other `GET` path, which serve the built frontend
+(`index.html` for the page's own routes).
 
 ## Local access
 
