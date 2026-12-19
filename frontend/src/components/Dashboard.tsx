@@ -44,7 +44,7 @@ import { TeamExportButton } from "./TeamExport";
 import { plural } from "../format";
 import { PlannerButton } from "./planner/Planner";
 import { TeamPlanButton } from "./planner/TeamPlan";
-import { CompareUnitsButton } from "./CompareUnits";
+import { CompareFromCardButton, CompareUnitsButton } from "./CompareUnits";
 import { MarkMenu, UnitMarks } from "./MarkMenu";
 import { validMarks, type Mark } from "../marks";
 import { deathText } from "../deaths";
@@ -720,6 +720,7 @@ function UnitCard({ unit, units, runId, mode, lens, part2, toasts, marks, battle
         <>
           <IconButton icon={CONCEPT_ICON.history} label="Battle Stats" onClick={() => nav.go({ page: "history", tab: "stats", id: unit.key })} className="card-history" />
           <PlannerButton unit={unit} units={units} runId={runId} toasts={toasts} shortcut />
+          <CompareFromCardButton unitKey={unit.key} name={unit.name} enough={units.length >= 2} />
         </>
       }
     >

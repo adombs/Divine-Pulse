@@ -7,13 +7,15 @@ import { CONCEPT_ICON } from "../icons/concepts";
 import "./compare-units.css";
 import { Fragment, useMemo, useState } from "react";
 import type { Unit, ValueKey } from "../api";
-import { useRosterWindow } from "../useRosterWindow";
+import { openRosterWindow, useRosterWindow } from "../useRosterWindow";
 import { useRunBattles } from "../runBattles";
 import { characterStats } from "./battle/stats";
 import { useGrowthLookup } from "../useGrowthLookup";
 import { useReference } from "../reference/types";
 import { characterKeyOfUnit } from "../portraits";
-import { compareUnits, initialPicks, MAX_COMPARED, MIN_COMPARED, togglePick, type ComparedUnit } from "../unitComparison";
+import { comparePicksKey, compareUnits, initialPicks, MAX_COMPARED, MIN_COMPARED, picksFrom, readKeptPicks, togglePick, type ComparedUnit } from "../unitComparison";
+import { keepChoice, storedRaw } from "../keptChoices";
+import { useNav } from "../nav";
 import { fmtScore } from "../score";
 import { Icon, IconButton } from "./Icon";
 import { BattlesReadError } from "./BattlesReadError";
@@ -52,14 +54,37 @@ export function CompareUnitsButton(props: Props) {
   );
 }
 
-/** What was compared last, while the app stays open, to open with again. */
-let lastPicks: string[] = [];
+/** The unit a card's Compare asked to start from, taken by the window as it opens. */
+let startFrom: string | null = null;
+
+/** Compare on a unit's card: opens the window with that unit and the next one in the Roster's order. */
+export function CompareFromCardButton({ unitKey, name, enough }: { unitKey: string; name: string; enough: boolean }) {
+  const nav = useNav();
+  return (
+    <IconButton
+      icon={CONCEPT_ICON.characters}
+      label={enough ? `Compare ${name} with the next unit` : "Compare units needs two units on the Roster"}
+      disabled={!enough}
+      className="card-compare"
+      onClick={() => {
+        startFrom = unitKey;
+        openRosterWindow(nav, "compare-units");
+      }}
+    />
+  );
+}
 
 export function CompareUnitsWindow({ units, runId, current, part2, valuesOf, ebstOf, fmtEbst, valuesLabel, lensName, battleVersion, onClose }: Props & { onClose: () => void }) {
   const listed = useMemo(() => units.map((u) => u.key), [units]);
-  const [picks, setPicksState] = useState(() => initialPicks(listed, current, lastPicks));
+  const [picks, setPicksState] = useState(() => {
+    const from = startFrom;
+    startFrom = null;
+    const start = from ? picksFrom(listed, from) : initialPicks(listed, current, readKeptPicks(storedRaw(comparePicksKey(runId))));
+    if (from) keepChoice(comparePicksKey(runId), start);
+    return start;
+  });
   const setPicks = (next: string[]) => {
-    lastPicks = next;
+    keepChoice(comparePicksKey(runId), next);
     setPicksState(next);
   };
   const read = useRunBattles(runId, battleVersion);
