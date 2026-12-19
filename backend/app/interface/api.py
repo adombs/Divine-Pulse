@@ -436,6 +436,20 @@ def about(request: Request) -> dict:
     return state.operations.about(desktop=state.desktop)
 
 
+@router.get("/report")
+def problem_report(request: Request) -> dict:
+    """Settings > About > Copy problem report. Read-only; the app sends it nowhere."""
+    state = _state(request)
+    assets = state.game_import.status()
+    if not assets.get("available"):
+        game_files = "not imported" + (f" ({assets['error']})" if assets.get("error") else "")
+    else:
+        game_files = f"imported, game {assets.get('version') or 'version unknown'}" + (
+            ", needs re-importing" if assets.get("outdated") else ""
+        )
+    return {"text": state.operations.problem_report(game_files)}
+
+
 @router.post("/about/open-data-folder")
 def open_data_folder(request: Request) -> None:
     try:
