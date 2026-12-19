@@ -60,6 +60,7 @@ import { LUCK_FILTERS, luckKind, luckLabel, points, shownLuckFilter, type Luck, 
 import { useRunGrowthLuck } from "../useRunGrowthLuck";
 import { useRunBattles } from "../runBattles";
 import { ClassHistoryPanel } from "./character/ClassHistoryPanel";
+import { SinceLastBattlePanel } from "./character/SinceLastBattlePanel";
 
 type SortKey = "name" | "ebst" | "score" | "luck" | ValueKey;
 type Mode = "base" | "displayed";
@@ -907,6 +908,7 @@ function UnitCard({ unit, units, runId, mode, lens, part2, toasts, marks, battle
         <ClassMasteryPanel unit={unit} />
       </Section>
 
+      <SinceLastBattlePanel unit={unit} battles={battles} />
       <ClassHistoryPanel unitKey={unit.key} battles={battles} />
 
       {unit.boosted_unexplained.length > 0 && (

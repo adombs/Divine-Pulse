@@ -64,8 +64,8 @@ test("the fallen and units out of the army are left out", () => {
 
 test("saved limits are kept within sense", () => {
   assert.deepEqual(readLimits(null), DEFAULT_LIMITS);
-  assert.deepEqual(readLimits({ usesAtMost: 3.4, endurancePercent: 250 }), { usesAtMost: 3, endurancePercent: 100, ranks: true, armyHealing: true });
-  assert.deepEqual(readLimits({ usesAtMost: -2, endurancePercent: "x", ranks: false, armyHealing: "no" }), { usesAtMost: 0, endurancePercent: DEFAULT_LIMITS.endurancePercent, ranks: false, armyHealing: true });
+  assert.deepEqual(readLimits({ usesAtMost: 3.4, endurancePercent: 250 }), { usesAtMost: 3, endurancePercent: 100, ranks: true, armyHealing: true, since: true });
+  assert.deepEqual(readLimits({ usesAtMost: -2, endurancePercent: "x", ranks: false, armyHealing: "no", since: false }), { usesAtMost: 0, endurancePercent: DEFAULT_LIMITS.endurancePercent, ranks: false, armyHealing: true, since: false });
 });
 
 const weapon = (name, weaponType, uses = 40) => ({ id: 2, name, kind: "weapon", uses, full: 40, weapon: weaponType });
@@ -107,4 +107,11 @@ test("the army line stands in for each unit's missing healing item", () => {
   assert.deepEqual(checks.map((c) => c.lines.map((l) => l.kind)), [["healing"], ["uses", "healing"]]);
   // a had only the healing line, so a goes; b keeps what is still its own.
   assert.deepEqual(withoutArmyHealing(checks).map((c) => [c.unit.key, c.lines.map((l) => l.kind)]), [["b", ["uses"]]]);
+});
+
+test("Since the last battle is a line of its own, only while switched on", () => {
+  const u = unit("a", { inventory: [item("Vulnerary", 3, 3, "item")] });
+  const sinceOf = () => "Since the last battle: Sword C → C+";
+  assert.deepEqual(linesOf(beforeBattleChecks([u], lookup({ sinceOf })), "a"), ["since: Since the last battle: Sword C → C+"]);
+  assert.deepEqual(beforeBattleChecks([u], lookup({ sinceOf }), { ...DEFAULT_LIMITS, since: false }), []);
 });
