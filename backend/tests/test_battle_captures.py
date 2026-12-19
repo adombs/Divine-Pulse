@@ -1,9 +1,12 @@
 """Battle tracking against a battle recorded from your own game (see helpers/captures.py): the fights worked out from
 two reads must match the game's own history."""
 
+import json
+
 import pytest
 
 from app.battle import ArmySample, BattleSample, BattleTracker, EnemySample
+from helpers.pairing_check import PairingCheck
 from test_battle import STATS, at
 from test_combat_captures import DATA, fixture_units
 
@@ -54,9 +57,7 @@ def test_fights_are_worked_out_when_the_history_cant_be_read():
 
 
 def test_pairing_check_compares_with_the_history(tmp_path):
-    # DIVINE_PULSE_PAIRING_CHECK: with the history read, the fights are also worked out without it and compared at the end.
-    import json as json_
-
+    # helpers/pairing_check.py: with the history read, the fights are also worked out without it and compared at the end.
     from app.battle import HistoryStep, StepUnit
 
     names = {0: "byleth", 28: "hanneman", 29: "manuela", 27: "flayn", 19: "lorenz", 22: "lysithea", 34: "cyril", 4: "claude"}
@@ -76,7 +77,7 @@ def test_pairing_check_compares_with_the_history(tmp_path):
         return HistoryStep(e["turn"], e["phase"], e["phase_start"], e["action"], uid(e["actor"]), uid(e["target"]), e["moved"], units)
 
     history = [step(e) for e in DATA["history"]]
-    tracker = BattleTracker(check_dir=tmp_path)
+    tracker = PairingCheck(tmp_path)
     for n, frame in enumerate(DATA["frames"]):
         units = fixture_units(frame)
         army = tuple(
@@ -94,7 +95,8 @@ def test_pairing_check_compares_with_the_history(tmp_path):
             "run", at(n),
         )
     tracker.end(at(99))
-    report = json_.loads(next(tmp_path.glob("*.json")).read_text("utf-8"))
+    report = json.loads(next(tmp_path.glob("*.json")).read_text("utf-8"))
+    assert report == tracker.report
     summary = report["summary"]
     # Turn 1's two fights came before the recording, so only turn 2's seven could be worked out.
     assert (summary["history_fights"], summary["worked_out"], summary["pair_right"], summary["attacker_right"]) == (9, 7, 7, 7)

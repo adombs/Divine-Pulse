@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from dataclasses import replace
 from datetime import datetime
-from pathlib import Path
 
 from ..domain.battle import (
     STEP_WAIT,
@@ -83,14 +82,11 @@ def _acted_since(before: BattleUnit, after: BattleUnit, phase: int) -> bool:
 class BattleTracker:
     """Turns game-memory samples into battles. Not thread-safe: the scanner's worker owns it."""
 
-    def __init__(self, support: BattleSupport, check_dir: Path | None = None) -> None:
+    def __init__(self, support: BattleSupport) -> None:
         self.support = support
         self.battle: Battle | None = None
         self._last: BattleSample | None = None
         self._pulse_screen = False  # the Divine Pulse screen was open since the last sample
-        # Developer check of the fight pairing (DIVINE_PULSE_PAIRING_CHECK=1): while the history is read, the fights are also
-        # worked out without it, and the two are compared in a report written here when the battle ends.
-        self.check_dir = check_dir
         # Work out fights from HP changes when the game's history can't be read (Settings > Battles).
         self.estimate_fights = True
         self._reset_history()
@@ -105,7 +101,6 @@ class BattleTracker:
         self._origins: dict[int, tuple[int, int]] = {}
         self._origins_turn: int | None = None
         self._enemy_phase = False  # this turn's enemy phase has begun (gamemem.pairing.enemy_phase_began)
-        self._shadow: list[dict] = []  # fights worked out alongside the history (check_dir)
         # When each history entry was first seen, from a battle saved before the tracker restarted (see resume).
         self._resumed_times: dict[int, float] = {}
         # Other units seen so far, on the map or off it (Battle.map_presence).
@@ -208,8 +203,6 @@ class BattleTracker:
             battle.trend.append(point)
 
     def end(self, at: datetime | None = None) -> Battle | None:
-        if self.battle is not None and self.check_dir is not None:
-            self._write_pairing_check()
         if self.battle is not None and self._settle_unfiled():
             self._order_growth()
         battle, self.battle, self._last = self.battle, None, None
@@ -372,8 +365,6 @@ class BattleTracker:
         if self._track_enemies(sample):
             changed = True
         if sample.history:
-            if self.check_dir is not None and not went_back and self._last is not None:
-                self._shadow_pair(self._last, sample, t)
             if self._apply_history(sample, t, went_back):
                 changed = True
             if self._track_presence(sample):
@@ -510,99 +501,6 @@ class BattleTracker:
             enemy_phase=self._enemy_phase,
             terrain=self.battle.terrain if self.battle else None,
         )
-
-    def _shadow_pair(self, last: BattleSample, sample: BattleSample, t: float) -> None:
-        result = self._work_out(last, sample)
-        if result is None:
-            return
-        slots = {**last.army_slots, **sample.army_slots}
-
-        def uid(slot: int | None) -> str | None:
-            return None if slot is None else f"a:{slots[slot]}" if slot in slots else f"e:{slot}"
-
-        for f in result.fights:
-            self._shadow.append(
-                {
-                    "t": round(t, 1),
-                    "turn": sample.turn,
-                    "attacker": uid(f.attacker),
-                    "defender": uid(f.defender),
-                    "attacker_lost": f.attacker_lost,
-                    "defender_lost": f.defender_lost,
-                    "defeated": uid(f.defeated),
-                    "confidence": f.confidence,
-                    "exact": result.exact,
-                    "partial": result.partial,
-                    "candidates": result.candidates,
-                }
-            )
-
-    def _write_pairing_check(self) -> None:
-        """Compare the fights worked out alongside the history with the history's own (check_dir)."""
-        battle = self.battle
-        assert battle is not None and self.check_dir is not None
-        truth = []
-        state: dict[str, int] = {}
-        for step in self._history:
-            changes = {}
-            for u in step.units:
-                if u.uid in state:
-                    changes[u.uid] = u.hp - state[u.uid]
-                state[u.uid] = u.hp
-            if (
-                step.phase_start
-                or step.target is None
-                or changes.get(step.target, 0) > 0
-                or self.support.support_spell(step)
-            ):
-                continue  # (healing and other staves have a target too)
-            if (
-                step.action in (STEP_ATTACK, STEP_DEFEAT)
-                or changes.get(step.target, 0) < 0
-                or changes.get(step.actor or "", 0) < 0
-            ):
-                truth.append(
-                    {"turn": step.turn, "attacker": step.actor, "defender": step.target, "action": step.action}
-                )
-        unmatched = list(range(len(truth)))
-        buckets: dict[str, list[int]] = {"under 0.6": [0, 0], "0.6-0.9": [0, 0], "0.9 and over": [0, 0]}
-        pair_right = attacker_right = 0
-        for f in self._shadow:
-            same = [
-                i for i in unmatched if {truth[i]["attacker"], truth[i]["defender"]} == {f["attacker"], f["defender"]}
-            ]
-            # The same two units can fight again: the one on the same turn, started by the same side, first.
-            match = min(
-                same,
-                key=lambda i: (truth[i]["turn"] != f["turn"], truth[i]["attacker"] != f["attacker"], i),
-                default=None,
-            )
-            right = match is not None and truth[match]["attacker"] == f["attacker"]
-            if match is not None:
-                unmatched.remove(match)
-                pair_right += 1
-                attacker_right += right
-            f["right"] = right
-            bucket = "under 0.6" if f["confidence"] < 0.6 else "0.6-0.9" if f["confidence"] < 0.9 else "0.9 and over"
-            buckets[bucket][0] += right
-            buckets[bucket][1] += 1
-        report = {
-            "battle": battle.id,
-            "run": battle.run_id,
-            "divine_pulses": battle.divine_pulses,
-            "summary": {
-                "history_fights": len(truth),
-                "worked_out": len(self._shadow),
-                "pair_right": pair_right,
-                "attacker_right": attacker_right,
-                "missed": len(unmatched),
-                "right_by_confidence": {k: f"{r} of {n}" for k, (r, n) in buckets.items()},
-            },
-            "worked_out": self._shadow,
-            "history": truth,
-            "missed": [truth[i] for i in unmatched],
-        }
-        self.support.write_pairing_report(self.check_dir, f"{battle.run_id}-{battle.id}.json", report)
 
     def _note_phase(self, last: BattleSample | None, sample: BattleSample) -> None:
         if last is None or (sample.turn and sample.turn != last.turn):
@@ -1100,9 +998,6 @@ class BattleTracker:
         # keep - 1 showed up (a level-up in action `keep`, say) was undone too.
         since = (self._history_times[keep - 1] if keep <= len(self._history_times) else t) if keep else 0.0
         moved = [e for e in battle.events if e.t >= since and e.kind in self.BRANCH_EVENTS]
-        self._shadow = [
-            f for f in self._shadow if f["t"] < since
-        ]  # (the pairing check scores the timeline that stands)
         if not undone and not moved and len(battle.map_steps) <= keep:
             return
         battle.events = [e for e in battle.events if not (e.t >= since and e.kind in self.BRANCH_EVENTS)]
