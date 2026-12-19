@@ -8,9 +8,9 @@ from ..domain.battle import (
     Battle,
     BattleEvent,
     BattleUnitStats,
-    _gain_text,
-    _looks_like_level_up,
-    _plus_text,
+    gain_text,
+    looks_like_level_up,
+    plus_text,
 )
 from ..domain.units import VALUE_KEYS
 
@@ -49,25 +49,25 @@ def grow(battle: Battle, unit: BattleUnitStats, a: ArmySample, t: float, history
                 for k in VALUE_KEYS
                 if previous.gains.get(k, 0) + diff.get(k, 0)
             }
-            previous.text = f"{a.name} reached level {previous.level} ({_plus_text(previous.gains)})"
+            previous.text = f"{a.name} reached level {previous.level} ({plus_text(previous.gains)})"
             diff = {}
         if levels > assumed:
-            text = f"{a.name} reached level {a.level} ({_plus_text(diff)})"
+            text = f"{a.name} reached level {a.level} ({plus_text(diff)})"
             battle.events.append(
                 BattleEvent(t=t, kind="level_up", unit=a.key, gains=diff, level=a.level, text=text)
             )
-    elif _looks_like_level_up(diff):
+    elif looks_like_level_up(diff):
         # +1 in one or more stats and nothing else is what a level-up gives (stat boosters give +2): counted as
         # one until the level goes up too.
         unit.assumed_level_ups += 1
         battle.events.append(
             BattleEvent(
-                t=t, kind="level_up", unit=a.key, gains=diff, text=f"{a.name} leveled up ({_plus_text(diff)})"
+                t=t, kind="level_up", unit=a.key, gains=diff, text=f"{a.name} leveled up ({plus_text(diff)})"
             )
         )
     elif diff:
         battle.events.append(
-            BattleEvent(t=t, kind="stat_up", unit=a.key, gains=diff, text=f"{a.name}: {_gain_text(diff)}")
+            BattleEvent(t=t, kind="stat_up", unit=a.key, gains=diff, text=f"{a.name}: {gain_text(diff)}")
         )
     unit.level, unit.now, unit.class_name = a.level, dict(a.values), a.class_name or unit.class_name
     return undone
