@@ -60,6 +60,7 @@
 .plan-remove:hover { color: var(--red); }
 .plan-have { display: inline-flex; align-items: center; gap: 0.25rem; font: 0.88rem var(--ui); color: var(--green); }
 .plan-none { margin: 0; font-size: 0.95rem; }
+.plan-battalion-need { margin: 6px 0 0; font-size: 0.9rem; }
 
 /* A class's skill requirements: dim until the unit reaches them. */
 .plan-reqs { display: inline-flex; align-items: center; gap: 0.45rem; }
