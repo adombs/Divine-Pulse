@@ -27,3 +27,6 @@ test("an order that no longer exists, or a custom one with nobody left in it, fa
   assert.deepEqual(read({ orderBy: "height:asc", left: "x" }), { orderBy: "joined:asc", placed: null, left: [] });
   assert.deepEqual(read({ orderBy: "custom", placed: ["gone", 4] }), { orderBy: "joined:asc", placed: null, left: [] });
 });
+
+// Saving the exported pictures and videos (exporting/save.ts) runs with the Team export tests, from its own file.
+import "./test-export-save.mjs";
