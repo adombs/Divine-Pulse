@@ -12,7 +12,7 @@ import { passes, usePeopleFilters } from "../filters";
 import { heightOf, isFemale, useReference } from "../reference/types";
 import { crestLabel } from "../reference/crests";
 import { PeopleFilterChips, PeopleFilterFields, usePeopleFilterCount } from "./PeopleFilters";
-import { FilterMenu, NoMatches, SearchBox, Segmented, compareValues, useSort } from "./common";
+import { Dropdown, FilterMenu, NoMatches, SearchBox, Segmented, compareValues, useSort } from "./common";
 import { AbilityLink, ArtLink, CharLink, ClassLink, CrestLink, ItemLink, SpellLink } from "./Links";
 import { AbilityIcon, ArtIcon, ItemIcon } from "../reference/icons";
 import { SkillIcon } from "./SkillIcon";
@@ -55,11 +55,12 @@ import { usePageKeys } from "./Shortcuts";
 import { openRosterWindow } from "../useRosterWindow";
 import { RecruitmentButton } from "./Recruitment";
 import { SCORE_EXPLANATION, fmtScore } from "../score";
-import { readRosterView, type RosterView } from "../rosterView";
+import { readHiddenColumns, readRosterView, type RosterView } from "../rosterView";
 import { LUCK_FILTERS, luckKind, luckLabel, points, shownLuckFilter, type Luck, type LuckFilter } from "../growthLuck";
 import { useRunGrowthLuck } from "../useRunGrowthLuck";
 import { useRunBattles } from "../runBattles";
 import { ClassHistoryPanel } from "./character/ClassHistoryPanel";
+import { SinceLastBattlePanel } from "./character/SinceLastBattlePanel";
 
 type SortKey = "name" | "ebst" | "score" | "luck" | ValueKey;
 type Mode = "base" | "displayed";
@@ -136,6 +137,7 @@ function useCompare(): [CompareState, (v: CompareState) => void] {
 const VIEW_KEY = "divine-pulse-roster-view";
 /** The Roster's Level-up luck filter (All, Lucky, Unlucky), kept between visits. */
 const LUCK_KEY = "divine-pulse-roster-luck";
+const COLUMNS_KEY = "divine-pulse-roster-columns";
 const DEFAULT_VIEW: RosterView<SortKey> = { sort: { key: "ebst", dir: -1 }, mode: "displayed" };
 
 function savedView(): RosterView<SortKey> {
@@ -184,6 +186,13 @@ export function Dashboard({ run, units, flashKey, part2, onGoToRuns, toasts, bat
   }, [sort, mode]);
   const [filter, setFilter] = useState("");
   const [keptLuck, setLuckFilter] = useKept<LuckFilter>(LUCK_KEY, (raw) => readKeptOne(raw, LUCK_FILTERS, "all"));
+  // Columns the player hid (Columns menu), kept between visits; Name always shows.
+  const [hiddenCols, setHiddenCols] = useKept<SortKey[]>(COLUMNS_KEY, (raw) => readHiddenColumns(raw, NUMERIC_COLS.map((c) => c.key)));
+  const cols = NUMERIC_COLS.filter((c) => !hiddenCols.includes(c.key));
+  const toggleCol = (key: SortKey) => {
+    const next = hiddenCols.includes(key) ? hiddenCols.filter((k) => k !== key) : [...hiddenCols, key];
+    if (next.length < NUMERIC_COLS.length) setHiddenCols(next);
+  };
   const rosterKeys = useMemo(() => new Set(units.map((u) => u.key)), [units]);
   const battlesRead = useRunBattles(run?.id ?? null, battleVersion);
   const runBattles = battlesRead.state === "ready" ? battlesRead.battles : null;
@@ -438,6 +447,20 @@ export function Dashboard({ run, units, flashKey, part2, onGoToRuns, toasts, bat
               battleVersion={battleVersion}
             />
           )}
+          {units.length > 0 && (
+            <Dropdown label="Columns" badge={hiddenCols.length || undefined} small>
+              <div className="roster-columns" role="group" aria-label="Columns to show">
+                {NUMERIC_COLS.map((c) => {
+                  const shown = !hiddenCols.includes(c.key);
+                  return (
+                    <label key={c.key} title={shown && cols.length === 1 ? "At least one column stays" : undefined}>
+                      <input type="checkbox" checked={shown} disabled={shown && cols.length === 1} onChange={() => toggleCol(c.key)} /> {c.label}
+                    </label>
+                  );
+                })}
+              </div>
+            </Dropdown>
+          )}
           <span className="toolbar-end">
             <Segmented
               label="Stat values"
@@ -468,7 +491,7 @@ export function Dashboard({ run, units, flashKey, part2, onGoToRuns, toasts, bat
               <thead>
                 <tr>
                   {header("name", "Name", undefined, "left")}
-                  {NUMERIC_COLS.map((c) =>
+                  {cols.map((c) =>
                     c.key === "ebst" && lens
                       ? header(c.key, c.label, `${c.label} compared as ${lens.name} for every unit`, "ebst-col comparing")
                       : header(c.key, c.label, c.title, c.key === "ebst" ? "ebst-col" : ""),
@@ -485,7 +508,7 @@ export function Dashboard({ run, units, flashKey, part2, onGoToRuns, toasts, bat
                     <Fragment key={u.key}>
                     {firstDead && (
                       <tr className="fallen-divider">
-                        <th colSpan={NUMERIC_COLS.length + 1} scope="rowgroup"><span><Icon name={CONCEPT_ICON.dead} />Fallen</span><FallenButton units={units} runId={run.id} part2={part2} battleVersion={battleVersion} /></th>
+                        <th colSpan={cols.length + 1} scope="rowgroup"><span><Icon name={CONCEPT_ICON.dead} />Fallen</span><FallenButton units={units} runId={run.id} part2={part2} battleVersion={battleVersion} /></th>
                       </tr>
                     )}
                     <tr
@@ -518,7 +541,7 @@ export function Dashboard({ run, units, flashKey, part2, onGoToRuns, toasts, bat
                           </div>
                         </div>
                       </td>
-                      {NUMERIC_COLS.map((c) => {
+                      {cols.map((c) => {
                         if (c.key === "ebst") {
                           return (
                             <td key={c.key} className="num ebst-col" title={describeEbst(cfg) + suffix}>
@@ -907,6 +930,7 @@ function UnitCard({ unit, units, runId, mode, lens, part2, toasts, marks, battle
         <ClassMasteryPanel unit={unit} />
       </Section>
 
+      <SinceLastBattlePanel unit={unit} battles={battles} />
       <ClassHistoryPanel unitKey={unit.key} battles={battles} />
 
       {unit.boosted_unexplained.length > 0 && (

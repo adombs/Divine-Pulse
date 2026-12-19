@@ -324,6 +324,12 @@ table.units { width: 100%; border-collapse: separate; border-spacing: 0 4px; fon
 .units tr.selected td { background: var(--sel); color: var(--sel-ink); border-color: var(--sel-border); }
 .units tr.selected .mark.bonus, .units tr.selected .boosted { color: var(--blue-on-sel); }
 .units .name-cell { font: 700 1.18rem var(--display); padding: 0.25rem 0.6rem 0.25rem 0.35rem; }
+/* A wide table's name column stays in place while the numbers scroll sideways, with a soft edge once they have
+   (tableScroll.ts sets scrolled-x). Rows are opaque, so the column covers what passes under it. */
+.table-wrap > table.units > tbody > tr > td:first-child { position: sticky; left: 0; z-index: 1; }
+.table-wrap > table.units > thead > tr > th:first-child { position: sticky; left: 0; z-index: 3; background: var(--paper); }
+.table-wrap.scrolled-x > table.units > tbody > tr > td:first-child,
+.table-wrap.scrolled-x > table.units > thead > tr > th:first-child { box-shadow: 7px 0 8px -6px rgb(0 0 0 / 0.6); }
 .who { display: flex; align-items: center; gap: 0.55rem; }
 .who-text { display: grid; line-height: 1.1; min-width: 0; }
 .who-name { white-space: nowrap; }
@@ -2283,3 +2289,6 @@ a[href]:is(:hover, :focus-visible), :is(.ref-link, .link-btn, .who-link):is(:hov
   .map-danger.all rect { fill: Mark; fill-opacity: 0.45; }
   .map-danger.marked rect { fill: Mark; fill-opacity: 0.75; stroke: CanvasText; stroke-width: 1px; stroke-dasharray: 2 2; vector-effect: non-scaling-stroke; }
 }
+/* The Roster's Columns menu (Dashboard.tsx). */
+.roster-columns { display: grid; grid-template-columns: repeat(2, minmax(5rem, auto)); gap: 0.25rem 1rem; padding: 0.3rem 0.2rem; }
+.roster-columns label { display: inline-flex; align-items: center; gap: 0.4rem; white-space: nowrap; cursor: pointer; }

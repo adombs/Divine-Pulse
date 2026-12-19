@@ -49,7 +49,7 @@ const READERS: [Settings["memory_reader"], string][] = [["auto", "Auto"], ["eden
  * there, unless already chosen (settings brought over from another computer). */
 const UNAVAILABLE_READERS: Record<Platform, Settings["memory_reader"][]> = { windows: [], macos: ["eden", "recomp"], linux: ["recomp"] };
 /** Not yet tried with the real emulators and the game. */
-const LINUX_NOTE = " Linux support is experimental: if the game isn't found, please report it with tracker.log (About > Data folder > Open).";
+const LINUX_NOTE = " Linux support is experimental: if the game isn't found, please report it with About > Copy problem report.";
 /** Whose game saves are found without being asked for. */
 const SAVES_FOUND = IS_LINUX ? "Eden's and Ryubing's" : "Eden's, Astris's and Ryubing's";
 /** Astris only runs on macOS. */
@@ -1236,6 +1236,13 @@ export function AboutSection({ toasts }: { toasts: ToastState }) {
             </button>
           </span>
         </Row>
+        <Row
+          label="Problem report"
+          wide
+          hint="One block of text to paste into a bug report: the version, the computer, what the tracker found, and the log's latest warnings and errors. Your home folder and user name are hidden, and nothing is sent anywhere."
+        >
+          <ProblemReportButton toasts={toasts} />
+        </Row>
       </Group>
       <Group title="Tracking and reference notes">
         <div className="set-prose">
@@ -1268,6 +1275,62 @@ export function AboutSection({ toasts }: { toasts: ToastState }) {
         </div>
       </Group>
     </div>
+  );
+}
+
+/** Copy problem report: the report in a window to read first, then Copy. */
+function ProblemReportButton({ toasts }: { toasts: ToastState }) {
+  const [text, setText] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
+  const [failed, setFailed] = useState<string | null>(null);
+  const show = async () => {
+    setOpen(true);
+    setText(null);
+    setFailed(null);
+    try {
+      setText((await api.problemReport()).text);
+    } catch (e) {
+      setFailed((e as Error).message);
+    }
+  };
+  const copy = async () => {
+    if (text === null) return;
+    try {
+      await navigator.clipboard.writeText(text);
+      toasts.push({ kind: "ok", title: "Problem report copied", body: "Paste it into the bug report." });
+      setOpen(false);
+    } catch (e) {
+      toasts.push({ kind: "error", title: "Couldn't copy the report", body: (e as Error).message });
+    }
+  };
+  return (
+    <>
+      <button type="button" className="btn small" onClick={() => void show()}>Copy problem report…</button>
+      <Modal
+        open={open}
+        onClose={() => setOpen(false)}
+        title="Problem report"
+        icon={<Icon name={CONCEPT_ICON.info} />}
+        className="problem-report"
+        footer={
+          <div className="problem-report-actions">
+            <span className="muted small">This is exactly what will be copied. Nothing is sent anywhere.</span>
+            <button type="button" className="btn primary" onClick={() => void copy()} disabled={text === null}>Copy</button>
+          </div>
+        }
+      >
+        {failed ? (
+          <div role="alert">
+            <p>The report couldn't be put together: {failed}</p>
+            <button type="button" className="btn small" onClick={() => void show()}>Try again</button>
+          </div>
+        ) : text === null ? (
+          <p role="status" aria-busy="true">Putting the report together…</p>
+        ) : (
+          <pre className="problem-report-text" tabIndex={0}>{text}</pre>
+        )}
+      </Modal>
+    </>
   );
 }
 

@@ -34,6 +34,7 @@
 - The Saves restored dialog in Settings → Game Saves has Undo restore, which puts your saves back as they were just before the restore.
 - Importing battles into a run shows Undo, which takes exactly the imported battles back out of its history.
 - Importing unit plans into a run shows Undo, which gives each character back the plan they had before, or none.
+- Settings → About has Copy problem report: one block of text for a bug report (the version, the computer, what the tracker found, the game files, and the log's latest warnings and errors), shown in a window to read before Copy. Your home folder and user name are hidden, and nothing is sent anywhere.
 - Settings has a Storage section: how much disk space Divine Pulse uses, part by part (runs, recorded battles, set-aside battles, deleted runs, game save backups, imported game files, logs) and run by run. It only measures; nothing is removed.
 - Settings → Storage has Back up everything: every run, with its roster, plans, ruleset and recorded battles, in one file. Restore from a backup lists the runs it holds, then adds them beside the runs here (named "(restored)", with Undo) or replaces the runs with the same name. A run that can't be read is left out and named, instead of failing the whole backup.
 - Settings' Storage section frees space too: **Erase all** on Deleted runs erases every deleted run and its battles after a question that says how much it frees, **See them** opens them on Runs, and **Game Saves** on the save backups row opens where how many backups are kept is set.
@@ -42,6 +43,7 @@
 - Compare units opens with the units you compared last in this run, even after a restart, and never with another run's. A unit's card on the Roster has Compare, which opens the window with that unit and the next one in the Roster's order.
 - Character Stats → Records keeps the Record group you picked, along with the section and sort it already kept.
 - Armory reopens on the filter you chose (All, low on uses, below rank), Team plan on the order you chose, and the Characters page on the Byleth you last picked.
+- Wide tables in a narrow window: the name column stays in place while the numbers scroll sideways (the Roster, the Archive, History's and a battle's tables), with a soft edge once they have. The Roster has Columns: untick the stats you don't need (Mv and Cha, say), kept between visits.
 - The Roster keeps its Level-up luck filter (All, Lucky or Unlucky) between visits, once the run has level-ups to judge; until then it lists everyone.
 - Names in Armory, Before battle, See how they fell, Recruitment, Compare units and Compare runs are links, like on the unit cards: a class, weapon, item, battalion or character opens its Archive entry, and a unit of the run opens on the Roster.
 - History's Battalions section, the Chronicle and the Team plan link their names too: a battalion, class or foe opens the Archive, and a unit or battalion leader opens on the Roster. The Chronicle's saved picture stays plain text.
@@ -78,6 +80,7 @@
 - A run's ruleset on the Runs page checks itself against the run's recorded battles: No Divine Pulse, No auxiliary battles, No battalions, Low man, Lord can't fall and Nuzlocke (fallen units fighting again) show Kept, or the battles that broke them. Other rules show Not checked.
 - The ruleset check also covers No flying classes (a deployed unit in a flying class) and House only (a deployed student from another house than the run's; faculty and knights are fine).
 - The ruleset check covers No reclassing: a battle breaks it when a deployed unit is in a class outside the weapon line of the first trained class it had (Myrmidon: swords; Fighter: axes, bows or gauntlets; Monk: magic). Commoner, Noble and the classes the game gives, such as the lords' and Enlightened One, never count.
+- Since the last battle: a unit's card on the Roster says what changed since the run's last battle started: skill ranks gained, a class change, new masteries, stats raised outside battle (a stat booster, say), and items gained and gone. Before battle shows the same as one line per unit, which can be switched off at the bottom; it doesn't count as a thing to sort out.
 - A unit's card on the Roster has a Class history: each class they were in this run, from which battle to which and in how many battles, and each battle opens from there. A class change at the monastery shows at the next battle they were in.
 - The ruleset check also covers Byleth solo: a battle where anyone but Byleth and the house leaders the game deploys was on the map.
 - Battle cards in History say which of the run's rules the battle broke ("Broke No Divine Pulse"), with what broke it on hover.
