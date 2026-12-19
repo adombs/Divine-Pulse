@@ -2,7 +2,7 @@
  * The Archive: the game's reference in one place. Characters, Crests and Battalions (who and what you field), then
  * Classes and gear. Everything here is general: the same in every run; the run's own units are on the Roster.
  */
-import { useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import type { Unit } from "../../api";
 import { useNav } from "../../nav";
 import { useSpoiler } from "../../spoilers";
@@ -19,6 +19,8 @@ import type { ClassesTab } from "./ClassesPage";
 import { BattalionPanel } from "../character/Battalion";
 import { GameImage } from "../GameImage";
 import { ScopeTag } from "../character/CharacterHero";
+import { UnitLink } from "../Links";
+import { leadersByBattalion } from "../../archiveRun";
 import "./archive.css";
 
 type Tab = "characters" | "crests" | "battalions" | ClassesTab;
@@ -31,9 +33,12 @@ const LABEL: Record<Tab, string> = {
 interface Props {
   units: Unit[];
   part2: boolean;
+  /** The loaded run (null without one) and its battle version, for a class card's This run. */
+  runId: string | null;
+  battleVersion: number;
 }
 
-export function ArchivePage({ units, part2 }: Props) {
+export function ArchivePage({ units, part2, runId, battleVersion }: Props) {
   const data = useReference();
   const nav = useNav();
   const [showStoryClasses] = useSpoiler("storyClasses");
@@ -60,17 +65,19 @@ export function ArchivePage({ units, part2 }: Props) {
       ) : tab === "crests" ? (
         <CrestTable data={data} units={units} part2={part2} />
       ) : tab === "battalions" ? (
-        <BattalionTable data={data} />
+        <BattalionTable data={data} units={units} />
       ) : (
-        <ClassesView tab={tab} data={data} units={units} part2={part2} />
+        <ClassesView tab={tab} data={data} units={units} part2={part2} runId={runId} battleVersion={battleVersion} />
       )}
     </div>
   );
 }
 
-/** Every battalion in the import. General only: who has one in the run is on the Roster. */
-function BattalionTable({ data }: { data: ReferenceData }) {
+/** Every battalion in the import, and who in the run leads it. */
+function BattalionTable({ data, units }: { data: ReferenceData; units: Unit[] }) {
   const nav = useNav();
+  const leaders = useMemo(() => leadersByBattalion(units), [units]);
+  const runLoaded = units.length > 0;
   const [filter, setFilter] = useState(nav.route.q ?? "");
   const list = data.battalions ?? [];
   const rows = list.filter((b) => searchMatches(filter, b.name, b.description, b.gambit?.name ?? ""));
@@ -103,6 +110,14 @@ function BattalionTable({ data }: { data: ReferenceData }) {
           <div className="archive-battalion-meta">
             <ScopeTag scope="reference" />
           </div>
+          {runLoaded && (
+            <p className="archive-run-line">
+              <span className="expand-label">This run</span>
+              {leaders.has(current.name)
+                ? <span>Led by {leaders.get(current.name)!.map((u, i) => <Fragment key={u.key}>{i > 0 && ", "}<UnitLink unitKey={u.key} name={u.name} /></Fragment>)}</span>
+                : <span className="muted">Nobody in this run leads it.</span>}
+            </p>
+          )}
           <BattalionPanel name={current.name} scope="reference" />
         </DetailCard>
       }
@@ -115,6 +130,7 @@ function BattalionTable({ data }: { data: ReferenceData }) {
               <th className="left">Battalion</th>
               <th title="Endurance, from your imported game files">End</th>
               <th className="left">Gambit</th>
+              {runLoaded && <th className="left" title="Who in the run leads it, as the game was last read">This run</th>}
             </tr>
           </thead>
           <tbody>
@@ -136,6 +152,7 @@ function BattalionTable({ data }: { data: ReferenceData }) {
                   </td>
                   <td className="num">{b.endurance || "—"}</td>
                   <td className="left small">{b.gambit?.name ?? <span className="muted" title="Not in your imported game files yet">—</span>}</td>
+                  {runLoaded && <td className="left small">{leaders.get(b.name)?.map((u) => u.name).join(", ") ?? <span className="muted">—</span>}</td>}
                 </tr>
               );
             })}

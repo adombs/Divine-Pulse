@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { armory, belowRank, entryTotal } from "../src/armory.ts";
+import { carriersByName, carriersText, carrierUses, leadersByBattalion } from "../src/archiveRun.ts";
 
 const item = (name, kind, uses, full, weapon = null, extra = {}) => ({ id: 1, name, kind, uses, full, weapon, ...extra });
 const rank = (r) => ({ rank: r, exp: 0 });
@@ -52,4 +53,22 @@ test("unknown ranks are never too low", () => {
   assert.equal(belowRank(unit("x", [], { sword: rank("E") }), "sword", undefined), false);
   assert.equal(belowRank(unit("x", [], { brawling: rank("E+") }), "gauntlets", "D"), true);
   assert.equal(belowRank(unit("x", [], { sword: rank("E") }), "sword", "E"), false);
+});
+
+test("the Archive's This run: who carries each weapon or item, and who leads each battalion", () => {
+  const run = [
+    unit("raphael", [item("Steel Axe", "weapon", 32, 50, "axe"), item("Vulnerary", "item", 3, null), item("Fire", "spell", 5, 5, "reason")], {}, { battalion: "Leicester Mercenaries" }),
+    unit("leonie", [item("Steel Axe", "weapon", 50, 50, "axe"), item("Leather Shield", "equipment", 0, null)], {}, { battalion: "Leicester Mercenaries" }),
+    unit("hilda", [item("Steel Axe", "weapon", 10, 50, "axe")], {}, { battalion: "Goneril Valkyries", death: { battle_id: "b1" } }),
+    unit("ignatz", undefined),
+  ];
+  const carried = carriersByName(run);
+  assert.deepEqual(carried.get("Steel Axe").map((c) => c.unit.key), ["leonie", "raphael"]); // by name; the fallen left out
+  assert.equal(carried.has("Fire"), false); // spells are learned, not carried
+  assert.equal(carriersText(carried.get("Steel Axe")), "Leonie (50 of 50 uses), Raphael (32 of 50 uses)");
+  assert.equal(carrierUses(carried.get("Vulnerary")[0]), "3 uses");
+  assert.equal(carrierUses(carried.get("Leather Shield")[0]), "");
+  const leaders = leadersByBattalion(run);
+  assert.deepEqual(leaders.get("Leicester Mercenaries").map((u) => u.key), ["leonie", "raphael"]);
+  assert.equal(leaders.has("Goneril Valkyries"), false);
 });

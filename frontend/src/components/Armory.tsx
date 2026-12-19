@@ -5,12 +5,12 @@
  */
 import { CONCEPT_ICON } from "../icons/concepts";
 import "./armory.css";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import type { Unit } from "../api";
 import { useRosterWindow } from "../useRosterWindow";
 import { armory, entryTotal, GROUP_LABEL, type ArmoryFilter } from "../armory";
 import { readLimits, type BeforeBattleLimits } from "../beforeBattle";
-import { useKept } from "../keptChoices";
+import { readKeptOne, useKept } from "../keptChoices";
 import { useReference } from "../reference/types";
 import { plural } from "../format";
 import { Icon } from "./Icon";
@@ -49,7 +49,8 @@ function parse(raw: string): unknown {
 export function ArmoryWindow({ units, onOpen, onClose }: Props & { onClose: () => void }) {
   const ref = useReference();
   const [limits] = useKept<BeforeBattleLimits>(LIMITS_KEY, (raw) => readLimits(raw ? parse(raw) : null));
-  const [filter, setFilter] = useState<ArmoryFilter>("all");
+  // The filter is kept between visits, like the other windows' choices.
+  const [filter, setFilter] = useKept<ArmoryFilter>("divine-pulse-armory-filter", (raw) => readKeptOne<ArmoryFilter>(raw, ["all", "low", "below-rank"], "all"));
   const ranks = useMemo(() => new Map((ref?.items ?? []).filter((i) => i.rank).map((i) => [i.name, i.rank!] as const)), [ref]);
   const sections = useMemo(() => armory(units, (name) => ranks.get(name), limits.usesAtMost, filter), [units, ranks, limits.usesAtMost, filter]);
   const read = units.some((u) => u.inventory);

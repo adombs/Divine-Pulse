@@ -1,6 +1,8 @@
 /* The Roster's Before battle window (BeforeBattle.tsx). */
 .before-battle-note { margin: 0 0 0.6rem; }
 .before-battle-count { margin: 0 0 0.6rem; font-weight: 600; }
+.before-battle-army { margin: 0 0 0.6rem; padding: 0.45rem 0.6rem; display: flex; align-items: baseline; gap: 0.4rem; border: 1px solid var(--row-border); border-radius: 6px; background: var(--paper-2); color: var(--amber, var(--ink)); font-size: 0.92rem; }
+.before-battle-army .icon { flex: none; transform: translateY(0.12em); }
 .before-battle-units { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
 .before-battle-units > li { display: grid; grid-template-columns: minmax(10rem, 14rem) minmax(0, 1fr); gap: 0.4rem 1rem; align-items: start; padding: 0.45rem 0.6rem; border: 1px solid var(--row-border); border-radius: 6px; background: var(--paper-2); }
 .before-battle-who { display: inline-flex; align-items: center; gap: 0.5rem; }
@@ -11,10 +13,10 @@
 .before-battle-lines li { display: flex; align-items: baseline; gap: 0.4rem; }
 .before-battle-lines .icon { flex: none; transform: translateY(0.12em); }
 .before-battle-lines .before-battle-exam { color: var(--green); }
-.before-battle-lines :is(.before-battle-uses, .before-battle-battalion) { color: var(--amber, var(--ink)); }
+.before-battle-lines :is(.before-battle-uses, .before-battle-battalion, .before-battle-rank) { color: var(--amber, var(--ink)); }
 .before-battle-limits { padding: 0.5rem 1rem; display: flex; flex-wrap: wrap; gap: 0.5rem 1.2rem; align-items: center; font-size: 0.9rem; color: var(--ink-soft); }
 .before-battle-limit { display: inline-flex; align-items: center; gap: 0.35rem; }
-.before-battle-limit input { width: 4.2rem; }
+.before-battle-limit input[type="number"] { width: 4.2rem; }
 @media (max-width: 720px) {
   .before-battle-units > li { grid-template-columns: minmax(0, 1fr); }
 }

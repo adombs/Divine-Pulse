@@ -21,6 +21,6 @@ export const STAT_INFO: Record<string, { name: string; text: string }> = {
   cha: { name: "Charm", text: "Gambit damage and hit rate. Gambits are the battalion attacks that don't get counterattacked." },
   ebst: {
     name: "eBST",
-    text: "Effective base stat total: Offense + Defense + the stats switched on, averaged.",
+    text: "Effective base stat total: Offense, Defense and the stats switched on, averaged, each weighted by its multiplier (Settings → eBST).",
   },
 };

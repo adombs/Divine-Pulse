@@ -5,6 +5,7 @@
  */
 import "./team-plan.css";
 import { useMemo, useState } from "react";
+import { readKeptOne, useKept } from "../../keptChoices";
 import type { Unit } from "../../api";
 import { useRosterWindow } from "../../useRosterWindow";
 import { tidyAbility } from "../../appearance";
@@ -48,7 +49,7 @@ function Needs({ row }: { row: TeamPlanRow }) {
 
 export function TeamPlanButton({ units, runId, part2, toasts }: { units: Unit[]; runId: string; part2: boolean; toasts: ToastState }) {
   const [shown, setOpen] = useRosterWindow("team-plan");
-  const [order, setOrder] = useState<Order>("closest");
+  const [order, setOrder] = useKept<Order>("divine-pulse-team-plan-order", (raw) => readKeptOne<Order>(raw, ["closest", "roster"], "closest"));
   const [opened, setOpened] = useState<Unit | null>(null);
   const ref = useReference();
   const rows = useMemo(() => {

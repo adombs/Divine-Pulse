@@ -15,5 +15,5 @@
 .recruit.own-house { border-left-color: var(--green); }
 .recruit.recruitable { border-left-color: var(--accent); }
 .recruit.depends { border-left-color: var(--gold, var(--accent)); border-left-style: dashed; }
-.recruit.lost { opacity: 0.6; }
+.recruit:is(.lost, .too-late) { opacity: 0.6; }
 .recruit.lost span { text-decoration: line-through; }

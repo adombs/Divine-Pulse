@@ -1,27 +1,39 @@
 /**
  * The Roster's Before battle check: what to sort out before deploying, unit by unit. Weapons and items about to run
- * out, no healing item carried, a battalion low on endurance, and a planned class whose exam is in reach. It reads the
+ * out, no healing item carried, a weapon the unit's skill rank is still too low for, a battalion low on endurance, and a
+ * planned class whose exam is in reach; and, for the army as a whole, nobody able to heal. It reads the
  * roster as the game was last read, and each unit's level from the last battle it was in (the roster doesn't keep
  * one). Units that fell, and units no longer in the army, are left out. Nothing here touches the page, so it is tested
  * on its own (scripts/test-before-battle.mjs).
  */
 import type { Unit } from "./api";
+import { belowRank, SKILL_OF } from "./armory.ts";
 import { teamPlanRow } from "./planProgress.ts";
 import type { Character, GameClass } from "./reference/types";
 
-/** The limits the player can change: a weapon or item at or under this many uses, a battalion at or under this share. */
+/**
+ * The limits the player can change: a weapon or item at or under this many uses, a battalion at or under this share,
+ * and whether to check weapon ranks and the army's healing.
+ */
 export interface BeforeBattleLimits {
   usesAtMost: number;
   /** Percent of the battalion's full endurance. */
   endurancePercent: number;
+  /** Flag weapons a unit's skill rank is below. */
+  ranks: boolean;
+  /** Say when nobody in the army can heal. */
+  armyHealing: boolean;
 }
 
-export const DEFAULT_LIMITS: BeforeBattleLimits = { usesAtMost: 5, endurancePercent: 30 };
+export const DEFAULT_LIMITS: BeforeBattleLimits = { usesAtMost: 5, endurancePercent: 30, ranks: true, armyHealing: true };
 
 /** The items that restore HP in battle. */
 export const HEALING_ITEMS = ["Vulnerary", "Concoction", "Elixir"] as const;
 
-export type CheckKind = "uses" | "healing" | "battalion" | "exam" | "exam-level" | "level";
+/** The spells that restore HP. */
+export const HEALING_SPELLS = ["Heal", "Recover", "Physic", "Fortify"] as const;
+
+export type CheckKind = "uses" | "healing" | "rank" | "battalion" | "exam" | "exam-level" | "level";
 
 export interface CheckLine {
   kind: CheckKind;
@@ -43,6 +55,8 @@ export interface BeforeBattleLookup {
   battalionEndurance: (u: Unit) => number | undefined;
   /** The unit's level in the last recorded battle it was in, or undefined. */
   levelOf: (u: Unit) => number | undefined;
+  /** The rank a weapon needs, by name (the reference's items), or undefined when it isn't known. */
+  rankOf?: (name: string) => string | undefined;
 }
 
 /** "heavy_armor" as "Heavy Armor". */
@@ -57,6 +71,30 @@ const usesLine = (u: Unit, limits: BeforeBattleLimits): CheckLine[] =>
     .filter((i) => (i.kind === "weapon" || i.kind === "item") && i.full !== null && i.full > 0 && i.uses < i.full && i.uses <= limits.usesAtMost)
     .map((i) => ({ kind: "uses" as const, text: i.uses === 0 ? `${i.name} is used up` : `${i.name}: ${i.uses} of ${i.full} uses left` }));
 
+/** "Steel Sword needs rank D in Sword; Raphael has E+", for each weapon the unit's rank is still below. */
+const rankLines = (u: Unit, rankOf: (name: string) => string | undefined): CheckLine[] =>
+  (u.inventory ?? []).flatMap((i) => {
+    const need = i.kind === "weapon" ? rankOf(i.name) : undefined;
+    if (!need || !belowRank(u, i.weapon, need)) return [];
+    const skill = SKILL_OF[i.weapon!];
+    const has = u.skills?.[skill]?.rank;
+    return [{ kind: "rank" as const, text: `${i.name} needs rank ${need} in ${skillName(skill)}; ${u.name} has ${has}` }];
+  });
+
+/**
+ * The army's own line: nobody alive in the army carries a healing item with uses left or knows a healing spell. Null
+ * when someone can heal, when the check is off, or when no inventory was read (then nothing is known).
+ */
+export function armyHealingLine(units: readonly Unit[], limits: BeforeBattleLimits = DEFAULT_LIMITS): CheckLine | null {
+  if (!limits.armyHealing) return null;
+  const army = units.filter((u) => deployable(u) && u.inventory);
+  if (!army.length) return null;
+  const items = new Set<string>(HEALING_ITEMS);
+  const spells = new Set<string>(HEALING_SPELLS);
+  const canHeal = army.some((u) => u.inventory!.some((i) => (i.kind === "spell" ? spells.has(i.name) : items.has(i.name) && i.uses > 0)));
+  return canHeal ? null : { kind: "healing", text: "Nobody in the army can heal: no Vulnerary, Concoction or Elixir with uses left, and no Heal, Recover, Physic or Fortify" };
+}
+
 /** Each unit with something to sort out, in the order given, with its lines. */
 export function beforeBattleChecks(units: readonly Unit[], lookup: BeforeBattleLookup, limits: BeforeBattleLimits = DEFAULT_LIMITS): UnitChecks[] {
   const healing = new Set<string>(HEALING_ITEMS);
@@ -65,6 +103,8 @@ export function beforeBattleChecks(units: readonly Unit[], lookup: BeforeBattleL
 
     // An inventory that was never read says nothing; one that was, with no healing item in it, does.
     if (u.inventory && !u.inventory.some((i) => healing.has(i.name) && i.uses > 0)) lines.push({ kind: "healing", text: "No healing item (Vulnerary, Concoction or Elixir)" });
+
+    if (limits.ranks && lookup.rankOf) lines.push(...rankLines(u, lookup.rankOf));
 
     const full = u.battalion ? lookup.battalionEndurance(u) : undefined;
     const left = u.battalion_endurance;
@@ -100,5 +140,7 @@ export function readLimits(saved: unknown): BeforeBattleLimits {
   return {
     usesAtMost: num(s.usesAtMost, DEFAULT_LIMITS.usesAtMost, 0, 99),
     endurancePercent: num(s.endurancePercent, DEFAULT_LIMITS.endurancePercent, 0, 100),
+    ranks: typeof s.ranks === "boolean" ? s.ranks : DEFAULT_LIMITS.ranks,
+    armyHealing: typeof s.armyHealing === "boolean" ? s.armyHealing : DEFAULT_LIMITS.armyHealing,
   };
 }
