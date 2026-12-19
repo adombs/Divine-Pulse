@@ -13,7 +13,7 @@ The order to build the plans in, with size and risk. Each line needs its own app
 | 5 | GBA: FE8, FE7, then FE6 | [GBA](gba.md) | Medium for the first, small after | Yes | Low | Best-documented memory; three games for one locator |
 | 6 | Engage | [Switch](switch.md) | Large | Yes | Medium | Reuses the Switch layouts; new mechanics (rings) |
 | 7 | DS: FE11, FE12 | [DS](ds.md) | Medium | Yes | Low | Small memory, fixed map, shares GBA's console layer |
-| 8 | Dolphin: Path of Radiance, Radiant Dawn | [games](games-and-emulators.md#gamecube-and-wii) | Large | Yes | Medium | New console layer |
+| 8 | Dolphin: Path of Radiance, Radiant Dawn | [GameCube and Wii](dolphin.md) | Large | Yes | Medium | New console layer |
 | 9 | Three Hopes, Warriors | [Switch](switch.md) | Medium | Yes | Low | Roster only |
 | — | Switch 2 | [Switch 2](switch-2.md) | — | — | — | Waits for a way to read it |
 

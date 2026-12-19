@@ -15,6 +15,7 @@ plan says what to verify first.
 | [GBA](gba.md) | The Binding Blade, The Blazing Blade and The Sacred Stones on mGBA, RetroArch and NanoBoyAdvance: features, reading, data tables, stages |
 | [DS](ds.md) | Shadow Dragon and New Mystery of the Emblem on melonDS and DeSmuME: finding main RAM by the header copy, Casual mode, stages |
 | [3DS](3ds.md) | Awakening, Fates and Echoes on the Citra family: what each asks of the app (pair-up, children, the Turnwheel), capabilities, reading FCRAM, order |
+| [GameCube and Wii](dolphin.md) | Path of Radiance and Radiant Dawn on Dolphin: big-endian reads, the game ID, Radiant Dawn's parts and battle saves, stages |
 | [Switch](switch.md) | Engage, Three Hopes and Warriors on Eden and the Ryujinx family: what is already game-free, telling games apart by build ID, real hardware, order |
 | [Switch 2](switch-2.md) | Fortune's Weave and Switch games on a Switch 2: nothing to read yet, what could work without memory access, and what to add when an emulator appears |
 | [Mobile](mobile.md) | Divine Pulse on a phone or tablet: a companion view first, then what else is possible |
