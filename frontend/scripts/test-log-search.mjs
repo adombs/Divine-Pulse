@@ -61,3 +61,43 @@ test("a row opens the replay at its own beat, or at the action before it", () =>
   assert.equal(rowBeat(rows, "b0l0"), null);
   assert.equal(rowBeat(rows, "missing"), null);
 });
+
+// Following one unit through a battle's log (components/battle/logUnit.ts).
+const { unitRows, logPeople } = await import("../src/components/battle/logUnit.ts");
+const item = (key, extra = {}) => ({ key, heading: false, actor: null, target: null, ...extra });
+const heading = (key) => item(key, { heading: true });
+const log = [
+  heading("t1"),
+  item("m1", { actor: "a:hilda" }),
+  item("x1", { actor: "e:3", target: "a:claude" }),
+  heading("t1e"),
+  item("x2", { actor: "e:3", target: "a:raphael" }),
+  heading("t2"),
+  item("h1", { actor: "a:marianne", target: "a:hilda" }),
+  item("lv", { actor: "a:hilda" }),
+  heading("t3"),
+];
+
+test("following a unit keeps its rows, as actor or target, under the headings they fall in", () => {
+  assert.deepEqual(unitRows(log, "a:hilda").map((i) => i.key), ["t1", "m1", "t2", "h1", "lv"]);
+  assert.deepEqual(unitRows(log, "e:3").map((i) => i.key), ["t1", "x1", "t1e", "x2"]);
+  assert.deepEqual(unitRows(log, "a:nobody"), []);
+  // Nobody followed: the whole log.
+  assert.equal(unitRows(log, null).length, log.length);
+});
+
+test("who can be followed: everyone the rows name, the army first, by name", () => {
+  const people = new Map([
+    ["a:hilda", { id: "a:hilda", name: "Hilda", army: true }],
+    ["a:claude", { id: "a:claude", name: "Claude", army: true }],
+    ["a:raphael", { id: "a:raphael", name: "Raphael", army: true }],
+    ["a:marianne", { id: "a:marianne", name: "Marianne", army: true }],
+    ["e:3", { id: "e:3", name: "Bandit", army: false }],
+    ["e:9", { id: "e:9", name: "Archer", army: false }], // never in a row (still in the fog): not offered
+  ]);
+  assert.deepEqual(logPeople(log, people).map((p) => p.id), ["a:claude", "a:hilda", "a:marianne", "a:raphael", "e:3"]);
+  // Others with one name are numbered in slot order.
+  const soldiers = new Map([10, 2, 7].map((slot) => [`e:${slot}`, { id: `e:${slot}`, name: "Church Soldier", army: false }]));
+  const fights = [10, 2, 7].map((slot) => item(`f${slot}`, { actor: `e:${slot}` }));
+  assert.deepEqual(logPeople(fights, soldiers).map((p) => `${p.id} ${p.name}`), ["e:2 Church Soldier 1", "e:7 Church Soldier 2", "e:10 Church Soldier 3"]);
+});
