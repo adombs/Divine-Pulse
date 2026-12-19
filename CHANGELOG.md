@@ -63,6 +63,7 @@
 - The replay export keeps the camera mode (Dynamic or Static) and zoom you last used. A static camera still starts in the middle of each battle's map.
 - Settings → Appearance has Colour-blind friendly: blue and orange in place of green and red for better and worse, kept and broken, and ally and enemy units, on the map's HP bars too. Pictures and videos you export use it as well.
 - Skill icons mark a unit's aptitude in their corner as well as by colour: ▲ strength, ▼ weakness, ✦ budding talent.
+- In a window under 1,250 pixels wide, a battle's units list scrolls like the log beside it, so the Heatmap switch stays just under it instead of a screen below a long list of enemies, and the map's open legend scrolls inside the map instead of running off its bottom edge.
 - A recorded battle's map has a Heatmap layer: shade the tiles by time spent, fights, damage taken or falls, for one army or unit and a range of turns.
 - History has a Chronicle: the run's story on one page, battle by battle in the order you fought them, with who joined, class changes, masteries, who fell and to whom, and the first unit to reach each tenth level. A battle's name opens it.
 - The Chronicle can be saved as a tall picture with Save image…, headed with the run's name, to share at the end of a run.
