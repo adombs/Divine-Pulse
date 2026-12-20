@@ -15,6 +15,7 @@
 - Follow one unit through a battle's log: pick it beside List and Tree, and the log shows only what it did and what was done to it, under the turn headings. Enemies with one name are numbered.
 - History's buttons are easier to tell apart: Chronicle has a book and Stats a rising line, instead of three clocks. Personal bests shows its first six battles, with Show all for the rest, so Records and Characters stay close.
 - History's Personal bests starts from the run you're looking at: its battles in the order it fought them, its own fewest turns beside your best in any run, with Record when this run holds it, and the next main-story chapter's best as a target. All battles brings back the full list; the choice is kept.
+- The battle map's layers are in its legend, under Layers: the Heatmap with its options, and the Danger zone, which can follow the game (ZR, A) or always show every enemy's range, live or at any step of a replay. Both choices are kept between battles. With the legend taken off the map in Settings, they sit under the units list.
 - Bookmark moments in a battle: the star at the end of a row in a recorded battle's log keeps that moment. History lists your bookmarks battle by battle, with a label you can write, and each opens the replay there.
 - Compare runs on the Runs page lines up two to four runs side by side, chapter by chapter, with their totals and top units, and marks the better figure in each chapter.
 - The Characters page keeps the class picked under With class between visits. A class hidden by your spoiler settings isn't kept.

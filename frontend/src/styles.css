@@ -954,6 +954,9 @@ code.path { word-break: break-all; font-size: 0.9rem; }
 .map-layers { flex: none; display: grid; gap: 0.4rem; padding: 0.5rem 0 0.1rem; border-top: 1px solid var(--line); }
 .map-layers-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; }
 .map-layers .heat-row { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.map-layers-label { font-size: 0.85rem; color: var(--ink-soft); }
+/* In the map's legend: the section's heading does the separating. */
+.map-key-panel .map-layers { padding: 0.1rem 0 0.2rem; border-top: 0; color: var(--ink); }
 .overview-log { grid-area: log; }
 .overview-cards { grid-area: cards; overflow: visible; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0.5rem 1.1rem; align-items: start; }
 .overview-log .sec-head { position: sticky; top: 0; z-index: 1; background-color: var(--paper); }

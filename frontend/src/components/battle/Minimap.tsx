@@ -21,14 +21,14 @@ import { loadGameJson, onGameAssetsChange } from "../../gameAssets";
 import { faceUrl } from "../../portraits";
 import { PortraitPhaseContext } from "../../appearance";
 import { flushSync } from "react-dom";
-import { KeyboardEvent, memo, PointerEvent as ReactPointerEvent, useContext, useEffect, useId, useMemo, useRef, useState } from "react";
+import { KeyboardEvent, memo, type ReactNode, PointerEvent as ReactPointerEvent, useContext, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Collapse } from "../disclosure";
 import type { Battle } from "../../api";
 import { Section } from "../layout";
 import type { TerrainTile } from "../../api";
 import { Action, allActions, Board, boardNow, EMPTY_MINIMAP_INDEX, describe, describeTile, gameMinimap, hasMap, MINIMAP_TILES, minimapTile, type MinimapIndex, Piece, TILE_MARKS, tileAt, tileMark, tileMarks, terrainRuns } from "./map";
 import { ActionBadge, MapLook, miniBadge, miniImage, objectIcon, SpriteIndex, spriteLayers, TileMarkGlyph, UnitSprite, useSprites, WEAPON_LABEL, WeaponGlyph } from "./mapIcons";
-import { ICON, type Item, LOW_HP } from "./model";
+import { ICON, LOW_HP } from "./model";
 import { TEAM_LABEL } from "./marks";
 import { Icon } from "../Icon";
 import { ALL_ANNOTATIONS, type Annotation, CORNERS, cornerStacks, loadBattleOverlaySettings, overlaySizeStyle } from "../../exporting/videoLog";
@@ -38,9 +38,10 @@ import { CameraTools, DEFAULT_ZOOM, view, ZOOM_TILES, zoomText, useMapCamera } f
 import { Replay, ReplayBanner, ReplayBar, StepAnimation } from "./replay";
 import { CondensedLog } from "./CondensedLog";
 import { RewindIndicator } from "./RewindIndicator";
-import { HeatmapBar, heatCount } from "./HeatmapBar";
-import { dangerCells, dangerZones } from "./dangerZone";
-import { DEFAULT_HEAT, type Heat, heatCounts, heatLevel, type HeatMetric, type HeatOptions, heatTurns } from "./heatmap";
+import { heatCount } from "./HeatmapBar";
+import { dangerCells, dangerLayer, type DangerLayer } from "./dangerZone";
+import { MapLayerControls, type MapLayers } from "./MapLayers";
+import { type Heat, heatLevel, type HeatMetric } from "./heatmap";
 import { clampShare, shareTone } from "../../share";
 
 interface Props {
@@ -74,7 +75,7 @@ interface Props {
   heat?: { heat: Heat; metric: HeatMetric } | null;
   /** The danger zones the game shows (gamemem/danger.py), as dangerZone.dangerZones works them out: every other
    * unit's in purple while its Danger Area is on (`all`), and the units marked with A in red (`marked`, piece ids). */
-  danger?: { zones: Map<string, Set<string>>; all: boolean; marked: ReadonlySet<string> } | null;
+  danger?: DangerLayer | null;
 }
 
 function useMinimapIndex(): MinimapIndex {
@@ -700,7 +701,7 @@ function Cursor({ kind }: { kind: "picked" | "acting" | "target" }) {
 /** What's on the map and what its shapes mean, in one panel floating over the map's top right corner: the counts
  * (your units, the others, defeated) always, the legend for the units, the replay's marks and terrain when it's
  * opened, and hidden to a small button. Remembered per map (`place`). */
-export function MapKey({ board, replay, place, includeZero = true }: { board: Board; replay?: boolean; place: string; includeZero?: boolean }) {
+export function MapKey({ board, replay, place, includeZero = true, layers }: { board: Board; replay?: boolean; place: string; includeZero?: boolean; layers?: ReactNode }) {
   const [mode, setModeState] = useState<KeyMode>(() => loadKeyMode(place));
   // Whether the panel is as narrow as its counts: closing, the legend drops away first, then the panel narrows.
   const [narrow, setNarrow] = useState(mode !== "open");
@@ -762,7 +763,7 @@ export function MapKey({ board, replay, place, includeZero = true }: { board: Bo
         </button>
       </div>
       <Collapse open={open}>
-        <MapLegend replay={replay} board={board} />
+        <MapLegend replay={replay} board={board} layers={layers} />
       </Collapse>
     </div>
   );
@@ -806,7 +807,7 @@ function loadKeyMode(place: string): KeyMode {
 }
 
 /** What the shapes on the map mean, and with `board`'s terrain known, the kinds of tile on it and the icons on them. */
-function MapLegend({ replay, board }: { replay?: boolean; board?: Board }) {
+function MapLegend({ replay, board, layers }: { replay?: boolean; board?: Board; layers?: ReactNode }) {
   const index = useMinimapIndex();
   const looks = new Set<string>();
   const marks = new Set<string>();
@@ -824,6 +825,13 @@ function MapLegend({ replay, board }: { replay?: boolean; board?: Board }) {
   const walls = board?.pieces.some((p) => p.object);
   return (
     <div className="map-legends">
+      {/* The map's layers first, so their switches show without scrolling the legend. */}
+      {layers && (
+        <>
+          <p className="sub-title">Layers</p>
+          {layers}
+        </>
+      )}
       <p className="sub-title">Units</p>
       <p className="map-legend">
         <span className="map-key ally">{TEAM_LABEL.player}</span>
@@ -930,55 +938,17 @@ export function MapSection({ battle, id }: { battle: Battle; id: string }) {
 
 /** The Overview's map: as big as the space it has, with the same replay as the Map tab along its side, following the
  * game's cursor live (or the action in a replay); picking a unit opens the Map tab at it. */
-/** The recorded battle's heatmap and its switch. The Overview keeps it, so the switch sits under the units list rather
- * than over the map. (The danger zones have no switch here: the map shows what the game shows, battle.danger_area and
- * battle.danger_marked.) */
-export type MapLayers = ReturnType<typeof useMapLayers>;
-
-export function useMapLayers(battle: Battle, items: Item[]) {
-  // A recorded battle's heatmap: off until asked for.
-  const [heatOn, setHeatOn] = useState(false);
-  const [heatOptions, setHeatOptions] = useState<HeatOptions>(DEFAULT_HEAT);
-  const canHeat = !battle.active && hasMap(battle) && heatTurns(battle) !== null;
-  const heat = useMemo(() => (heatOn && canHeat ? heatCounts(battle, items, heatOptions) : null), [heatOn, canHeat, battle, items, heatOptions]);
-  return { heatOn, setHeatOn, heatOptions, setHeatOptions, canHeat, heat };
-}
-
-/** The heatmap's switch and, while it's on, its options. Nothing for a battle that can't have one (a live one). */
-export function MapLayerControls({ battle, layers }: { battle: Battle; layers: MapLayers }) {
-  const { canHeat, heatOn, setHeatOn, heat, heatOptions, setHeatOptions } = layers;
-  if (!canHeat) return null;
-  return (
-    <div className="map-layers">
-      <div className="map-layers-row">
-        <button type="button" className={`chip heat-toggle${heatOn ? " active" : ""}`} aria-pressed={heatOn} onClick={() => setHeatOn(!heatOn)} title="Shade the tiles where the battle happened">
-          Heatmap
-        </button>
-      </div>
-      {heat && (
-        <div className="heat-row">
-          <HeatmapBar battle={battle} options={heatOptions} onChange={setHeatOptions} heat={heat} />
-        </div>
-      )}
-    </div>
-  );
-}
-
 export function OverviewMap({ battle, replay, layers }: { battle: Battle; replay: Replay; layers: MapLayers }) {
   const nav = useBattleNav();
   const { board, at, cursor } = replay;
   const [layout] = useState(loadBattleOverlaySettings);
   const stacks = cornerStacks(layout);
-  const { heat, heatOptions } = layers;
-  // The danger zones the game shows now: live only (a replay doesn't know which were on).
+  const { heat, heatOptions, dangerMode } = layers;
   const live = at === null && !!battle.active;
+  // Worked out again only when what it depends on changes: the board, and live, what the game shows.
   const markedKey = live ? (battle.danger_marked ?? []).join(",") : "";
-  const showAll = live && !!battle.danger_area;
-  const danger = useMemo(() => {
-    if (!showAll && !markedKey) return null;
-    const marked = new Set(markedKey ? markedKey.split(",").map((s) => `e:${s}`) : []);
-    return { zones: dangerZones(board, battle), all: showAll, marked };
-  }, [showAll, markedKey, board, battle]);
+  const gameArea = live && !!battle.danger_area;
+  const danger = useMemo(() => dangerLayer(board, battle, live, dangerMode), [board, battle.enemy_stats, live, dangerMode, markedKey, gameArea]); // eslint-disable-line react-hooks/exhaustive-deps
   const camera = useMapCamera("overview", board, replay.follow, at === null ? `now ${cursor ?? ""}` : `step ${at}`, nav.cameraPan, replay.waitForPan);
   return (
     <div className="map-pane">
@@ -1017,7 +987,7 @@ export function OverviewMap({ battle, replay, layers }: { battle: Battle; replay
             {stacks[corner].map((item) => item === "condensed" ?
               <CondensedLog key={item} entries={replay.condensed} fade={replay.condensedFade} lines={layout.condensedLines} size={layout.condensedSize} /> :
               item === "counter" ? <ReplayBanner key={item} replay={replay} size={layout.counterSize} showTurn={layout.counterTurn} showPhase={layout.counterPhase} showStep={layout.counterStep} className="in-corner" /> :
-              <div key={item} className="map-overlay-key" style={overlaySizeStyle(layout.countsSize)}><MapKey board={board} replay={replay.steps.length > 0} place="overview" includeZero={layout.countsZero} /></div>)}
+              <div key={item} className="map-overlay-key" style={overlaySizeStyle(layout.countsSize)}><MapKey board={board} replay={replay.steps.length > 0} place="overview" includeZero={layout.countsZero} layers={<MapLayerControls battle={battle} layers={layers} live={live} />} /></div>)}
           </div>
         ))}
       </div>
