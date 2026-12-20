@@ -37,6 +37,8 @@ const COLUMNS: Col[] = ["name", "battles", "fights", "defeats", "dealt", "taken"
 
 interface Props {
   history: Battle[] | null;
+  /** The run on screen, for Personal bests' This run. */
+  runId?: string | null;
   roster: Unit[];
   part2: boolean;
   /** The character open in the popup (unit key; in the URL, so Back returns to it). */
@@ -49,7 +51,7 @@ interface Props {
   onStats: () => void;
 }
 
-export function StatsTab({ history, roster, part2, selected, onSelect, onOpen, battlesSection, onStats }: Props) {
+export function StatsTab({ history, runId = null, roster, part2, selected, onSelect, onOpen, battlesSection, onStats }: Props) {
   const battles = useMemo(() => history ?? [], [history]);
   const items = useMemo(() => timelines(battles), [battles]);
   const characters = useMemo(() => characterStats(battles, items), [battles, items]);
@@ -162,7 +164,7 @@ export function StatsTab({ history, roster, part2, selected, onSelect, onOpen, b
       {battlesSection}
       <BookmarksSection battles={battles} />
       <LogSearchSection battles={battles} />
-      <PersonalBestsSection version={history} />
+      <PersonalBestsSection version={history} runId={runId} />
       <Records run={run} characters={characters} onOpen={onOpen} roster={portraitOf}
         part2={part2}
         onCharacter={onSelect}
