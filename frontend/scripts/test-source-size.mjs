@@ -9,7 +9,6 @@ import { fileURLToPath } from "node:url";
 const MAX_LINES = 1000;
 const LARGE_FILES = {
   "components/battle/Minimap.tsx": 1027,
-  "components/battle/Minimap.tsx": 1027,
 };
 
 const src = fileURLToPath(new URL("../src/", import.meta.url));
