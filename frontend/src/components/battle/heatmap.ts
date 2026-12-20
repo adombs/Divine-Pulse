@@ -58,7 +58,7 @@ function sideOf(battle: Battle, id: string): Exclude<HeatSide, "all"> | null {
 /** The standing timeline's map: where everyone was after each step of the history, by step. */
 function framesByStep(battle: Battle): { step: number; turn: number; frame: Frame }[] {
   const steps = battle.map_steps ?? [];
-  const all = frames(steps, battle.map_presence);
+  const all = frames(steps, battle.map_presence, battle.map_fog);
   return steps.map((s, i) => ({ step: s.step, turn: s.turn, frame: all[i] }));
 }
 

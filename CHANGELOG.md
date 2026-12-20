@@ -13,6 +13,7 @@
 - Apply to all units in Settings → eBST shows Undo, which gives every unit back its own eBST setup and the playthrough its previous default.
 - A recorded battle opens on the tab you last chose there: Overview, Units or More Stats.
 - Follow one unit through a battle's log: pick it beside List and Tree, and the log shows only what it did and what was done to it, under the turn headings. Enemies with one name are numbered.
+- Battles fought in fog of war now record which enemies were out of sight apart from those the story took off the map. Replays look the same for now: the enemies you couldn't see stay hidden.
 - History's buttons are easier to tell apart: Chronicle has a book and Stats a rising line, instead of three clocks. Personal bests shows its first six battles, with Show all for the rest, so Records and Characters stay close.
 - History's Personal bests starts from the run you're looking at: its battles in the order it fought them, its own fewest turns beside your best in any run, with Record when this run holds it, and the next main-story chapter's best as a target. All battles brings back the full list; the choice is kept.
 - Home's run card and the Runs page show how far each run has got through its story: "Chapter 7 of 22" with a thin line, "All 22 chapters" once it's finished. Before the run's route is known, it says so and counts out of the longest route.

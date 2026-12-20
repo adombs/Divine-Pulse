@@ -948,8 +948,9 @@ def test_when_other_units_come_and_go_is_noted_for_the_replay():
 
 
 def test_enemies_in_the_fog_are_kept_but_not_shown_or_feared():
-    # The Magdred Ambush: a soldier out of sight is still on the map and counted, just flagged, left out of the replay
-    # while it can't be seen and of the outlook's reach; once in sight it shows again.
+    # The Magdred Ambush: a soldier out of sight is still on the map and counted, just flagged, marked in the fog for
+    # the replay while it can't be seen (not taken off the map) and left out of the outlook's reach; once in sight it
+    # shows again.
     from app.domain.outlook import _threats
 
     me = ArmySample("byleth", "Byleth", "Noble", 16, dict(STATS), (), (5,), 30, 2, 2)
@@ -969,14 +970,25 @@ def test_enemies_in_the_fog_are_kept_but_not_shown_or_feared():
     stats = battle.enemy_stats[10]
     assert (stats.fogged, stats.on_map, stats.left) == (True, True, False)
     assert battle.enemies_start == 1
-    assert battle.map_presence == {"e:10": [(0, False)]}
+    assert battle.map_presence == {}
+    assert battle.map_fog == {"e:10": [(0, True)]}
     assert _threats(battle) == {}  # nothing in sight can reach anyone
     # In sight from the next step.
     history = (*history, step(2))
     tracker.update(BattleSample((me,), (soldier,), "k", 1, 3, history, units=(record(10, 3, 2),)), "run", at(1))
     assert not battle.enemy_stats[10].fogged and battle.enemy_stats[10].on_map
-    assert battle.map_presence == {"e:10": [(0, False), (3, True)]}
+    assert battle.map_presence == {}
+    assert battle.map_fog == {"e:10": [(0, True), (3, False)]}
     assert _threats(battle)
+    # Back into the fog two steps on, and time turned back to before that: the mark goes with it.
+    history = (*history, step(3), step(4))
+    sample = BattleSample((me,), (soldier,), "k", 1, 3, history, units=(record(10, 4, 2),), fogged=frozenset({10}))
+    tracker.update(sample, "run", at(2))
+    assert battle.map_fog == {"e:10": [(0, True), (3, False), (5, True)]}
+    assert Battle.model_validate_json(battle.model_dump_json()).map_fog == battle.map_fog
+    tracker.update(BattleSample((me,), (soldier,), "k", 1, 3, history[:3], units=(record(10, 3, 2),)), "run", at(3))
+    assert battle.map_fog == {"e:10": [(0, True), (3, False)]}
+    assert battle.map_presence == {}
 
 
 def test_every_read_shows_who_is_on_the_map_now():
