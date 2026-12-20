@@ -18,6 +18,7 @@
 - Home's run card and the Runs page show how far each run has got through its story: "Chapter 7 of 22" with a thin line, "All 22 chapters" once it's finished. Before the run's route is known, it says so and counts out of the longest route.
 - Bookmark moments in a battle: the star at the end of a row in a recorded battle's log keeps that moment. History lists your bookmarks battle by battle, with a label you can write, and each opens the replay there.
 - Compare runs on the Runs page lines up two to four runs side by side, chapter by chapter, with their totals and top units, and marks the better figure in each chapter.
+- A battle's replay jumps between moments: the buttons beside the timeline, or [ and ], go to the previous or next fall, level-up, Divine Pulse or bookmark, and a menu between them picks which kind. The timeline marks falls and level-ups.
 - Import plans can take them straight from another run (**From a run**), and a new run whose units have no plans yet offers the last run's on the Roster, once.
 - The Characters page keeps the class picked under With class between visits. A class hidden by your spoiler settings isn't kept.
 - The Supports page's By character view keeps the partner sort you last chose: Rank, Name or House.

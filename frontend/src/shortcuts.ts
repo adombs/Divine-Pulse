@@ -123,5 +123,12 @@ export function shortcutSheet(mac: boolean): ShortcutGroup[] {
         { keys: [["Enter"]], what: "Open the battle" },
       ],
     },
+    {
+      title: "Battle replay",
+      lines: [
+        { keys: [["]"]], what: "Next moment: a fall, level-up, Divine Pulse or bookmark" },
+        { keys: [["["]], what: "Previous moment" },
+      ],
+    },
   ];
 }
