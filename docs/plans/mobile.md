@@ -20,6 +20,37 @@ is a second screen for the desktop app, not a separate app.
 | 4. Native app | App store presence | Large | Store rules, two more platforms to build and test; little gain over 1 and 2 |
 | 5. Emulators on the phone | Track a game played on the phone itself (Android builds of Azahar, Eden and others exist) | Large | Reading another app's memory on Android needs root, and iOS doesn't allow it: not feasible for most players |
 
+## Where it stands (December 2026)
+
+Stages 1 to 3 of option 1 are pull request #555 (issue #550), waiting on a test with the game. What it settled, beyond
+the plan below:
+
+- **The socket decides, not Host.** A request is a phone's when it arrived on the network socket (ASGI `server` equals
+  the companion's address), so a phone sending `Host: localhost` gets no loopback rules. `security.py`'s
+  `lan_rejection` holds the rules; the Origin and Sec-Fetch-Site checks are shared with the loopback ones.
+- **Two reads joined the phone's list**, trimmed: the app can't start without `/api/settings` and
+  `/api/game-assets/status`, so a phone gets both without the save folder, window, port and game-file folder.
+- **Game pictures load without a token**, because `<img>` can't send a header. They hold no run data. If that should
+  change, the phone would fetch them as blobs: a larger change to `gameAssets.ts` and every image.
+- **On and off apply after a restart**: one `uvicorn.Server` is started with both sockets (`Server.run(sockets=…)`),
+  and it can't add one later. A failed bind leaves loopback as it was and says why on the Settings row.
+- **The event stream** on a phone is read with `fetch` (`fetchEventSource.ts`), reconnecting after 3 s; a 401 sends
+  the phone back to the pairing page. A phone doesn't take the PC window's start-up notices.
+
+Left for stage 4, checked at 375 px in the running app with scratch data:
+
+| Page | At 375 px | What it needs |
+|---|---|---|
+| Home | Fine: the run card, Load and New stack | Nothing |
+| Navigation | The rail becomes a top bar that runs off the right edge ("Battl…") | Scroll the active item into view, or icons only below 420 px |
+| Roster | Usable: the name column stays put and the stats scroll sideways (#446) | Header buttons take three rows; fold them into More below 420 px |
+| Battle | The map's legend panel covers the map; the camera and zoom row runs off the edge; the header's four buttons wrap | Legend closed by default below 600 px; camera and zoom in one menu; Export Video and Delete hidden on a phone (it can't write) |
+| Unit card | Not checked yet | — |
+
+The Battle page's fixes are in `Minimap.tsx` and `styles.css`, which pull request #540 also changes, so they follow
+once #540 merges. On a phone, actions the server refuses (Delete, Add a note, Export Video's save) should be hidden
+rather than failing: `isCompanion()` in `companion.ts` tells the page.
+
 ## Option 1 in detail
 
 1. **Off by default.** A Settings switch, "Use on other devices", listens on the local network as well.
