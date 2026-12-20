@@ -28,10 +28,11 @@ from .inputs import (
     GameDumpIn,
     GameNspsIn,
     MarksIn,
+    NewRun,
+    NoteIn,
     PlanIn,
     RestoreIn,
     RulesetIn,
-    NewRun,
     RunName,
     SaveSnapshotIn,
     SettingsIn,
@@ -445,6 +446,11 @@ def restore_battles(run_id: str, body: RestoreIn, request: Request) -> dict:
 def set_bookmarks(run_id: str, battle_id: str, body: BookmarksIn, request: Request) -> dict:
     saved = _call(_state(request).operations.set_bookmarks, run_id, battle_id, body.bookmarks)
     return {"bookmarks": [b.model_dump() for b in saved]}
+
+
+@router.put("/runs/{run_id}/battles/{battle_id}/note")
+def set_note(run_id: str, battle_id: str, body: NoteIn, request: Request) -> dict:
+    return {"note": _call(_state(request).operations.set_note, run_id, battle_id, body.note)}
 
 
 @router.delete("/runs/{run_id}/battles/{battle_id}")

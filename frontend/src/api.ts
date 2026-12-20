@@ -642,6 +642,8 @@ export interface Battle {
   trend: TrendPoint[];
   /** Moments the player bookmarked, in time order (absent from older battles). */
   bookmarks?: BattleBookmark[];
+  /** The player's note on the battle as a whole; absent or null: none. */
+  note?: string | null;
   active: boolean;
   seconds: number;
   level_ups: number;
@@ -826,6 +828,9 @@ export const api = {
   discardBattles: (runId: string, ids: string[]) => request<{ removed: number }>("POST", `/runs/${enc(runId)}/battles/discard`, { ids }),
   setBookmarks: (runId: string, id: string, bookmarks: BattleBookmark[]) =>
     request<{ bookmarks: BattleBookmark[] }>("PUT", `/runs/${enc(runId)}/battles/${enc(id)}/bookmarks`, { bookmarks }),
+  /** Sets a recorded battle's note; an empty one clears it. */
+  setNote: (runId: string, id: string, note: string) =>
+    request<{ note: string | null }>("PUT", `/runs/${enc(runId)}/battles/${enc(id)}/note`, { note }),
   deleteBattle: (runId: string, id: string) => request<void>("DELETE", `/runs/${enc(runId)}/battles/${enc(id)}`),
   duplicateBattles: (runId: string) => request<DuplicateGroups>("GET", `/runs/${enc(runId)}/battles/duplicates`),
   resolveDuplicates: (runId: string, keep: string, discard: string[]) =>

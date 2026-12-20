@@ -33,6 +33,7 @@ import { keepChoice, storedRaw } from "../../keptChoices";
 import { brokeDetail, brokeLabel, withBattle, type BrokeRule } from "../../ruleCheck";
 import { useRunRuleMarks } from "../Ruleset";
 import { PersonalBestChip } from "./PersonalBests";
+import { BattleNote } from "./BattleNote";
 
 type View = BattleTab;
 /** The history while it loads, one array so More stats doesn't recount on every render. */
@@ -278,6 +279,7 @@ export function BattleView(p: ViewProps) {
           tab={view}
           onTab={chooseView}
         />
+        {recording && <BattleNote battle={battle} />}
         <div key={view} className={`battle-body view-${view} view-enter`}>
           <ErrorBoundary scope="section" name={tabs.find((t) => t.id === view)?.label}>
             {view === "overview" && <OverviewTab battle={battle} items={items} seconds={seconds} fell={fell} moment={moment} />}
