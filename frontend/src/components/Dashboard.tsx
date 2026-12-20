@@ -42,6 +42,7 @@ import { BattalionPanel } from "./character/Battalion";
 import { ClassMasteryPanel } from "./character/ClassMastery";
 import { tidyAbility } from "../appearance";
 import { TeamExportButton } from "./TeamExport";
+import { PlansFromRunNote } from "./PlansFromRunNote";
 import { plural } from "../format";
 import { PlannerButton } from "./planner/Planner";
 import { TeamPlanButton } from "./planner/TeamPlan";
@@ -416,6 +417,7 @@ export function Dashboard({ run, units, flashKey, part2, onGoToRuns, toasts, bat
           </>
         }
       />
+      <PlansFromRunNote run={run} units={units} toasts={toasts} />
       <MasterDetail
         wide
         detail={

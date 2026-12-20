@@ -1,11 +1,12 @@
 /**
  * Runs → Import/Export → Plans: the Planner's plans moved from one run to another as a file, all of them or the
  * characters picked. A plan follows its character (planTransfer.ts): onto that character's unit, or kept for them
- * until they join.
+ * until they join. Import also takes another run's plans straight from that run ("From a run"), as if its file were
+ * chosen.
  */
 import { useEffect, useRef, useState } from "react";
 import { api, EMPTY_PLAN, type RunSummary, type UnitPlan } from "../api";
-import { planTargets, plansFile, readPlansFile, runPlanEntries, type PlanEntry, type PlanTarget, type RunPlanEntry } from "../planTransfer";
+import { entriesFromRun, planTargets, plansFile, readPlansFile, runPlanEntries, type PlanEntry, type PlanTarget, type RunPlanEntry } from "../planTransfer";
 import { characterKeyOfUnit } from "../portraits";
 import type { Unit } from "../api";
 import { forgetSavedPlans } from "./planner/Planner";
@@ -19,7 +20,9 @@ const plansWord = (n: number) => `${n} plan${n === 1 ? "" : "s"}`;
 /** A run's units and the plans it keeps for characters not on its roster. */
 const loadRun = (runId: string) => Promise.all([api.units(runId), api.plans(runId).then((r) => r.plans)]);
 
-export function PlansTransfer({ mode, runs, toasts, onClose, onBack, runId: initialRunId, initialFile }: {
+export function PlansTransfer({ mode, runs, toasts, onClose, onBack, runId: initialRunId, initialFile, fromRunId: initialFromRunId }: {
+  /** Import: start on "From a run" with this run's plans (the Roster's offer). */
+  fromRunId?: string;
   /** A file dragged onto the Runs page, read as if chosen here. */
   initialFile?: File;
   mode: "import" | "export";
@@ -33,7 +36,12 @@ export function PlansTransfer({ mode, runs, toasts, onClose, onBack, runId: init
   const [runId, setRunId] = useState(initialRunId ?? runs[0]?.id ?? "");
   /** Export: the run's plans. Import: where the file's plans would go in the chosen run. */
   const [rows, setRows] = useState<(RunPlanEntry | PlanTarget)[] | null>(null);
+  /** Import: the plans to bring in, from a file or from another run. */
   const [fromFile, setFromFile] = useState<{ name: string; entries: PlanEntry[] } | null>(null);
+  const [source, setSource] = useState<"file" | "run">(initialFromRunId ? "run" : "file");
+  const otherRuns = runs.filter((r) => r.id !== runId);
+  const [fromRunId, setFromRunId] = useState(initialFromRunId ?? "");
+  const fromRun = otherRuns.find((r) => r.id === fromRunId) ?? otherRuns[0];
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(false);
   const [working, setWorking] = useState(false);
@@ -54,6 +62,20 @@ export function PlansTransfer({ mode, runs, toasts, onClose, onBack, runId: init
     return () => { live = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode, runId, fromFile]);
+
+  // From a run: that run's plans, read as its exported file would be.
+  useEffect(() => {
+    if (mode !== "import" || source !== "run" || !fromRun) return;
+    let live = true;
+    setFromFile(null);
+    loadRun(fromRun.id).then(([units, offRoster]) => {
+      if (live) setFromFile({ name: fromRun.name, entries: entriesFromRun(fromRun.name, runPlanEntries(units, offRoster, keyOf)) });
+    }, (error: Error) => { if (live) toasts.push({ kind: "error", title: `Couldn't load the plans of "${fromRun.name}"`, body: error.message }); });
+    return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, source, fromRun?.id]);
+
+  const chooseSource = (next: "file" | "run") => { setSource(next); setFromFile(null); };
 
   const readFile = async (chosen?: File) => {
     if (!chosen) return;
@@ -135,7 +157,18 @@ export function PlansTransfer({ mode, runs, toasts, onClose, onBack, runId: init
       <label>{mode === "import" ? "Import into run" : "Run"}
         <select disabled={working} value={runId} onChange={(e) => setRunId(e.target.value)}>{runs.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select>
       </label>
-      {mode === "import" && (
+      {mode === "import" && otherRuns.length > 0 && (
+        <div className="run-transfer-source" role="radiogroup" aria-label="Plans from">
+          <label><input type="radio" name="plans-source" checked={source === "file"} disabled={working} onChange={() => chooseSource("file")} /> From a file</label>
+          <label><input type="radio" name="plans-source" checked={source === "run"} disabled={working} onChange={() => chooseSource("run")} /> From a run</label>
+        </div>
+      )}
+      {mode === "import" && source === "run" && fromRun && (
+        <label>Plans from run
+          <select disabled={working} value={fromRun.id} onChange={(e) => setFromRunId(e.target.value)}>{otherRuns.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select>
+        </label>
+      )}
+      {mode === "import" && (source === "file" || !fromRun) && (
         <div className="run-transfer-file-row">
           <input tabIndex={-1} ref={file} className="run-transfer-file" type="file" accept="application/json,.json" aria-label="Choose a plans file" onChange={(e) => void readFile(e.currentTarget.files?.[0])} />
           <button type="button" className={`btn${fromFile ? "" : " primary"}`} disabled={working} onClick={() => file.current?.click()}>{fromFile ? "Choose another file" : "Choose file"}</button>
@@ -146,7 +179,7 @@ export function PlansTransfer({ mode, runs, toasts, onClose, onBack, runId: init
         <fieldset className="run-transfer-battles run-transfer-plans" disabled={working || loading}>
           <legend>{mode === "import" ? "Plans to import" : "Plans to export"}</legend>
           {loading && <p>Loading plans…</p>}
-          {!loading && rows?.length === 0 && <p>No plans in this run yet. Make them in the Roster's Planner.</p>}
+          {!loading && rows?.length === 0 && <p>{mode === "import" ? `No plans in "${fromFile?.name}" to import.` : "No plans in this run yet. Make them in the Roster's Planner."}</p>}
           {!loading && !!rows?.length && (
             <>
               <label className="run-transfer-all">
