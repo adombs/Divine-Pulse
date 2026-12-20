@@ -12,8 +12,8 @@ import { CONCEPT_ICON } from "../../icons/concepts";
 import { useNav } from "../../nav";
 import { planIsEmpty } from "../../planTransfer";
 import { putBack, putBackKey } from "../../planUndo";
-import { canTakeClass, linkRoute, rankIndex, reaches, targetsForClasses, type ArchiveEntry, type LinkKind } from "../../planner";
-import { classCandidate, learnedAbilities, learnedArts, skillReached, skillTargets } from "../../planProgress";
+import { canTakeClass, linkRoute, rankIndex, reaches, targetsForPlan, type ArchiveEntry, type LinkKind } from "../../planner";
+import { battalionReady, classCandidate, learnedAbilities, learnedArts, skillReached, skillTargets } from "../../planProgress";
 import { characterKeyOfUnit, portraitKey } from "../../portraits";
 import { SKILL_KEYS, SKILL_LABEL, type Aptitude, type Character, type ReferenceData, type SkillKey } from "../../reference/types";
 import { WEAPON_RANKS } from "../../reference/weaponRanks";
@@ -385,6 +385,7 @@ function PlannerBody({ unit, units, onRoster, initial, toasts, onStatus, handle,
   const abilitiesLearned = learnedAbilities(unit, tidyAbility);
   const carried = new Set([...(unit.inventory ?? []).map((i) => i.name), ...(unit.accessory ? [unit.accessory] : [])]);
   const suggestArts = useMemo(() => obtainable("arts", unit, plan, ref, character, byKind.get("art") ?? []), [unit, plan, ref, character, byKind]);
+  const authority = battalionReady(unit, plan, ref?.battalions);
   const suggestAbilities = useMemo(() => obtainable("abilities", unit, plan, ref, character, byKind.get("ability") ?? []), [unit, plan, ref, character, byKind]);
 
   return (
@@ -402,7 +403,10 @@ function PlannerBody({ unit, units, onRoster, initial, toasts, onStatus, handle,
             onChange={([battalion = ""]) => update({ battalion })} entries={kinds("battalion")} add="Empty slot"
             onRemoved={(v) => removed(v, (p) => (p.battalion ? {} : { battalion: v }))}
             have={new Set(unit.battalion ? [unit.battalion] : [])} haveLabel="Current" data={ref}
-            none={!ref?.battalions?.length ? "Import your game files to choose one." : undefined} />
+            none={!ref?.battalions?.length ? "Import your game files to choose one." : undefined}
+            footer={authority && !authority.met && (
+              <p className="muted plan-battalion-need">Needs Authority {authority.needed}; {unit.name} has {authority.now || "no rank"}</p>
+            )} />
           <MagicByRank unit={unit} plan={plan} data={ref} character={character} />
         </div>
         <div className="planner-col">
@@ -596,7 +600,7 @@ function SortableList({ ids, onReorder, label, rowClass, render, className }: {
 
 /** A list of entries of one kind, each removable and in the player's order, with a box to add more until `max`. */
 function EntryList({
-  title, icon, kind, values, onChange, onRemoved, entries, suggested, add, have, haveLabel, max, data, none,
+  title, icon, kind, values, onChange, onRemoved, entries, suggested, add, have, haveLabel, max, data, none, footer,
 }: {
   title: string;
   icon: IconName;
@@ -613,6 +617,8 @@ function EntryList({
   max?: number;
   data: ReferenceData | null;
   none?: string;
+  /** A line under the list, such as what the entry asks of the unit. */
+  footer?: ReactNode;
 }) {
   const kindOf = (name: string) => entries.find((e) => e.id === name)?.kind ?? kind;
   const full = max !== undefined && values.length >= max;
@@ -648,6 +654,7 @@ function EntryList({
       ) : (
         <EntryPicker entries={entries} suggested={suggested} placeholder={add} exclude={values} onPick={(e) => onChange([...values, e.id])} />
       )}
+      {footer}
     </section>
   );
 }
@@ -711,7 +718,8 @@ function ClassTargets({ unit, plan, update, removed, entries, data, character }:
 
 function SkillTargets({ unit, plan, update, removed, data, character }: { unit: Unit; plan: UnitPlan; update: Update; removed: Removed; data: ReferenceData | null; character: Character | undefined }) {
   const classes = plan.classes.map((n) => data?.classes.find((c) => c.name === n)).filter((c): c is NonNullable<typeof c> => !!c);
-  const fromClasses = targetsForClasses<SkillKey>(plan.skills as Partial<Record<SkillKey, string>>, classes);
+  const battalion = plan.battalion ? data?.battalions?.find((b) => b.name === plan.battalion) : undefined;
+  const fromClasses = targetsForPlan<SkillKey>(plan.skills as Partial<Record<SkillKey, string>>, classes, battalion);
   const canFill = SKILL_KEYS.some((k) => fromClasses[k] !== plan.skills[k]);
   // In the player's order (the plan's own), then any the classes added.
   const added = (Object.keys(plan.skills) as SkillKey[]).filter((k) => SKILL_KEYS.includes(k) && plan.skills[k]);
@@ -722,10 +730,10 @@ function SkillTargets({ unit, plan, update, removed, data, character }: { unit: 
     update({ skills });
   };
   const reorder = (keys: string[]) => update({ skills: Object.fromEntries(keys.map((k) => [k, plan.skills[k as SkillKey]])) });
-  // A new target starts at what the planned classes need, else one rank above the current one.
+  // A new target starts at what the planned classes and battalion need, else one rank above the current one.
   const firstTarget = (k: SkillKey) => {
     const now = rankIndex(unit.skills?.[k]?.rank);
-    const needed = rankIndex(targetsForClasses<SkillKey>({}, classes)[k]);
+    const needed = rankIndex(targetsForPlan<SkillKey>({}, classes, battalion)[k]);
     return WEAPON_RANKS[Math.min(WEAPON_RANKS.length - 1, needed > now ? needed : now + 1)];
   };
   const aptitudeOf = (k: SkillKey) => {
@@ -738,7 +746,7 @@ function SkillTargets({ unit, plan, update, removed, data, character }: { unit: 
       <Head
         icon={CONCEPT_ICON.growth}
         right={canFill && (
-          <button type="button" className="btn small" onClick={() => update({ skills: fromClasses })} title="Add the ranks the planned classes need">
+          <button type="button" className="btn small" onClick={() => update({ skills: fromClasses })} title="Add the ranks the planned classes and battalion need">
             Match classes
           </button>
         )}

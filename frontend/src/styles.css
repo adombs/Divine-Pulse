@@ -324,6 +324,12 @@ table.units { width: 100%; border-collapse: separate; border-spacing: 0 4px; fon
 .units tr.selected td { background: var(--sel); color: var(--sel-ink); border-color: var(--sel-border); }
 .units tr.selected .mark.bonus, .units tr.selected .boosted { color: var(--blue-on-sel); }
 .units .name-cell { font: 700 1.18rem var(--display); padding: 0.25rem 0.6rem 0.25rem 0.35rem; }
+/* A wide table's name column stays in place while the numbers scroll sideways, with a soft edge once they have
+   (tableScroll.ts sets scrolled-x). Rows are opaque, so the column covers what passes under it. */
+.table-wrap > table.units > tbody > tr > td:first-child { position: sticky; left: 0; z-index: 1; }
+.table-wrap > table.units > thead > tr > th:first-child { position: sticky; left: 0; z-index: 3; background: var(--paper); }
+.table-wrap.scrolled-x > table.units > tbody > tr > td:first-child,
+.table-wrap.scrolled-x > table.units > thead > tr > th:first-child { box-shadow: 7px 0 8px -6px rgb(0 0 0 / 0.6); }
 .who { display: flex; align-items: center; gap: 0.55rem; }
 .who-text { display: grid; line-height: 1.1; min-width: 0; }
 .who-name { white-space: nowrap; }
@@ -990,6 +996,8 @@ code.path { word-break: break-all; font-size: 0.9rem; }
   .battle-body, .battle-body.view-overview { overflow: visible; }
   .overview { height: auto; grid-template: "map map" 70vh "units log" auto "cards cards" auto / minmax(0, 1fr) minmax(0, 1fr); }
   .overview-log { max-height: 70vh; }
+  /* The units list scrolls like the log beside it, so a long list doesn't push the Heatmap switch a screen away. */
+  .overview-units-list { max-height: 70vh; }
 }
 @media (max-width: 700px) {
   .overview { grid-template: "map" 70vh "units" auto "log" auto "cards" auto / minmax(0, 1fr); }
@@ -2087,6 +2095,18 @@ a[href]:is(:hover, :focus-visible), :is(.ref-link, .link-btn, .who-link):is(:hov
 .people-filter-fields .checklist-items label { min-width: 0; }
 .people-filter-fields .with-crest { min-width: 0; white-space: nowrap; }
 @media (max-width: 560px) { .people-filter-fields .checklist-items { grid-template-columns: 1fr !important; } }
+/* The Roster's header: every window, with the less-used ones folded into More when there isn't room. */
+.roster-fold { display: contents; }
+.roster-more { display: none; }
+.roster-more .dropdown-panel { left: auto; right: 0; min-width: 12rem; }
+.roster-more-items { display: grid; gap: 0.3rem; }
+.roster-more-items .btn { justify-content: flex-start; width: 100%; }
+@media (max-width: 1240px) {
+  .roster-fold > .btn { display: none; }
+  .roster-more { display: block; }
+}
+.roster-luck-field .segmented { justify-self: start; }
+.roster-luck-field .muted { margin: 0.3rem 0 0; }
 
 /* Settings: a narrower label column. */
 .settings .field-row { grid-template-columns: 10rem minmax(0, 1fr); gap: 0.8rem; }
@@ -2254,3 +2274,33 @@ a[href]:is(:hover, :focus-visible), :is(.ref-link, .link-btn, .who-link):is(:hov
 .heat-swatch.heat-l5 { background: #ffb23e; }
 .units td.luck-col.lucky { color: var(--green); }
 .units td.luck-col.unlucky { color: var(--red); }
+
+/* Contrast themes (Windows) and other forced colours: the browser swaps every colour for the theme's and drops box
+   shadows, so anything shown only by a background or a shadow is put back with system colours here. Every focus
+   style above that removes the outline gets it back (scripts/test-snapshot-css.mjs keeps that true). */
+@media (forced-colors: active) {
+  /* The theme draws its own backplate behind text, so a Highlight background would hide the numbers: a heavy
+     Highlight frame marks the selected row instead, and the flash after the tracker changes a unit pulses it. */
+  .units tr.selected td, .ref-table tr.selected td { border-color: Highlight; border-top-width: 3px; border-bottom-width: 3px; }
+  .units tr.selected td:first-child, .ref-table tr.selected td:first-child { border-left-width: 3px; }
+  .units tr.selected td:last-child, .ref-table tr.selected td:last-child { border-right-width: 3px; }
+  @keyframes flash-forced { from { outline-color: Highlight; } to { outline-color: transparent; } }
+  tr.flash { animation: flash-forced 1.6s ease-out; outline: 3px solid transparent; outline-offset: -3px; }
+  tr.flash td { animation: none; }
+  .tl-item.hovered .tl-node, .tl-node:focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
+  .map-piece:focus-visible { outline: 2px solid Highlight; }
+  .map-piece.pickable:hover .map-hit, .map-piece:focus-visible .map-hit { stroke: Highlight; stroke-width: 2.5px; }
+  /* The danger zone and the heat map mean something only by their fills: keep them, in the theme's own colours. */
+  .map-heat, .map-danger { forced-color-adjust: none; }
+  .map-heat rect { fill: Highlight; }
+  .map-heat .heat-l1 { fill-opacity: 0.2; }
+  .map-heat .heat-l2 { fill-opacity: 0.35; }
+  .map-heat .heat-l3 { fill-opacity: 0.5; }
+  .map-heat .heat-l4 { fill-opacity: 0.65; }
+  .map-heat .heat-l5 { fill-opacity: 0.8; }
+  .map-danger.all rect { fill: Mark; fill-opacity: 0.45; }
+  .map-danger.marked rect { fill: Mark; fill-opacity: 0.75; stroke: CanvasText; stroke-width: 1px; stroke-dasharray: 2 2; vector-effect: non-scaling-stroke; }
+}
+/* The Roster's Columns menu (Dashboard.tsx). */
+.roster-columns { display: grid; grid-template-columns: repeat(2, minmax(5rem, auto)); gap: 0.25rem 1rem; padding: 0.3rem 0.2rem; }
+.roster-columns label { display: inline-flex; align-items: center; gap: 0.4rem; white-space: nowrap; cursor: pointer; }

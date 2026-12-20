@@ -94,3 +94,41 @@ def test_the_roster_dead_bit_is_read_from_the_slot_flags():
         struct.pack_into("<H", data, base + fe3h._CHARACTER, character)
         struct.pack_into("<I", data, base + fe3h._FLAGS, flags)
     assert fe3h.decode_dead(bytes(data)) == (25, 30)
+
+
+def test_who_struck_the_blow_is_named():
+    from app.domain.battle import EnemyStats
+
+    b = battle("b1", ["byleth", "raphael"], [])
+    b.enemy_stats = {
+        3: EnemyStats(slot=3, label="Bandit 3", name="Bandit"),
+        4: EnemyStats(slot=4, label="", name="Kostas"),
+        5: EnemyStats(slot=5, label="", name=""),
+    }
+    cases = [
+        ("e:3", "Bandit 3"),  # another army's unit: its label first
+        ("e:4", "Kostas"),  # then its name
+        ("e:5", None),  # neither: nobody to name
+        ("e:9", None),  # a slot the battle doesn't know
+        ("e:x", None),  # not a slot at all
+        ("a:byleth", "Byleth"),  # one of yours (a stray hit, a guest's blow)
+        ("a:lorenz", "lorenz"),  # one of yours not in this battle's list: its key
+        ("x:1", None),  # neither side
+        (None, None),  # nobody recorded
+    ]
+    for by, name in cases:
+        b.log = [fell("raphael", 4, by=by)]
+        assert deaths.final_fall("raphael", b).by == name, by
+
+
+def test_a_unit_in_no_recorded_battle_falls_back_to_its_latest_fall_anywhere():
+    # The latest finished battle is the only place the unit is listed in; with none, the link looks at every fall.
+    elsewhere = battle("b1", ["byleth"], [fell("raphael", 4, by="e:1")])
+    assert deaths.last_battle_fall("raphael", [elsewhere]) is None
+    assert deaths.fall_of("raphael", [elsewhere]).battle_id == "b1"
+    assert deaths.last_battle_fall("raphael", []) is None
+
+
+def test_a_fall_in_a_battle_still_going_on_is_no_link_yet():
+    going = battle("b2", ["raphael"], [fell("raphael", 4)], day=1, ended=False)
+    assert deaths.last_battle_fall("raphael", [battle("b1", ["raphael"], [fell("raphael", 2)]), going]) is None

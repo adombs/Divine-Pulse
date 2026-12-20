@@ -9,7 +9,13 @@
 .compare-runs-picker small { color: var(--ink-soft); }
 .compare-runs-result { display: flex; flex-direction: column; gap: 1.2rem; }
 .compare-runs-result h3 { margin: 0 0 0.5rem; font: 600 1.15rem var(--display); color: var(--ink); }
-.compare-runs-result .run-stats-table-scroll { flex: none; max-height: 24rem; }
+/* The window scrolls; the tables inside only scroll across when four runs don't fit, so there is one scroll bar. */
+.compare-runs-result .run-stats-table-scroll { flex: none; min-height: 0; overflow-y: hidden; }
+.compare-table th, .compare-table td { padding-block: 0.4rem; }
+.compare-table th:first-child { min-width: 11rem; }
+.compare-table thead th:first-child { padding-inline: 0.65rem; vertical-align: middle; }
+/* The totals: the figures, not the labels, take the width. */
+.compare-totals th:first-child { width: 14rem; }
 .compare-table thead th.compare-run-head { padding: 0.6rem 0.65rem; border-left: 1px solid var(--line); color: var(--ink); font-family: var(--display); font-size: 1rem; white-space: normal; }
 .compare-table .compare-run-start { border-left: 1px solid var(--line); }
 .compare-table td.is-best { color: var(--green); font-weight: 700; background: color-mix(in srgb, var(--green) 10%, var(--paper)); }

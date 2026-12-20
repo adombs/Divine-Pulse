@@ -28,10 +28,11 @@ from .inputs import (
     GameDumpIn,
     GameNspsIn,
     MarksIn,
+    NewRun,
+    NoteIn,
     PlanIn,
     RestoreIn,
     RulesetIn,
-    NewRun,
     RunName,
     SaveSnapshotIn,
     SettingsIn,
@@ -84,6 +85,12 @@ def game_assets_import_nsps(body: GameNspsIn, request: Request) -> dict:
         raise HTTPException(409, str(exc)) from exc
     except (OSError, ValueError) as exc:
         raise HTTPException(400, str(exc)) from exc
+
+
+@router.get("/game-assets/suggestions")
+def game_assets_suggestions(request: Request) -> dict:
+    """prod.keys and NSP files found in the emulators' folders: paths only, never the keys themselves."""
+    return _state(request).game_import.suggestions()
 
 
 @router.post("/game-assets/pick-nsps")
@@ -368,6 +375,37 @@ def import_run(body: dict, request: Request, name: str | None = None, overwrite:
     return _call(_state(request).operations.import_run, source, battles, import_name, overwrite)
 
 
+@router.get("/backup")
+def backup(request: Request) -> dict:
+    """Settings > Storage > Back up everything: every run with its battles, in one file."""
+    return _state(request).operations.backup()
+
+
+@router.post("/backup/restore")
+def restore_backup(body: dict, request: Request, replace: bool = False) -> dict:
+    """Each run of a backup imported as a run export is; a damaged one is skipped, not fatal."""
+    if body.get("format") != "divine-pulse-backup" or body.get("version") != 1 or not isinstance(body.get("runs"), list):
+        raise HTTPException(422, "Unsupported or invalid backup file.")
+    entries: list[tuple[Run, list[Battle]]] = []
+    skipped: list[dict[str, str]] = []
+    for item in body["runs"]:
+        named = item.get("run") if isinstance(item, dict) else None
+        name = named.get("name") if isinstance(named, dict) and isinstance(named.get("name"), str) else "A run"
+        try:
+            _import_payload(item, "run", {"format", "version", "run", "battles"})
+            source = Run.model_validate(item["run"])
+            RunName(name=source.name)
+            battles = [Battle.model_validate(battle) for battle in item["battles"]]
+            if any(battle.run_id != source.id for battle in battles):
+                raise ValueError("A battle belongs to a different run.")
+        except (HTTPException, ValidationError, TypeError, ValueError, KeyError, AttributeError):
+            skipped.append({"name": name, "why": "it isn't a valid run in this backup"})
+            continue
+        entries.append((source, battles))
+    result = _call(_state(request).operations.restore_backup, entries, replace)
+    return {**result, "skipped": skipped + result["skipped"]}
+
+
 @router.get("/runs/{run_id}/battles/export")
 def export_battles(run_id: str, request: Request) -> dict:
     return _call(_state(request).operations.export_battles, run_id)
@@ -408,6 +446,11 @@ def restore_battles(run_id: str, body: RestoreIn, request: Request) -> dict:
 def set_bookmarks(run_id: str, battle_id: str, body: BookmarksIn, request: Request) -> dict:
     saved = _call(_state(request).operations.set_bookmarks, run_id, battle_id, body.bookmarks)
     return {"bookmarks": [b.model_dump() for b in saved]}
+
+
+@router.put("/runs/{run_id}/battles/{battle_id}/note")
+def set_note(run_id: str, battle_id: str, body: NoteIn, request: Request) -> dict:
+    return {"note": _call(_state(request).operations.set_note, run_id, battle_id, body.note)}
 
 
 @router.delete("/runs/{run_id}/battles/{battle_id}")

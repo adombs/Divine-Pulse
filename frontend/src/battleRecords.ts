@@ -61,3 +61,27 @@ export function clearStanding(records: readonly BattleSummary[], battle: { id: s
     recordTime: !bestTime || battle.seconds < bestTime.seconds,
   };
 }
+
+export interface RunBest extends PersonalBest {
+  /** The run's own best clear of the battle: fewest turns, then fastest. */
+  mine: BattleSummary;
+  /** The run holds the fewest-turns record over every run. */
+  record: boolean;
+}
+
+/**
+ * Personal bests for the battles one run has cleared, in the order the run first cleared them, each with the run's own
+ * best beside every run's. Only battles cleared more than once (in this run or any other) are listed, as in
+ * personalBests' list on History.
+ */
+export function runBests(records: readonly BattleSummary[], runId: string): RunBest[] {
+  const all = new Map(personalBests(records).map((b) => [b.key, b]));
+  const mine = new Map<string, BattleSummary[]>();
+  for (const r of records) if (r.run_id === runId) mine.set(recordKey(r), [...(mine.get(recordKey(r)) ?? []), r]);
+  const first = (list: BattleSummary[]) => list.reduce((a, b) => (b.started_at < a.started_at ? b : a)).started_at;
+  return [...mine.entries()]
+    .map(([key, list]) => ({ best: all.get(key)!, list, first: first(list) }))
+    .filter(({ best }) => best.clears > 1)
+    .sort((a, b) => a.first.localeCompare(b.first) || a.best.key.localeCompare(b.best.key))
+    .map(({ best, list }) => ({ ...best, mine: [...list].sort(byTurns)[0], record: best.fewestTurns.run_id === runId }));
+}

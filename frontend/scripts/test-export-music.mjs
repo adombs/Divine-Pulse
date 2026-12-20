@@ -84,3 +84,14 @@ test("music and uploaded audio mix with independent volume and looping", () => {
   addTrack(music, own);
   assert.deepEqual(Array.from(music[0].slice(0, 4)), [0.75, 0.25, 0.75, 0.25]);
 });
+
+test("an export's file name drops what Windows refuses and is never empty", async () => {
+  const { safeFilename } = await import("../src/exporting/save.ts");
+  assert.equal(safeFilename("Ironman: run #3"), "Ironman run #3");
+  assert.equal(safeFilename('a<b>c"d/e\\f|g?h*i'), "a b c d e f g h i");
+  assert.equal(safeFilename("tab\there\nnewline"), "tab here newline");
+  assert.equal(safeFilename("Blue Lions..."), "Blue Lions");
+  assert.equal(safeFilename("  spaced   out  . "), "spaced out");
+  for (const empty of ["", "   ", "...", "???", ":"]) assert.equal(safeFilename(empty), "Divine Pulse", JSON.stringify(empty));
+  assert.equal(safeFilename("Byleth's Ashen Wolves"), "Byleth's Ashen Wolves");
+});

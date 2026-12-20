@@ -110,8 +110,25 @@ export function RowCaret({ open }: { open: boolean }) {
   return <Icon name={CONCEPT_ICON.open} className={`row-caret${open ? " open" : ""}`} />;
 }
 
-/** A button that opens a small panel of extra options (filters); closes on an outside click or Escape. */
-export function Dropdown({ label, badge, children, small }: { label: string; badge?: number; children: ReactNode; small?: boolean }) {
+/**
+ * A button that opens a small panel of extra options (filters); closes on an outside click or Escape. `children` can
+ * be a function given a way to close the panel, for a menu.
+ */
+export function Dropdown({
+  label,
+  badge,
+  children,
+  small,
+  icon,
+  className,
+}: {
+  label: string;
+  badge?: number;
+  children: ReactNode | ((close: () => void) => ReactNode);
+  small?: boolean;
+  icon?: ReactNode;
+  className?: string;
+}) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -127,13 +144,14 @@ export function Dropdown({ label, badge, children, small }: { label: string; bad
     };
   }, [open]);
   return (
-    <div className="dropdown" ref={ref}>
+    <div className={className ? `dropdown ${className}` : "dropdown"} ref={ref}>
       <button type="button" className={`btn${small ? " small" : ""} dropdown-btn ${badge ? "active" : ""}`} aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+        {icon}
         {label}
         {badge ? <span className="dropdown-badge">{badge}</span> : null}
         <Icon name={CONCEPT_ICON.down} className="caret" />
       </button>
-      {open && <div className="dropdown-panel pop-in">{children}</div>}
+      {open && <div className="dropdown-panel pop-in">{typeof children === "function" ? children(() => setOpen(false)) : children}</div>}
     </div>
   );
 }

@@ -53,3 +53,27 @@ test("an imported plan lands on the character's unit, or waits for them, and say
   // What Undo puts back: the plan there before, or none.
   assert.deepEqual(targets.map((t) => t.previous?.notes ?? null), ["mine", null, "kept", null]);
 });
+
+test("plans from another run are the ones its exported file would give", async () => {
+  const { entriesFromRun } = await import("../src/planTransfer.ts");
+  const units = [{ key: "u2", name: "Edelgard", plan: plan({ classes: ["Armored Lord"], notes: "  axes " }) }, { key: "u4", name: "Hubert" }];
+  const entries = runPlanEntries(units, { lysithea: plan({ arts: ["Curved Shot"] }) }, characterKey);
+  const viaFile = readPlansFile(JSON.parse(JSON.stringify(plansFile("Crimson", entries))));
+  assert.deepEqual(entriesFromRun("Crimson", entries), viaFile);
+  assert.deepEqual(entriesFromRun("Crimson", entries).map((e) => e.key), ["edelgard", "lysithea"]);
+});
+
+test("the Roster offers another run's plans only to a run whose units have none, until dismissed", async () => {
+  const { offersPlansFromRun, planSourceOrder } = await import("../src/planTransfer.ts");
+  assert.equal(offersPlansFromRun([], false), false, "no units yet");
+  assert.equal(offersPlansFromRun([{ plan: plan() }, {}], false), true);
+  assert.equal(offersPlansFromRun([{ plan: plan() }, { plan: plan({ notes: "x" }) }], false), false, "a unit has a plan");
+  assert.equal(offersPlansFromRun([{}], true), false, "dismissed");
+  const runs = [
+    { id: "a", unit_count: 9, updated_at: "2026-12-01T00:00:00" },
+    { id: "b", unit_count: 0, updated_at: "2026-12-18T00:00:00" },
+    { id: "me", unit_count: 3, updated_at: "2026-12-19T00:00:00" },
+    { id: "c", unit_count: 12, updated_at: "2026-12-10T00:00:00" },
+  ];
+  assert.deepEqual(planSourceOrder(runs, "me").map((r) => r.id), ["c", "a"]);
+});

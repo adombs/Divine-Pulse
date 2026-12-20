@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { onRoster, rosterUnits } from "../src/roster.ts";
-import { readRosterView } from "../src/rosterView.ts";
+import { readHiddenColumns, readRosterView } from "../src/rosterView.ts";
 import { computeEbst, DEFAULT_CONFIG, fmtEbst } from "../src/ebst.ts";
 
 const fallback = { sort: { key: "ebst", dir: -1 }, mode: "displayed" };
@@ -68,4 +68,13 @@ test("eBST: multipliers weigh the picked stats, Flex has its own, and all zero g
   assert.equal(ebst({ offense: "flex", stats: [], multipliers: { off_flex: 2, str: 10 } }).ebst, (14 * 2 + 10) / 3);
   assert.equal(ebst({ stats: ["spd"], multipliers: { spd: 0 } }).ebst, (20 + 10) / 2);
   assert.equal(ebst({ stats: [], multipliers: { str: 0, def: 0 } }).ebst, 0);
+});
+
+test("the Roster's hidden columns: known ones once, never all of them", () => {
+  const cols = ["hp", "mv", "cha", "ebst"];
+  assert.deepEqual(readHiddenColumns(JSON.stringify(["cha", "mv", "mv", "speed"]), cols), ["mv", "cha"]);
+  assert.deepEqual(readHiddenColumns(JSON.stringify(cols), cols), []);
+  assert.deepEqual(readHiddenColumns("not json", cols), []);
+  assert.deepEqual(readHiddenColumns(JSON.stringify({ mv: true }), cols), []);
+  assert.deepEqual(readHiddenColumns(null, cols), []);
 });

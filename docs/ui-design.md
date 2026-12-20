@@ -60,7 +60,7 @@ Components (frontend/src/components/layout.tsx unless noted):
 | `Meter` | A thin bar for a share (HP, magic left). |
 | `RowList` / `ListRow` | A list of selectable rows with a lead chip, a title, facts and "Open ›" (battle history, runs). |
 | `EmptyState` | What to do when there's nothing to show yet. |
-| `Fold` (common.tsx) | An expandable group with a summary line. |
+| `Collapse`, `Accordion`, `useDisclosure` (disclosure.tsx) | Showing more on request: a body that slides open and shut, one section open at a time, and the open state a `Section` uses to join its card's accordion. |
 | `Segmented` (ui.tsx) | One-of-several filters, with counts in the labels ("Defeated 4"). |
 | `useSort` (common.tsx) | Sortable table headers. |
 | `NoMatches` (common.tsx) | A filter left nothing: says so, with a button to show everything. |
@@ -136,7 +136,7 @@ History is a page of its own (HistoryPage.tsx), one page with three blocks:
 
 ## Other pages
 
-- **Roster:** header with the unit count and chips for what changes the view (in-battle filter, units to check); the run picker is the header's action. The toolbar's Mark menu (MarkMenu.tsx), between Compare as and Base | On
+- **Roster:** header with the unit count and chips for what changes the view (in-battle filter, units to check); the header's actions are every Roster window (Before battle, Team plan, Compare units, Recruitment, Armory, Export Team), the last three folded into More below 1,240px (RosterMore.tsx). The toolbar's Filters hold status, affiliation and Level-up luck. Its Mark menu (MarkMenu.tsx), between Compare as and Base | On
   screen, holds a brush grid (five shapes down five colors, marks.ts, plus an Eraser; the brush is remembered in this browser) and every
   Roster unit as a two-column list: clicking a unit adds the brush's mark (up to 5 different marks, in the order put on; a full unit's row
   dims and refuses a sixth), clicking again takes that mark off, and the Eraser takes all of a unit's marks off; Clear All Marks empties
@@ -156,8 +156,9 @@ History is a page of its own (HistoryPage.tsx), one page with three blocks:
   (`#/battle/<id>?fell=<unit key>`).
   The shared people filters' Status (Alive / Dead) only counts people in the active run.
 - **Archive, Supports:** header with sub-tabs (with counts where they mean something), `MasterDetail`
-  with a `DetailCard`. The Archive's tabs: Characters, Crests, Battalions, Classes, Combat Arts, Abilities, Magic,
-  Weapons, Items (old `#/characters/...` links open its Characters and Crests tabs).
+  with a `DetailCard`. The Archive's tabs: Characters, Crests, Battalions, Gambits, Classes, Combat Arts, Abilities,
+  Magic, Weapons, Items (Gambits lists each gambit once with the battalions that carry it; copies of a name with
+  differing numbers or areas are separate entries, and a gambit link opens the one its battalion carries; old `#/characters/...` links open its Characters and Crests tabs).
 
 ## Character views
 

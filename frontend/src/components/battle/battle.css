@@ -101,6 +101,8 @@
 @media (max-width: 1250px) {
   .battle-page .more-stats { height: 100%; min-height: 0; }
   .battle-page .overview { grid-template-rows: min(38vh, 22rem) auto auto; }
+  /* The map is short here: the open legend scrolls inside it instead of running off its bottom edge. */
+  .battle-page .overview .map-key-panel .map-legends { max-height: calc(min(38vh, 22rem) - 9rem); }
 }
 @media (max-width: 700px) {
   .battle-page .overview { grid-template-rows: min(38vh, 22rem) auto auto auto; }

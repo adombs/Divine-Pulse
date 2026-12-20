@@ -1,12 +1,12 @@
-import { useEffect, useState } from "react";
-import { api, type GameAssetsJob, type GameFilesScan, type GameFilesStatus, type GameFilesVerify } from "../../api";
+import { useEffect, useRef, useState } from "react";
+import { api, type GameAssetsJob, type GameFilesScan, type GameFilesStatus, type GameFilesSuggestions, type GameFilesVerify } from "../../api";
 import { loadGameAssetsStatus } from "../../gameAssets";
 import { useEvents } from "../../useEvents";
 import { CONCEPT_ICON } from "../../icons/concepts";
 import { Icon } from "../Icon";
 import { Modal } from "../Modal";
 import { SectionHead } from "../ui";
-import { mergeNspPaths } from "./selection";
+import { mergeNspPaths, suggestedStart } from "./selection";
 import { formatElapsed, importSteps } from "./progress";
 import "../settings-game-files.css";
 
@@ -59,6 +59,11 @@ export function GameFilesSection({ desktop, heading = true }: { desktop: boolean
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [reimport, setReimport] = useState(() => new URLSearchParams(window.location.search).has("replace_import"));
+  // Where the emulator the player already uses keeps prod.keys and the game's NSPs: filled in once, into empty fields.
+  const [suggestions, setSuggestions] = useState<GameFilesSuggestions | null>(null);
+  const [nspsFrom, setNspsFrom] = useState<string | null>(null);
+  const [keysFrom, setKeysFrom] = useState<string | null>(null);
+  const suggested = useRef(false);
   useEffect(() => {
     void api.gameFilesStatus().then(setStatus).catch((err: Error) => setError(err.message));
   }, []);
@@ -67,6 +72,18 @@ export function GameFilesSection({ desktop, heading = true }: { desktop: boolean
     if (next && typeof next.available === "boolean") setStatus(next);
   } });
   const running = status?.job?.state === "running";
+  useEffect(() => {
+    if (source !== "nsp" || suggestions) return;
+    let live = true;
+    void api.gameFilesSuggestions().then((found) => { if (live) setSuggestions(found); }).catch(() => undefined);
+    return () => { live = false; };
+  }, [source, suggestions]);
+  useEffect(() => {
+    if (!suggestions || suggested.current) return;
+    suggested.current = true;
+    const start = suggestedStart(nsps, keys, suggestions);
+    setNsps(start.nsps); setKeys(start.keys); setNspsFrom(start.nspsFrom); setKeysFrom(start.keysFrom);
+  }, [suggestions, nsps, keys]);
   useEffect(() => {
     if (!running) return;
     const timer = window.setInterval(() => {
@@ -138,7 +155,8 @@ export function GameFilesSection({ desktop, heading = true }: { desktop: boolean
               {desktop && <button type="button" className="btn" disabled={busy} aria-describedby="nsp-selection-help" onClick={() => action(async () => { const result = await api.pickGameFilesNsps(); setNsps((current) => mergeNspPaths(current, result.paths)); })}><Icon name={CONCEPT_ICON.add} />Add NSP files</button>}
             </div>
             {nsps.length > 0 ? <>
-              <div className="game-files-selection-summary"><span role="status">{nsps.length} {nsps.length === 1 ? "file" : "files"} selected</span><button type="button" className="link-btn" disabled={busy} onClick={() => setNsps([])}>Clear selection</button></div>
+              <div className="game-files-selection-summary"><span role="status">{nsps.length} {nsps.length === 1 ? "file" : "files"} selected</span><button type="button" className="link-btn" disabled={busy} onClick={() => { setNsps([]); setNspsFrom(null); }}>Clear selection</button></div>
+              {nspsFrom && <p className="hint">Found in {nspsFrom}'s game folders. Check they're the files you want to import.</p>}
               <ul className="game-files-selected">{nsps.map((path) => {
                 const name = path.split(/[\\/]/).pop() || path;
                 return <li key={path}><div><strong>{name}</strong><span className="hint game-files-path">{path}</span></div><button type="button" className="btn small" disabled={busy} aria-label={`Remove ${name}`} title={`Remove ${path}`} onClick={() => setNsps((current) => current.filter((item) => item !== path))}>Remove</button></li>;
@@ -149,7 +167,7 @@ export function GameFilesSection({ desktop, heading = true }: { desktop: boolean
               <div className="game-files-folder"><label><span className="field-label">NSP file paths</span><textarea rows={3} value={pathDraft} disabled={busy} onChange={(e) => setPathDraft(e.target.value)} placeholder="One full file path per line" /></label><button type="button" className="btn" disabled={busy || !pathDraft.trim()} onClick={() => { setNsps((current) => mergeNspPaths(current, pathDraft.split(/\r?\n/))); setPathDraft(""); }}>Add paths</button></div>
             </details>
           </section>
-          <div className="game-files-keys"><div className="game-files-folder"><label><span className="field-label">prod.keys</span><input value={keys} disabled={busy} placeholder="Path to your prod.keys file" onChange={(e) => setKeys(e.target.value)} /></label>{desktop && <button type="button" className="btn" disabled={busy} onClick={() => action(async () => { const result = await api.pickGameFilesKeys(); if (result.path) setKeys(result.path); })}>Choose keys</button>}</div><p className="hint">Required to read your NSP files.</p></div>
+          <div className="game-files-keys"><div className="game-files-folder"><label><span className="field-label">prod.keys</span><input value={keys} disabled={busy} placeholder="Path to your prod.keys file" onChange={(e) => { setKeys(e.target.value); setKeysFrom(null); }} /></label>{desktop && <button type="button" className="btn" disabled={busy} onClick={() => action(async () => { const result = await api.pickGameFilesKeys(); if (result.path) { setKeys(result.path); setKeysFrom(null); } })}>Choose keys</button>}</div><p className="hint">{keysFrom ? <>Found in {keysFrom}'s folder. <button type="button" className="link-btn" disabled={busy} onClick={() => { setKeys(""); setKeysFrom(null); }}>Clear</button></> : "Required to read your NSP files."}</p></div>
           <label><input type="checkbox" checked={keepDumps} disabled={busy} onChange={(e) => setKeepDumps(e.target.checked)} /> Keep extracted files after a successful import</label>
           {keepDumps && <label><span className="field-label">New extraction folder</span><input value={destination} disabled={busy} onChange={(e) => setDestination(e.target.value)} placeholder="Full path to a new folder" /></label>}
         </div>}

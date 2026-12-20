@@ -5,11 +5,14 @@
  */
 import { CONCEPT_ICON } from "../icons/concepts";
 import "./before-battle.css";
-import { useMemo } from "react";
-import type { Unit } from "../api";
+import { useEffect, useMemo, useState } from "react";
+import { api, type Battle, type BattleSummary, type RunSummary, type Unit } from "../api";
+import { nextChapterClears } from "../nextChapter";
+import { battleName, missionChapter } from "./battle/scenarios";
 import { useRosterWindow } from "../useRosterWindow";
 import { useRunBattles } from "../runBattles";
-import { armyHealingLine, beforeBattleChecks, readLimits, type BeforeBattleLimits, type CheckKind } from "../beforeBattle";
+import { armyHealingLine, beforeBattleChecks, countsAsThing, readLimits, withoutArmyHealing, type BeforeBattleLimits, type CheckKind } from "../beforeBattle";
+import { describeSince, lastBattleWithRoster, sinceLastBattle } from "./character/sinceLastBattle";
 import { useKept } from "../keptChoices";
 import { lastLevels } from "../classTakers";
 import { characterKeyOfUnit } from "../portraits";
@@ -33,6 +36,7 @@ const ICON: Record<CheckKind, IconName> = {
   exam: CONCEPT_ICON.classes,
   "exam-level": CONCEPT_ICON.classes,
   level: CONCEPT_ICON.levelUp,
+  since: CONCEPT_ICON.history,
 };
 
 interface Props {
@@ -49,7 +53,7 @@ export function BeforeBattleButton(props: Props) {
   return (
     <>
       <button type="button" className="btn small" onClick={() => setOpen(true)} title="What to sort out before deploying">
-        <Icon name={CONCEPT_ICON.battle} /> Before battle
+        <Icon name={CONCEPT_ICON.checklist} /> Before battle
       </button>
       {open && <BeforeBattleWindow {...props} onOpen={props.onOpen} onClose={() => setOpen(false)} />}
     </>
@@ -61,9 +65,10 @@ function BeforeBattleWindow({ units, runId, part2, battleVersion, onOpen, onClos
   const read = useRunBattles(runId, battleVersion);
   const done = read.state === "ready" ? read.battles : null;
   const levels = useMemo(() => (done ? lastLevels(done) : null), [done]);
+  const last = useMemo(() => (done ? lastBattleWithRoster(done) : null), [done]);
   const ref = useReference();
   const ranks = useMemo(() => new Map((ref?.items ?? []).filter((i) => i.rank).map((i) => [i.name, i.rank!] as const)), [ref]);
-  const checks = useMemo(() => beforeBattleChecks(units, {
+  const unitChecks = useMemo(() => beforeBattleChecks(units, {
     character: (u) => ref?.characters.find((c) => c.key === characterKeyOfUnit(u)),
     characterKey: characterKeyOfUnit,
     classes: ref?.classes ?? [],
@@ -71,9 +76,17 @@ function BeforeBattleWindow({ units, runId, part2, battleVersion, onOpen, onClos
     battalionEndurance: (u) => battalionReference(ref?.battalions ?? [], u.battalion, u.battalion_id)?.endurance,
     levelOf: (u) => levels?.get(u.key),
     rankOf: (name) => ranks.get(name),
-  }, limits), [units, ref, levels, limits, ranks]);
+    sinceOf: (u) => {
+      const since = sinceLastBattle(u, last);
+      return since ? `Since the last battle: ${describeSince(since).join(" · ")}` : null;
+    },
+  }, limits), [units, ref, levels, limits, ranks, last]);
   const army = useMemo(() => armyHealingLine(units, limits), [units, limits]);
-  const count = checks.reduce((n, c) => n + c.lines.length, 0) + (army ? 1 : 0);
+  // Once the army's line says nobody can heal, each unit's "No healing item" would only repeat it.
+  const checks = useMemo(() => (army ? withoutArmyHealing(unitChecks) : unitChecks), [army, unitChecks]);
+  // Since the last battle is shown with the rest but isn't a thing to sort out.
+  const count = checks.reduce((n, c) => n + c.lines.filter(countsAsThing).length, 0) + (army ? 1 : 0);
+  const sorting = checks.filter((c) => c.lines.some(countsAsThing)).length;
 
   const number = (label: string, value: number, max: number, suffix: string, set: (n: number) => void) => (
     <label className="before-battle-limit">
@@ -94,7 +107,7 @@ function BeforeBattleWindow({ units, runId, part2, battleVersion, onOpen, onClos
       open
       onClose={onClose}
       title="Before battle"
-      icon={<Icon name={CONCEPT_ICON.battle} />}
+      icon={<Icon name={CONCEPT_ICON.checklist} />}
       wide
       className="before-battle"
       footer={
@@ -103,9 +116,11 @@ function BeforeBattleWindow({ units, runId, part2, battleVersion, onOpen, onClos
           {number("Battalions at", limits.endurancePercent, 100, "% endurance or less", (n) => setLimits(readLimits({ ...limits, endurancePercent: n })))}
           {toggle("Weapon ranks", limits.ranks, (on) => setLimits(readLimits({ ...limits, ranks: on })))}
           {toggle("Army healing", limits.armyHealing, (on) => setLimits(readLimits({ ...limits, armyHealing: on })))}
+          {toggle("Since the last battle", limits.since, (on) => setLimits(readLimits({ ...limits, since: on })))}
         </div>
       }
     >
+      <NextChapterNote runId={runId} battleVersion={battleVersion} />
       <p className="muted small before-battle-note">
         As the game was last read. Levels are from each unit's last recorded battle{read.state === "loading" ? " (reading the run's battles…)" : ""}. Fallen units and units no longer in the army are left out.
       </p>
@@ -114,8 +129,8 @@ function BeforeBattleWindow({ units, runId, part2, battleVersion, onOpen, onClos
         <p role="status">Nothing to sort out: everyone is ready.</p>
       ) : (
         <>
-          <p className="before-battle-count" role="status">{plural(count, "thing")} to sort out{checks.length ? `, for ${plural(checks.length, "unit")}` : ""}</p>
-          {army && <p className="before-battle-army before-battle-healing"><Icon name={ICON.healing} /> <LinkedDescription text={army.text} /></p>}
+          <p className="before-battle-count" role="status">{count === 0 ? "Nothing to sort out: everyone is ready." : `${plural(count, "thing")} to sort out${sorting ? `, for ${plural(sorting, "unit")}` : ""}`}</p>
+          {army && <p className="before-battle-army before-battle-healing"><Icon name={ICON.healing} /><span><LinkedDescription text={army.text} /></span></p>}
           <ul className="before-battle-units">
             {checks.map(({ unit, lines }) => (
               <li key={unit.key}>
@@ -137,6 +152,39 @@ function BeforeBattleWindow({ units, runId, part2, battleVersion, onOpen, onClos
         </>
       )}
     </Modal>
+  );
+}
+
+/** A battle record named as History names it ("Chapter 5: Tempest of Swords"). */
+const recordName = (r: BattleSummary) => battleName({ scenario: r.scenario, quest: r.quest, map_name: r.map_name, route: r.route, units: [] } as unknown as Battle).title;
+
+/**
+ * The next main-story chapter and the player's own best clear of it in another run: a reminder of what's coming that
+ * names only what they've already played. Nothing shows until a record exists.
+ */
+function NextChapterNote({ runId, battleVersion }: { runId: string; battleVersion: number }) {
+  const [records, setRecords] = useState<BattleSummary[] | null>(null);
+  const [run, setRun] = useState<RunSummary | null>(null);
+  // Read when the window opens and after each battle: the run's last chapter, and every run's records.
+  useEffect(() => {
+    let live = true;
+    Promise.all([api.battleRecords(), api.runs()]).then(
+      ([r, list]) => { if (live) { setRecords(r); setRun(list.runs.find((x) => x.id === runId) ?? null); } },
+      () => { if (live) setRecords(null); },
+    );
+    return () => { live = false; };
+  }, [runId, battleVersion]);
+  const next = useMemo(() => (run && records ? nextChapterClears(run, records, missionChapter) : null), [run, records]);
+  if (!next) return null;
+  const best = next.clears[0];
+  const pulses = best.divine_pulses ? `, ${plural(best.divine_pulses, "Divine Pulse")}` : "";
+  return (
+    <p className="before-battle-next">
+      <Icon name={CONCEPT_ICON.turn} /> <span>
+        Next: <b>{recordName(best)}</b>. Your best in another run: {plural(best.turn, "turn")}{pulses}, in {best.run_name}
+        <span className="muted"> ({plural(next.clears.length, "clear")} in {plural(next.runs, "other run")})</span>
+      </span>
+    </p>
   );
 }
 

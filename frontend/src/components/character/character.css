@@ -234,3 +234,8 @@
   .sheet > .battle-page:has(> .battle-body:is(.view-units, .view-overview)) > :not(.battle-body) { flex: none; }
   .sheet > .battle-page > .battle-body:is(.view-units, .view-overview) { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; }
 }
+
+/* Contrast themes remove the medallion's focus shadow: an outline shows focus instead. */
+@media (forced-colors: active) {
+  .cv-flip:focus-visible { outline: 2px solid Highlight; outline-offset: 3px; border-radius: 50%; }
+}

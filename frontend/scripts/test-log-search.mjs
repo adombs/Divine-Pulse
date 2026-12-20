@@ -33,6 +33,17 @@ test("event kinds, items and word starts; every word must match", () => {
   assert.equal(searchLogs([earlier, later], "DOROTHÉA", itemsOf).total, 3, "case and accents are ignored");
 });
 
+test("a battle's note is found too, ahead of its rows, and opens the battle", () => {
+  const noted = { ...later, note: "Lost Leonie to the archer on the bridge.\nDeploy Dorothea next time." };
+  const { hits, total } = searchLogs([earlier, noted], "dorothea", itemsOf);
+  assert.equal(total, 4);
+  assert.deepEqual(hits.map((h) => [h.battle.id, h.note ?? false]), [["b1", false], ["b2", true], ["b2", false], ["b2", false]]);
+  assert.equal(hits[1].text, noted.note);
+  // Every word must start a word of the note.
+  assert.equal(searchLogs([noted], "archer bridge", itemsOf).hits[0].note, true);
+  assert.equal(searchLogs([noted], "rcher", itemsOf).total, 0);
+});
+
 test("phase headings are not results, and short queries search nothing", () => {
   assert.equal(searchLogs([later], "enemy phase", itemsOf).total, 0);
   assert.equal("d".length < MIN_QUERY, true);

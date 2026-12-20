@@ -7,6 +7,7 @@ import type { Battle, Unit } from "../../api";
 import { compareValues, useSort } from "../common";
 import { MasterDetail, Section } from "../layout";
 import { characterKeyOfUnit } from "../../portraits";
+import { battleFalls, fallsText } from "./runChronicle";
 import { onRoster } from "../../roster";
 import { isFemale } from "../../reference/types";
 import { useNav } from "../../nav";
@@ -36,6 +37,8 @@ const COLUMNS: Col[] = ["name", "battles", "fights", "defeats", "dealt", "taken"
 
 interface Props {
   history: Battle[] | null;
+  /** The run on screen, for Personal bests' This run. */
+  runId?: string | null;
   roster: Unit[];
   part2: boolean;
   /** The character open in the popup (unit key; in the URL, so Back returns to it). */
@@ -48,7 +51,7 @@ interface Props {
   onStats: () => void;
 }
 
-export function StatsTab({ history, roster, part2, selected, onSelect, onOpen, battlesSection, onStats }: Props) {
+export function StatsTab({ history, runId = null, roster, part2, selected, onSelect, onOpen, battlesSection, onStats }: Props) {
   const battles = useMemo(() => history ?? [], [history]);
   const items = useMemo(() => timelines(battles), [battles]);
   const characters = useMemo(() => characterStats(battles, items), [battles, items]);
@@ -60,7 +63,7 @@ export function StatsTab({ history, roster, part2, selected, onSelect, onOpen, b
   const shownUnit = roster.find((u) => u.key === selected && characters.some((c) => c.key === u.key));
   const popupIcon = useAffiliationIcon(shownUnit ? characterKeyOfUnit(shownUnit) : null);
 
-  const heading = <span className="history-stats-heading">Characters<button type="button" className="btn small" onClick={onStats} aria-label="Run character statistics"><Icon name={CONCEPT_ICON.history} /> Stats</button></span>;
+  const heading = <span className="history-stats-heading">Characters<button type="button" className="btn small" onClick={onStats} aria-label="Run character statistics"><Icon name={CONCEPT_ICON.growth} /> Stats</button></span>;
   if (history === null || !battles.length) return <div className="stats-tab">{battlesSection}<Section title={heading}><p className="muted" role="status">{history === null ? "Loading characters…" : "No stats yet. Record a battle first."}</p></Section></div>;
 
   const value = (c: CharacterStats, key: Col): number | string => {
@@ -157,11 +160,11 @@ export function StatsTab({ history, roster, part2, selected, onSelect, onOpen, b
   return (
     <div className="stats-tab">
       {missing && <p className="notice">{missing} hasn't been in a recorded battle this run yet.</p>}
-      <RunSummary run={run} battles={battles} onOpen={onOpen} />
+      <RunSummary run={run} battles={battles} roster={roster} onOpen={onOpen} />
       {battlesSection}
       <BookmarksSection battles={battles} />
       <LogSearchSection battles={battles} />
-      <PersonalBestsSection version={history} />
+      <PersonalBestsSection version={history} runId={runId} />
       <Records run={run} characters={characters} onOpen={onOpen} roster={portraitOf}
         part2={part2}
         onCharacter={onSelect}
@@ -199,12 +202,14 @@ export function StatsTab({ history, roster, part2, selected, onSelect, onOpen, b
 const avg = (total: number, n: number) => (n ? Math.round((10 * total) / n) / 10 : 0);
 
 /** The run in numbers: the record up front, then every figure in a strip. */
-function RunSummary({ run, battles, onOpen }: { run: RunStats; battles: Battle[]; onOpen: (id: string) => void }) {
+function RunSummary({ run, battles, roster, onOpen }: { run: RunStats; battles: Battle[]; roster: Unit[]; onOpen: (id: string) => void }) {
+  // Units Lost counts every fall that stood at a battle's end; the hover says how many the roster lost for good.
+  const lostForGood = battles.reduce((n, b) => n + battleFalls(b, roster).filter((f) => f.lost).length, 0);
   const oldestFirst = [...battles].sort((x, y) => x.started_at.localeCompare(y.started_at)).slice(-PIPS);
   const figures: FigureProps[] = [
     { label: "Time in Battle", value: clock(run.seconds), note: `${clock(run.seconds / run.battles)} each` },
     { label: "Turns", value: run.turns ?? "—", note: run.turns !== null ? `${avg(run.turns, run.turn_battles)} per battle` : undefined },
-    { label: "Units Lost", value: run.losses, note: plural(run.flawless, "flawless battle"), bad: run.losses > 0 },
+    { label: "Units Lost", value: run.losses, note: plural(run.flawless, "flawless battle"), bad: run.losses > 0, title: `${fallsText(run.losses, lostForGood)}: units that fell or left a battle, and how many of them the roster lost` },
     { label: "Level-ups", value: run.level_ups, note: `+${run.stat_points} stat points` },
     { label: "Divine Pulse", value: run.divine_pulses, note: `${plural(run.no_pulse, "battle")} without` },
     { label: "Fights", value: run.fights },
@@ -249,11 +254,11 @@ function RunSummary({ run, battles, onOpen }: { run: RunStats; battles: Battle[]
 /** Recent battle types shown as pips. */
 const PIPS = 40;
 
-type FigureProps = { label: string; value: ReactNode; note?: string; bad?: boolean };
+type FigureProps = { label: string; value: ReactNode; note?: string; bad?: boolean; title?: string };
 
-function Figure({ label, value, note, bad }: FigureProps) {
+function Figure({ label, value, note, bad, title }: FigureProps) {
   return (
-    <div className={`rh-figure ${bad ? "bad" : ""}`} tabIndex={0}>
+    <div className={`rh-figure ${bad ? "bad" : ""}`} tabIndex={0} title={title}>
       <span className="rh-label">{label}</span>
       <span className="rh-value">{value}</span>
       {note && <span className="rh-note">{note}</span>}

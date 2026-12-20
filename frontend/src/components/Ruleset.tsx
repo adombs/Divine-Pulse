@@ -49,11 +49,12 @@ export const RULE_COLUMN_GAP = 28;
 
 /**
  * What the check of one rule found, under it: kept, or the battles that broke it (opened from here while the run is
- * active), with what was looked at. Nothing for a rule Divine Pulse can't check but a quiet "Not checked".
+ * active), with what was looked at. Nothing under a rule that isn't checked: the summary in the header counts only
+ * checked rules, and says how to pick a check.
  */
 function RuleCheckMark({ check, active }: { check: RuleCheck; active: boolean }) {
   const nav = useNav();
-  if (check.state === "unchecked") return <span className="ruleset-check unchecked" title="Not checked against the recorded battles. Edit the rule to pick a check under Checked as.">Not checked</span>;
+  if (check.state === "unchecked") return null;
   if (check.state === "kept") return <span className="ruleset-check kept" title={`Checked: ${check.looked}`}><Icon name={CONCEPT_ICON.done} /> Kept</span>;
   return (
     <details className="ruleset-check broken">
@@ -274,7 +275,7 @@ export function RulesetSection({ run, toasts, battles = null, units = null, acti
         <div className="sec-head-right">
           {rules.length > 0 && <span className="muted small">{plural(rules.length, "rule")}</span>}
           {summary && (
-            <span className={`status-chip ${checks?.some((c) => c.state === "broken") ? "bad" : "good"}`} title="Checked against the run's recorded battles">{summary}</span>
+            <span className={`status-chip ${checks?.some((c) => c.state === "broken") ? "bad" : "good"}`} title="Checked against the run's recorded battles. Rules without a check aren't counted: edit one to pick a check under Checked as.">{summary}</span>
           )}
           <button type="button" className="btn small" onClick={() => setSharing(true)} disabled={!rules.length} title={rules.length ? "Save the ruleset as an image, to share" : "Add a rule first"}>
             <Icon name={CONCEPT_ICON.share} /> Share
@@ -325,7 +326,7 @@ export function RulesetSection({ run, toasts, battles = null, units = null, acti
         </ol>
       )}
       <form className="ruleset-form ruleset-add" onSubmit={addDraft}>
-        <RuleFields rule={draft} onChange={setDraft} idPrefix="rule-new" placeholder="Your own rule, e.g. No Lance users" />
+        <RuleFields rule={draft} onChange={setDraft} idPrefix="rule-new" placeholder="Your own rule" />
         <div className="ruleset-form-actions">
           <button className="btn small primary" type="submit" disabled={!draft.name.trim() || !!draftError || full}>Add Rule</button>
           {full && <span className="field-hint">A ruleset holds at most {MAX_RULES} rules.</span>}

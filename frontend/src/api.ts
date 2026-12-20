@@ -423,6 +423,20 @@ export interface Usage {
 }
 
 /** One item or spell a unit carries: uses left, and `full` its uses when new (null when not known). */
+/** A backup of every run (GET /api/backup): each entry is a run export (`divine-pulse-run`). */
+export interface BackupFile {
+  format: "divine-pulse-backup";
+  version: 1;
+  runs: { format: string; version: number; run: { name: string }; battles: unknown[] }[];
+  skipped: string[];
+}
+
+export interface RestoredBackup {
+  added: { id: string; name: string }[];
+  replaced: { id: string; name: string }[];
+  skipped: { name: string; why: string }[];
+}
+
 export interface InventoryItem {
   id: number;
   name: string;
@@ -628,6 +642,8 @@ export interface Battle {
   trend: TrendPoint[];
   /** Moments the player bookmarked, in time order (absent from older battles). */
   bookmarks?: BattleBookmark[];
+  /** The player's note on the battle as a whole; absent or null: none. */
+  note?: string | null;
   active: boolean;
   seconds: number;
   level_ups: number;
@@ -675,6 +691,11 @@ export interface GameFilesScan {
 }
 export interface GameFilesPart { id: string; name: string; found: boolean; detail: string | null; required: boolean }
 export interface GameFilesVerify { ok: boolean; checked: number; errors: string[]; warnings: string[] }
+/** prod.keys and the game's NSP files found in the emulators' folders: paths only. */
+export interface GameFilesSuggestions {
+  keys: { path: string; source: string } | null;
+  nsps: { path: string; part: "base" | "update" | "dlc"; source: string }[];
+}
 
 export class ApiError extends Error {
   readonly status?: number;
@@ -743,6 +764,11 @@ export const api = {
   /** `entry` is where the run went in Deleted runs: restoreRun(entry) undoes the delete. */
   deleteRun: (id: string) => request<{ entry: string }>("DELETE", `/runs/${enc(id)}`),
   deletedRuns: () => request<DeletedRun[]>("GET", "/runs/deleted"),
+  /** Settings → Storage → Back up everything: every run with its battles (runs it couldn't read are in `skipped`). */
+  backup: () => request<BackupFile>("GET", "/backup"),
+  /** Each run of a backup as a run import: beside the runs here, or `replace` the run of the same name. */
+  restoreBackup: (body: unknown, replace: boolean) =>
+    request<RestoredBackup>("POST", `/backup/restore${replace ? "?replace=true" : ""}`, body),
   restoreRun: (entry: string) => request<RunSummary>("POST", `/runs/deleted/${enc(entry)}/restore`),
   eraseDeletedRun: (entry: string) => request<void>("DELETE", `/runs/deleted/${enc(entry)}`),
   activateRun: (id: string) => request<void>("POST", `/runs/${enc(id)}/activate`),
@@ -777,6 +803,7 @@ export const api = {
   pickGameFilesFolder: () => request<{ path: string | null }>("POST", "/game-assets/pick-folder"),
   pickGameFilesNsps: () => request<{ paths: string[] }>("POST", "/game-assets/pick-nsps"),
   pickGameFilesKeys: () => request<{ path: string | null }>("POST", "/game-assets/pick-keys"),
+  gameFilesSuggestions: () => request<GameFilesSuggestions>("GET", "/game-assets/suggestions"),
   importGameFilesNsps: (nsps: string[], keys: string, keepDumps?: string) => request<{ job: GameAssetsJob }>("POST", "/game-assets/import-nsps", { nsps, keys, keep_dumps: keepDumps }),
   removeGameFiles: () => request<void>("DELETE", "/game-assets"),
   settings: () => request<Settings>("GET", "/settings"),
@@ -801,6 +828,9 @@ export const api = {
   discardBattles: (runId: string, ids: string[]) => request<{ removed: number }>("POST", `/runs/${enc(runId)}/battles/discard`, { ids }),
   setBookmarks: (runId: string, id: string, bookmarks: BattleBookmark[]) =>
     request<{ bookmarks: BattleBookmark[] }>("PUT", `/runs/${enc(runId)}/battles/${enc(id)}/bookmarks`, { bookmarks }),
+  /** Sets a recorded battle's note; an empty one clears it. */
+  setNote: (runId: string, id: string, note: string) =>
+    request<{ note: string | null }>("PUT", `/runs/${enc(runId)}/battles/${enc(id)}/note`, { note }),
   deleteBattle: (runId: string, id: string) => request<void>("DELETE", `/runs/${enc(runId)}/battles/${enc(id)}`),
   duplicateBattles: (runId: string) => request<DuplicateGroups>("GET", `/runs/${enc(runId)}/battles/duplicates`),
   resolveDuplicates: (runId: string, keep: string, discard: string[]) =>
@@ -809,6 +839,9 @@ export const api = {
   checkMemory: () => request<{ ok: boolean; message: string }>("GET", "/memory/check"),
   about: () => request<About>("GET", "/about"),
   openDataFolder: () => request<void>("POST", "/about/open-data-folder"),
+  /** Settings → About → Copy problem report: version, platform, what the tracker found and recent log warnings, with
+   * the home folder and user name hidden. The app sends it nowhere. */
+  problemReport: () => request<{ text: string }>("GET", "/report"),
   /** How much disk space each part of the data folder and each run uses (Settings → Storage). */
   storage: () => request<StorageReport>("GET", "/storage"),
   saveBackups: () => request<SaveBackupStatus>("GET", "/save-backups"),

@@ -504,15 +504,24 @@ class BattleStore:
 
     def set_bookmarks(self, run_id: str, battle_id: str, bookmarks: list[BattleBookmark]) -> list[BattleBookmark]:
         """Replace a recorded battle's bookmarks; raises NotFound when the run has no such battle."""
+        self._update_battle(run_id, battle_id, {"bookmarks": bookmarks})
+        return bookmarks
+
+    def set_note(self, run_id: str, battle_id: str, note: str | None) -> str | None:
+        """Set or clear (None) a recorded battle's note; raises NotFound when the run has no such battle."""
+        self._update_battle(run_id, battle_id, {"note": note})
+        return note
+
+    def _update_battle(self, run_id: str, battle_id: str, update: dict) -> None:
+        """Change fields of one recorded battle, leaving the rest of it and the other battles as they are."""
         with self._lock:
             path = self._path(run_id)
             battles = read_with_backup(path, decode_battles) if path.exists() else []
             at = next((i for i, b in enumerate(battles) if b.id == battle_id), None)
             if at is None:
                 raise NotFound(battle_id)
-            battles[at] = battles[at].model_copy(update={"bookmarks": bookmarks})
+            battles[at] = battles[at].model_copy(update=update)
             self._write(path, battles)
-        return bookmarks
 
     # Copies of a battle the user (or "keep best") set aside, in data/battles/<run id>.discarded.json.
 

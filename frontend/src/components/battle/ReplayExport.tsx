@@ -11,7 +11,7 @@
  */
 import { CONCEPT_ICON } from "../../icons/concepts";
 import "./replay-export.css";
-import { memo, useLayoutEffect, useEffect, useId, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { Battle, RunRoute, Unit } from "../../api";
 import { clock } from "../../format";
@@ -20,32 +20,32 @@ import { PLATFORM } from "../../platform";
 import { Modal } from "../Modal";
 import { ExportActions, type ExportStatus } from "../ExportActions";
 import { NotchedRange, RangeSlider } from "../Slider";
-import { CardBanner, RunIcon, Segmented } from "../ui";
+import { Segmented } from "../ui";
 import { StepSlider } from "../Slider";
-import { cornerStacks, CORNERS, DEFAULT_VIDEO_LOG, placeOverlay, setCounterEnabled, type Corner, type Overlay, MAX_CONDENSED_LINES, sanitizeVideoLog, overlaySizeStyle, type VideoLogOptions } from "../../exporting/videoLog";
+import { placeOverlay, setCounterEnabled, type Corner, type Overlay, MAX_CONDENSED_LINES, type VideoLogOptions } from "../../exporting/videoLog";
 import { AnnotationToggles, CornerPicker, CounterFields, LayoutSection, SizeSlider, ZeroCounts } from "./OverlaySettings";
 import { isPostTimeskip } from "../../portraits";
 import { useReplayAudio } from "../../exporting/useReplayAudio";
-import { fitReplayFrame } from "../../exporting/replayFrameFit";
-import { CondensedLog } from "./CondensedLog";
-import { RewindIndicator } from "./RewindIndicator";
 import { snapshotter, type Layer } from "../../exporting/snapshot";
 import { savesNatively, saveFiles, safeFilename } from "../../exporting/save";
 import { Cancelled, canEncode, encodeVideo, type VideoQuality } from "../../exporting/video";
 import { sceneAt, type Segment } from "../../exporting/teamPages";
 import { customSoundtrack, defaultTheme, loadCustomAudio, loadMusic, mixedSoundtrack, recording, releaseCustomAudio, soundtrack, THEME_GROUPS, type CustomAudio, type Music, type Theme, type Version } from "../../exporting/music";
-import { CameraMode, CameraModeSwitch, DEFAULT_PAN, DEFAULT_ZOOM, framed, PAN_MARGINS, PAN_SPEEDS, PanSensitivitySlider, panMs, PanSpeedSlider, ZOOM_TILES, ZoomSlider, ZoomValue, zoomText } from "./camera";
+import { CameraMode, CameraModeSwitch, framed, PanSensitivitySlider, panMs, PanSpeedSlider, ZOOM_TILES, ZoomSlider, ZoomValue, zoomText } from "./camera";
 import { chronicle, type Chronicle, finalChronicle } from "./chronicle";
 import { hasMap, phaseArmy } from "./map";
-import { MapCounts, Minimap, type Zoom } from "./Minimap";
-import { BattleNavContext, ItemList, useBattleNav } from "./parts";
-import { type MapLook, UNIT_LOOKS, type UnitLook } from "./mapIcons";
-import { beatDurations, beatFocus, beatOf, DEFAULT_STAGGER, REPLAY_SPEEDS, ReplayBanner, ReplaySpeedSlider, STAGGER_STOPS, StaggerSlider, useReplay } from "./replay";
-import { battleName, KIND_LABEL } from "./scenarios";
+import { type Zoom } from "./Minimap";
+import { BattleNavContext, useBattleNav } from "./parts";
+import { type MapLook, UNIT_LOOKS } from "./mapIcons";
+import { beatDurations, beatFocus, ReplaySpeedSlider, StaggerSlider, useReplay } from "./replay";
+import { battleName } from "./scenarios";
 import { api } from "../../api";
+import { END_HOLD_MS, loadOptions, loadOrientation, logBeside, OPTIONS_KEY, ORIENTATION_KEY, QUALITIES, RESOLUTIONS, STAGE, type Orientation, type VideoOptions, type VideoReplayOptions } from "./replayExportOptions";
+import { centre, easeInOut, fitView, stageLayout, TITLE_H, viewAround, viewSize, type Moment } from "./replayStageLayout";
+import { ExportTabs, ReplayStage, ScaledStage } from "./ReplayStage";
 import { sanitizeRules, type Rule } from "../../ruleset";
-import { DEFAULT_RULESET_PAGE, RulesetPageSection, RulesetPageView as RulesetPageViewPlain, sanitizeRulesetPage, useRulesetPage, type RulesetPageOptions } from "./RulesetPage";
-import { DEFAULT_TEAM_PAGES, sanitizeTeamPages, TeamPagesSection, TeamPageView as TeamPageViewPlain, useTeamPages, type PageFrame, type TeamPage, type TeamPagesOptions } from "./TeamPages";
+import { RulesetPageSection, RulesetPageView as RulesetPageViewPlain, useRulesetPage, type RulesetPageOptions } from "./RulesetPage";
+import { TeamPagesSection, TeamPageView as TeamPageViewPlain, useTeamPages, type PageFrame, type TeamPage, type TeamPagesOptions } from "./TeamPages";
 
 /** No rules (one array, so the views it is passed to keep still). */
 const NO_RULES: Rule[] = [];
@@ -54,115 +54,6 @@ const NO_RULES: Rule[] = [];
 const TeamPageView = memo(TeamPageViewPlain);
 const RulesetPageView = memo(RulesetPageViewPlain);
 
-/** The frame's shape: 16:9, 1.91:1 (`wide`, laid out like 16:9), 9:16, or 4:5 (`feed`, laid out like 9:16). */
-type Orientation = "landscape" | "wide" | "portrait" | "feed";
-const ORIENTATIONS: readonly Orientation[] = ["landscape", "wide", "portrait", "feed"];
-/** Whether a frame has the log beside the map (the wide ones) rather than under it. */
-const logBeside = (o: Orientation) => o === "landscape" || o === "wide";
-
-/** The video's frame in CSS pixels; it is drawn at a resolution's scale times that (1.5: 1920 × 1080). */
-const STAGE: Record<Orientation, [number, number]> = { landscape: [1280, 720], wide: [1376, 720], portrait: [720, 1280], feed: [720, 900] };
-/** The resolutions offered, by their short side, and the scale each draws the frame at. */
-const RESOLUTIONS: [number, string, number][] = [
-  [720, "720p HD", 1],
-  [1080, "1080p Full HD", 1.5],
-  [1440, "1440p Quad HD", 2],
-  [2160, "4K Ultra HD", 3],
-];
-const QUALITIES: [VideoQuality, string][] = [["standard", "Standard (smaller file)"], ["high", "High"], ["best", "Best (bigger file)"]];
-/** The last step stays on screen this long at the end of the video (ms). */
-const END_HOLD_MS = 2000;
-
-const ORIENTATION_KEY = "divine-pulse-export-orientation";
-const OPTIONS_KEY = "divine-pulse-export-video";
-
-/** The groups of options, as tabs across the top of the options panel. */
-type ExportTab = "format" | "layout" | "replay" | "team" | "music";
-const TABS: [ExportTab, string][] = [["format", "Format"], ["layout", "UI"], ["replay", "Replay"], ["team", "Team"], ["music", "Music"]];
-
-/** The video's own options, remembered between exports. */
-interface VideoOptions {
-  /** The tab the options panel was last on. */
-  tab: ExportTab;
-  resolution: number;
-  fps: 30 | 60;
-  quality: VideoQuality;
-  /** Which version of the battle theme plays under the video. */
-  version: Version;
-  /** The music's volume: a whole number of percent, 0 to 100. */
-  volume: number;
-  customVolume: number;
-  /** The team's overview shown before and after the replay (TeamPages.tsx). */
-  team: TeamPagesOptions;
-  /** The run's ruleset shown before or after the replay (RulesetPage.tsx). */
-  rules: RulesetPageOptions;
-  /** Whether the frame has the log and how many rows it shows, and whether the map has the condensed log (videoLog.ts). */
-  log: VideoLogOptions;
-  /** How the replay plays in the video: its own, apart from the battle page's (Settings → Battle Replay). */
-  replay: VideoReplayOptions;
-}
-
-/** How a video's replay plays and its camera pans. */
-interface VideoReplayOptions {
-  speed: number;
-  /** Grouped actions play together, staggered by `stagger` (0-1) when `staggered`. */
-  group: boolean;
-  staggered: boolean;
-  stagger: number;
-  panSpeed: number;
-  panMargin: number;
-  /** Replay every use of Divine Pulse and what it undid, or (false) only the steps that finally stand. */
-  pulses: boolean;
-  /** How units are drawn on the video's map: your units, and everyone else. */
-  mine: UnitLook;
-  others: UnitLook;
-  /** The camera: panning to each beat or held still, and its zoom level (an index into ZOOM_TILES). */
-  camera: CameraMode;
-  zoom: number;
-}
-const DEFAULT_REPLAY: VideoReplayOptions = { speed: 1, group: true, staggered: true, stagger: DEFAULT_STAGGER, panSpeed: DEFAULT_PAN.speed, panMargin: DEFAULT_PAN.margin, pulses: true, mine: "portraits", others: "sprites", camera: "dynamic", zoom: DEFAULT_ZOOM };
-const isUnitLook = (v: unknown): v is UnitLook => UNIT_LOOKS.some(([look]) => look === v);
-
-function sanitizeReplay(saved: unknown): VideoReplayOptions {
-  const s = (saved && typeof saved === "object" ? saved : {}) as Partial<Record<keyof VideoReplayOptions, unknown>>;
-  const among = (value: unknown, stops: readonly number[], fallback: number) => (stops.includes(value as number) ? (value as number) : fallback);
-  return {
-    speed: among(s.speed, REPLAY_SPEEDS, DEFAULT_REPLAY.speed),
-    group: s.group !== false,
-    staggered: s.staggered !== false,
-    stagger: among(s.stagger, STAGGER_STOPS, DEFAULT_REPLAY.stagger),
-    panSpeed: among(s.panSpeed, PAN_SPEEDS, DEFAULT_REPLAY.panSpeed),
-    panMargin: among(s.panMargin, PAN_MARGINS, DEFAULT_REPLAY.panMargin),
-    pulses: s.pulses !== false,
-    mine: isUnitLook(s.mine) ? s.mine : DEFAULT_REPLAY.mine,
-    others: isUnitLook(s.others) ? s.others : DEFAULT_REPLAY.others,
-    camera: s.camera === "static" ? "static" : "dynamic",
-    zoom: among(s.zoom, ZOOM_TILES.map((_, i) => i), DEFAULT_REPLAY.zoom),
-  };
-}
-
-const DEFAULT_OPTIONS: VideoOptions = { tab: "format", resolution: 1080, fps: 30, quality: "high", version: "rain", volume: 75, customVolume: 75, team: DEFAULT_TEAM_PAGES, rules: DEFAULT_RULESET_PAGE, log: DEFAULT_VIDEO_LOG, replay: DEFAULT_REPLAY };
-
-function loadOptions(): VideoOptions {
-  try {
-    const saved = JSON.parse(localStorage.getItem(OPTIONS_KEY) ?? "{}") as Partial<VideoOptions>;
-    return {
-      tab: TABS.find(([t]) => t === saved.tab)?.[0] ?? DEFAULT_OPTIONS.tab,
-      resolution: RESOLUTIONS.some(([r]) => r === saved.resolution) ? saved.resolution! : DEFAULT_OPTIONS.resolution,
-      fps: saved.fps === 60 ? 60 : 30,
-      quality: QUALITIES.some(([q]) => q === saved.quality) ? saved.quality! : DEFAULT_OPTIONS.quality,
-      version: saved.version === "thunder" ? "thunder" : "rain",
-      volume: Number.isInteger(saved.volume) && saved.volume! >= 0 && saved.volume! <= 100 ? saved.volume! : DEFAULT_OPTIONS.volume,
-      customVolume: Number.isInteger(saved.customVolume) && saved.customVolume! >= 0 && saved.customVolume! <= 100 ? saved.customVolume! : DEFAULT_OPTIONS.customVolume,
-      team: sanitizeTeamPages(saved.team),
-      rules: sanitizeRulesetPage(saved.rules),
-      log: sanitizeVideoLog(saved.log),
-      replay: sanitizeReplay(saved.replay),
-    };
-  } catch {
-    return DEFAULT_OPTIONS;
-  }
-}
 
 /** A video frame's two layers (snapshot.ts `Layer`). The chrome: the title, the log and the map's frame, without the
  * map or anything over it. The map: the map with its rewind badge, over a see-through frame. */
@@ -180,14 +71,6 @@ const OVERLAY_LAYER: Layer = {
   css: ".replay-stage { background: none !important; box-shadow: none !important; } .replay-stage-map { background: none !important; border-color: transparent !important; }",
 };
 
-function loadOrientation(): Orientation {
-  try {
-    const kept = localStorage.getItem(ORIENTATION_KEY);
-    return ORIENTATIONS.find((o) => o === kept) ?? "landscape";
-  } catch {
-    return "landscape";
-  }
-}
 
 /** Whether a battle has a replay to export, and if not, why. */
 export function replayExportBlocker(battle: Battle, chron: Chronicle): string | null {
@@ -225,106 +108,12 @@ export function ReplayExportButton({ battle, route, runName, part2, history }: {
   );
 }
 
-/** The frame's padding, the gap between its parts, the title strip's height (a line taller in the narrow frames), the map
- * frame's own padding and border, and the least room the log keeps (px). */
-const PAD = 16;
-const GAP = 12;
-const TITLE_H: Record<Orientation, number> = { landscape: 46, wide: 46, portrait: 76, feed: 76 };
-const MAP_FRAME = 14;
-const LOG_MIN: Record<Orientation, number> = { landscape: 380, wide: 380, portrait: 360, feed: 240 };
-
-/** The most room the map can have: the whole height (log beside) or width (log under) and all but the log's least; with
- * no log, everything under the title. */
-function mapRoom(orientation: Orientation, logShown: boolean): [number, number] {
-  const [width, height] = STAGE[orientation];
-  const innerW = width - 2 * PAD;
-  const innerH = height - 2 * PAD - TITLE_H[orientation] - GAP;
-  if (!logShown) return [innerW - MAP_FRAME, innerH - MAP_FRAME];
-  return logBeside(orientation)
-    ? [innerW - GAP - LOG_MIN[orientation] - MAP_FRAME, innerH - MAP_FRAME]
-    : [innerW - MAP_FRAME, innerH - GAP - LOG_MIN[orientation] - MAP_FRAME];
-}
-
-/**
- * The camera's view in tiles at a zoom level: the whole map zoomed out; zoomed in, `tiles` along the map's short side
- * of the frame and as many along the long side as the room there holds, so the map fills all the room it can.
- */
-function viewSize(orientation: Orientation, logShown: boolean, tiles: number, board: { w: number; h: number }): [number, number] {
-  if (!tiles) return [board.w + 0.3, board.h + 0.3];
-  const [w, h] = mapRoom(orientation, logShown);
-  const wide = logShown ? logBeside(orientation) : w >= h;
-  const across = wide ? tiles * (w / h) : tiles;
-  const down = wide ? tiles : tiles * (h / w);
-  return [Math.min(across, board.w), Math.min(down, board.h)];
-}
-
-/** The view `size` tiles big centred on (cx, cy), kept inside the map (null: the whole map is in view). A view wider or
- * taller than the map (widened to hold several moves) is centred on it that way. */
-function viewAround([cx, cy]: [number, number], [w, h]: [number, number], board: { w: number; h: number }): Zoom | null {
-  if (w >= board.w && h >= board.h && w <= board.w + 0.3 && h <= board.h + 0.3) return null;
-  const place = (c: number, size: number, edge: number) => (size >= edge ? (edge - size) / 2 : Math.max(0, Math.min(edge - size, c - size / 2)));
-  return { w, h, x0: place(cx, w, board.w), y0: place(cy, h, board.h) };
-}
-
-/** A view `size` big, widened (keeping its shape) until all of `follow` fits with a tile to spare on each side, up to the
- * whole map. */
-function fitView(follow: [number, number][], [w, h]: [number, number], board: { w: number; h: number }): [number, number] {
-  if (!follow.length) return [w, h];
-  const xs = follow.map(([x]) => x);
-  const ys = follow.map(([, y]) => y);
-  const need = Math.max(1, (Math.max(...xs) - Math.min(...xs) + 3) / w, (Math.max(...ys) - Math.min(...ys) + 3) / h);
-  // Never wider than it takes to show the whole map.
-  const k = Math.min(need, Math.max(1, (board.w + 0.3) / w, (board.h + 0.3) / h));
-  return [w * k, h * k];
-}
-
-/** A frame's grid (set inline): its tracks, and with no log, its own areas and no gaps. */
-interface StageLayout {
-  columns: string;
-  rows: string;
-  areas?: string;
-  gap?: number;
-}
-
-/**
- * The rows and columns of a frame: the title strip across the top, then the map on the left and the log beside it
- * (16:9, 1.91:1), or the map and the log under it (9:16, 4:5). The map gets what its view's shape needs (`aspect`, its
- * width over its height) of the room `mapRoom` allows; the log, the rest. With no log, the map is centred under the
- * title at exactly its size, so the condensed log's corner is the map's.
- */
-function stageLayout(orientation: Orientation, logShown: boolean, aspect: number): StageLayout {
-  const [w, h] = mapRoom(orientation, logShown);
-  if (!logShown) {
-    return { columns: "minmax(0, 1fr)", rows: `${TITLE_H[orientation]}px minmax(0, 1fr)`, areas: '"title" "map"' };
-  }
-  if (logBeside(orientation)) {
-    const mapW = Math.round(Math.min(h * aspect, w) + MAP_FRAME);
-    return { columns: `${mapW}px minmax(0, 1fr)`, rows: `${TITLE_H[orientation]}px minmax(0, 1fr)` };
-  }
-  const mapH = Math.round(Math.min(w / aspect, h) + MAP_FRAME);
-  return { columns: "minmax(0, 1fr)", rows: `${TITLE_H[orientation]}px ${mapH}px minmax(0, 1fr)` };
-}
 
 /** A stretch of the video: the replay, a team page, or the ruleset page. */
 type Part = { kind: "replay" } | { kind: "page"; page: TeamPage } | { kind: "rules" };
 /** A picture's id among the documents drawn for the video. */
 const pictureId = (part: Part) => (part.kind === "page" ? part.page.id : part.kind);
 
-/** Where the video stands: a beat, and how far into it (ms). */
-interface Moment {
-  beat: number;
-  elapsed: number;
-}
-
-/** The middle of the tiles a camera follows (the map's middle when there are none), as useMapCamera centres them. */
-function centre(follow: [number, number][], w: number, h: number): [number, number] {
-  if (!follow.length) return [w / 2, h / 2];
-  const xs = follow.map(([x]) => x + 0.5);
-  const ys = follow.map(([, y]) => y + 0.5);
-  return [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2];
-}
-
-const easeInOut = (k: number) => (1 - Math.cos(Math.PI * Math.max(0, Math.min(1, k)))) / 2;
 
 function ReplayExportDialog({ battle, chron: everything, route, runName, units, part2, history, onClose }: {
   battle: Battle;
@@ -1049,193 +838,5 @@ function ReplayExportDialog({ battle, chron: everything, route, runName, units, 
         </aside>
       </div>
     </Modal>
-  );
-}
-
-/**
- * The options panel's tabs (role tablist / tab / tabpanel): Left and Right (and Up and Down) move between them, Home and
- * End go to the first and last. Only the open tab's panel is in the page, so the panel never needs to scroll.
- */
-function ExportTabs({ tab, onTab, children }: { tab: ExportTab; onTab: (tab: ExportTab) => void; children: Record<ExportTab, React.ReactNode> }) {
-  const id = useId();
-  const refs = useRef<Record<string, HTMLButtonElement | null>>({});
-  const onKey = (e: React.KeyboardEvent) => {
-    const at = TABS.findIndex(([t]) => t === tab);
-    const to = e.key === "ArrowRight" || e.key === "ArrowDown" ? (at + 1) % TABS.length : e.key === "ArrowLeft" || e.key === "ArrowUp" ? (at + TABS.length - 1) % TABS.length : e.key === "Home" ? 0 : e.key === "End" ? TABS.length - 1 : -1;
-    if (to < 0) return;
-    e.preventDefault();
-    onTab(TABS[to][0]);
-    refs.current[TABS[to][0]]?.focus();
-  };
-  return (
-    <>
-      <div className="export-tabs" role="tablist" aria-label="Video options" aria-orientation="horizontal" onKeyDown={onKey}>
-        {TABS.map(([t, label]) => (
-          <button
-            key={t}
-            ref={(el) => { refs.current[t] = el; }}
-            type="button"
-            role="tab"
-            id={`${id}-tab-${t}`}
-            aria-selected={tab === t}
-            aria-controls={`${id}-panel-${t}`}
-            tabIndex={tab === t ? 0 : -1}
-            className={tab === t ? "on" : ""}
-            onClick={() => onTab(t)}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-      <div className="export-panel" role="tabpanel" id={`${id}-panel-${tab}`} aria-labelledby={`${id}-tab-${tab}`}>
-        {children[tab]}
-      </div>
-    </>
-  );
-}
-
-/** Room around the frame (px), on every side. */
-const ROOM_PAD = 14;
-
-/** The video's frame at its real size, scaled down to the biggest the preview's column allows, with its transport bar
- * (`footer`) under it at the frame's width; the pair sits in the middle of the column rather than leaving the frame
- * floating in a room of its own. */
-function ScaledStage({ width, height, footer, children }: { width: number; height: number; footer: React.ReactNode; children: React.ReactNode }) {
-  const box = useRef<HTMLDivElement>(null);
-  const foot = useRef<HTMLDivElement>(null);
-  const [room, setRoom] = useState<[number, number]>([0, 0]);
-  useEffect(() => {
-    const el = box.current;
-    if (!el) return;
-    const measure = () => {
-      const below = foot.current ? foot.current.offsetHeight + 10 : 0;
-      setRoom([el.clientWidth, el.clientHeight - below]);
-    };
-    const observer = new ResizeObserver(measure);
-    observer.observe(el);
-    if (foot.current) observer.observe(foot.current);
-    measure();
-    return () => observer.disconnect();
-  }, []);
-  const k = Math.max(0, Math.min((room[0] - ROOM_PAD * 2) / width, (room[1] - ROOM_PAD * 2) / height));
-  const frame: [number, number] = [width * k, height * k];
-  return (
-    <div className="replay-export-preview" ref={box}>
-      <div className="replay-export-room" style={{ width: frame[0] + ROOM_PAD * 2, height: frame[1] + ROOM_PAD * 2 }}>
-        <div className="replay-export-screen" style={{ width: frame[0], height: frame[1] }}>
-          <div style={{ position: "relative", width, height, transform: `scale(${k})`, transformOrigin: "0 0" }}>{children}</div>
-        </div>
-      </div>
-      <div className="replay-export-foot" ref={foot} style={{ width: frame[0] + ROOM_PAD * 2 }}>{footer}</div>
-    </div>
-  );
-}
-
-interface StageProps {
-  battle: Battle;
-  chron: Chronicle;
-  replay: ReturnType<typeof useReplay>;
-  moment: Moment;
-  orientation: Orientation;
-  layout: StageLayout;
-  log: VideoLogOptions;
-  route: RunRoute | null;
-  zoom: Zoom | null;
-  time: number;
-  ref?: React.Ref<HTMLDivElement>;
-}
-
-/** One frame of the video: the title strip, the map and the log. */
-function ReplayStage({ battle, chron, replay, moment, orientation, layout, log, route, zoom, time, ref }: StageProps) {
-  const name = battleName(battle);
-  // The log up to the step on the map: rows of later steps aren't shown yet (the newest is at the bottom). In a run
-  // played together, each beat's rows come in as its own part plays.
-  const upTo = replay.logged ?? moment.beat;
-  const rows = useMemo(() => {
-    const out = [];
-    for (const item of chron.log) {
-      const beat = beatOf(item);
-      if (beat !== null && beat > upTo) break;
-      out.push(item);
-    }
-    return out;
-  }, [chron.log, upTo]);
-  const shown = rows;
-  const stacks = cornerStacks(log);
-  const frameRef = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const root = frameRef.current;
-    if (!root) return;
-    const fit = () => fitReplayFrame(root);
-    fit();
-    const observer = new ResizeObserver(fit);
-    observer.observe(root);
-    for (const node of root.querySelectorAll(".replay-stage-rows, .log-list")) observer.observe(node);
-    return () => observer.disconnect();
-  }, [shown, layout, log]);
-  const date = new Date(battle.started_at).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
-  return (
-    // The picture is taken of the outer box, exactly the frame's size.
-    <div ref={ref} className="replay-stage-theme" inert>
-    <div
-      ref={frameRef}
-      className={`replay-stage ${logBeside(orientation) ? "log-beside" : "log-under"} format-${orientation}${log.show ? "" : " no-log"}`}
-      style={{ gridTemplateColumns: layout.columns, gridTemplateRows: layout.rows, gridTemplateAreas: layout.areas, gap: layout.gap }}
-    >
-      <header className="replay-stage-title">
-        <CardBanner title={name.title} icon={<RunIcon route={route} />} />
-        <div className="replay-stage-meta">
-          <span className="replay-stage-facts">
-            {[name.kind ? KIND_LABEL[name.kind] : null, name.place, date].filter(Boolean).join(" · ")}
-          </span>
-          <span className="replay-stage-credit">
-            Divine Pulse <span>· by Adombs</span>
-          </span>
-        </div>
-      </header>
-      <div className="replay-stage-map map-frame">
-        <Minimap
-          board={replay.board}
-          action={replay.action}
-          animation={replay.animation}
-          label={`The battle map at ${replay.label}`}
-          zoom={zoom}
-          annotations={log.annotations}
-        />
-        {replay.rewind && log.annotations.rewind && (
-          <div className="rewind-badge" style={{ opacity: replay.rewind.badge, transform: `translate(-50%, -50%) scale(${0.85 + 0.15 * replay.rewind.badge})` }}>
-            <RewindIndicator steps={replay.rewind.steps} elapsed={replay.rewind.elapsed} />
-          </div>
-        )}
-      <div className="replay-stage-overlays">
-        {CORNERS.map((corner) => (
-          <div key={corner} className={`replay-stage-corner ${corner}`}>
-            {stacks[corner].map((o) =>
-              o === "condensed" ? (
-                <CondensedLog key={o} entries={replay.condensed} lines={log.condensedLines} size={log.condensedSize} time={time} />
-              ) : o === "counter" ? (
-                <ReplayBanner key={o} replay={replay} size={log.counterSize} showTurn={log.counterTurn} showPhase={log.counterPhase} showStep={log.counterStep} className="in-corner" />
-              ) : (
-                <div key={o} className="replay-stage-counts" style={overlaySizeStyle(log.countsSize)} aria-label="Units on the map">
-                  <MapCounts board={replay.board} includeZero={log.countsZero} />
-                </div>
-              ),
-            )}
-          </div>
-        ))}
-      </div>
-      </div>
-      {log.show && (
-        <section className="replay-stage-log" aria-label="Log">
-          <h3 className="replay-stage-log-title">
-            <Icon name={CONCEPT_ICON.log} /> Log
-          </h3>
-          <div className="replay-stage-rows">
-            <ItemList items={shown as typeof rows} current={replay.at} empty="The battle begins." />
-          </div>
-        </section>
-      )}
-    </div>
-    </div>
   );
 }

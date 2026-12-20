@@ -2,6 +2,7 @@
  * The run's battles as cards, newest first: the latest few inline, every one (searchable, filterable) in a window.
  * Each card shows the map as it ended beside the result and the key numbers.
  */
+import { noteOf } from "./BattleNote";
 import { CONCEPT_ICON } from "../../icons/concepts";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { Battle, Unit } from "../../api";
@@ -19,7 +20,7 @@ import { isLost } from "./marks";
 import { Minimap, Zoom } from "./Minimap";
 import { countedBattle } from "./rosterRule";
 import { battleName, KINDS, KIND_LABEL, KIND_PLURAL, routeOf, searchText, type Kind } from "./scenarios";
-import { NO_BATTLE_FILTERS, readBattleListView, type BattleFilters as SavedFilters, type BattleListView, type BattleSort } from "../../battleListView";
+import { NO_BATTLE_FILTERS, passesUnitAndRules, readBattleListView, type BattleFilters as SavedFilters, type BattleListView, type BattleSort } from "../../battleListView";
 import "./battle-filters.css";
 import "./battle-kinds.css";
 
@@ -105,7 +106,7 @@ export function BattleCards({ history, live, roster, part2, broke = null, onOpen
   const [open, setOpen] = useState(false);
   // Stable, so the window doesn't take focus back from its search box on every keystroke.
   const close = useCallback(() => setOpen(false), []);
-  const heading = <span className="history-stats-heading">Battles{onStats && <button type="button" className="btn small" onClick={onStats} aria-label="Run battle statistics"><Icon name={CONCEPT_ICON.history} /> Stats</button>}</span>;
+  const heading = <span className="history-stats-heading">Battles{onStats && <button type="button" className="btn small" onClick={onStats} aria-label="Run battle statistics"><Icon name={CONCEPT_ICON.growth} /> Stats</button>}</span>;
   if (history === null) return <Section title={heading}><p className="muted" role="status">Loading battles…</p></Section>;
   if (!live && history.length === 0)
     return (
@@ -114,10 +115,16 @@ export function BattleCards({ history, live, roster, part2, broke = null, onOpen
       </EmptyState></Section>
     );
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-  const count = filters.kinds.length + (filters.flawless ? 1 : 0) + (filters.pulse !== "any" ? 1 : 0) + (filters.part !== "any" ? 1 : 0);
+  // A kept unit who has left the roster, or a Rules filter before the rules are read, doesn't count.
+  const unitOn = filters.unit && roster.has(filters.unit) ? roster.get(filters.unit)! : null;
+  const rulesOn = filters.rules !== "any" && broke !== null;
+  const count = filters.kinds.length + (filters.flawless ? 1 : 0) + (filters.pulse !== "any" ? 1 : 0) + (filters.part !== "any" ? 1 : 0) + (unitOn ? 1 : 0) + (rulesOn ? 1 : 0);
+  // Rules only matter once some battle broke one; until then everything kept them.
+  const showRules = broke !== null && (broke.size > 0 || filters.rules !== "any");
+  const unitChoices = [...roster.values()].sort((a, b) => a.name.localeCompare(b.name));
   const narrowed = words.length > 0 || count > 0;
   const matches = history
-    .filter((b) => passes(filters, b, rosterKeys) && words.every((w) => searchText(b).includes(w)))
+    .filter((b) => passes(filters, b, rosterKeys) && passesUnitAndRules(filters, b, rosterKeys, broke) && words.every((w) => searchText(b).includes(w)))
     .sort((a, b) => compare(sort, a, b));
   const reset = () => {
     setQuery("");
@@ -162,6 +169,8 @@ export function BattleCards({ history, live, roster, part2, broke = null, onOpen
                   <FilterChip onClear={() => set({ pulse: "any" })}><FilterLabel icon={CONCEPT_ICON.pulse}>{filters.pulse === "yes" ? "Divine Pulse used" : "No Divine Pulse"}</FilterLabel></FilterChip>
                 )}
                 {filters.part !== "any" && <FilterChip onClear={() => set({ part: "any" })}>Part {filters.part === "1" ? "I" : "II"}</FilterChip>}
+                {unitOn && <FilterChip onClear={() => set({ unit: null })}>With {unitOn.name}</FilterChip>}
+                {rulesOn && <FilterChip onClear={() => set({ rules: "any" })}>{filters.rules === "broke" ? "Broke a rule" : "Kept the rules"}</FilterChip>}
               </>
             }
           >
@@ -185,6 +194,23 @@ export function BattleCards({ history, live, roster, part2, broke = null, onOpen
                   onChange={(pulse) => set({ pulse })}
                 />
               </Field>
+              <Field label="Unit">
+                <select className="battle-unit-filter" aria-label="Only battles this unit fought in" value={unitOn?.key ?? ""} onChange={(e) => set({ unit: e.target.value || null })}>
+                  <option value="">Any unit</option>
+                  {unitChoices.map((u) => <option key={u.key} value={u.key}>{u.name}</option>)}
+                </select>
+              </Field>
+              {showRules && (
+                <Field label="Rules">
+                  <Segmented
+                    label="Rules"
+                    size="mini"
+                    value={filters.rules}
+                    options={[["any", "Any"], ["broke", "Broke one"], ["kept", "Kept all"]] as const}
+                    onChange={(rules) => set({ rules })}
+                  />
+                </Field>
+              )}
               <Field label="Part">
                 <Segmented
                   label="Part"
@@ -271,6 +297,7 @@ function BattleCard({
             {name.title}
           </button>
         </h3>
+        {noteOf(b) && <p className="bc-note" title={noteOf(b)!}>{noteOf(b)}</p>}
         <p className="bc-meta">
           {name.place && <span>{name.place}</span>}
           <time className="bc-date" dateTime={b.started_at}>{shortDate(b.started_at)}</time>

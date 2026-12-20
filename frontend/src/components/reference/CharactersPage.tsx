@@ -1,6 +1,6 @@
 import { CONCEPT_ICON } from "../../icons/concepts";
 import { gameLanguageLocale } from "../../gameLanguage";
-import { Fragment, useMemo, useState } from "react";
+import { Fragment, useMemo, useState, type ReactNode } from "react";
 import { Icon, IconButton } from "../Icon";
 import { useSpoiler } from "../../spoilers";
 import { isStoryClass } from "../../reference/links";
@@ -40,6 +40,8 @@ import "./classes.css";
 import "./characters.css";
 import "../character/panels.css";
 import { RankIcon } from "../RankIcon";
+import { nextLearned, unitLearned, type NextLearned } from "../../archiveRun";
+import { tidyAbility } from "../../appearance";
 import {
   FilterChip,
   FilterMenu,
@@ -250,6 +252,22 @@ function CharacterCard({
   const classLink = (name: string) => (name && classNames.has(name) ? <ClassLink name={name} /> : name || "—");
   const art = (name: string) => data.combat_arts.find((a) => a.name === name);
   const learnedAbilities = c.abilities.filter((a) => !/^Battalion /.test(a.name));
+  // In the loaded run, as the game was last read: what the unit has learned, marked, and what it learns next.
+  const runUnit = unit && unit.learned_arts !== undefined && !unit.death ? unit : undefined;
+  const has = useMemo(() => runUnit && {
+    art: unitLearned(runUnit, "art"),
+    ability: unitLearned(runUnit, "ability", tidyAbility),
+    spell: unitLearned(runUnit, "spell"),
+  }, [runUnit]);
+  const learnedMark = (learned: boolean | undefined) =>
+    learned && runUnit ? <span className="learned-mark" title={`${runUnit.name} has it`}><span aria-hidden>✓</span><span className="sr-only">Learned</span></span> : null;
+  const nextLine = (next: NextLearned | null, link: (name: string) => ReactNode) =>
+    next && runUnit && (
+      <p className="next-learned">
+        Next for {runUnit.name}: {link(next.name)} at <SkillIcon skill={next.skill} /> {next.rank}
+        <span className="muted"> (now {next.now ?? "no rank"})</span>
+      </p>
+    );
   const battalionAbilities = c.abilities.filter((a) => /^Battalion /.test(a.name));
   const crestText = (list: { name: string; major: boolean }[]) =>
     list.length ? list.map((x) => crestLabel(x.name, x.major)).join(", ") : "None";
@@ -385,6 +403,7 @@ function CharacterCard({
         {learnedAbilities.length > 0 && (
           <>
             <h4 className="sub-title">Skill abilities</h4>
+            {has && nextLine(nextLearned(learnedAbilities, has.ability, runUnit!.skills, tidyAbility), (n) => <AbilityLink name={n} />)}
             <ul className="item-list learned" title="From skill ranks">
               {learnedAbilities.map((a) => (
                 <li key={`a-${a.name}-${a.rank}`} title={data.abilities.find((x) => x.name === a.name)?.description}>
@@ -392,7 +411,7 @@ function CharacterCard({
                     <AbilityIcon name={a.name} />
                     <AbilityLink name={a.name} />
                   </span>
-                  <span className="rank">{rankMark(a)}</span>
+                  <span className="rank">{learnedMark(has?.ability.has(tidyAbility(a.name)))}{rankMark(a)}</span>
                 </li>
               ))}
             </ul>
@@ -427,6 +446,7 @@ function CharacterCard({
           </ul>
         )}
         <h4 className="sub-title">Learned from skill ranks</h4>
+        {has && nextLine(nextLearned(c.arts, has.art, runUnit!.skills), (n) => <ArtLink name={n} />)}
         {c.arts.length > 0 ? (
           <>
             <ul className="item-list learned" title="Learned from skill ranks">
@@ -438,7 +458,7 @@ function CharacterCard({
                       <ArtIcon name={a.name} />
                       <ArtLink name={a.name} />
                     </span>
-                    <span className="rank">{rankMark(a)}</span>
+                    <span className="rank">{learnedMark(has?.art.has(a.name))}{rankMark(a)}</span>
                   </li>
                 );
               })}
@@ -455,6 +475,7 @@ function CharacterCard({
                 <h4 className="sub-title">
                   <SkillIcon skill={school} title={school === "reason" ? "Reason spells" : "Faith spells"} />
                 </h4>
+                {has && nextLine(nextLearned(c.spells[school], has.spell, runUnit!.skills, undefined, school), (n) => <SpellLink name={n} />)}
                 <ul className="item-list">
                   {c.spells[school].map((s) => (
                     <li key={s.name} title={spellSummary(data.magic.find((m) => m.name === s.name))}>
@@ -462,7 +483,7 @@ function CharacterCard({
                         <SpellIcon name={s.name} />
                         <SpellLink name={s.name} />
                       </span>
-                      <span className="rank"><RankIcon rank={s.rank} /></span>
+                      <span className="rank">{learnedMark(has?.spell.has(s.name))}<RankIcon rank={s.rank} /></span>
                     </li>
                   ))}
                   {c.spells[school].length === 0 && <li className="muted">None</li>}

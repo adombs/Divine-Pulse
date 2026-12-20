@@ -51,3 +51,20 @@ def test_valid_inward_and_relative_imports_are_allowed():
     assert (
         violations_for("from pydantic import BaseModel\nfrom .inventory import InventoryItem", "app.domain.units") == []
     )
+
+
+# Backend files already past the limit, with the most lines each may have until it is split (#510). Lower a number
+# when a file shrinks; take a file off the list once it is under the limit.
+LARGE_FILES: dict[str, int] = {}
+MAX_LINES = 1000
+
+
+def test_backend_files_stay_small():
+    app = Path(__file__).resolve().parents[1] / "app"
+    too_long = {}
+    for path in app.rglob("*.py"):
+        rel = path.relative_to(app.parent).as_posix()
+        lines = len(path.read_text("utf-8").splitlines())
+        if lines > LARGE_FILES.get(rel, MAX_LINES):
+            too_long[rel] = lines
+    assert too_long == {}, f"split these files (at most {MAX_LINES} lines each): {too_long}"

@@ -92,3 +92,7 @@ test("a mark's name reads colour first", () => {
   assert.equal(markLabel("star", "gold"), "Gold star");
   assert.equal(markLabel("diamond", "violet"), "Violet diamond");
 });
+
+// The Supports page's route locks, endings and Linked Attack pairs (reference/supportRules.ts) run with these route
+// filters, from their own file.
+import "./test-support-rules.mjs";

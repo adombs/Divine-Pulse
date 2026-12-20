@@ -6,7 +6,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from collections.abc import Callable
 
-from ..domain.battle import MAX_BOOKMARKS, Battle, BattleBookmark
+from ..domain.battle import MAX_BOOKMARKS, MAX_NOTE, Battle, BattleBookmark
 from pathlib import Path
 from typing import Any
 from uuid import uuid4
@@ -391,6 +391,18 @@ class BackendOperations:
         self._history_changed()
         return saved
 
+    def set_note(self, run_id: str, battle_id: str, note: str) -> str | None:
+        """Set a recorded battle's note, its spaces tidied line by line and blank lines dropped; an empty one clears it."""
+        self._require_run(run_id)
+        lines = [" ".join(line.split()) for line in note.splitlines()]
+        tidied = "\n".join(line for line in lines if line)[:MAX_NOTE] or None
+        try:
+            saved = self.battles.set_note(run_id, battle_id, tidied)
+        except MissingRecord as exc:
+            raise BattleMissing from exc
+        self._history_changed()
+        return saved
+
     def duplicate_groups(self, run_id: str) -> dict[str, Any]:
         self._require_run(run_id)
         history = self.battles.list(run_id)
@@ -433,6 +445,36 @@ class BackendOperations:
             raise RunMissing from exc
         return {"format": "divine-pulse-run", "version": 1, "run": run.model_dump(mode="json"),
                 "battles": [battle.model_dump(mode="json") for battle in battles]}
+
+    def backup(self) -> dict[str, Any]:
+        """Every run with its battles, each as its own run export; a run that can't be read is named in `skipped`
+        instead of failing the whole backup. Deleted runs and set-aside battles are left out (they are Undo copies)."""
+        runs: list[dict[str, Any]] = []
+        skipped: list[str] = []
+        for summary in self.runs.list():
+            try:
+                runs.append(self.export_run(summary.id))
+            except (RunMissing, OSError, ValueError):
+                skipped.append(summary.name)
+        return {"format": "divine-pulse-backup", "version": 1, "runs": runs, "skipped": skipped}
+
+    def restore_backup(self, entries: list[tuple[Run, list[Battle]]], replace: bool) -> dict[str, list[dict[str, str]]]:
+        """Each run of a backup through `import_run`: one with the same name as a run here replaces it when `replace`,
+        or comes in beside it as "<name> (restored)". One that can't be imported is skipped, with why."""
+        added: list[dict[str, str]] = []
+        replaced: list[dict[str, str]] = []
+        skipped: list[dict[str, str]] = []
+        for source, battles in entries:
+            taken = {normalize(run.name) for run in self.runs.list()}
+            exists = normalize(source.name) in taken
+            name = source.name if not exists or replace else _free_name(source.name, taken)
+            try:
+                summary = self.import_run(source, battles, name, overwrite=exists and replace)
+            except OperationError as exc:
+                skipped.append({"name": source.name, "why": str(exc)})
+                continue
+            (replaced if exists and replace else added).append({"id": summary.id, "name": summary.name})
+        return {"added": added, "replaced": replaced, "skipped": skipped}
 
     def export_battles(self, run_id: str) -> dict[str, Any]:
         return {"format": "divine-pulse-battles", "version": 1,
@@ -563,3 +605,13 @@ def _group_out(group: duplicates.DuplicateGroup) -> dict[str, Any]:
             for b in group.battles
         ],
     }
+
+
+def _free_name(name: str, taken: set[str], limit: int = 60) -> str:
+    """`name` with " (restored)", then " (restored 2)" and so on, kept within the run name's length."""
+    for n in range(1, 1000):
+        suffix = " (restored)" if n == 1 else f" (restored {n})"
+        candidate = name[: limit - len(suffix)].rstrip() + suffix
+        if normalize(candidate) not in taken:
+            return candidate
+    raise RunNameTaken(name)
