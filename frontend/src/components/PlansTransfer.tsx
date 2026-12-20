@@ -12,6 +12,7 @@ import type { Unit } from "../api";
 import { forgetSavedPlans } from "./planner/Planner";
 import { Modal } from "./Modal";
 import type { ToastState } from "./Toasts";
+import "./run-transfer.css";
 
 type WebviewApi = { save_export?: (filename: string, jsonContent: string) => Promise<boolean> };
 const keyOf = (u: { key: string; name: string }) => characterKeyOfUnit(u as Unit);

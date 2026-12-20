@@ -28,8 +28,10 @@ export function PlansFromRunNote({ run, units, toasts }: { run: RunSummary; unit
   const [open, setOpen] = useState(false);
   const eligible = offersPlansFromRun(units, dismissed);
 
+  // A new run starts from nothing; the offer itself outlives the note, so "Use plans" can still open the import.
+  useEffect(() => { setOffer(null); setOpen(false); }, [run.id]);
+
   useEffect(() => {
-    setOffer(null);
     if (!eligible) return;
     let live = true;
     api.runs().then(async ({ runs }) => {
