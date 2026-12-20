@@ -158,6 +158,7 @@ function ChronicleWindow({ battles, units, onOpen, onClose }: Props & { battles:
                   <BattleKindChip battle={e.battle} />
                 </header>
                 <p className="chronicle-facts"><BattleFacts battle={e.battle} /></p>
+                {e.battle.note && <p className="battle-note-text chronicle-note">{e.battle.note}</p>}
                 <Happenings list={e.during} className="during" unit={unit} />
               </article>
             </li>

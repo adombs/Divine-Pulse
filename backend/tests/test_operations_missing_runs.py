@@ -67,6 +67,9 @@ class Battles(MemoryBattles):
     def set_bookmarks(self, run_id, battle_id, bookmarks):
         raise MissingRecord(battle_id)
 
+    def set_note(self, run_id, battle_id, note):
+        raise MissingRecord(battle_id)
+
 
 class Scanner(MemoryScanner):
     def __init__(self):
@@ -125,6 +128,7 @@ MISSING = {
     "export_battles": lambda ops: ops.export_battles("gone"),
     "import_battles": lambda ops: ops.import_battles("gone", []),
     "set_bookmarks": lambda ops: ops.set_bookmarks("gone", "battle", []),
+    "set_note": lambda ops: ops.set_note("gone", "battle", "A note"),
     "duplicate_groups": lambda ops: ops.duplicate_groups("gone"),
     "restore_battles": lambda ops: ops.restore_battles("gone", []),
     "discard_battles": lambda ops: ops.discard_battles("gone", []),

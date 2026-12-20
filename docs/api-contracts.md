@@ -75,6 +75,7 @@ unknown fields); 409 when a run name is taken.
 | `POST /api/runs/{run_id}/battles/restore` | See [Duplicate battles](#duplicate-battles) |
 | `POST /api/runs/{run_id}/battles/discard` | See [Duplicate battles](#duplicate-battles) |
 | `PUT /api/runs/{run_id}/battles/{battle_id}/bookmarks` | Replaces a battle's bookmarks; `{bookmarks}` |
+| `PUT /api/runs/{run_id}/battles/{battle_id}/note` | Sets a battle's note (at most 500 characters; empty clears it); `{note}` |
 | `DELETE /api/runs/{run_id}/battles/{battle_id}` | Deletes a recorded battle |
 | `GET /api/battles/records` | Every run's finished battles in a few fields, for bests across runs |
 | `GET /api/save-backups` | `{sources, folder, game_running, saves}`: the game saves found and their snapshots |
