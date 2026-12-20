@@ -8,7 +8,6 @@ import { fileURLToPath } from "node:url";
 // under src/ grows past MAX_LINES. The files already larger are capped at their size until each is split (#538).
 const MAX_LINES = 1000;
 const LARGE_FILES = {
-  "components/reference/ClassesPage.tsx": 1220,
   "components/battle/Minimap.tsx": 1027,
 };
 
