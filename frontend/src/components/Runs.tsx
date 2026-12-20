@@ -1,4 +1,5 @@
 import { CONCEPT_ICON } from "../icons/concepts";
+import { RunProgressLine } from "./RunProgress";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { api, Battle, DeletedRun, RunSummary, Unit } from "../api";
 import { useRunBattles } from "../runBattles";
@@ -144,6 +145,7 @@ export function Runs({ runs, activeRunId, onActivate, toasts, battleVersion }: P
                   <>
                     <span>{plural(r.unit_count, "unit")}</span>
                     <span>updated {new Date(r.updated_at).toLocaleDateString()}</span>
+                    <RunProgressLine run={r} />
                   </>
                 }
               />
