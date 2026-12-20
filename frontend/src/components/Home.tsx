@@ -4,7 +4,7 @@
  * data stay hidden until one is loaded.
  */
 import { FormEvent, useState } from "react";
-import { api, BestUnit, RunSummary } from "../api";
+import { api, Battle, BestUnit, RunSummary } from "../api";
 import { useNav } from "../nav";
 import { MAX_LEN, cleanText, runNameError } from "../validation";
 import { CONCEPT_ICON } from "../icons/concepts";
@@ -14,6 +14,7 @@ import { RunIcon } from "./ui";
 import { SpriteIndex, UnitSprite, spriteLayers, useSprites } from "./battle/mapIcons";
 import { chapterTitle } from "./battle/scenarios";
 import { RunProgressLine } from "./RunProgress";
+import { SinceLastPlayed } from "./SinceLastPlayed";
 import { ToastState } from "./Toasts";
 import { fmtScore } from "../score";
 import "./home.css";
@@ -23,6 +24,8 @@ export interface HomeProps {
   activeRunId: string | null;
   /** Whether a run is loaded this session; until then Continue loads the last active run. */
   loaded: boolean;
+  /** Bumped whenever battles change, to reload the latest run's for Since you last played. */
+  battleVersion: number;
   toasts: ToastState;
   onSwitchRun: (id: string) => Promise<void>;
   onRunsChanged: () => void;
@@ -33,7 +36,7 @@ export const played = (iso: string) => new Date(iso).toLocaleDateString(undefine
 /** Longer names than this are set smaller and may take two lines, as the design does for a long title. */
 const LONG_NAME = 22;
 
-export function Home({ runs, activeRunId, loaded, toasts, onSwitchRun, onRunsChanged }: HomeProps) {
+export function Home({ runs, activeRunId, loaded, battleVersion, toasts, onSwitchRun, onRunsChanged }: HomeProps) {
   const nav = useNav();
   const sprites = useSprites();
   const ordered = [...runs].sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at));
@@ -82,6 +85,23 @@ export function Home({ runs, activeRunId, loaded, toasts, onSwitchRun, onRunsCha
     }
   };
 
+  /** Since you last played: load the latest run, then open a battle's recording or History. */
+  const openFromDigest = async (run: string, battle: Battle | null) => {
+    if (busy) return;
+    if (!(run === activeRunId && loaded)) {
+      setBusy(run);
+      try {
+        await onSwitchRun(run);
+      } catch (err) {
+        toasts.push({ kind: "error", title: "Couldn't load the run", body: (err as Error).message });
+        return;
+      } finally {
+        setBusy(null);
+      }
+    }
+    nav.go(battle ? { page: "battle", id: battle.id } : { page: "history" });
+  };
+
   return (
     <section className="home-page">
       <div className="home-stage">
@@ -105,6 +125,9 @@ export function Home({ runs, activeRunId, loaded, toasts, onSwitchRun, onRunsCha
             <button type="button" className="home-run" disabled={!!busy} aria-busy={busy === latest.id} onClick={() => load(latest.id)}>
               <RunDetails run={latest} sprites={sprites} />
             </button>
+          )}
+          {latest && !!latest.battle_count && (
+            <SinceLastPlayed runId={latest.id} version={battleVersion} busy={!!busy} onOpen={(b) => openFromDigest(latest.id, b)} />
           )}
           {open && (
             <form className="home-new" onSubmit={start}>
