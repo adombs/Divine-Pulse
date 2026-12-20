@@ -1,0 +1,6 @@
+/* A run's story progress (RunProgress.tsx): the words, then a thin line. */
+.run-progress { display: flex; align-items: center; gap: 0.5rem; min-width: 0; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.run-progress-text { flex: none; white-space: nowrap; }
+.run-progress-bar { flex: 0 0 auto; width: 6rem; height: 3px; border-radius: 2px; background: color-mix(in srgb, currentColor 22%, transparent); overflow: hidden; }
+.run-progress-bar > span { display: block; height: 100%; background: var(--accent, currentColor); border-radius: inherit; }
+.run-progress.done .run-progress-bar > span { background: var(--green); }

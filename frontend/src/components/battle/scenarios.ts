@@ -201,3 +201,52 @@ export function searchText(battle: Battle): string {
     .join(" ")
     .toLowerCase();
 }
+
+/** Each route's last chapter, from the battles above: the highest main-story chapter fought on it (a battle only one
+ * route has counts for that route alone). */
+export const ROUTE_CHAPTERS = Object.fromEntries((["cf", "am", "vw", "ss"] as const).map((r) => {
+  const only = scenarioData.routes as Record<string, Route>;
+  const chapters = Object.entries(SCENARIOS)
+    .filter(([id, s]) => s.kind === "mission" && (!only[id] || only[id] === r))
+    .map(([, s]) => (typeof s.chapter === "number" ? s.chapter : s.chapter?.[r] ?? -1));
+  return [r, Math.max(...chapters)];
+})) as Record<Route, number>;
+const LONGEST_ROUTE = Math.max(...Object.values(ROUTE_CHAPTERS));
+
+/** The one route a run is on, when its route or house settles it (Golden Deer is Verdant Wind, Blue Lions Azure Moon). */
+function runRoute(route: string | null | undefined): Route | null {
+  if (route === "golden-deer") return "vw";
+  if (route === "blue-lions") return "am";
+  return route && route in ROUTE_CHAPTERS ? (route as Route) : null;
+}
+
+export interface RunProgress {
+  /** The run's last main-story chapter (0: the prologue). */
+  chapter: number;
+  /** Its route's last chapter, or the longest route's while the route isn't known. */
+  of: number;
+  routeKnown: boolean;
+  done: boolean;
+}
+
+/**
+ * How far a run has got through its story, from its last main-story battle and its route (or house). Null before its
+ * first main battle, or when that battle isn't a main-story chapter (DLC chapters don't count).
+ */
+export function runProgress(lastChapter: { scenario: number } | null | undefined, route: string | null | undefined): RunProgress | null {
+  if (!lastChapter) return null;
+  const known = runRoute(route);
+  const chapter = missionChapter(lastChapter.scenario, known);
+  if (chapter === undefined) return null;
+  const of = known ? ROUTE_CHAPTERS[known] : LONGEST_ROUTE;
+  return { chapter, of, routeKnown: !!known, done: !!known && chapter >= of };
+}
+
+/** The words for a run's progress: "Chapter 7 of 22", "Prologue · 22 chapters", "All 22 chapters", or "Chapter 4 ·
+ * route not chosen yet". */
+export function progressText(p: RunProgress): string {
+  if (p.done) return `All ${p.of} chapters`;
+  const at = p.chapter === 0 ? "Prologue" : `Chapter ${p.chapter}`;
+  if (!p.routeKnown) return `${at} · route not chosen yet`;
+  return p.chapter === 0 ? `Prologue · ${p.of} chapters` : `${at} of ${p.of}`;
+}
