@@ -13,6 +13,7 @@ import { Modal } from "./Modal";
 import { RunIcon } from "./ui";
 import { SpriteIndex, UnitSprite, spriteLayers, useSprites } from "./battle/mapIcons";
 import { chapterTitle } from "./battle/scenarios";
+import { RunProgressLine } from "./RunProgress";
 import { ToastState } from "./Toasts";
 import { fmtScore } from "../score";
 import "./home.css";
@@ -163,6 +164,7 @@ function RunDetails({ run, sprites }: { run: RunSummary; sprites: SpriteIndex | 
           {run.name}
         </span>
         {(chapter || !run.battle_count) && <span className="home-chapter">{chapter || "No battles yet"}</span>}
+        <RunProgressLine run={run} />
         <span className="home-facts">
           <span>
             <b>{run.unit_count}</b> {run.unit_count === 1 ? "unit" : "units"}
