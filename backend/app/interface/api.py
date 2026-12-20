@@ -54,9 +54,17 @@ router = APIRouter(prefix="/api")
 PLAN_KEY = re.compile(r"[a-z0-9_-]{1,40}")
 
 
+# What a paired phone gets of the game files' status and the settings: no folders, no window, nothing of the PC.
+PHONE_GAME_ASSETS = ("available", "created", "version", "outdated", "languages", "dlc")
+PC_ONLY_SETTINGS = ("save_folder", "window", "installation_version", "port")
+
+
 @router.get("/game-assets/status")
 def game_assets_status(request: Request) -> dict:
-    return _state(request).game_import.status()
+    status = _state(request).game_import.status()
+    if request.scope.get("companion"):
+        return {key: status[key] for key in PHONE_GAME_ASSETS if key in status}
+    return status
 
 
 @router.post("/game-assets/scan")
@@ -302,7 +310,10 @@ def quit_app(request: Request, after_response: BackgroundTasks) -> dict:
 
 @router.get("/settings")
 def get_settings(request: Request):
-    return _state(request).operations.get_settings()
+    settings = _state(request).operations.get_settings()
+    if request.scope.get("companion"):
+        return {key: value for key, value in settings.items() if key not in PC_ONLY_SETTINGS}
+    return settings
 
 
 @router.put("/settings")
@@ -552,7 +563,9 @@ async def events(request: Request) -> StreamingResponse:
 
     async def stream():
         try:
-            yield f"event: hello\ndata: {json.dumps({'notices': runtime.take_notices()})}\n\n"
+            # The notices are for the PC's window: a paired phone doesn't take them.
+            notices = [] if request.scope.get("companion") else runtime.take_notices()
+            yield f"event: hello\ndata: {json.dumps({'notices': notices})}\n\n"
             while True:
                 if await request.is_disconnected():
                     break

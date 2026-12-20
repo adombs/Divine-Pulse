@@ -27,6 +27,8 @@ import { GameSavesSection } from "./settings/GameSavesSection";
 import { StorageSection } from "./settings/StorageSection";
 import { AboutSection } from "./settings/AboutSection";
 import { Group, Row } from "./settings/SettingsRows";
+import { CompanionDetails } from "./settings/CompanionSection";
+import { isCompanion } from "../companion";
 import "./settings-game-files.css";
 import "./settings.css";
 
@@ -77,6 +79,7 @@ export function SettingsPage({ toasts, onSaved, appearance }: SettingsProps) {
   const [duplicates, setDuplicates] = useState<Settings["duplicate_battles"]>("keep_best");
   const [checkUpdates, setCheckUpdates] = useState(true);
   const [launchWithGame, setLaunchWithGame] = useState(false);
+  const [companion, setCompanion] = useState(false);
   const [backupLimit, setBackupLimit] = useState("3");
   const [saveFolder, setSaveFolder] = useState("");
   // The window mode only applies to the desktop window, not the browser.
@@ -92,6 +95,7 @@ export function SettingsPage({ toasts, onSaved, appearance }: SettingsProps) {
     setDuplicates(s.duplicate_battles ?? "keep_best");
     setCheckUpdates(s.check_updates ?? true);
     setLaunchWithGame(s.launch_with_game ?? false);
+    setCompanion(s.companion ?? false);
     setRecordingLimit(String(s.max_recordings));
     setBackupLimit(String(s.save_backups ?? 3));
     setSaveFolder(s.save_folder ?? "");
@@ -126,6 +130,7 @@ export function SettingsPage({ toasts, onSaved, appearance }: SettingsProps) {
         duplicate_battles: duplicates,
         check_updates: checkUpdates,
         launch_with_game: launchWithGame,
+        ...(isCompanion() ? {} : { companion }),
         max_recordings: count,
         save_backups: backups,
         save_folder: saveFolder.trim(),
@@ -146,7 +151,7 @@ export function SettingsPage({ toasts, onSaved, appearance }: SettingsProps) {
 
   const changed: Partial<Record<SettingsTab, boolean>> = {
     general: count !== settings.max_recordings || windowMode !== settings.window_mode || memoryReader !== settings.memory_reader || duplicates !== (settings.duplicate_battles ?? "keep_best") || checkUpdates !== (settings.check_updates ?? true)
-      || launchWithGame !== (settings.launch_with_game ?? false),
+      || launchWithGame !== (settings.launch_with_game ?? false) || companion !== (settings.companion ?? false),
     saves: backups !== (settings.save_backups ?? 3) || saveFolder.trim() !== (settings.save_folder ?? ""),
   };
   const dirty = Object.values(changed).some(Boolean);
@@ -244,6 +249,14 @@ export function SettingsPage({ toasts, onSaved, appearance }: SettingsProps) {
                       <Segmented label="Repeated battles" value={duplicates} onChange={setDuplicates} options={[["keep_best", "Keep Best"], ["keep_latest", "Keep Latest"], ["ask", "Ask"]]} />
                     </Row>
                   </Group>
+                  {!isCompanion() && (
+                    <Group title="Phone companion">
+                      <Row label="Use on a phone or tablet" hint="Shows your runs and battles on a phone on the same Wi-Fi, beside the game. Off until you turn it on; it starts listening on your network after a restart. Traffic on your network isn't encrypted.">
+                        <Segmented label="Use on a phone or tablet" value={companion ? "on" : "off"} onChange={(v) => setCompanion(v === "on")} options={[["on", "On"], ["off", "Off"]]} />
+                      </Row>
+                      <CompanionDetails saved={settings.companion ?? false} />
+                    </Group>
+                  )}
                   <Group title="Updates">
                     <Row label="Check for updates on startup">
                       <Segmented label="Check for updates on startup" value={checkUpdates ? "on" : "off"} onChange={(v) => setCheckUpdates(v === "on")} options={[["on", "On"], ["off", "Off"]]} />

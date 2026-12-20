@@ -1,4 +1,5 @@
 import type { EbstBackup, EbstConfig } from "./ebst";
+import { companionHeaders, companionRefused } from "./companion.ts";
 import type { Rule } from "./ruleset";
 import type { SkillKey } from "./reference/types";
 
@@ -150,6 +151,8 @@ export interface Settings {
   check_updates: boolean;
   /** Open Divine Pulse when Eden or FE3H Recomp starts. */
   launch_with_game: boolean;
+  /** Phone companion: also listen on the local network for paired phones (applies after a restart). */
+  companion?: boolean;
   /** The version whose banner was dismissed (e.g. "1.4.4"); save "" to clear it. */
   update_dismissed: string | null;
   /** Older automatic snapshots of the save folder to keep (0: none are taken automatically). */
@@ -198,7 +201,7 @@ export interface SaveBackupStatus {
   saves: SaveFolderBackups[];
 }
 
-export type SettingsInput = Partial<Pick<Settings, "max_recordings" | "window_mode" | "memory_reader" | "duplicate_battles" | "check_updates" | "launch_with_game" | "update_dismissed" | "save_backups">> & { save_folder?: string };
+export type SettingsInput = Partial<Pick<Settings, "max_recordings" | "window_mode" | "memory_reader" | "duplicate_battles" | "check_updates" | "launch_with_game" | "companion" | "update_dismissed" | "save_backups">> & { save_folder?: string };
 
 /** The startup check for a newer release (GET /api/update, SSE `update`). */
 export interface UpdateStatus {
@@ -726,13 +729,14 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   try {
     res = await fetch(`/api${path}`, {
       method,
-      headers: body === undefined ? undefined : { "Content-Type": "application/json" },
+      headers: { ...companionHeaders(), ...(body === undefined ? {} : { "Content-Type": "application/json" }) },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
     throw new ApiError(UNREACHABLE);
   }
   if (!res.ok) {
+    companionRefused(res.status);
     let data: unknown = null;
     try {
       data = await res.json();
@@ -754,6 +758,19 @@ export interface DeletedRun {
   deleted_at: string;
   unit_count: number;
   battle_count: number;
+}
+
+/** Settings → General → Phone companion (GET /api/companion). */
+export interface CompanionStatus {
+  enabled: boolean;
+  /** Listening on the local network now (it starts with the app, so turning it on applies after a restart). */
+  listening: boolean;
+  /** What to open on the phone: http://192.168.x.y:port. */
+  address: string | null;
+  /** Why it isn't listening although it is on. */
+  error: string | null;
+  code_active: boolean;
+  devices: { id: string; name: string; paired: string }[];
 }
 
 export const api = {
@@ -838,6 +855,10 @@ export const api = {
   restoreBattles: (runId: string, ids: string[]) => request<DuplicateGroups>("POST", `/runs/${enc(runId)}/battles/restore`, { ids }),
   checkMemory: () => request<{ ok: boolean; message: string }>("GET", "/memory/check"),
   about: () => request<About>("GET", "/about"),
+  companion: () => request<CompanionStatus>("GET", "/companion"),
+  companionCode: () => request<{ code: string; seconds: number }>("POST", "/companion/code"),
+  companionUnpair: (id: string) => request<null>("DELETE", `/companion/devices/${enc(id)}`),
+  companionPair: (code: string, name: string) => request<{ token: string }>("POST", "/companion/pair", { code, name }),
   openDataFolder: () => request<void>("POST", "/about/open-data-folder"),
   /** Settings → About → Copy problem report: version, platform, what the tracker found and recent log warnings, with
    * the home folder and user name hidden. The app sends it nowhere. */

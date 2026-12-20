@@ -13,6 +13,7 @@ from .infrastructure.events import EventBus
 from .infrastructure.game_assets_import import GameAssetsImport
 from .infrastructure.storage_usage import DataFolderMeter
 from .infrastructure.json_files import take_notices
+from .infrastructure.companion import Companion
 from .infrastructure.launch_with_game import LaunchWithGame
 from .gamemem.recorder import BattleRecorder
 from .infrastructure.paths import BONUSES_FILE
@@ -37,6 +38,7 @@ class AppRuntime(RuntimeView):
     updates: UpdateCheck = field(kw_only=True)
     save_backups: SaveBackups = field(kw_only=True)
     launch_with_game: LaunchWithGame = field(kw_only=True)
+    companion: Companion = field(kw_only=True)
 
     def close(self) -> None:
         try:
@@ -86,4 +88,5 @@ def build_runtime(data_dir: Path, settings: SettingsStore | None = None) -> AppR
     )
     return AppRuntime(operations, events, settings, runs, battles, scanner,
                       game_import=GameAssetsImport(settings, events), updates=updates, save_backups=save_backups,
-                      launch_with_game=launch_with_game, take_notices=take_notices)
+                      launch_with_game=launch_with_game, take_notices=take_notices,
+                      companion=Companion(settings, settings.path.parent / "companion.json"))

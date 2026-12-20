@@ -1,0 +1,104 @@
+"""Phone companion routes, and which reads a paired phone may make.
+
+Every `GET` route is in exactly one group (tests/test_companion.py fails when a new one isn't):
+
+- COMPANION_READS: the run and the game as played, and what the app needs to start (settings and the game files'
+  status, without anything of the PC). A paired phone may read these, and nothing else.
+- PC_READS: what describes the PC (folders, disks, the install). Never for a phone.
+- DOWNLOADS: whole-run files. Not for a phone at first.
+
+A route in no group is refused to a phone, which is the safe default.
+"""
+
+from __future__ import annotations
+
+import re
+from typing import Protocol
+
+from fastapi import APIRouter, HTTPException, Request
+from pydantic import Field
+
+from .inputs import Body
+
+
+class CompanionAccess(Protocol):
+    """What the routes and the request checks need of the companion (infrastructure/companion.py)."""
+
+    address: str | None
+    error: str | None
+
+    @property
+    def enabled(self) -> bool: ...
+    def token_ok(self, token: str | None) -> bool: ...
+    def new_code(self) -> dict: ...
+    def pair(self, code: str, name: str) -> str | None: ...
+    def revoke(self, device_id: str) -> bool: ...
+    def status(self) -> dict: ...
+
+
+COMPANION_READS = frozenset({
+    "/api/runs", "/api/runs/{run_id}/units", "/api/runs/{run_id}/plans", "/api/runs/{run_id}/ebst",
+    "/api/runs/{run_id}/ruleset", "/api/battle", "/api/runs/{run_id}/battles", "/api/battles/records", "/api/auto",
+    "/api/events", "/api/health",
+    # The app needs these to start; a phone gets them without the PC's folders and window (api.py).
+    "/api/settings", "/api/game-assets/status",
+})
+PC_READS = frozenset({
+    "/api/about", "/api/report", "/api/save-backups", "/api/storage", "/api/game-assets/suggestions", "/api/memory/check", "/api/update", "/api/runs/deleted", "/api/companion",
+})
+DOWNLOADS = frozenset({
+    "/api/runs/{run_id}/export", "/api/runs/{run_id}/battles/export", "/api/runs/{run_id}/battles/duplicates",
+    "/api/backup",
+})
+#: The header a paired device sends its token in (never a cookie: another site open on the phone could make the
+#: browser send one).
+TOKEN_HEADER = b"x-divine-pulse-token"
+#: The one route an unpaired phone may call.
+PAIR_PATH = "/api/companion/pair"
+
+_PATTERNS = [re.compile("^" + re.sub(r"\\\{[a-z_]+\\\}", "[^/]+", re.escape(p)) + "$") for p in COMPANION_READS]
+
+
+def companion_may_read(path: str) -> bool:
+    return any(p.match(path) for p in _PATTERNS)
+
+
+router = APIRouter(prefix="/api/companion")
+
+
+class PairIn(Body):
+    code: str = Field(min_length=1, max_length=12)
+    name: str = Field("", max_length=40)
+
+
+def _companion(request: Request) -> CompanionAccess:
+    return request.app.state.runtime.companion
+
+
+@router.get("")
+def companion_status(request: Request) -> dict:
+    return _companion(request).status()
+
+
+@router.post("/code")
+def companion_code(request: Request) -> dict:
+    companion = _companion(request)
+    if not companion.enabled:
+        raise HTTPException(409, "Turn on Phone companion first.")
+    if companion.address is None:
+        raise HTTPException(409, companion.error or "Phone companion starts listening after a restart.")
+    return companion.new_code()
+
+
+@router.delete("/devices/{device_id}")
+def companion_revoke(device_id: str, request: Request) -> None:
+    if not _companion(request).revoke(device_id):
+        raise HTTPException(404, "That device isn't paired.")
+
+
+@router.post("/pair")
+def companion_pair(body: PairIn, request: Request) -> dict:
+    token = _companion(request).pair(body.code, body.name)
+    if token is None:
+        raise HTTPException(403, "That code isn't right, or it has run out. Make a new one on the PC.")
+    return {"token": token}

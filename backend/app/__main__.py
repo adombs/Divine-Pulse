@@ -19,6 +19,7 @@ from logging.handlers import RotatingFileHandler
 from . import __version__
 from .config import DATA_DIR, FROZEN, SettingsStore
 from .domain.settings import DEFAULT_PORT
+from .infrastructure.companion import Companion, lan_address
 from .infrastructure.installation import NO, YES
 from .system import error_box, platform, wait_for_exit
 
@@ -83,6 +84,46 @@ def _port_free(port: int) -> bool:
             return True
         except OSError:
             return False
+
+
+def _listen(host: str, port: int) -> socket.socket:
+    """A listening socket for the server, set up as uvicorn sets up its own."""
+    sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    try:
+        if platform.current().PORT_CHECK_REUSES_ADDRESS:
+            sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        sock.bind((host, port))
+    except OSError:
+        sock.close()
+        raise
+    sock.set_inheritable(True)
+    return sock
+
+
+def _companion_sockets(companion: Companion, port: int) -> list[socket.socket] | None:
+    """With Phone companion on: a loopback socket and one on the PC's local network address, for the one server. None
+    (loopback only, as usual) when the setting is off or the network side can't listen; then `companion.error` says
+    why, for the Settings row."""
+    if not companion.enabled:
+        return None
+    address = lan_address()
+    if address is None:
+        companion.error = "This PC isn't on a local network."
+        return None
+    try:
+        lan = _listen(address, port)
+    except OSError as exc:
+        companion.error = f"Couldn't listen on {address}:{port} ({exc.strerror or exc})."
+        return None
+    try:
+        local = _listen(HOST, port)
+    except OSError as exc:
+        lan.close()
+        companion.error = f"Couldn't listen on port {port} ({exc.strerror or exc})."
+        return None
+    companion.address, companion.port = address, port
+    log.info("Phone companion listening on http://%s:%d", address, port)
+    return [local, lan]
 
 
 def _any_free_port() -> int:
@@ -162,7 +203,9 @@ def main() -> None:
     server = uvicorn.Server(
         uvicorn.Config(app, host=HOST, port=settings.get().port, log_config=None, timeout_graceful_shutdown=2)
     )
-    thread = threading.Thread(target=server.run, name="uvicorn", daemon=True)
+    # Phone companion: the same server also listens on the local network address (loopback works as ever if it can't).
+    sockets = _companion_sockets(app.state.runtime.companion, settings.get().port)
+    thread = threading.Thread(target=server.run, kwargs={"sockets": sockets}, name="uvicorn", daemon=True)
     thread.start()
     for _ in range(150):
         if server.started or not thread.is_alive():

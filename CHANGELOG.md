@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Phone companion**: Settings → General → Phone companion lets a phone or tablet on the same Wi-Fi open Divine Pulse beside the game. It is off until you turn it on and listens on your network after a restart; a phone pairs with a six-digit code from the PC, then can look at your runs, units and the live battle, while changes stay on the PC. Paired devices can be unpaired there.
 - When one part of a page fails, only that part says so: a section, a battle's tab or a window shows Try again and Copy details (the version and the error, for a bug report) in its own space, and the rest of the page keeps working.
 - Export Team opens for every run again: a run with a fallen unit could replace the page with "Something went wrong".
 - Before battle, Compare units, See how they fell and Recruitment on the Roster open already filled in, without reading the run's battles again each time. If the battles can't be read, they say so with Try again instead of showing wrong figures.
