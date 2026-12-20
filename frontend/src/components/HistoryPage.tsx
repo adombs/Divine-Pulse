@@ -55,6 +55,7 @@ export function HistoryPage({ runId, live, version, units, part2, route, onOpenR
       <PageHeader title="History" actions={<ChronicleButton battles={battles} units={units} onOpen={(b) => onOpenRecording(history?.find((h) => h.id === b.id) ?? b)} />} />
       <StatsTab
         history={battles}
+        runId={runId}
         onStats={() => setStats("characters")}
         roster={units}
         part2={part2}

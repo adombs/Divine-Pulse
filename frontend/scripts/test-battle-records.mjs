@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { clearStanding, personalBests, recordKey } from "../src/battleRecords.ts";
+import { clearStanding, personalBests, recordKey, runBests } from "../src/battleRecords.ts";
 import { nextChapterClears } from "../src/nextChapter.ts";
 
 let n = 0;
@@ -45,6 +45,32 @@ test("how a clear stands against the others", () => {
   // A first clear, and a battle whose scenario wasn't read.
   assert.deepEqual(clearStanding(records, { id: "x", scenario: 9, turn: 3, seconds: 10 }), { bestTurns: null, bestTime: null, recordTurns: true, recordTime: true });
   assert.equal(clearStanding(records, { id: "x", scenario: null, turn: 3, seconds: 10 }), null);
+});
+
+test("this run's battles in the order it fought them, its clear beside the best", () => {
+  n = 0;
+  const records = [
+    clear("old", 5, 9, 900), clear("old", 3, 7, 800),
+    clear("mine", 5, 10, 700), clear("mine", 3, 6, 1000), clear("mine", 5, 8, 950),
+    clear("mine", 8, 12, 1200), // cleared only once anywhere: left out
+    clear("old", 4, 5, 400), // not fought this run: left out
+  ];
+  const rows = runBests(records, "mine");
+  assert.deepEqual(rows.map((r) => r.key), ["5:", "3:"], "in the order this run first cleared them");
+  const [five, three] = rows;
+  assert.equal(five.mine.battle_id, "b5", "this run's fewest turns");
+  assert.equal(five.record, true);
+  assert.equal(five.fastest.battle_id, "b3", "the fastest stays every run's");
+  assert.equal(five.clears, 3);
+  assert.equal(three.mine.turn, 6);
+  assert.equal(three.record, true);
+  // Another run holding the record.
+  const other = runBests([clear("old", 3, 4, 500), clear("mine", 3, 6, 400)], "mine");
+  assert.equal(other[0].record, false);
+  assert.equal(other[0].fewestTurns.run_id, "old");
+  // A battle cleared twice in this run alone counts; a run with no clears has none.
+  assert.equal(runBests([clear("mine", 2, 6, 400), clear("mine", 2, 5, 500)], "mine")[0].mine.turn, 5);
+  assert.deepEqual(runBests(records, "nobody"), []);
 });
 
 // The next chapter (nextChapter.ts), from the same records.
