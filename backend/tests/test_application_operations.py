@@ -79,6 +79,12 @@ class MemoryRuns:
         self.values[run_id] = run
         return list(rules)
 
+    def set_tags(self, run_id, tags):
+        run = self.get(run_id)
+        run.tags = list(tags)
+        self.values[run_id] = run
+        return list(tags)
+
     def set_plan(self, run_id, key, plan):
         run = self.get(run_id)
         run.plans[key] = plan
