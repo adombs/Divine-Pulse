@@ -5,6 +5,7 @@
 .compare-runs-picker label { display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.35rem 0.7rem; border: 1px solid var(--line); background: var(--paper-2); font: 0.95rem var(--ui); cursor: pointer; }
 .compare-runs-picker label.is-picked { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 9%, var(--paper)); }
 .compare-runs-picker label:has(input:disabled) { opacity: 0.55; cursor: not-allowed; }
+.compare-runs-picker label.compare-runs-tag { flex-basis: 100%; padding: 0; border: 0; background: none; font-weight: 600; cursor: default; }
 .compare-runs-picker label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
 .compare-runs-picker small { color: var(--ink-soft); }
 .compare-runs-result { display: flex; flex-direction: column; gap: 1.2rem; }

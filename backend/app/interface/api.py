@@ -34,6 +34,7 @@ from .inputs import (
     RestoreIn,
     RulesetIn,
     RunName,
+    RunTagsIn,
     SaveSnapshotIn,
     SettingsIn,
 )
@@ -233,6 +234,12 @@ def get_run_ruleset(run_id: str, request: Request) -> RulesetOut:
 def set_run_ruleset(run_id: str, body: RulesetIn, request: Request) -> RulesetOut:
     rules = [Rule(name=rule.name, description=rule.description, check=rule.check) for rule in body.rules]
     return RulesetOut(rules=_call(_state(request).operations.set_ruleset, run_id, rules))
+
+
+@router.put("/runs/{run_id}/tags")
+def set_run_tags(run_id: str, body: RunTagsIn, request: Request) -> RunTagsIn:
+    """Replace the run's tags; the answer is them as kept (trimmed, without repeats)."""
+    return RunTagsIn(tags=_call(_state(request).operations.set_run_tags, run_id, body.tags))
 
 
 @router.get("/runs/{run_id}/units")

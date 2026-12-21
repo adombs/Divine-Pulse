@@ -19,7 +19,7 @@ from ..domain.units import (
     PLAN_ABILITIES_MAX, PLAN_ARTS_MAX, PLAN_EQUIPMENT_MAX, PLAN_LIST_MAX, PLAN_NAME_LEN, PLAN_NOTES_LEN, SkillKey, SkillRank,
     MAX_MARKS, SupportRank, UnitMark,
 )
-from ..domain.runs import MAX_RULES, RULE_DESCRIPTION_LEN, RULE_NAME_LEN, RuleCheckId
+from ..domain.runs import MAX_RULES, MAX_TAGS, RULE_DESCRIPTION_LEN, RULE_NAME_LEN, TAG_LEN, RuleCheckId
 
 
 def _text(max_len: int, *, required: bool = True, what: str = "This"):
@@ -50,6 +50,12 @@ class GameDumpIn(Body):
 
 class RunName(Body):
     name: _text(60, what="Run name")  # type: ignore[valid-type]
+
+
+class RunTagsIn(Body):
+    """A run's tags, all of them: each cleaned like other text; repeats are dropped when kept."""
+
+    tags: list[_text(TAG_LEN, what="A tag")] = Field(max_length=MAX_TAGS)  # type: ignore[valid-type]
 
 
 class NewRun(RunName):

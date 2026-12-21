@@ -14,6 +14,7 @@ import { RunIcon } from "./ui";
 import { SpriteIndex, UnitSprite, spriteLayers, useSprites } from "./battle/mapIcons";
 import { chapterTitle } from "./battle/scenarios";
 import { RunProgressLine } from "./RunProgress";
+import { TagChips } from "./RunTags";
 import { SinceLastPlayed } from "./SinceLastPlayed";
 import { ToastState } from "./Toasts";
 import { fmtScore } from "../score";
@@ -188,6 +189,7 @@ function RunDetails({ run, sprites }: { run: RunSummary; sprites: SpriteIndex | 
         </span>
         {(chapter || !run.battle_count) && <span className="home-chapter">{chapter || "No battles yet"}</span>}
         <RunProgressLine run={run} />
+        <TagChips tags={run.tags} />
         <span className="home-facts">
           <span>
             <b>{run.unit_count}</b> {run.unit_count === 1 ? "unit" : "units"}

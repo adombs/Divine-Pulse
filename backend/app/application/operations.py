@@ -134,6 +134,7 @@ class BackendOperations:
             created_at=run.created_at,
             updated_at=run.updated_at,
             route=run.route,
+            tags=list(run.tags),
         )
 
     def rename_run(self, run_id: str, name: str) -> None:
@@ -220,6 +221,14 @@ class BackendOperations:
     def set_ruleset(self, run_id: str, rules: list[Rule]) -> list[Rule]:
         try:
             saved = self.runs.set_ruleset(run_id, rules)
+        except MissingRecord as exc:
+            raise RunMissing from exc
+        self.events.publish("runs_changed")
+        return saved
+
+    def set_run_tags(self, run_id: str, tags: list[str]) -> list[str]:
+        try:
+            saved = self.runs.set_tags(run_id, tags)
         except MissingRecord as exc:
             raise RunMissing from exc
         self.events.publish("runs_changed")
