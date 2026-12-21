@@ -2,9 +2,10 @@
  * The battle's log, on the Overview: one chronology of everything that happened, undone actions included, with a row
  * where each Divine Pulse was used, as a list or the timelines as a tree. The picker in the corner jumps to where a
  * Divine Pulse was used; it never changes what the log shows. Another picker follows one unit: only the rows it took
- * part in (logUnit.ts), as a list. Picking a row sends the replay there.
+ * part in (logUnit.ts), as a list. Picking a row sends the replay there. Copy as text puts the whole log, the open
+ * turn or the followed unit's rows on the clipboard (logText.ts).
  */
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { readKeptOne, useKept } from "../../keptChoices";
 import type { Battle } from "../../api";
 import { Section } from "../layout";
@@ -14,6 +15,8 @@ import { Item, timelineColumns } from "./model";
 import { ItemList, useBattleNav } from "./parts";
 import { logPeople, unitRows, type LogPerson } from "./logUnit";
 import { Timelines } from "./Timelines";
+import { logAsText, openTurn, type LogTextFormat } from "./logText";
+import { battleName } from "./scenarios";
 
 interface Props {
   battle: Battle;
@@ -85,6 +88,15 @@ export function LogView({ battle, items: timeline, shown, current, onSelect, pul
       ) : (
         <ItemList items={rows} current={current} live={battle.active} empty={followed ? "Nothing logged for this unit yet." : "Nothing logged yet."} onSelect={onSelect} bookmarks={bookmarks} onBookmark={onBookmark} />
       )}
+      <div className="log-footer">
+        <CopyLogPicker
+          title={battleName(battle).title}
+          all={shown}
+          rows={rows}
+          turn={openTurn(shown, current)}
+          followed={followed ? choices.find((c) => c.id === followed)?.name ?? null : null}
+        />
+      </div>
     </Section>
   );
 }
@@ -98,6 +110,55 @@ function FollowPicker({ choices, value, onChange }: { choices: LogPerson[]; valu
       <option value="">Everyone</option>
       {army.length > 0 && <optgroup label="Your army">{army.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</optgroup>}
       {others.length > 0 && <optgroup label="Others">{others.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</optgroup>}
+    </select>
+  );
+}
+
+type CopyScope = "all" | "turn" | "unit";
+
+/** Copies the log as text: the whole log, the open turn or the followed unit's rows, plain or as Markdown. Like the
+ * Divine Pulse picker it keeps no value; its first line says when the copy is done. */
+function CopyLogPicker({ title, all, rows, turn, followed }: { title: string; all: Item[]; rows: Item[]; turn: number | null; followed: string | null }) {
+  const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
+  const timer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const copy = async (scope: CopyScope, format: LogTextFormat) => {
+    const text =
+      scope === "unit" ? logAsText(rows, format, { title: `${title}: ${followed}` })
+      : scope === "turn" ? logAsText(all, format, { title: `${title}: turn ${turn}`, turn })
+      : logAsText(all, format, { title });
+    try {
+      await navigator.clipboard.writeText(text);
+      setState("copied");
+    } catch {
+      setState("failed");
+    }
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => setState("idle"), 2000);
+  };
+  const scopes: [CopyScope, string][] = [
+    ["all", "The whole log"],
+    ...(turn != null ? [["turn", `Turn ${turn}`] as [CopyScope, string]] : []),
+    ...(followed ? [["unit", `${followed}'s rows`] as [CopyScope, string]] : []),
+  ];
+  return (
+    <select
+      className="log-copy"
+      aria-label="Copy the log as text"
+      value=""
+      disabled={!all.some((r) => !r.heading)}
+      onChange={(e) => {
+        const [scope, format] = e.target.value.split(":") as [CopyScope, LogTextFormat];
+        if (scope) copy(scope, format);
+      }}
+    >
+      <option value="">{state === "copied" ? "Copied" : state === "failed" ? "Couldn't copy" : "Copy as text…"}</option>
+      <optgroup label="Plain text">
+        {scopes.map(([s, label]) => <option key={s} value={`${s}:text`}>{label}</option>)}
+      </optgroup>
+      <optgroup label="Markdown, for forums and Discord">
+        {scopes.map(([s, label]) => <option key={s} value={`${s}:markdown`}>{label}</option>)}
+      </optgroup>
     </select>
   );
 }

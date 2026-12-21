@@ -958,8 +958,9 @@ code.path { word-break: break-all; font-size: 0.9rem; }
 .overview-cards { grid-area: cards; overflow: visible; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0.5rem 1.1rem; align-items: start; }
 .overview-log .sec-head { position: sticky; top: 0; z-index: 1; background-color: var(--paper); }
 .overview-log .sec-head-right { min-width: 0; }
+.log-footer { display: flex; justify-content: flex-end; margin-top: 0.4rem; }
 .log-tools { display: inline-flex; align-items: center; gap: 0.4rem; min-width: 0; }
-.log-pulse, .log-follow { min-width: 0; padding: 0.1rem 0.35rem; font-size: 0.8rem; line-height: 1.2; text-overflow: ellipsis; }
+.log-pulse, .log-follow, .log-copy { min-width: 0; padding: 0.1rem 0.35rem; font-size: 0.8rem; line-height: 1.2; text-overflow: ellipsis; }
 .log-tools .segmented { flex: none; flex-wrap: nowrap; }
 .log-tools .segmented.mini button { padding: 0.05rem 0.45rem; font-size: 0.85rem; line-height: 1.2; }
 /* The tree fills the log column, under its header. */

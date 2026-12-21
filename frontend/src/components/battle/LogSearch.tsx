@@ -61,12 +61,12 @@ export function LogSearchSection({ battles }: { battles: readonly Battle[] }) {
                 <button
                   type="button"
                   className="link-btn log-search-hit"
-                  title="Open the battle's replay at this moment"
-                  onClick={() => nav.go({ page: "battle", id: hit.battle.id, moment: hit.key })}
+                  title={hit.note ? "Open the battle" : "Open the battle's replay at this moment"}
+                  onClick={() => nav.go(hit.note ? { page: "battle", id: hit.battle.id } : { page: "battle", id: hit.battle.id, moment: hit.key })}
                 >
                   <span className="log-search-where">
                     <b>{battleName(hit.battle).title}</b>
-                    <span className="muted small">{new Date(hit.battle.started_at).toLocaleDateString()} · {hit.turn !== null ? `Turn ${hit.turn}` : "Before turn 1"} · {clock(hit.t)}</span>
+                    <span className="muted small">{new Date(hit.battle.started_at).toLocaleDateString()} · {hit.note ? "Your note" : `${hit.turn !== null ? `Turn ${hit.turn}` : "Before turn 1"} · ${clock(hit.t)}`}</span>
                   </span>
                   <span className="log-search-text">{hit.text}{hit.undone && <span className="muted small"> (undone by Divine Pulse)</span>}</span>
                 </button>

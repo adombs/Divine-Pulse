@@ -57,7 +57,7 @@ test("the sheet lists every page key and names the platform's keys", () => {
   for (const page of ["Roster", "Battle", "History", "Archive", "Supports", "Runs"]) assert.ok(anywhere.includes(`Go to ${page}`));
   assert.deepEqual(pc[0].lines.find((l) => l.what.startsWith("Search characters")).keys, [["Ctrl", "K"]]);
   assert.deepEqual(mac[0].lines.find((l) => l.what.startsWith("Search characters")).keys, [["⌘", "K"]]);
-  assert.deepEqual(pc.map((g) => g.title), ["Anywhere", "Roster", "History"]);
+  assert.deepEqual(pc.map((g) => g.title), ["Anywhere", "Roster", "History", "Battle replay"]);
 });
 
 test("the ? sheet lists the Roster's window keys", () => {

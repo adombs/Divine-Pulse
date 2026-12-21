@@ -6,7 +6,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from collections.abc import Callable
 
-from ..domain.battle import MAX_BOOKMARKS, Battle, BattleBookmark
+from ..domain.battle import MAX_BOOKMARKS, MAX_NOTE, Battle, BattleBookmark
 from pathlib import Path
 from typing import Any
 from uuid import uuid4
@@ -134,6 +134,7 @@ class BackendOperations:
             created_at=run.created_at,
             updated_at=run.updated_at,
             route=run.route,
+            tags=list(run.tags),
         )
 
     def rename_run(self, run_id: str, name: str) -> None:
@@ -220,6 +221,14 @@ class BackendOperations:
     def set_ruleset(self, run_id: str, rules: list[Rule]) -> list[Rule]:
         try:
             saved = self.runs.set_ruleset(run_id, rules)
+        except MissingRecord as exc:
+            raise RunMissing from exc
+        self.events.publish("runs_changed")
+        return saved
+
+    def set_run_tags(self, run_id: str, tags: list[str]) -> list[str]:
+        try:
+            saved = self.runs.set_tags(run_id, tags)
         except MissingRecord as exc:
             raise RunMissing from exc
         self.events.publish("runs_changed")
@@ -386,6 +395,18 @@ class BackendOperations:
         kept = sorted(by_key.values(), key=lambda b: b.t)[:MAX_BOOKMARKS]
         try:
             saved = self.battles.set_bookmarks(run_id, battle_id, kept)
+        except MissingRecord as exc:
+            raise BattleMissing from exc
+        self._history_changed()
+        return saved
+
+    def set_note(self, run_id: str, battle_id: str, note: str) -> str | None:
+        """Set a recorded battle's note, its spaces tidied line by line and blank lines dropped; an empty one clears it."""
+        self._require_run(run_id)
+        lines = [" ".join(line.split()) for line in note.splitlines()]
+        tidied = "\n".join(line for line in lines if line)[:MAX_NOTE] or None
+        try:
+            saved = self.battles.set_note(run_id, battle_id, tidied)
         except MissingRecord as exc:
             raise BattleMissing from exc
         self._history_changed()

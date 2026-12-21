@@ -18,7 +18,7 @@ from ..domain.runs import MAIN_SCENARIOS, BestUnit, ChapterRef, DeletedRun, RunS
 from ..domain.membership import on_roster
 from ..domain.text import normalize
 from ..domain.units import Unit, UnitPlan, byleth_look, now
-from ..domain.runs import RosterSnapshot, Rule, Run, snapshot_roster
+from ..domain.runs import RosterSnapshot, Rule, Run, clean_tags, snapshot_roster
 from ..domain.saves import Place, SaveFingerprint, SaveLineage, record
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -197,6 +197,7 @@ class RunStore:
                     created_at=r.created_at,
                     updated_at=r.updated_at,
                     route=r.route,
+                    tags=list(r.tags),
                     **self._battle_facts(r),
                 )
                 for r in runs
@@ -443,6 +444,14 @@ class RunStore:
             self._save(run)
             return [rule.model_copy() for rule in run.ruleset]
 
+    def set_tags(self, run_id: str, tags: list[str]) -> list[str]:
+        """Replace the run's tags, in one locked save."""
+        with self._lock:
+            run = self.get(run_id)
+            run.tags = clean_tags(tags)
+            self._save(run)
+            return list(run.tags)
+
 
 class BattleStore:
     """Finished battles, one JSON list per run in data/battles/<run id>.json (newest last)."""
@@ -504,15 +513,24 @@ class BattleStore:
 
     def set_bookmarks(self, run_id: str, battle_id: str, bookmarks: list[BattleBookmark]) -> list[BattleBookmark]:
         """Replace a recorded battle's bookmarks; raises NotFound when the run has no such battle."""
+        self._update_battle(run_id, battle_id, {"bookmarks": bookmarks})
+        return bookmarks
+
+    def set_note(self, run_id: str, battle_id: str, note: str | None) -> str | None:
+        """Set or clear (None) a recorded battle's note; raises NotFound when the run has no such battle."""
+        self._update_battle(run_id, battle_id, {"note": note})
+        return note
+
+    def _update_battle(self, run_id: str, battle_id: str, update: dict) -> None:
+        """Change fields of one recorded battle, leaving the rest of it and the other battles as they are."""
         with self._lock:
             path = self._path(run_id)
             battles = read_with_backup(path, decode_battles) if path.exists() else []
             at = next((i for i, b in enumerate(battles) if b.id == battle_id), None)
             if at is None:
                 raise NotFound(battle_id)
-            battles[at] = battles[at].model_copy(update={"bookmarks": bookmarks})
+            battles[at] = battles[at].model_copy(update=update)
             self._write(path, battles)
-        return bookmarks
 
     # Copies of a battle the user (or "keep best") set aside, in data/battles/<run id>.discarded.json.
 

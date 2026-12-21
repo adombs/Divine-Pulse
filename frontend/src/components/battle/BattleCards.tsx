@@ -2,6 +2,7 @@
  * The run's battles as cards, newest first: the latest few inline, every one (searchable, filterable) in a window.
  * Each card shows the map as it ended beside the result and the key numbers.
  */
+import { noteOf } from "./BattleNote";
 import { CONCEPT_ICON } from "../../icons/concepts";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { Battle, Unit } from "../../api";
@@ -296,6 +297,7 @@ function BattleCard({
             {name.title}
           </button>
         </h3>
+        {noteOf(b) && <p className="bc-note" title={noteOf(b)!}>{noteOf(b)}</p>}
         <p className="bc-meta">
           {name.place && <span>{name.place}</span>}
           <time className="bc-date" dateTime={b.started_at}>{shortDate(b.started_at)}</time>

@@ -262,6 +262,8 @@ class BattleBookmark(BaseModel):
 
 
 MAX_BOOKMARKS = 100
+# A recorded battle's note: a line or two of the player's own about the battle as a whole.
+MAX_NOTE = 500
 
 
 class MapStep(BaseModel):
@@ -526,6 +528,8 @@ class Battle(BaseModel):
     outlook_at: dict | None = None
     # Moments the player bookmarked in the log, in the order they happen.
     bookmarks: list[BattleBookmark] = Field(default_factory=list)
+    # The player's note on the battle as a whole ("Lost Leonie to the archer on the bridge"); None: no note.
+    note: str | None = Field(None, max_length=MAX_NOTE)
 
     def seconds(self, at: datetime | None = None) -> float:
         end = self.ended_at or at or now()

@@ -1,0 +1,14 @@
+/* The replay bar's moments (replay.tsx, replayMoments.ts): previous and next moment around the kind picked, and the
+   timeline's marks for falls and level-ups. The marks are wider than a step's notch and set off by a gap, so they
+   read apart from the phase colours without relying on hue: a fall in the ink colour, a level-up in gold. */
+.replay-moments { display: flex; align-items: center; gap: 0.2rem; flex: none; }
+.replay-moments-kind { height: 1.9rem; max-width: 9rem; padding: 0 0.4rem; font-size: 0.85rem; }
+.notched .notch.fall, .notched .notch.level { top: 0; bottom: 0; width: 3px; transform: translateX(-1.5px); opacity: 1; box-shadow: 0 0 0 1px var(--bar-bg); z-index: 1; }
+.notched .notch.fall { background: var(--ink); }
+.notched .notch.level { background: #e8b64c; }
+@media (forced-colors: active) {
+  .notched .notch.fall, .notched .notch.level { background: Highlight; forced-color-adjust: none; }
+}
+@media (max-width: 720px) {
+  .replay-bar { flex-wrap: wrap; }
+}

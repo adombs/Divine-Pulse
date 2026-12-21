@@ -32,6 +32,8 @@ export interface RunSummary {
   name: string;
   unit_count: number;
   route: RunRoute | null;
+  /** Short labels the player gave the run (Maddening, Ironman…); none on runs from before tags. */
+  tags?: string[];
   created_at: string;
   updated_at: string;
   /** Finished battles. */
@@ -646,6 +648,8 @@ export interface Battle {
   trend: TrendPoint[];
   /** Moments the player bookmarked, in time order (absent from older battles). */
   bookmarks?: BattleBookmark[];
+  /** The player's note on the battle as a whole; absent or null: none. */
+  note?: string | null;
   active: boolean;
   seconds: number;
   level_ups: number;
@@ -763,6 +767,7 @@ export const api = {
   createRun: (name: string, copyFrom?: string) =>
     request<RunSummary>("POST", "/runs", copyFrom ? { name, copy_from: copyFrom } : { name }),
   renameRun: (id: string, name: string) => request<void>("PATCH", `/runs/${enc(id)}`, { name }),
+  setRunTags: (id: string, tags: string[]) => request<{ tags: string[] }>("PUT", `/runs/${enc(id)}/tags`, { tags }),
   /** `entry` is where the run went in Deleted runs: restoreRun(entry) undoes the delete. */
   deleteRun: (id: string) => request<{ entry: string }>("DELETE", `/runs/${enc(id)}`),
   deletedRuns: () => request<DeletedRun[]>("GET", "/runs/deleted"),
@@ -830,6 +835,9 @@ export const api = {
   discardBattles: (runId: string, ids: string[]) => request<{ removed: number }>("POST", `/runs/${enc(runId)}/battles/discard`, { ids }),
   setBookmarks: (runId: string, id: string, bookmarks: BattleBookmark[]) =>
     request<{ bookmarks: BattleBookmark[] }>("PUT", `/runs/${enc(runId)}/battles/${enc(id)}/bookmarks`, { bookmarks }),
+  /** Sets a recorded battle's note; an empty one clears it. */
+  setNote: (runId: string, id: string, note: string) =>
+    request<{ note: string | null }>("PUT", `/runs/${enc(runId)}/battles/${enc(id)}/note`, { note }),
   deleteBattle: (runId: string, id: string) => request<void>("DELETE", `/runs/${enc(runId)}/battles/${enc(id)}`),
   duplicateBattles: (runId: string) => request<DuplicateGroups>("GET", `/runs/${enc(runId)}/battles/duplicates`),
   resolveDuplicates: (runId: string, keep: string, discard: string[]) =>

@@ -16,6 +16,9 @@ import { CompareRuns } from "./battle/CompareRuns";
 import { RunTransfer } from "./RunTransfer";
 import { RulesetSection } from "./Ruleset";
 import { carriesFiles } from "../fileDrop";
+import { readKeptName, useKept } from "../keptChoices";
+import { runsWithTag, tagsInUse } from "../runTags";
+import { RunTagsEditor, TagChips, TagFilter } from "./RunTags";
 import "./runs.css";
 
 interface Props {
@@ -38,6 +41,10 @@ export function Runs({ runs, activeRunId, onActivate, toasts, battleVersion }: P
   const [comparing, setComparing] = useState(false);
   const [dropped, setDropped] = useState<File | null>(null);
   const [dragging, setDragging] = useState(false);
+  // The Tag filter, kept between visits; a tag no run carries any more lists every run.
+  const [keptTag, setTag] = useKept("divine-pulse-runs-tag", readKeptName);
+  const tag = tagsInUse(runs).find((t) => t.toLowerCase() === keptTag.toLowerCase()) ?? null;
+  const shown = runsWithTag(runs, tag);
 
   // A file dragged anywhere over the window imports it, unless a window is already open over the page.
   useEffect(() => {
@@ -133,24 +140,29 @@ export function Runs({ runs, activeRunId, onActivate, toasts, battleVersion }: P
         {runs.length === 0 ? (
           <EmptyState title="No runs yet">Name your playthrough above to create it.</EmptyState>
         ) : (
-          <RowList>
-            {runs.map((r) => (
-              <ListRow
-                key={r.id}
-                selected={r.id === current?.id}
-                onClick={() => nav.go({ page: "runs", id: r.id })}
-                lead={<span className="runs-list-lead"><RunIcon route={r.route} />{r.id === activeRunId && <StatusChip tone="good">Active</StatusChip>}</span>}
-                title={r.name}
-                facts={
-                  <>
-                    <span>{plural(r.unit_count, "unit")}</span>
-                    <span>updated {new Date(r.updated_at).toLocaleDateString()}</span>
-                    <RunProgressLine run={r} />
-                  </>
-                }
-              />
-            ))}
-          </RowList>
+          <>
+          <TagFilter runs={runs} value={tag} onChange={(t) => setTag(t ?? "")} />
+          {shown.length === 0 && <p className="muted">No run has the tag {tag}.</p>}
+            <RowList>
+              {shown.map((r) => (
+                <ListRow
+                  key={r.id}
+                  selected={r.id === current?.id}
+                  onClick={() => nav.go({ page: "runs", id: r.id })}
+                  lead={<span className="runs-list-lead"><RunIcon route={r.route} />{r.id === activeRunId && <StatusChip tone="good">Active</StatusChip>}</span>}
+                  title={r.name}
+                  facts={
+                    <>
+                      <span>{plural(r.unit_count, "unit")}</span>
+                      <span>updated {new Date(r.updated_at).toLocaleDateString()}</span>
+                      <RunProgressLine run={r} />
+                      <TagChips tags={r.tags} />
+                    </>
+                  }
+                />
+              ))}
+            </RowList>
+          </>
         )}
         <DeletedRuns runs={runs} toasts={toasts} />
       </MasterDetail>
@@ -377,6 +389,7 @@ function RunCard({ run, runs, active, onActivate, toasts, battleVersion }: { run
           {renameError && <span className="field-hint error">{renameError}</span>}
         </form>
       ) : null}
+      <RunTagsEditor run={run} runs={runs} toasts={toasts} />
       <RulesetSection run={run} toasts={toasts} battles={battles} units={units} active={active} />
       <section className="block runs-battle-overview">
         <div className="sec-head"><h2>Battles</h2></div>

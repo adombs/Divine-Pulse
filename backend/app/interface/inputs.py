@@ -11,7 +11,7 @@ from typing import Annotated
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from ..domain.battle import BattleBookmark
+from ..domain.battle import MAX_NOTE, BattleBookmark
 from ..domain.text import clean_text
 from ..domain.settings import DuplicateBattles, MemoryReader, WindowMode
 from ..domain.ebst import OTHER_KEYS, EbstConfig, EbstType, Multiplier, MultiplierKey, ordered_others
@@ -19,7 +19,7 @@ from ..domain.units import (
     PLAN_ABILITIES_MAX, PLAN_ARTS_MAX, PLAN_EQUIPMENT_MAX, PLAN_LIST_MAX, PLAN_NAME_LEN, PLAN_NOTES_LEN, SkillKey, SkillRank,
     MAX_MARKS, SupportRank, UnitMark,
 )
-from ..domain.runs import MAX_RULES, RULE_DESCRIPTION_LEN, RULE_NAME_LEN, RuleCheckId
+from ..domain.runs import MAX_RULES, MAX_TAGS, RULE_DESCRIPTION_LEN, RULE_NAME_LEN, TAG_LEN, RuleCheckId
 
 
 def _text(max_len: int, *, required: bool = True, what: str = "This"):
@@ -52,6 +52,12 @@ class RunName(Body):
     name: _text(60, what="Run name")  # type: ignore[valid-type]
 
 
+class RunTagsIn(Body):
+    """A run's tags, all of them: each cleaned like other text; repeats are dropped when kept."""
+
+    tags: list[_text(TAG_LEN, what="A tag")] = Field(max_length=MAX_TAGS)  # type: ignore[valid-type]
+
+
 class NewRun(RunName):
     # Another run's ID, to start with its ruleset and plans.
     copy_from: str | None = None
@@ -76,6 +82,10 @@ class DuplicatesResolveIn(Body):
 
 class BookmarksIn(Body):
     bookmarks: list[BattleBookmark] = Field(max_length=500)
+
+
+class NoteIn(Body):
+    note: str = Field(max_length=MAX_NOTE)
 
 
 class RestoreIn(Body):
