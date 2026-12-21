@@ -71,6 +71,7 @@ unknown fields); 409 when a run name is taken.
 | `PUT /api/runs/{run_id}/plans/{key}` | Sets one character's plan; 422 when `key` isn't a character's key |
 | `GET /api/runs/{run_id}/ruleset` | `{rules}`: the run's challenge rules |
 | `PUT /api/runs/{run_id}/ruleset` | Replaces the rules and returns them |
+| `PUT /api/runs/{run_id}/tags` | `{tags}`: replaces the run's tags (at most 6, 24 characters each) and returns them as kept |
 | `GET /api/runs/{run_id}/battles` | The run's recorded battles, newest first |
 | `GET /api/runs/{run_id}/battles/export` | The run's battles, as a `divine-pulse-battles` file (version 1) |
 | `POST /api/runs/{run_id}/battles/import` | Adds battles from such a file; `{added, ids}` |

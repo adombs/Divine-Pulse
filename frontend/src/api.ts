@@ -33,6 +33,8 @@ export interface RunSummary {
   name: string;
   unit_count: number;
   route: RunRoute | null;
+  /** Short labels the player gave the run (Maddening, Ironman…); none on runs from before tags. */
+  tags?: string[];
   created_at: string;
   updated_at: string;
   /** Finished battles. */
@@ -778,6 +780,7 @@ export const api = {
   createRun: (name: string, copyFrom?: string) =>
     request<RunSummary>("POST", "/runs", copyFrom ? { name, copy_from: copyFrom } : { name }),
   renameRun: (id: string, name: string) => request<void>("PATCH", `/runs/${enc(id)}`, { name }),
+  setRunTags: (id: string, tags: string[]) => request<{ tags: string[] }>("PUT", `/runs/${enc(id)}/tags`, { tags }),
   /** `entry` is where the run went in Deleted runs: restoreRun(entry) undoes the delete. */
   deleteRun: (id: string) => request<{ entry: string }>("DELETE", `/runs/${enc(id)}`),
   deletedRuns: () => request<DeletedRun[]>("GET", "/runs/deleted"),
