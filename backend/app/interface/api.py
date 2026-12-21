@@ -28,11 +28,13 @@ from .inputs import (
     GameDumpIn,
     GameNspsIn,
     MarksIn,
+    NewRun,
+    NoteIn,
     PlanIn,
     RestoreIn,
     RulesetIn,
-    NewRun,
     RunName,
+    RunTagsIn,
     SaveSnapshotIn,
     SettingsIn,
 )
@@ -232,6 +234,12 @@ def get_run_ruleset(run_id: str, request: Request) -> RulesetOut:
 def set_run_ruleset(run_id: str, body: RulesetIn, request: Request) -> RulesetOut:
     rules = [Rule(name=rule.name, description=rule.description, check=rule.check) for rule in body.rules]
     return RulesetOut(rules=_call(_state(request).operations.set_ruleset, run_id, rules))
+
+
+@router.put("/runs/{run_id}/tags")
+def set_run_tags(run_id: str, body: RunTagsIn, request: Request) -> RunTagsIn:
+    """Replace the run's tags; the answer is them as kept (trimmed, without repeats)."""
+    return RunTagsIn(tags=_call(_state(request).operations.set_run_tags, run_id, body.tags))
 
 
 @router.get("/runs/{run_id}/units")
@@ -445,6 +453,11 @@ def restore_battles(run_id: str, body: RestoreIn, request: Request) -> dict:
 def set_bookmarks(run_id: str, battle_id: str, body: BookmarksIn, request: Request) -> dict:
     saved = _call(_state(request).operations.set_bookmarks, run_id, battle_id, body.bookmarks)
     return {"bookmarks": [b.model_dump() for b in saved]}
+
+
+@router.put("/runs/{run_id}/battles/{battle_id}/note")
+def set_note(run_id: str, battle_id: str, body: NoteIn, request: Request) -> dict:
+    return {"note": _call(_state(request).operations.set_note, run_id, battle_id, body.note)}
 
 
 @router.delete("/runs/{run_id}/battles/{battle_id}")

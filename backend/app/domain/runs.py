@@ -33,6 +33,23 @@ MAX_RULES = 40
 RULE_NAME_LEN = 60
 RULE_DESCRIPTION_LEN = 280
 
+# How many tags a run carries (Maddening, Ironman, Blind, one of the player's own), and how long each may be.
+MAX_TAGS = 6
+TAG_LEN = 24
+
+
+def clean_tags(tags: list[str]) -> list[str]:
+    """A run's tags as kept: whitespace collapsed, blanks dropped, the first spelling kept of tags that differ only in
+    case, at most MAX_TAGS. How long a tag may be is checked where tags come in (interface/inputs.py)."""
+    kept: list[str] = []
+    seen: set[str] = set()
+    for tag in tags:
+        tag = " ".join(tag.split())
+        if tag and tag.casefold() not in seen:
+            seen.add(tag.casefold())
+            kept.append(tag)
+    return kept[:MAX_TAGS]
+
 
 class RosterSnapshot(BaseModel):
     """A run's roster at one moment: every unit with everything the run holds for it, plans included."""
@@ -52,6 +69,8 @@ class Run(BaseModel):
     route: str | None = None
     # The run's self-imposed rules, in the order the player put them.
     ruleset: list[Rule] = Field(default_factory=list)
+    # Short labels the player gives the run (clean_tags), to find and group runs; runs saved before tags have none.
+    tags: list[str] = Field(default_factory=list)
     # Plans for characters not on the roster yet, by Characters page key; a unit that joins under that key takes its plan.
     plans: dict[str, UnitPlan] = Field(default_factory=dict)
     # The game saves synced with this run, to recognise them when the game loads one (saves.py).
@@ -108,6 +127,7 @@ class RunSummary(BaseModel):
     created_at: datetime
     updated_at: datetime
     route: str | None = None
+    tags: list[str] = Field(default_factory=list)
     battle_count: int = 0
     last_chapter: ChapterRef | None = None
     best_unit: BestUnit | None = None

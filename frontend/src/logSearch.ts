@@ -3,7 +3,8 @@
  * or kind matches all the words typed, in the order the battles were fought. Each word must start a word of the row
  * ("lev" finds "level", "eft" doesn't find "left"), so a unit's name, an item or an event kind ("divine pulse", "level up",
  * "joined") all work. The rows come from `itemsOf` (the battle's chronicle on the page), so a hit's key is the row the
- * Battle page's log and replay know. Pure; tested by scripts/test-log-search.mjs.
+ * Battle page's log and replay know. A battle's note (the player's own words about it) is searched too, ahead of its
+ * rows. Pure; tested by scripts/test-log-search.mjs.
  */
 import type { Battle } from "./api";
 import type { Item } from "./components/battle/model";
@@ -20,6 +21,8 @@ export interface LogHit {
   text: string;
   /** Undone by a Divine Pulse. */
   undone: boolean;
+  /** The battle's note matched, not a row of its log. */
+  note?: boolean;
 }
 
 export interface LogSearchResult {
@@ -59,6 +62,10 @@ export function searchLogs(battles: readonly Battle[], query: string, itemsOf: (
   if (!words.length) return { hits, total };
   const fought = [...battles].sort((a, b) => a.started_at.localeCompare(b.started_at));
   for (const battle of fought) {
+    if (battle.note && words.every((w) => ` ${normalize(battle.note!)}`.includes(` ${w}`))) {
+      total += 1;
+      if (hits.length < limit) hits.push({ battle, key: "", turn: null, t: 0, kind: "note", text: battle.note, undone: false, note: true });
+    }
     for (const item of itemsOf(battle)) {
       if (!rowMatches(item, words)) continue;
       total += 1;
