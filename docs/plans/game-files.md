@@ -43,6 +43,36 @@ That matches the architecture plan's table: the importer stays as Three Houses' 
 Steps 1 and 2 can land before a second game exists: they are moves with the same tests passing. Steps 3 and 4 need the
 second game's tables to be worth doing.
 
+## Step 1 in detail: every place the folder is named
+
+Checked on `release/1.6.0` in December 2026. The single `game-assets/` folder is assumed in these places, and each needs
+the game id:
+
+| Where | What it assumes today | With a folder per game |
+|---|---|---|
+| `infrastructure/paths.py` `default_game_assets_dir` | `DIVINE_PULSE_GAME_ASSETS`, else `<data>/game-assets` (installed) or `<repo>/game-assets` (source) | The same root, now the parent of one folder per game; the override keeps naming the root |
+| `infrastructure/game_assets.py` `GameAssets(root)` | One root, one `manifest.json`, one cache and one `data_stamp` | One `GameAssets` per game, made on demand and kept by game id; `root / game` is its folder |
+| `main.py` `GET /game-assets/{path}` | Serves a file only if one manifest lists it, with its SHA-256 as the ETag | `GET /game-assets/{game}/{path}`; the old form answers for `fe3h` so pages already open keep their pictures |
+| `frontend/src/gameAssets.ts` | Builds `/game-assets/<rel>` and fetches `/api/game-assets/status` once | Takes the run's game; status per game |
+| `interface/api.py` `/game-assets/status`, `scan`, `import`, `import-nsps`, `verify`, `DELETE /game-assets` | One import, one status | A `game` field in each body and answer, `fe3h` when absent, so the current page keeps working |
+| `infrastructure/game_assets_import.py` | Stages into `game-assets.importing` beside the root, then swaps it in | Stages into `<root>/<game>.importing`; the swap stays a rename within one folder |
+| `infrastructure/installation.py` | The installer asks to keep or delete `<data>/game-assets` | Asks once about the whole root ("your imported game files") |
+| `infrastructure/storage_usage.py` | One "Imported game files" row | One row per game |
+| `gamefiles/__main__.py` `DEFAULT_OUT` | `<repo>/game-assets` for the command-line import | `<repo>/game-assets/fe3h` |
+
+**Reading an existing install.** If `<root>/manifest.json` exists, the root itself is Three Houses' import: `GameAssets`
+for `fe3h` reads it there and no other game's folder may be created until it has moved. Nothing moves on start-up.
+
+**Moving it.** The next Three Houses import (or Verify, when the player asks) moves the old files into `<root>/fe3h/`
+with one rename of a staged folder, the same way an import swaps in today: first `<root>/fe3h.importing` gets the files
+(a rename of each, on one volume), then `manifest.json` last, then the folder is renamed to `fe3h`. If anything fails
+before the manifest moves, the old root still reads as before. A test builds the old layout with
+`tests/helpers/fake_import.py`, interrupts the move at each step, and checks the import still reads and verifies.
+
+**Order of pull requests.** (a) `GameAssets` keyed by game with the legacy read, no move, all routes defaulting to
+`fe3h`: no visible change. (b) Routes and `gameAssets.ts` take the game. (c) The move on next import, and the installer
+and Storage rows. Each is small and keeps every existing test passing.
+
 ## Per console
 
 - **Switch (Engage, Three Hopes, Warriors).** The NSP path, `prod.keys` handling and the emulator-folder suggestions are
