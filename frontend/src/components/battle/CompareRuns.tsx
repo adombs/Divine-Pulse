@@ -8,6 +8,7 @@ import { Icon } from "../Icon";
 import { CharNameLink } from "../Links";
 import { Modal } from "../Modal";
 import { countedBattles } from "./rosterRule";
+import { runsWithTag, tagsInUse } from "../../runTags";
 import { FIGURES, MAX_COMPARED, MIN_COMPARED, compareRuns, type Figures } from "./runComparison";
 import "./run-stats.css";
 import "./compare-runs.css";
@@ -22,6 +23,10 @@ export function CompareRuns({ runs, initial, onClose }: Props) {
   const [picked, setPicked] = useState<string[]>(() => (initial && runs.some((r) => r.id === initial) ? [initial] : []));
   const [loaded, setLoaded] = useState<Record<string, Loaded>>({});
   const [retry, setRetry] = useState(0);
+  // Narrows the runs to pick from to one tag; runs already picked stay listed.
+  const [tag, setTag] = useState<string | null>(null);
+  const tags = tagsInUse(runs);
+  const listed = tag ? runs.filter((r) => picked.includes(r.id) || runsWithTag([r], tag).length) : runs;
   // A run's data is loaded once per version of it; picking it again is instant.
   const versionOf = (id: string) => `${id}@${runs.find((r) => r.id === id)?.updated_at}`;
 
@@ -54,7 +59,12 @@ export function CompareRuns({ runs, initial, onClose }: Props) {
     <div className="compare-runs">
       <fieldset className="compare-runs-picker">
         <legend>Pick {MIN_COMPARED} to {MAX_COMPARED} runs ({picked.length} picked)</legend>
-        {runs.map((r) => <label key={r.id} className={picked.includes(r.id) ? "is-picked" : undefined}>
+        {tags.length > 0 && <label className="compare-runs-tag">Tag
+          <select value={tag ?? ""} onChange={(e) => setTag(e.target.value || null)}>
+            <option value="">All runs</option>
+            {tags.map((t) => <option key={t} value={t}>{t}</option>)}
+          </select></label>}
+        {listed.map((r) => <label key={r.id} className={picked.includes(r.id) ? "is-picked" : undefined}>
           <input type="checkbox" checked={picked.includes(r.id)} disabled={!picked.includes(r.id) && picked.length >= MAX_COMPARED} onChange={() => toggle(r.id)} />
           <span>{r.name}</span><small>{plural(r.battle_count, "battle")}</small></label>)}
       </fieldset>
