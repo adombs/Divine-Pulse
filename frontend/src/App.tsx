@@ -495,7 +495,7 @@ export default function App() {
         )}
           <Suspense fallback={null}>
             {(page === "home" || (!loaded && page === "battle" && !!nav.route.id)) && (
-              <Home runs={runs} activeRunId={activeRunId} loaded={loaded} toasts={toasts} onSwitchRun={switchRun} onRunsChanged={loadRuns} />
+              <Home runs={runs} activeRunId={activeRunId} loaded={loaded} battleVersion={battleVersion} toasts={toasts} onSwitchRun={switchRun} onRunsChanged={loadRuns} />
             )}
             {loaded && page === "roster" && (
               <Dashboard
