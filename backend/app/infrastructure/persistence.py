@@ -18,7 +18,7 @@ from ..domain.runs import MAIN_SCENARIOS, BestUnit, ChapterRef, DeletedRun, RunS
 from ..domain.membership import on_roster
 from ..domain.text import normalize
 from ..domain.units import Unit, UnitPlan, byleth_look, now
-from ..domain.runs import RosterSnapshot, Rule, Run, snapshot_roster
+from ..domain.runs import RosterSnapshot, Rule, Run, clean_tags, snapshot_roster
 from ..domain.saves import Place, SaveFingerprint, SaveLineage, record
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -197,6 +197,7 @@ class RunStore:
                     created_at=r.created_at,
                     updated_at=r.updated_at,
                     route=r.route,
+                    tags=list(r.tags),
                     **self._battle_facts(r),
                 )
                 for r in runs
@@ -442,6 +443,14 @@ class RunStore:
             run.ruleset = [rule.model_copy() for rule in rules]
             self._save(run)
             return [rule.model_copy() for rule in run.ruleset]
+
+    def set_tags(self, run_id: str, tags: list[str]) -> list[str]:
+        """Replace the run's tags, in one locked save."""
+        with self._lock:
+            run = self.get(run_id)
+            run.tags = clean_tags(tags)
+            self._save(run)
+            return list(run.tags)
 
 
 class BattleStore:
