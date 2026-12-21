@@ -1,0 +1,43 @@
+/* A battle's result as a picture (BattlePicture.tsx). The card is laid out at its saved size, 1200 × 675 CSS pixels,
+   in px rather than rem so the picture is the same whatever the app's text size. */
+.battle-picture-preview { width: 100%; min-width: 0; contain: inline-size; overflow: hidden; border-radius: 6px; box-shadow: 0 0 0 1px var(--line); }
+.battle-picture-actions { display: inline-flex; align-items: center; gap: 0.5rem; }
+
+.battle-picture {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: 627px 1fr;
+  gap: 32px;
+  padding: 24px;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--text);
+}
+.bpic-map { position: relative; width: 627px; height: 627px; border-radius: 8px; overflow: hidden; background: var(--paper-2); box-shadow: 0 0 0 1px var(--line); }
+.bpic-map .minimap.compact { width: 100%; height: 100%; max-height: none; aspect-ratio: auto !important; }
+.bpic-map .minimap .map-piece { transition: none; }
+.bpic-blank { position: absolute; inset: 0; display: grid; place-items: center; color: var(--ink-soft); font-size: 22px; }
+
+.bpic-side { min-width: 0; display: flex; flex-direction: column; gap: 18px; padding: 6px 4px 0 0; }
+.bpic-head { display: flex; flex-direction: column; gap: 6px; }
+.bpic-where { margin: 0; color: var(--accent); font-size: 19px; letter-spacing: 0.04em; text-transform: uppercase; }
+.bpic-title { margin: 0; font: 600 42px/1.08 var(--display); color: var(--head-ink, var(--ink)); overflow-wrap: break-word; text-wrap: balance; }
+.bpic-falls { margin: 2px 0 0; color: var(--ink-soft); font-size: 21px; }
+
+.bpic-stats { margin: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.bpic-stats div { padding: 8px 12px; border-radius: 6px; background: var(--paper-2); box-shadow: inset 0 0 0 1px var(--row-border); }
+.bpic-stats dt { color: var(--ink-soft); font-size: 16px; }
+.bpic-stats dd { margin: 2px 0 0; font: 600 30px/1.1 var(--nums); }
+
+.bpic-mvp { display: flex; align-items: baseline; gap: 14px; padding: 8px 16px; border-radius: 6px; background: color-mix(in srgb, var(--accent) 18%, var(--paper-2)); box-shadow: inset 4px 0 0 var(--accent); }
+.bpic-mvp .bpic-award-title { color: var(--accent); font-weight: 700; font-size: 20px; letter-spacing: 0.06em; }
+.bpic-mvp-name { font: 600 28px/1.1 var(--display); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.bpic-awards { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: 20px; }
+.bpic-awards li { display: grid; grid-template-columns: 190px 1fr auto; gap: 12px; align-items: baseline; }
+.bpic-awards .bpic-award-title { color: var(--ink-soft); }
+.bpic-award-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bpic-award-value { font-family: var(--nums); color: var(--ink-soft); }
+
+.bpic-foot { margin-top: auto; display: flex; justify-content: space-between; gap: 16px; padding-top: 12px; border-top: 1px solid var(--line); color: var(--ink-soft); font-size: 18px; }
+.bpic-brand { color: var(--accent); font-weight: 600; letter-spacing: 0.05em; }
