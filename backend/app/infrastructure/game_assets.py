@@ -14,6 +14,7 @@ import time
 from typing import Any
 
 from ..gamefiles.output import FORMAT
+from .game_assets_contents import import_contents
 from .paths import GAME_ASSETS_DIR
 from ..domain.settings import GAME_LANGUAGES
 
@@ -108,7 +109,15 @@ class GameAssets:
             "languages": [code for code in GAME_LANGUAGES if self.path(f"text/{code}.json") is not None],
             "families": {name: info.get("files", 0) for name, info in manifest.get("families", {}).items()},
             "skipped": [s for info in manifest.get("families", {}).values() for s in info.get("skipped", [])],
+            "contents": import_contents(manifest["files"], self._music()),
         }
+
+    def _music(self) -> dict | None:
+        """data/music.json for the status, or None when it isn't there or can't be read (Check files says why)."""
+        try:
+            return self.json("data/music.json")
+        except GameAssetError:
+            return None
 
     def path(self, rel: str) -> Path | None:
         """The file for a manifest-listed path, or None (unlisted, missing, or outside the folder)."""
