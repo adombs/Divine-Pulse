@@ -107,6 +107,8 @@ class BackendOperations:
         run = self.runs.create(name)
         if source:
             self.runs.set_ruleset(run.id, source.ruleset)
+            if source.tags:
+                self.runs.set_tags(run.id, source.tags)
             # The new run has no roster yet, so a unit's plan waits with the others until that unit joins.
             plans = {**source.plans, **{k: u.plan for k, u in source.units.items() if u.plan != UnitPlan()}}
             for key, plan in plans.items():
@@ -120,6 +122,7 @@ class BackendOperations:
             unit_count=0,
             created_at=run.created_at,
             updated_at=run.updated_at,
+            tags=list(source.tags) if source else [],
         )
 
     def get_run(self, run_id: str) -> RunSummary:

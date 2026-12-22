@@ -11,7 +11,8 @@ import { useEffect, useMemo, useState } from "react";
 import { api, type Battle, type BattleSummary, type RunSummary } from "../../api";
 import { clearStanding, personalBests, runBests, type PersonalBest, type RunBest } from "../../battleRecords";
 import { nextChapterClears } from "../../nextChapter";
-import { readKeptOne, useKept } from "../../keptChoices";
+import { readKeptName, readKeptOne, useKept } from "../../keptChoices";
+import { runsWithTag, tagsInUse } from "../../runTags";
 import { Icon } from "../Icon";
 import { Segmented } from "../ui";
 import { clock, plural } from "../../format";
@@ -63,17 +64,20 @@ const SCOPES: readonly (readonly [Scope, string, string])[] = [
 /** The switch, kept between visits. */
 const SCOPE_KEY = "divine-pulse-personal-bests-scope";
 
-/** The run on screen as the Runs list has it (its route and last main-story chapter), for the next chapter's target. */
-function useRunSummary(runId: string | null, version: unknown): RunSummary | null {
-  const [run, setRun] = useState<RunSummary | null>(null);
+/** The Runs list: the run on screen (its route and last main-story chapter, for the next chapter's target) and every
+ * run's tags, for the Tag choice. */
+function useRunList(version: unknown): RunSummary[] | null {
+  const [runs, setRuns] = useState<RunSummary[] | null>(null);
   useEffect(() => {
     let live = true;
-    if (!runId) { setRun(null); return; }
-    api.runs().then((list) => { if (live) setRun(list.runs.find((x) => x.id === runId) ?? null); }, () => { if (live) setRun(null); });
+    api.runs().then((list) => { if (live) setRuns(list.runs); }, () => { if (live) setRuns(null); });
     return () => { live = false; };
-  }, [runId, version]);
-  return run;
+  }, [version]);
+  return runs;
 }
+
+/** All battles' Tag choice, kept between visits. */
+const TAG_KEY = "divine-pulse-personal-bests-tag";
 
 /**
  * History's Personal bests: each battle's fewest turns and fastest clear. Shown once a battle was cleared twice. This
@@ -81,11 +85,20 @@ function useRunSummary(runId: string | null, version: unknown): RunSummary | nul
  */
 export function PersonalBestsSection({ version, runId }: { version: unknown; runId: string | null }) {
   const records = useBattleRecords(version);
-  const run = useRunSummary(runId, version);
+  const runs = useRunList(version);
+  const run = useMemo(() => (runId ? runs?.find((x) => x.id === runId) ?? null : null), [runs, runId]);
+  const tags = useMemo(() => tagsInUse(runs ?? []), [runs]);
+  const [keptTag, setTag] = useKept(TAG_KEY, readKeptName);
+  const tag = tags.find((t) => t.toLowerCase() === keptTag.toLowerCase()) ?? null;
+  // All battles with a tag chosen: only the clears of runs that carry it.
+  const tagged = useMemo(() => (tag && runs ? new Set(runsWithTag(runs, tag).map((r) => r.id)) : null), [tag, runs]);
   const nav = useNav();
   const [kept, setScope] = useKept<Scope>(SCOPE_KEY, (raw) => readKeptOne(raw, SCOPES.map(([s]) => s), "run"));
   const scope: Scope = runId ? kept : "all";
-  const bests = useMemo(() => (records ? personalBests(records).filter((b) => b.clears > 1) : []), [records]);
+  const bests = useMemo(
+    () => (records ? personalBests(tagged ? records.filter((r) => tagged.has(r.run_id)) : records).filter((b) => b.clears > 1) : []),
+    [records, tagged],
+  );
   const mine = useMemo<RunBest[]>(() => (records && runId ? runBests(records, runId) : []), [records, runId]);
   const next = useMemo(() => (run && records ? nextChapterClears(run, records, missionChapter) : null), [run, records]);
   const [all, setAll] = useState(false);
@@ -100,11 +113,21 @@ export function PersonalBestsSection({ version, runId }: { version: unknown; run
   const target = scope === "run" && next ? next.clears[0] : null;
   return (
     <Section title="Personal bests" icon={CONCEPT_ICON.star}
-      right={runId ? <Segmented label="Personal bests for" size="mini" value={scope} options={SCOPES} onChange={(s) => { setScope(s); setAll(false); }} /> : undefined}>
+      right={
+        <span className="personal-bests-tools">
+          {scope === "all" && tags.length > 0 && (
+            <select className="personal-bests-tag" aria-label="Only runs with this tag" value={tag ?? ""} onChange={(e) => { setTag(e.target.value); setAll(false); }}>
+              <option value="">All runs</option>
+              {tags.map((t) => <option key={t} value={t}>{t}</option>)}
+            </select>
+          )}
+          {runId && <Segmented label="Personal bests for" size="mini" value={scope} options={SCOPES} onChange={(s) => { setScope(s); setAll(false); }} />}
+        </span>
+      }>
       <p className="muted small personal-bests-note">
         {scope === "run"
           ? "This run's battles that you've cleared more than once, in the order it fought them, against your best in any run. Set-aside battles don't count."
-          : "Across all your runs, for battles you've cleared more than once. Set-aside battles don't count."}
+          : `Across all your ${tag ? `runs tagged ${tag}` : "runs"}, for battles you've cleared more than once. Set-aside battles don't count.`}
       </p>
       {target && next && (
         <p className="personal-bests-target">
