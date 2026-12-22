@@ -31,6 +31,7 @@ import { deathText } from "../../deaths";
 import { PersonalBestsSection } from "./PersonalBests";
 import { LogSearchSection } from "./LogSearch";
 import { BookmarksSection } from "./Bookmarks";
+import { AchievementsSection } from "./AchievementsSection";
 
 type Col = "name" | "battles" | "fights" | "defeats" | "dealt" | "taken" | "healing" | "level_ups" | "left";
 const COLUMNS: Col[] = ["name", "battles", "fights", "defeats", "dealt", "taken", "healing", "level_ups", "left"];
@@ -165,6 +166,7 @@ export function StatsTab({ history, runId = null, roster, part2, selected, onSel
       <BookmarksSection battles={battles} />
       <LogSearchSection battles={battles} />
       <PersonalBestsSection version={history} runId={runId} />
+      <AchievementsSection battles={battles} units={roster} onOpen={(id) => onOpen(id)} />
       <Records run={run} characters={characters} onOpen={onOpen} roster={portraitOf}
         part2={part2}
         onCharacter={onSelect}
