@@ -67,6 +67,7 @@ export function ClassCard({
   sprites,
   runId,
   battleVersion,
+  actions,
 }: {
   c: GameClass;
   data: ReferenceData;
@@ -75,6 +76,8 @@ export function ClassCard({
   sprites: SpriteIndex | null;
   runId: string | null;
   battleVersion: number;
+  /** Buttons for the card's banner (the Classes tab's Compare). */
+  actions?: ReactNode;
 }) {
   const [people] = usePeopleFilters();
   const runKeys = runCharacterKeys(units);
@@ -95,7 +98,7 @@ export function ClassCard({
   const restriction = c.name === "Death Knight" ? <Spoiler category="identities">{c.restriction}</Spoiler> : c.restriction;
 
   return (
-    <DetailCard title={c.name} icon={<TierIcon tier={c.tier} size={30} />} label={`${c.name} reference`}>
+    <DetailCard title={c.name} icon={<TierIcon tier={c.tier} size={30} />} label={`${c.name} reference`} actions={actions}>
       {/* display: contents, so the sections stay the card's own panes; it only carries the tier's metal. */}
       <div className="class-detail" style={tierMetalStyle(c.tier)}>
         <ClassHero c={c} data={data} units={units} sprites={sprites} gates={gates} restriction={restriction} />

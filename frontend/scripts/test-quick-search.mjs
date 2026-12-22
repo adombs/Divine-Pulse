@@ -106,3 +106,8 @@ test("runs and Settings sections are found only while their page can be opened",
   assert.equal(kinds.has("Run"), false);
   assert.equal(kinds.has("Settings"), false);
 });
+
+test("quick search opens Compare classes in the Archive", () => {
+  assert.equal(hash("compare classes"), "#/archive/classes?q=compare");
+  assert.deepEqual(names(findEntries(searchEntries({ ...sources, pages: [{ id: "home", label: "Home" }] }), "compare classes")), []);
+});
