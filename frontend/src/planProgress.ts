@@ -116,8 +116,9 @@ export function teamPlanRow(
   const abilities = learnedAbilities(unit, tidy);
   const artsLeft = plan.arts.filter((a) => !arts.has(a)).length;
   const abilitiesLeft = plan.abilities.filter((a) => !abilities.has(a)).length;
-  // Taking the class is a step of its own, so a unit that is ready for it still has one left.
-  const classLeft = !nextClass ? 0 : Math.max(1, needs.missing.length);
+  // Taking the class is a step of its own, so a unit that is ready for it still has one left. A class that takes any one
+  // of several ranks needs only one of them.
+  const classLeft = !nextClass ? 0 : cls?.requirement_any ? 1 : Math.max(1, needs.missing.length);
   const battalion = battalionReady(unit, plan, battalions);
   // An unmet Authority that is already a skill target counts once, as that target.
   const authorityLeft = battalion && !battalion.met && !skills.left.includes("authority") ? 1 : 0;

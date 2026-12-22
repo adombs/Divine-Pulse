@@ -15,7 +15,7 @@ export interface BattalionPoint {
   level: number | null;
   endurance: number | null;
   gambitsLeft: number | null;
-  /** It began this battle with more endurance than it ended the one before with. */
+  /** It began this battle with more endurance than it ended the last one that read it with. */
   replenished: boolean;
 }
 
@@ -38,6 +38,15 @@ export interface BattalionRun {
   cap: "max" | "close" | null;
 }
 
+/** The endurance a battalion began a battle with, from the roster kept at its start: null when that roster wasn't kept,
+ * didn't read it, or has the leader with another battalion. */
+function enduranceAtStart(b: Battle, leader: string, id: number | null, name: string): number | null {
+  const unit = Object.values(b.roster_snapshot ?? {}).find((u) => u.key === leader);
+  if (!unit) return null;
+  const same = id !== null && typeof unit.battalion_id === "number" ? unit.battalion_id === id : unit.battalion === name;
+  return same ? unit.battalion_endurance ?? null : null;
+}
+
 /** Every battalion led in the run's finished battles, most battles first. */
 export function battalionHistory(battles: readonly Battle[]): BattalionRun[] {
   const done = battles.filter((b) => b.ended_at && !b.active).sort((a, b) => a.started_at.localeCompare(b.started_at));
@@ -53,8 +62,10 @@ export function battalionHistory(battles: readonly Battle[]): BattalionRun[] {
         runs.set(key, run);
       }
       if (run.points.some((p) => p.battle.id === b.id)) continue;
-      const before = run.points[run.points.length - 1];
+      const before = [...run.points].reverse().find((p) => p.endurance !== null)?.endurance ?? null;
       const endurance = u.battalion_endurance ?? null;
+      const began = enduranceAtStart(b, u.key, id, u.battalion);
+      const most = Math.max(began ?? -1, endurance ?? -1);
       const lv = battalionLevel(u.battalion_exp);
       run.points.push({
         battle: b,
@@ -63,7 +74,7 @@ export function battalionHistory(battles: readonly Battle[]): BattalionRun[] {
         level: lv?.level ?? null,
         endurance,
         gambitsLeft: u.gambit_uses ?? null,
-        replenished: !!before && before.endurance !== null && endurance !== null && endurance > before.endurance,
+        replenished: before !== null && most > before,
       });
       if (!run.leaderKeys.includes(u.key)) { run.leaderKeys.push(u.key); run.leaders.push(u.name); }
     }

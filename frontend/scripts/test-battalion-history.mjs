@@ -77,3 +77,16 @@ test("an endurance chart in a sentence: first to last, the lowest below the end,
   const [unread] = battalionHistory([battle([unit("hilda", "Mercs")])]);
   assert.equal(enduranceSummary(unread, 30), "Endurance over 1 battle: not read.");
 });
+
+test("replenished is told from the endurance it began with, even when it ends the battle lower", () => {
+  n = 0;
+  const at = (endurance, start, extra = {}) => battle([unit("hilda", "Mercs", { battalion_id: 3, battalion_endurance: endurance })],
+    start === undefined ? {} : { roster_snapshot: { hilda: { key: "hilda", battalion: "Mercs", battalion_id: 3, battalion_endurance: start, ...extra } } });
+  const marks = (battles) => battalionHistory(battles)[0].points.map((p) => p.replenished);
+  assert.deepEqual(marks([at(5, 20), at(3, 30), at(2, 3)]), [false, true, false]);
+  // Without a kept roster, or with another battalion in it, only the ends can tell.
+  assert.deepEqual(marks([at(5), at(3), at(9)]), [false, false, true]);
+  assert.deepEqual(marks([at(5, 20), at(3, 30, { battalion_id: 8, battalion: "Knights" })]), [false, false]);
+  // A battle that didn't read it doesn't hide what came before.
+  assert.deepEqual(marks([at(5, 20), at(null), at(3, 30)]), [false, false, true]);
+});
