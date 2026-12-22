@@ -197,6 +197,9 @@ class Window(WindowBehaviour):
     """WebView2, and the place as Windows keeps it (see place_window)."""
 
     gui = "edgechromium"
+    # Now and then pythonnet raised InvalidAsynchronousStateException into a half-finalised interpreter after a
+    # clean quit, and the process died with a .NET crash code instead of 0 (#588).
+    end_without_finalising = True
 
     def available(self) -> bool:
         import webview  # noqa: F401
