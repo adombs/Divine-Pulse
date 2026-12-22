@@ -81,6 +81,43 @@ different product (slower, less complete, sensitive to language and resolution) 
 
 **Verify first:** nothing until the game is out; then whether its unit screens are readable at capture resolution.
 
+## Telling which game and version is running
+
+Every reader has to answer two questions before it reads a unit: which game this is, and which build of it, because
+addresses move between regions and updates. Today one table answers both for Three Houses.
+
+**How it works today** (`backend/app/gamemem/fe3h.py`, release/1.6.0): `_find_main` walks the emulator's candidate
+regions for the main program's `MODULE_HEADER` (a zero word, then `MOD0`), then compares 16 bytes at each
+`GameVersion.build_id_offset` with that version's GNU build ID. `VERSIONS` holds one entry (1.2.0, build
+`89048449…02D3`, roster at `0x1B127E4`). The build ID is checked again on every read (`_read_once`), so a game that
+is closed or swapped mid-session stops the reading instead of decoding another program's memory. When nothing matches,
+the message names the supported versions ("FE3H 1.2.0 isn't running in Eden …"). Game files use a second identifier:
+the Switch title ID (`0100` and 12 hex digits) found in file and folder names (`gamefiles/dump.py`,
+`infrastructure/game_file_suggestions.py`) and in NSP headers (`infrastructure/nsp_extractor.py`).
+
+**What each console offers.** Each has an identifier the game can't change, readable from the same memory a reader
+already needs, so no console has to rely on window titles (which show file names, a fork's own wording, or nothing):
+
+| Console | Identifier in memory | Where | Builds that differ | Files |
+|---|---|---|---|---|
+| Switch | GNU build ID of the main program | After `MOD0`, at a per-build offset (today's method) | Each update is a new build ID | Title ID in names and NSP headers |
+| 3DS | Title ID (program ID) | Kernel or emulator state, not FCRAM: Citra's RPC or the window | Region (each region has its own title ID) and updates | Title ID in CIA and 3DS headers |
+| GBA | Game code (4 characters) and version byte | Cartridge header, `0x080000AC` and `0x080000BC` (ROM, mapped in the emulator) | Region by the code's last letter; revisions by the version byte; fan translations keep the code | The same header at the start of the ROM file |
+| DS | Game code (4 characters) | The cartridge header the firmware copies to main RAM (`0x027FFE00`, code at `+0x0C`) | Region by the last letter; the FE12 translation keeps the Japanese code | The same header at the start of the ROM file |
+| GameCube, Wii | Game ID (6 characters: code and maker) and disc revision | The disc header Dolphin keeps at the start of emulated RAM (`0x80000000`) | Region by the code's fourth letter; disc revision byte | The same header at the start of the disc image |
+
+**What the layer needs.** `VERSIONS` becomes a per-game table of `(console, identifier, revision) → addresses`, one row
+per supported build, each game's rows beside its reader ([architecture](many-games-architecture.md)). The console
+layer reads the identifier; the game layer only supplies its rows. Three things carry over from today unchanged:
+check the identifier again on every read, refuse a build with no row rather than guess its addresses, and name the
+supported builds in the message. Fan translations are the one case an identifier can't settle (same code, moved
+text and sometimes moved tables): treat each as its own row, recognised by a second check of a few known bytes, and
+only once a player asks for it.
+
+**Verify first:** each game's codes and IDs per region from a copy (none are written down here on purpose: guessed IDs
+would end up in a table); that Dolphin keeps the disc header at the start of RAM in every version; where each Citra
+fork exposes the running title ID.
+
 ## What this means for the order
 
 See [build order](build-order.md). In short: finish the 3DS through Awakening (already planned), then the GBA (cheap,

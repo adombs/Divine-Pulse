@@ -1,0 +1,13 @@
+/* History's Achievements section (#566). */
+.achievements { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.achievement { display: flex; gap: 0.6rem; align-items: flex-start; padding: 0.6rem 0.7rem; border: 1px solid var(--line); background: var(--paper-2); }
+.achievement-body { display: grid; gap: 0.15rem; min-width: 0; }
+.achievement-body .link-btn { justify-self: start; text-align: left; }
+.achievement-mark { flex: none; display: grid; place-items: center; width: 1.8rem; height: 1.8rem; border-radius: 50%; color: var(--ink-soft); border: 1px dashed var(--row-border); }
+.achievement.earned { border-color: color-mix(in srgb, var(--amber) 45%, var(--line)); }
+.achievement.earned .achievement-mark { color: var(--amber); border: 1px solid currentColor; background: color-mix(in srgb, var(--amber) 14%, transparent); }
+.achievement:not(.earned) b { color: var(--ink-soft); }
+.achievement-open { color: var(--ink-soft); }
+@media (forced-colors: active) {
+  .achievement.earned { border: 2px solid CanvasText; }
+}

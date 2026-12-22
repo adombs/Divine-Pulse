@@ -123,7 +123,7 @@ export function Runs({ runs, activeRunId, onActivate, toasts, battleVersion }: P
           {newError && <p id="new-run-error" className="field-hint error" role="status">{newError}</p>}
           {runs.length > 0 && (
             <label className="runs-copy-from">
-              Copy rules and plans from
+              Copy rules, plans and tags from
               <select value={copyFrom} onChange={(e) => setCopyFrom(e.target.value)}>
                 <option value="">No run</option>
                 {runs.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}

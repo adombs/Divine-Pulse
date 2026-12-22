@@ -810,3 +810,12 @@
 .class-run-list dt { color: var(--ink-soft); }
 .class-run-list dd { margin: 0; }
 .class-run-short { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.15rem; }
+
+/* Compare classes (CompareClasses.tsx): the table's tick column, and the panel's text rows. */
+.ref-table .class-compare-col { width: 2rem; padding-left: 0.5rem; padding-right: 0; text-align: center; }
+.ref-table .class-compare-col input { width: 1rem; height: 1rem; accent-color: var(--accent); cursor: pointer; }
+.ref-table .class-compare-col input:disabled { cursor: not-allowed; opacity: 0.4; }
+.ref-table .class-compare-col .sr-only,
+.compare-classes .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.compare-classes .compare-classes-text { font: 0.88rem var(--ui); line-height: 1.35; vertical-align: top; }
+.compare-classes .compare-units-who .muted { display: block; }

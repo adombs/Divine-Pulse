@@ -4,3 +4,5 @@
 .personal-bests-more { margin-top: 0.4rem; }
 .personal-bests-target { display: flex; align-items: baseline; gap: 0.35rem; margin: 0 0 0.5rem; }
 .personal-best-record { display: inline-flex; align-items: center; gap: 0.2rem; margin-left: 0.4rem; color: var(--green); font-size: 0.85em; font-weight: 600; }
+.personal-bests-tools { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.4rem; }
+.personal-bests-tag { min-width: 0; padding: 0.1rem 0.35rem; font-size: 0.8rem; line-height: 1.2; }
