@@ -13,7 +13,7 @@ Three Houses is tested in three layers, and only the last needs the game:
 |---|---|---|
 | Synthetic data | Made-up bytes and tables in the layout the reader parses: a roster (`helpers/synthetic_roster.py`, 240 lines, its layout taken from `app.gamemem.fe3h`), terrain grids (`synthetic_terrain.py`), a fake game-file import (`fake_import.py`), saved runs (`saved_data.py`) | `backend/tests/helpers/` |
 | Stand-in emulators | `helpers/fake_emulator.py` (standard library only) maps a made-up Switch's memory the way Eden's `host_memory.cpp` and Ryubing's host and software memory modes do, so `test_memory_linux.py` runs the whole process scan on Linux CI | `backend/tests/helpers/fake_emulator.py` |
-| Captures | Recordings from the maintainer's own game (roster memory, battle frames, saved runs), outside the repository. `DIVINE_PULSE_CAPTURES` points at them; tests marked `needs_captures` skip without it (`conftest.py` line 19). 10 marks in 8 files | `helpers/captures.py` |
+| Captures | Recordings from the maintainer's own game (roster memory, battle frames, saved runs), outside the repository. `DIVINE_PULSE_CAPTURES` points at them; tests marked `needs_captures` skip without it (`conftest.py` line 19). 6 test files carry the mark, read from 4 capture files ([step 1](#step-1-in-detail-captures-by-game)) | `helpers/captures.py` |
 
 Around them:
 
@@ -22,9 +22,9 @@ Around them:
 - `test_no_game_content.py` keeps game content out of the repository and the release.
 - `test_architecture.py` checks the backend's layer directions (`backend/architecture.py`), with prohibited imports as
   cases.
-- The frontend's 79 `scripts/test-*.mjs` files test pure modules with Node's own runner; none need the backend.
+- The frontend's 88 `scripts/test-*.mjs` files test pure modules with Node's own runner; none need the backend.
 
-What assumes one game: 26 backend test files import `fe3h` directly; `synthetic_roster.py` builds only the Three
+What assumes one game: 22 backend test files import `fe3h` directly; `synthetic_roster.py` builds only the Three
 Houses slot; `fake_emulator.py` knows only Switch memory layouts; the captures folder has no per-game level.
 
 ## What each new game needs
@@ -46,6 +46,55 @@ The same three layers, per game. The cost is mostly in the first.
 3. **Captures, by game.** `DIVINE_PULSE_CAPTURES/<game>/…`, with the mark taking the game: `needs_captures("fe13")`
    skips unless that game's folder is there. Three Houses' captures move to `fe3h/` once, in the same pull request as
    the mark change.
+
+## Step 1 in detail: captures by game
+
+The smallest step, and the one every later game leans on: until the captures folder has a level per game, a second
+game's recordings would sit beside Three Houses' with nothing saying whose they are.
+
+### What is there now
+
+`helpers/captures.py` (39 lines) reads one folder, `DIVINE_PULSE_CAPTURES`, with `path`, `read_bytes` and `read_json`
+taking the parts below it. `conftest.py` skips every test marked `needs_captures` when that folder is missing. The
+mark takes no arguments. Six test files use it, all at module level, and five of them also need the player's own
+import (`needs_game_import`):
+
+| Test file | Capture read | Also needs the import |
+|---|---|---|
+| `test_gamemem_captures.py` | `memory/roster_1_2_0.bin` | yes |
+| `test_combat_captures.py` | `battle/oil_and_water_turn2.json` | yes |
+| `test_battle_captures.py` | the same, through `test_combat_captures` | yes |
+| `test_terrain_captures.py` | `battle/oil_and_water_turn2.json` | yes |
+| `test_history_captures.py` | `battle/oil_and_water_turn2.json`, `battle/arts_and_rally.json` | no |
+| `test_pairing_captures.py` | `battle/oil_and_water_turns5_7.json` | yes |
+
+No test reads saved runs from the captures folder today, although the helper's docstring mentions them.
+
+### The change
+
+1. **The helper takes the game.** `path(game, *parts)`, `read_bytes(game, *parts)`, `read_json(game, *parts,
+   default=None)` and `available(game)` look in `DIVINE_PULSE_CAPTURES/<game>/`. The game is a short ID
+   (`fe3h` today), checked against a list of known games in the helper (the game registry once it exists), so a typo
+   fails instead of skipping quietly.
+2. **The mark takes the game.** `pytest.mark.needs_captures("fe3h")`; `conftest.py` reads the mark's first argument
+   and skips with a reason naming the exact folder it looked for (`needs DIVINE_PULSE_CAPTURES/fe3h`). A bare
+   `needs_captures` is refused at collection (`pytest.UsageError`), so a new test can't forget whose captures it reads.
+3. **One release of the old layout.** If `<game>/` is missing but the folder holds `battle/` or `memory/` directly,
+   `fe3h` reads from there and the run prints one line saying to move them. Removed in the release after.
+4. **The six files** change one line each (the mark) plus their reads. `CONTRIBUTING.md`'s table of environment
+   variables says the folder has a level per game.
+5. **Tests for the helper itself**, in a new `test_captures_helper.py` with `tmp_path` and `monkeypatch`: the new
+   layout is found, the old one is found for `fe3h` only, another game's folder is independent, a bare mark is
+   refused, and the skip reason names the folder.
+
+The maintainer moves their recordings once: `memory/` and `battle/` into a new `fe3h/` folder inside
+`DIVINE_PULSE_CAPTURES`. The pull request says so in its first line.
+
+### Size, risk and checks
+
+Small: about 60 changed lines in 9 files, plus the new test file. Nothing a player sees, no game test. The risk is the
+one every capture test has: CI skips them, so a wrong path would only show as a skip. The capture tests are run once
+with the maintainer's folder before the pull request merges, and the skip reason makes a wrong folder obvious.
 
 ## Shared checks every game passes
 
@@ -79,7 +128,7 @@ Each its own pull request, after the matching architecture step; none changes wh
 
 | Step | Change | After | Size |
 |---|---|---|---|
-| 1 | Captures by game: `fe3h/` folder, `needs_captures(game)` | Architecture step 1 | Small |
+| 1 | Captures by game: `fe3h/` folder, `needs_captures(game)` ([in detail](#step-1-in-detail-captures-by-game)) | Architecture step 1 | Small |
 | 2 | The shared checks, run for Three Houses only | Architecture step 2 | Medium |
 | 3 | Socket stand-in, with a test of the socket `ConsoleMemory` backend | Architecture step 3 | Small |
 | 4 | Per game: synthetic builder, stand-in layout, game test script | With that game's reader | Medium each |
