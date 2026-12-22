@@ -8,6 +8,7 @@ import { Modal } from "../Modal";
 import { SectionHead } from "../ui";
 import { mergeNspPaths, suggestedStart } from "./selection";
 import { formatElapsed, importSteps } from "./progress";
+import { ImportContents } from "./ImportContents";
 import "../settings-game-files.css";
 
 const DLC_NAMES: Record<string, string> = {
@@ -122,7 +123,7 @@ export function GameFilesSection({ desktop, heading = true }: { desktop: boolean
         <strong>Game files are available</strong>
         <span className="hint">{[status.version, `${status.files ?? 0} files`, status.created && new Date(status.created).toLocaleString()].filter(Boolean).join(" \u00b7 ")}</span>
         <span className="hint">{status.dlc?.length ? status.dlc.map(dlcName).join(", ") : "No DLC"}</span>
-        {status.outdated && <div className="game-files-warning" role="alert"><Icon name={CONCEPT_ICON.warning} />Reprocess to update the game data.</div>}
+        <ImportContents status={status} />
         <div className="settings-actions">
           <button type="button" className="btn" disabled={busy || running} onClick={() => setReimport(true)}>Reprocess</button>
           <button type="button" className="btn" disabled={busy || running} onClick={() => action(async () => setVerification(await api.verifyGameFiles()))}>Check files</button>

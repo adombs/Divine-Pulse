@@ -359,7 +359,9 @@ def _quitting_app(tmp_path):
 
     class FakeWindow:
         def destroy(self):
-            events.append(("destroy", page.thread.is_alive()))
+            # Whether the page was still waiting for its answer. (Not page.thread.is_alive(): a finished thread leaves
+            # threading.enumerate(), which page_threads() reads, a moment before it stops counting as alive.)
+            events.append(("destroy", not page.answered.is_set()))
 
     page = _PageThread()
     app = DesktopApp("http://x", SettingsStore(tmp_path / "settings.json"), None, None, macos.Window())
