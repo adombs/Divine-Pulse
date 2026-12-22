@@ -27,6 +27,7 @@
 - Compare classes in the Archive: tick up to four classes in the Classes table, or press Compare on a class card, to see their growth rates, stat boosts and base stats side by side with the best figure in each row starred, plus what each requires, its abilities, what mastering it teaches and who in the run could take it now. The picks are kept per run, quick search finds Compare classes, and Back closes it.
 - A battle's replay jumps between moments: the buttons beside the timeline, or [ and ], go to the previous or next fall, level-up, Divine Pulse or bookmark, and a menu between them picks which kind. The timeline marks falls and level-ups.
 - Import plans can take them straight from another run (**From a run**), and a new run whose units have no plans yet offers the last run's on the Roster, once.
+- Pages full of linked names open without a freeze: the Archive's Weapons and Items tabs stopped the app for about a second each time, and a battle's page and the Armory for a moment. Names show as links from the start.
 - The Characters page keeps the class picked under With class between visits. A class hidden by your spoiler settings isn't kept.
 - The Supports page's By character view keeps the partner sort you last chose: Rank, Name or House.
 - The Supports page marks the pairings your units' plans aim for: a green dot on All Pairings' matrix, and the planned rank beside the partner in By Character, where **Planned** shows only those partners.
