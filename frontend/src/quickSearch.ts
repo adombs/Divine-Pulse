@@ -57,6 +57,7 @@ export function searchEntries({ pages, units, data, storyClasses, battles = [], 
   entries.push(
     ...data.characters.map((c) => ({ ...entry("Character", c.name, "characters", "id", c.key), also: c.full_name })),
     ...data.classes.filter((c) => storyClasses || !isStoryClass(c.name)).map((c) => entry("Class", c.name, "classes", "id")),
+    ...(open.has("archive") ? [{ kind: "Archive", name: "Compare classes", also: "classes side by side", route: { page: "archive" as const, tab: "classes", q: "compare" } }] : []),
     ...data.crests.map((c) => entry("Crest", c.name, "crests", "id")),
     ...(data.battalions ?? []).map((b) => entry("Battalion", b.name, "battalions", "id")),
     ...gambitsOf(data.battalions ?? []).map((g) => entry("Gambit", g.gambit.name, "gambits", "id", g.key)),
