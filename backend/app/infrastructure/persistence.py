@@ -90,6 +90,15 @@ def _route_snapshot(b: Battle) -> Battle:
     )
 
 
+def _signature(path: Path) -> tuple | None:
+    """What tells one version of a file from another without reading it; None when there is no file."""
+    try:
+        stat = path.stat()
+    except OSError:
+        return None
+    return stat.st_mtime_ns, stat.st_size, stat.st_ino
+
+
 def _renamed(content: bytes, run_id: str) -> bytes:
     """A battle file's content with every battle belonging to `run_id`; content that can't be read is left as it is."""
     try:
@@ -454,10 +463,15 @@ class RunStore:
 
 
 class BattleStore:
-    """Finished battles, one JSON list per run in data/battles/<run id>.json (newest last)."""
+    """Finished battles, one JSON list per run in data/battles/<run id>.json (newest last).
+
+    Checking a long run's battles takes far longer than reading the file, and most pages ask for them, so the last
+    history listed is kept while its file stays the same. Changes always read the file itself, never the kept copy."""
 
     def __init__(self, battles_dir: Path):
         self.dir = battles_dir
+        self._kept: tuple[Path, tuple, list[Battle]] | None = None  # one run only: a long history takes tens of MB
+        self._unreadable: set[Path] = set()  # histories whose last read failed or came from the backup
         self.on_change: Callable[..., None] | None = None
         self._lock = threading.Lock()
 
@@ -466,11 +480,28 @@ class BattleStore:
             raise NotFound(run_id)
         return self.dir / f"{run_id}.json"
 
+    def revision(self, run_id: str) -> tuple | None:
+        """Changes whenever the run's history file does, whoever changed it; None without one, or when the last read of
+        it failed or came from its backup (the next read may go better, with the file unchanged)."""
+        path = self._path(run_id)
+        return None if path in self._unreadable else _signature(path)
+
     def list(self, run_id: str) -> list[Battle]:
+        """The run's finished battles. They are shared between callers: copy one before changing it."""
         with self._lock:
             path = self._path(run_id)
-            if not path.exists():
+            signature = _signature(path)
+            if signature is None:
                 return []
+            if self._kept is not None and self._kept[:2] == (path, signature):
+                return self._kept[2][:]
+            try:
+                battles = decode_battles(path.read_text(encoding="utf-8"))
+                self._kept = (path, signature, battles)
+                self._unreadable.discard(path)
+                return battles[:]
+            except (OSError, ValueError, TypeError):
+                self._unreadable.add(path)  # not kept: look at the file again next time
             try:
                 return read_with_backup(path, decode_battles)
             except (OSError, ValueError, TypeError):
