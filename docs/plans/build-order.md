@@ -21,6 +21,19 @@ Switch game. That check already exists on `main`, `release/1.6.0` and `release/2
 `_find_main` accepts a main program only when its build ID is one of `VERSIONS`, and `_read_once` checks it again
 before every read. Naming Engage when it runs is Switch stage 1, which waits for Engage's build IDs (stage 0).
 
+## Where each step stands (2026-12-21)
+
+| # | State | Where |
+|---|---|---|
+| 1 | Stages 1 and 2 merged on `release/2.0.0` (emulators and their games found; runs record their game; the Roster and Export Team show only what a run's game has). Stages 3 and 4 not started: the maintainer has 2.0.0 on hold, plan only | #352, `release/2.0.0` |
+| 2 | Not started; waits for step 1 | [architecture](many-games-architecture.md#steps) |
+| 3 | Not started | — |
+| 4 | **Under way in 1.6.0**, ahead of the table's order because it depends on nothing above: pairing, the token-guarded stream and the companion page (stages 1 to 3) wait for review in #555; home-screen install and waking with the PC are #559; phone layouts follow the battle map's layers (#540) | #550, #555, #559, [mobile](mobile.md) |
+| 5 to 9 | Not started; no spike tried yet | — |
+
+So the next step that can move without the maintainer's copy of a game is step 4's phone layouts once #540 merges; the
+next that needs one is a stage 0 spike (below), which can run while 2.0.0 is on hold since it merges no code.
+
 ## Spikes before stages
 
 The GBA, DS and Dolphin plans each start with a **stage 0 spike**: one session with the maintainer's own copy that

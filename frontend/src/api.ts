@@ -689,7 +689,10 @@ export interface GameFilesStatus {
   available: boolean; version?: string | null; dlc?: string[];
   error?: string;
   created?: string; files?: number; outdated?: boolean; job?: GameAssetsJob;
+  /** What the import holds, part by part (absent from older servers). */
+  contents?: GameFilesContent[];
 }
+export interface GameFilesContent { id: string; name: string; present: boolean; detail: string | null }
 export interface GameFilesScan {
   version: string | null;
   parts: GameFilesPart[]; importable: boolean; problems: string[];

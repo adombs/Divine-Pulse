@@ -359,7 +359,9 @@ def _quitting_app(tmp_path):
 
     class FakeWindow:
         def destroy(self):
-            events.append(("destroy", page.thread.is_alive()))
+            # Whether the page was still waiting for its answer. (Not page.thread.is_alive(): a finished thread leaves
+            # threading.enumerate(), which page_threads() reads, a moment before it stops counting as alive.)
+            events.append(("destroy", not page.answered.is_set()))
 
     page = _PageThread()
     app = DesktopApp("http://x", SettingsStore(tmp_path / "settings.json"), None, None, macos.Window())
@@ -409,3 +411,28 @@ def test_after_the_window_closes_a_thread_left_waiting_is_reported(monkeypatch):
     finally:
         page.finish()
     assert windows.Window().closed(None) is True
+
+
+def test_only_windows_ends_without_python_shutdown():
+    from app.system.platform import base
+
+    assert windows.Window.end_without_finalising is True
+    assert macos.Window.end_without_finalising is False
+    assert base.WindowBehaviour.end_without_finalising is False
+
+
+@pytest.mark.parametrize(
+    ("settled", "without_finalising", "ends", "warns"),
+    [(True, False, False, False), (True, True, True, False), (False, False, True, True), (False, True, True, True)],
+)
+def test_end_after_quitting(monkeypatch, caplog, settled, without_finalising, ends, warns):
+    from app import __main__ as main
+
+    calls = []
+    monkeypatch.setattr(main.logging, "shutdown", lambda: calls.append("log"))
+    monkeypatch.setattr(main.os, "_exit", lambda code: calls.append(("exit", code)))
+    monkeypatch.setattr(main.sys, "stdout", None)  # pythonw has none
+    with caplog.at_level("WARNING", logger=main.log.name):
+        main._end(settled, without_finalising)
+    assert calls == (["log", ("exit", 0)] if ends else [])
+    assert ("window thread wouldn't finish" in caplog.text) is warns

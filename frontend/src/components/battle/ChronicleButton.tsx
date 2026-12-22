@@ -14,6 +14,7 @@ import { Icon, type IconName } from "../Icon";
 import { CharNameLink, ClassLink, UnitLink } from "../Links";
 import { Modal } from "../Modal";
 import { BattleFacts, BattleKindChip } from "./BattleList";
+import { TagChips } from "../RunTags";
 import { battleName } from "./scenarios";
 import { chronicleScale, chronicleTotals, fallsText, runChronicle, type Happening } from "./runChronicle";
 
@@ -90,6 +91,7 @@ function ChronicleWindow({ battles, units, onOpen, onClose }: Props & { battles:
   const totals = chronicleTotals(entries);
   const sheet = useRef<HTMLDivElement>(null);
   const [runName, setRunName] = useState("");
+  const [runTags, setRunTags] = useState<string[]>([]);
   const [saving, setSaving] = useState<"idle" | "working" | "error">("idle");
   const [savedTo, setSavedTo] = useState<string[] | null>(null);
   const runId = battles[0]?.run_id ?? "";
@@ -102,7 +104,12 @@ function ChronicleWindow({ battles, units, onOpen, onClose }: Props & { battles:
   }, [units, onClose]);
   useEffect(() => {
     let live = true;
-    api.runs().then((r) => { if (live) setRunName(r.runs.find((x) => x.id === runId)?.name ?? ""); }, () => {});
+    api.runs().then((r) => {
+      if (!live) return;
+      const run = r.runs.find((x) => x.id === runId);
+      setRunName(run?.name ?? "");
+      setRunTags(run?.tags ?? []);
+    }, () => {});
     return () => { live = false; };
   }, [runId]);
 
@@ -143,6 +150,7 @@ function ChronicleWindow({ battles, units, onOpen, onClose }: Props & { battles:
     >
       <div className="chronicle-sheet" ref={sheet}>
         {runName && <h2 className="chronicle-run">{runName}</h2>}
+        <TagChips tags={runTags} />
         <p className="chronicle-totals">
           {plural(totals.battles, "battle")} · {clock(totals.seconds)} in battle · {fallsText(totals.falls, totals.lost)}
           {totals.divinePulses > 0 && ` · ${plural(totals.divinePulses, "Divine Pulse")}`}

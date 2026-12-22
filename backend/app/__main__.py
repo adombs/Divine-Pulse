@@ -217,17 +217,32 @@ def main() -> None:
 
     settled = False
     try:
-        settled = desktop.DesktopApp(url, settings, app.state, server).run()
+        window = desktop.DesktopApp(url, settings, app.state, server)
+        settled = window.run()
     finally:
         app.state.events.close()
         server.should_exit = True
         thread.join()
+    _end(settled, window.behaviour.end_without_finalising)
+
+
+def _end(settled: bool, without_finalising: bool) -> None:
+    """After the window has closed and the server has stopped: everything of the app's own has finished. End the
+    process at once, skipping Python's shutdown, when a thread pywebview started is still waiting on the window that
+    has gone (Python would wait for it for good as it exits), or where the platform says its GUI runtime can still
+    call into Python as it finalises (Windows: the process could die with a crash code after a clean quit, #588)."""
+    if settled and not without_finalising:
+        return
     if not settled:
-        # A thread pywebview started is still waiting on the window that has gone: Python would wait for it for good
-        # as it exits. Everything of the app's own has finished, so end the process.
         log.warning("Ending the process: a window thread wouldn't finish.")
-        logging.shutdown()
-        os._exit(0)
+    logging.shutdown()
+    for stream in (sys.stdout, sys.stderr):  # None under pythonw
+        try:
+            if stream is not None:
+                stream.flush()
+        except (OSError, ValueError):
+            pass
+    os._exit(0)
 
 
 if __name__ == "__main__":
