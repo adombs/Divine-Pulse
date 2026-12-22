@@ -1,0 +1,28 @@
+/* A unit's Story window (UnitStory.tsx). */
+.unit-story .story-head { display:grid; grid-template-columns:auto 1fr; gap:.5rem 1rem; align-items:center; margin-bottom:.75rem; }
+.story-totals { display:flex; flex-wrap:wrap; gap:.4rem 1.25rem; margin:0; }
+.story-totals div { display:grid; }
+.story-totals dt { font-size:.78em; color:var(--ink-soft); text-transform:uppercase; letter-spacing:.04em; }
+.story-totals dd { margin:0; font-size:1.15em; font-weight:600; font-variant-numeric:tabular-nums; }
+.story-classes { grid-column:1 / -1; margin:0; color:var(--ink-soft); }
+.story-charts { display:grid; grid-template-columns:repeat(auto-fill, minmax(9rem, 1fr)); gap:.5rem .9rem; margin:0 0 .9rem; padding:.6rem .75rem; border:1px solid var(--line); border-radius:4px; }
+.story-spark { display:grid; grid-template-columns:auto 1fr; align-items:center; gap:.1rem .5rem; margin:0; }
+.story-spark figcaption { font-size:.8em; color:var(--ink-soft); }
+.story-spark svg { grid-column:1 / -1; width:100%; height:1.5rem; overflow:visible; }
+.story-spark polyline { fill:none; stroke:var(--accent); stroke-width:1.6; vector-effect:non-scaling-stroke; stroke-linejoin:round; }
+.story-spark-values { justify-self:end; font-size:.85em; font-variant-numeric:tabular-nums; }
+.story-spark-values small { color:var(--green); }
+.story-table-wrap { overflow:auto; max-height:min(55vh, 32rem); }
+.story-table { width:100%; border-collapse:collapse; }
+.story-table th, .story-table td { padding:.35rem .5rem; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; }
+.story-table thead th { position:sticky; top:0; background:var(--paper); font-size:.8em; color:var(--ink-soft); font-weight:600; }
+.story-table .num { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.story-table tbody th { font-weight:normal; }
+.story-table tbody th .link-btn { font-weight:600; text-align:left; }
+.story-table small { display:block; color:var(--ink-soft); font-size:.8em; }
+.story-gains { font-size:.88em; }
+.story-marks { white-space:nowrap; }
+.story-mvp, .story-lost { display:inline-flex; align-items:center; gap:.2rem; padding:0 .35rem; border:1px solid currentColor; border-radius:3px; font-size:.78em; margin-right:.25rem; }
+.story-mvp { color:var(--accent); }
+.story-lost { color:var(--red, var(--amber)); }
+@media (forced-colors: active) { .story-spark polyline { stroke:CanvasText; } }
