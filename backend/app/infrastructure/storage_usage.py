@@ -3,6 +3,7 @@ The game's own save folder isn't measured: only the backups Divine Pulse made of
 
 from __future__ import annotations
 
+import os
 from collections.abc import Callable
 from pathlib import Path
 
@@ -11,19 +12,16 @@ from .paths import GAME_ASSETS_DIR
 
 
 def _size(paths: list[Path]) -> tuple[int, int]:
+    """Bytes and files in these files and folders. One that is gone or can't be read is left out, never the rest."""
     total = files = 0
     for path in paths:
-        try:
-            if path.is_file():
-                total += path.stat().st_size
-                files += 1
-            elif path.is_dir():
-                for child in path.rglob("*"):
-                    if child.is_file():
-                        total += child.stat().st_size
-                        files += 1
-        except OSError:
-            continue
+        found = [path] if os.path.isfile(path) else (Path(folder, name) for folder, _, names in os.walk(path) for name in names)
+        for file in found:
+            try:
+                total += file.stat().st_size
+            except OSError:
+                continue
+            files += 1
     return total, files
 
 

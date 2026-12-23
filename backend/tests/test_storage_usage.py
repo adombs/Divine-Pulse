@@ -63,3 +63,18 @@ def test_storage_endpoint_lists_the_runs(client, tmp_path):
     assert report["runs"][0]["name"] == "Golden Wildfire"
     assert report["runs"][0]["run_bytes"] > 0
     assert {"runs", "battles"} <= {p["id"] for p in report["parts"]}
+
+
+def test_a_file_that_goes_away_while_measuring_doesnt_hide_the_rest(tmp_path, monkeypatch):
+    for name, size in (("a", 10), ("gone", 500), ("z", 30)):
+        write(tmp_path / "webview" / name, size)
+    stat = type(tmp_path).stat
+
+    def vanishing(self, **kwargs):
+        if self.name == "gone":
+            raise FileNotFoundError(self)
+        return stat(self, **kwargs)
+
+    monkeypatch.setattr(type(tmp_path), "stat", vanishing)
+    window = next(p for p in DataFolderMeter(tmp_path, game_assets=lambda: tmp_path / "none").measure([]).parts if p.id == "window")
+    assert (window.bytes, window.files) == (40, 2)

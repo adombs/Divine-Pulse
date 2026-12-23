@@ -64,3 +64,31 @@ def test_the_report_through_the_api(tmp_path):
     assert "No save folder in ~\\AppData\\Roaming\\eden" in text
     assert home not in text
     assert "INFO" not in text
+
+
+def test_an_error_raised_while_handling_another_is_kept_whole():
+    log = [
+        "2026-12-18 14:23:51,002 ERROR app.api: Couldn't save the run",
+        "Traceback (most recent call last):",
+        "KeyError: 'x'",
+        "",
+        "During handling of the above exception, another exception occurred:",
+        "",
+        "Traceback (most recent call last):",
+        "OSError: disk full",
+        "2026-12-18 14:23:52,003 INFO app: Back to normal",
+        "under a line that isn't a problem",
+    ]
+    assert problem_lines(log) == [line for line in log[:8] if line]
+
+
+def test_a_quoted_path_hides_the_home_folder_too():
+    home = "C:\\Users\\Jane Doe"
+    quoted = repr(home + "\\AppData\\x.json")  # as Python writes it in an error: doubled backslashes
+    assert "\\\\" in quoted
+    assert redact(f"[Errno 2] No such file: {quoted}", home, "jdoe") == "[Errno 2] No such file: '~\\\\AppData\\\\x.json'"
+    assert redact(f"Can't open {home!r}", home, "jdoe") == "Can't open '~'"
+    # The user's folder elsewhere, at the end of a quoted path or before a colon.
+    assert redact("'D:\\\\jdoe' and /mnt/jdoe: denied", home, "jdoe") == "'D:\\\\<user>' and /mnt/<user>: denied"
+    # Another folder that only starts the same isn't the home folder.
+    assert redact("/home/adam/x", "/home/ada", "ada") == "/home/adam/x"
