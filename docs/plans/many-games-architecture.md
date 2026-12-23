@@ -221,6 +221,61 @@ synthetic units, and Three Houses' own pages must render exactly as before.
 Stat keys, skill keys and rank letters stay fixed until step 4. `Unit.displayed` is a `Record<ValueKey, number>` with
 Three Houses' ten values, so a game with other stats can't fill it whatever its capabilities say.
 
+## Step 4 in detail: stats, skills and ranks
+
+Step 2 hides what a game lacks. Step 4 lets a game bring its own: other stats, other skills, other rank letters.
+Measured on `release/1.6.0`.
+
+### Where the lists are fixed
+
+| List | Backend | Frontend |
+|---|---|---|
+| Stats and the values on screen | `domain/units.py` `STAT_KEYS`, `VALUE_KEYS` (five modules use them); `ValueKey` types `Unit.displayed` | Declared three times: `api.ts` (8 stats), `reference/types.ts` and `growthLuck.ts` (9, with HP) |
+| The order in memory | `gamemem/fe3h.py` `STAT_ORDER` | None. Already the game's own |
+| Skills | `domain/units.py` `SkillKey`, 11 names | Declared twice: `reference/types.ts`, `reference/gameData.ts`; `SKILL_LABEL` in 13 files |
+| Rank letters | `SkillRank` | `reference/weaponRanks.ts` `WEAPON_RANKS`, 12 letters, in 8 files |
+| eBST's parts | `domain/ebst.py` `OtherKey`, `MultiplierKey` | `ebst.ts` |
+
+The frontend's repeated lists come first: one declaration of each, in one module, is worth doing whatever happens with
+other games, and it needs nobody's approval of a new game.
+
+### What a game says about itself
+
+A game's module lists its values in the order a player reads them, each with a key, a short label, a full name and
+whether it is one of the stats that grow. Skills are a list of the same kind, and ranks a list from lowest to highest.
+They are sent once per game, not with each unit.
+
+Keys are shared where the meaning is: `str` is Strength in every game, so growth, luck and comparison code works
+unchanged. A game whose stat means something else gets a new key. The older games' Skill is what Three Houses calls
+Dexterity, so it keeps `dex` and brings its own label.
+
+### What this does to saved runs
+
+`Unit.displayed` is a dictionary, so a run can leave a stat out, and Three Houses runs keep reading as they are. Two
+places have to change first:
+
+- `Unit.displayed` starts with every value at 0, so a stat the game doesn't have would be saved and shown as 0.
+- `Unit.displayed`, `Unit.skills` and a plan's skills are typed by `ValueKey` and `SkillKey`: a run with another game's
+  stat or skill would fail to load, not just show it badly. The check moves to the game's own list, made where the run's game is known.
+
+An older version of the app can't open a run with other keys. It should say the run needs a newer version
+rather than call it damaged; what it says today has to be checked first.
+
+### eBST stays with Three Houses
+
+Its parts are Three Houses' stats and its weights were chosen for them. It is behind the `ebst` capability already, so
+step 4 leaves it alone. Another game's own version of it would be its own proposal.
+
+### Three pull requests
+
+| # | Change | Tests | Size |
+|---|---|---|---|
+| 1 | One declaration of each list in the frontend | `test_frontend_parity.py` compares them with the backend's | Small |
+| 2 | The game's lists on `Game`, sent once; the backend checks a run's stats and skills against its own game | A made-up game with two stats and one skill saves, loads and exports; a Three Houses run's file is byte for byte the same | Medium |
+| 3 | The Roster's columns, Compare units, charts, Export Team and the Planner draw from the lists | The made-up game shows its own columns and no others; Three Houses' pages are unchanged | Medium |
+
+The first can be done on `release/1.6.0` now, through an ordinary proposal. The other two wait for step 2.
+
 ## Steps
 
 Each a small, behaviour-preserving pull request; Three Houses players see no change until a new game ships. Sizes are
@@ -231,7 +286,7 @@ from the inventory above.
 | 1 | `GameModule` protocol, with Three Houses' existing code behind it; `polling.py`, `battle_scanning.py` and `runtime_services.py` stop importing `gamemem.fe3h` ([on 1.6.0](#step-1-on-release160)); the first boundary rule | Medium: smaller since #545 |
 | 2 | Capabilities sent with the run; `GAME_FEATURES` reads them; the remaining pages (unit card, battle popups, Archive) check them ([in detail](#step-2-in-detail-capabilities)) | Small backend, medium frontend |
 | 3 | `ConsoleMemory` and `EmulatorLocator`; Eden, Ryujinx and Recomp become Switch locators (`gamemem/emulators.py`, `ryujinx.py`, `recomp.py`: under 300 lines together). `ConsoleMemory` takes a socket backend as well as a process scan, since GBA's best ways in are mGBA's scripting and RetroArch's network commands ([GBA](gba.md#how-a-gba-emulator-fits-todays-reader)) | Medium |
-| 4 | Stat keys per game in Roster, Export Team and charts; with them the skill or weapon-rank keys and the rank list (`reference/types.ts` `SKILL_KEYS`, `reference/weaponRanks.ts`), which GBA, DS and the Tellius games all need ([GBA](gba.md#per-game-unit-shape), [DS](ds.md#per-game-unit-shape)) | Medium |
+| 4 | Stat keys per game in Roster, Export Team and charts; with them the skill or weapon-rank keys and the rank list (`reference/types.ts` `SKILL_KEYS`, `reference/weaponRanks.ts`), which GBA, DS and the Tellius games all need ([GBA](gba.md#per-game-unit-shape), [DS](ds.md#per-game-unit-shape); [in detail](#step-4-in-detail-stats-skills-and-ranks)) | Medium |
 | 5 | Reference data folders per game; `domain/battle.py`'s item ID ranges come from them | Medium |
 | 6 | The `memory_reader` setting becomes per console; save backup locations per game | Small |
 | 7 | The second boundary rule and the frontend check | Small |
