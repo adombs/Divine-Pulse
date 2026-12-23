@@ -447,15 +447,17 @@ def ranks(rows: list[bytes]) -> list[dict]:
 
 
 def supports(rows: list[bytes], names: dict[int, str]) -> list[dict]:
-    """Pairs and the ranks they reach (persondata s10). Byleth is one id; the game marks S if either gender can."""
+    """Pairs and the ranks they reach (persondata s10). Byleth is one id; the game marks S if either gender can.
+    `row` is the pair's place in the table: the game keeps its support points in that order."""
     out = []
-    for row in rows:
+    for number, row in enumerate(rows):
         a, b = u16(row, 2), u16(row, 4)
         if a == 0xFFFF:
             continue
         mask = row[9]
         out.append(
             {
+                "row": number,
                 "a": a,
                 "b": b,
                 "a_name": names.get(a, ""),

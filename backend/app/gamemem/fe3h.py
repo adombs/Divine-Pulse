@@ -30,6 +30,7 @@ from ..domain.battalions import valid_endurance, valid_exp, valid_uses
 from ..domain.units import SkillProgress
 from .emulators import EMULATORS, Emulator, MemoryLayout, names, running
 from .skills import decode_skill_progress, skill_exp_total
+from .supports import SUPPORT_POINTS_SIZE
 from ..domain.saves import SaveFingerprint
 
 log = logging.getLogger(__name__)
@@ -41,10 +42,11 @@ class GameVersion:
     build_id: bytes
     build_id_offset: int  # GNU build-id note, from the start of the main program
     roster_offset: int  # slot 0, from the start of the main program
+    supports_offset: int  # the support points (gamemem/supports.py), from the start of the main program
 
 
 VERSIONS = (
-    GameVersion("1.2.0", bytes.fromhex("89048449BA238C8CF565518B83BF02D3"), 0x19E3840, 0x1B127E4),
+    GameVersion("1.2.0", bytes.fromhex("89048449BA238C8CF565518B83BF02D3"), 0x19E3840, 0x1B127E4, 0x1B363F9),
 )
 
 # The main program starts with a zero word, then the offset (8) of its MOD0 header.
@@ -395,6 +397,7 @@ class Snapshot:
     gambit_uses: tuple[tuple[int, int], ...] = ()
     # The game is at its title screen (or starting): no save is loaded, whatever the roster holds (TITLE_SCENARIOS).
     on_title: bool = False
+    support_points: bytes = b""  # the support counters (gamemem/supports.py); empty when they couldn't be read
 
 
 class GameMemory:
@@ -504,7 +507,7 @@ class GameMemory:
                 start.append((character, *struct.unpack_from("<HH", slot, _COMBATS)))
         return Snapshot(
             merged, snapshot.player_name, used, fighting, key, tuple(start), snapshot.scenario,
-            battle_gambit_uses(roster, copies), snapshot.on_title,
+            battle_gambit_uses(roster, copies), snapshot.on_title, snapshot.support_points,
         )
 
     def battle_units(self) -> list:
@@ -835,7 +838,8 @@ class GameMemory:
             return None
         raw = self._scenario_id()
         return Snapshot(data[:ROSTER_SIZE], data[ROSTER_SIZE:], scenario=raw if raw is not None and raw < NO_SCENARIO else None,
-                        on_title=raw is not None and raw >= TITLE_SCENARIOS)
+                        on_title=raw is not None and raw >= TITLE_SCENARIOS,
+                        support_points=p.read(self._main + v.supports_offset, SUPPORT_POINTS_SIZE) or b"")
 
     def _scenario(self) -> int | None:
         scenario = self._scenario_id()

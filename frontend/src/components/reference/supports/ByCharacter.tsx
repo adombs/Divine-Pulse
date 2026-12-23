@@ -24,6 +24,7 @@ import { NoMatches, SearchBox, Segmented } from "../../common";
 import { Icon } from "../../Icon";
 import { usePeopleFilters } from "../../../filters";
 import { searchMatches } from "../../../fuzzy";
+import { pairProgress, type RunSupports } from "../../../reference/supportProgress";
 import { CharLink } from "../../Links";
 import {
   Filters,
@@ -35,8 +36,11 @@ import {
   NoteChip,
   PairMarks,
   Person,
+  ProgressChip,
+  ProgressLine,
   RankBadge,
   RankTimeline,
+  ReadyToggle,
   WikiCredit,
   inRun,
   isByleth,
@@ -59,6 +63,7 @@ interface Props {
   setFilters: (f: Filters) => void;
   units: Unit[];
   part2: boolean;
+  progress: RunSupports | null;
 }
 
 /** The people, as a row of portraits: one click picks one, arrow keys step along it. */
@@ -124,7 +129,7 @@ function CharacterRail({
   );
 }
 
-export function ByCharacter({ data, people, selected, onSelect, pairsFor, routeOk, filters, setFilters, units, part2 }: Props) {
+export function ByCharacter({ data, people, selected, onSelect, pairsFor, routeOk, filters, setFilters, units, part2, progress }: Props) {
   const [showSupports] = useSpoiler("supports");
   const [peopleFilters] = usePeopleFilters();
   const [open, setOpen] = useState<string | null>(null);
@@ -133,6 +138,7 @@ export function ByCharacter({ data, people, selected, onSelect, pairsFor, routeO
   // Pairs the run's unit plans aim for; "Planned only" narrows the list to them, kept between visits.
   const planned = useMemo(() => plannedPairs(units, characterKeyOfUnit), [units]);
   const [plannedOnly, setPlannedOnly] = useKept<boolean>("divine-pulse-supports-planned-only", (raw) => raw === "true");
+  const [readyOnly, setReadyOnly] = useState(false);
   const me = people.find((p) => p.name === selected) ?? people[0];
   const byName = useMemo(() => new Map(people.map((p) => [p.name, p] as const)), [people]);
 
@@ -144,7 +150,9 @@ export function ByCharacter({ data, people, selected, onSelect, pairsFor, routeO
   const all = pairsFor(me.name)
     .map((p) => ({ pair: p, other: byName.get(p.a === me.name ? p.b : p.a) }))
     .filter((r): r is { pair: SupportPair; other: Person } => !!r.other)
-    .map((r) => ({ ...r, plan: planned.get(pairId(personKey(me), personKey(r.other))) }));
+    .map((r) => ({ ...r, plan: planned.get(pairId(personKey(me), personKey(r.other))), progress: pairProgress(r.pair, progress) }));
+  const readyHere = all.filter((r) => r.progress?.ready).length;
+  const onlyReady = readyOnly && readyHere > 0;
   const plannedHere = all.filter((r) => r.plan).length;
   const onlyPlanned = plannedOnly && plannedHere > 0;
   const rows = all
@@ -154,7 +162,8 @@ export function ByCharacter({ data, people, selected, onSelect, pairsFor, routeO
         passesPeople({ ...peopleFilters, routes: [] }, r.other, units) &&
         (!showSupports || !filters.endingsOnly || hasEnding(r.pair)) &&
         searchMatches(q, r.other.label, r.other.house) &&
-        (!onlyPlanned || !!r.plan),
+        (!onlyPlanned || !!r.plan) &&
+        (!onlyReady || !!r.progress?.ready),
     )
     .sort((x, y) => {
       if (sort === "name") return x.other.label.localeCompare(y.other.label);
@@ -190,6 +199,7 @@ export function ByCharacter({ data, people, selected, onSelect, pairsFor, routeO
               <Icon name={CONCEPT_ICON.target} /> Planned {plannedHere}
             </button>
           )}
+          <ReadyToggle count={readyHere} on={onlyReady} onChange={setReadyOnly} />
           <SpoilerSwitch />
           <span className="sup-stats">
             <span title="Partners shown of all">{rows.length === all.length ? all.length : `${rows.length}/${all.length}`}</span>
@@ -201,7 +211,7 @@ export function ByCharacter({ data, people, selected, onSelect, pairsFor, routeO
         </div>
         <div className="table-wrap sup-scroll">
           <ul className="sup-rows">
-            {rows.map(({ pair, other, plan }) => {
+            {rows.map(({ pair, other, plan, progress: got }) => {
               const isOpen = open === other.name;
               const note = shortNote(pair);
               return (
@@ -227,6 +237,7 @@ export function ByCharacter({ data, people, selected, onSelect, pairsFor, routeO
                         </span>
                       </span>
                       <span className="sup-row-marks">
+                        <ProgressChip progress={got} />
                         <PairMarks pair={pair} a={me.name} b={other.name} />
                         {plan && (
                           <span className="sup-planned" title={plannedTitle(plan)}>
@@ -240,6 +251,7 @@ export function ByCharacter({ data, people, selected, onSelect, pairsFor, routeO
                   </div>
                   {isOpen && (
                     <div className="sup-row-body">
+                      <ProgressLine progress={got} />
                       <RankTimeline p={pair} />
                       {pair.notes.length > 0 && (
                         <ul className="sup-notes">
@@ -272,6 +284,7 @@ export function ByCharacter({ data, people, selected, onSelect, pairsFor, routeO
               onReset={() => {
                 setQ("");
                 setPlannedOnly(false);
+                setReadyOnly(false);
                 setFilters({ ...filters, endingsOnly: false });
               }}
             />
