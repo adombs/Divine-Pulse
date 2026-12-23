@@ -12,10 +12,10 @@
 .story-spark polyline { fill:none; stroke:var(--accent); stroke-width:1.6; vector-effect:non-scaling-stroke; stroke-linejoin:round; }
 .story-spark-values { justify-self:end; font-size:.85em; font-variant-numeric:tabular-nums; }
 .story-spark-values small { color:var(--green); }
-.story-table-wrap { overflow:auto; max-height:min(55vh, 32rem); }
 .story-table { width:100%; border-collapse:collapse; }
 .story-table th, .story-table td { padding:.35rem .5rem; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; }
-.story-table thead th { position:sticky; top:0; background:var(--paper); font-size:.8em; color:var(--ink-soft); font-weight:600; }
+/* The window scrolls, not the table: its headings stay at the top (over the body's padding). */
+.story-table thead th { position:sticky; top:-.9rem; z-index:1; box-shadow:0 1px 0 var(--line); background:var(--paper); font-size:.8em; color:var(--ink-soft); font-weight:600; }
 .story-table .num { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
 .story-table tbody th { font-weight:normal; }
 .story-table tbody th .link-btn { font-weight:600; text-align:left; }

@@ -10,10 +10,12 @@ import { CONCEPT_ICON } from "../icons/concepts";
 import { useNav } from "../nav";
 import { plural } from "../format";
 import { useRosterWindow } from "../useRosterWindow";
+import { useRunBattles } from "../runBattles";
 import { sparkPoints, unitStory, type StoryBattle, type StorySeries } from "../unitStory";
 import { characterStats } from "./battle/stats";
 import { battleName } from "./battle/scenarios";
 import { isLost } from "./battle/marks";
+import { BattlesReadError } from "./BattlesReadError";
 import { Icon, IconButton } from "./Icon";
 import { ClassLink } from "./Links";
 import { Modal } from "./Modal";
@@ -30,12 +32,15 @@ function storyBattles(unitKey: string, battles: Battle[]): StoryBattle[] {
   }));
 }
 
-export function UnitStoryButton({ unit, battles, part2 }: { unit: Unit; battles: Battle[] | null; part2: boolean }) {
+interface Props { unit: Unit; runId: string; battleVersion: number; part2: boolean }
+
+export function UnitStoryButton(props: Props) {
+  const { unit } = props;
   const [open, setOpen] = useRosterWindow("unit-story");
   return (
     <>
       <IconButton icon={CONCEPT_ICON.chronicle} label={`${unit.name}'s story: every battle of the run`} className="card-story" onClick={() => setOpen(true)} />
-      {open && <UnitStoryWindow unit={unit} battles={battles} part2={part2} onClose={() => setOpen(false)} />}
+      {open && <UnitStoryWindow {...props} onClose={() => setOpen(false)} />}
     </>
   );
 }
@@ -53,13 +58,15 @@ function Spark({ series }: { series: StorySeries }) {
   );
 }
 
-export function UnitStoryWindow({ unit, battles, part2, onClose }: { unit: Unit; battles: Battle[] | null; part2: boolean; onClose: () => void }) {
+export function UnitStoryWindow({ unit, runId, battleVersion, part2, onClose }: Props & { onClose: () => void }) {
   const nav = useNav();
+  const read = useRunBattles(runId, battleVersion);
+  const battles = read.state === "ready" ? read.battles : null;
   const story = useMemo(() => (battles ? unitStory(storyBattles(unit.key, battles)) : null), [unit.key, battles]);
   const t = story?.totals;
   return (
     <Modal open onClose={onClose} wide title={`${unit.name}'s story`} icon={<Icon name={CONCEPT_ICON.chronicle} />} className="unit-story">
-      {!story ? <p className="muted">Reading the run's battles…</p> : !story.rows.length ? (
+      {read.state === "error" ? <BattlesReadError onRetry={read.retry} /> : !story ? <p className="muted">Reading the run's battles…</p> : !story.rows.length ? (
         <p className="muted">{unit.name} hasn't fought in a recorded battle of this run yet.</p>
       ) : <>
         <header className="story-head">
@@ -78,31 +85,29 @@ export function UnitStoryWindow({ unit, battles, part2, onClose }: { unit: Unit;
         {story.rows.length > 1 && <section className="story-charts" aria-label="Over the run">
           {story.series.map((s) => <Spark key={s.key} series={s} />)}
         </section>}
-        <div className="story-table-wrap">
-          <table className="story-table">
-            <thead><tr><th scope="col">Battle</th><th scope="col">Class</th><th scope="col" className="num">Lv</th><th scope="col" className="num">Defeated</th><th scope="col" className="num">Dealt</th><th scope="col" className="num">Taken</th><th scope="col">Grew</th><th scope="col"><span className="sr-only">Marks</span></th></tr></thead>
-            <tbody>
-              {story.rows.map((r) => (
-                <tr key={r.id}>
-                  <th scope="row">
-                    <button type="button" className="link-btn" title={r.lost ? "Open the replay at the fall" : "Open the battle's replay"} onClick={() => { onClose(); nav.go({ page: "battle", id: r.id, ...(r.lost ? { fell: unit.key } : {}) }); }}>{r.title}</button>
-                    <small>{new Date(r.startedAt).toLocaleDateString()}{r.live ? " · in progress" : ""}{r.adjutant ? " · adjutant" : ""}</small>
-                  </th>
-                  <td>{r.className ? <ClassLink name={r.className} /> : "—"}{r.classBefore && <small className="story-change">from {r.classBefore}</small>}</td>
-                  <td className="num">{r.level > r.startLevel ? <>{r.startLevel}→<b>{r.level}</b></> : r.level}</td>
-                  <td className="num">{num(r.defeats)}</td>
-                  <td className="num">{num(r.dealt)}</td>
-                  <td className="num">{num(r.taken)}</td>
-                  <td className="story-gains">{r.gainsText || "—"}</td>
-                  <td className="story-marks">
-                    {r.mvp && <span className="story-mvp" title="Defeated the most in this battle">MVP</span>}
-                    {r.lost && <span className="story-lost" title="Ended the battle off the map: fell or retreated"><Icon name={CONCEPT_ICON.fell} />Fell</span>}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <table className="story-table">
+          <thead><tr><th scope="col">Battle</th><th scope="col">Class</th><th scope="col" className="num">Lv</th><th scope="col" className="num">Defeated</th><th scope="col" className="num">Dealt</th><th scope="col" className="num">Taken</th><th scope="col">Grew</th><th scope="col" aria-label="MVP or fell" /></tr></thead>
+          <tbody>
+            {story.rows.map((r) => (
+              <tr key={r.id}>
+                <th scope="row">
+                  <button type="button" className="link-btn" title={r.lost ? "Open the replay at the fall" : "Open the battle's replay"} onClick={() => { onClose(); nav.go({ page: "battle", id: r.id, ...(r.lost ? { fell: unit.key } : {}) }); }}>{r.title}</button>
+                  <small>{new Date(r.startedAt).toLocaleDateString()}{r.live ? " · in progress" : ""}{r.adjutant ? " · adjutant" : ""}</small>
+                </th>
+                <td>{r.className ? <ClassLink name={r.className} /> : "—"}{r.classBefore && <small className="story-change">from {r.classBefore}</small>}</td>
+                <td className="num">{r.level > r.startLevel ? <>{r.startLevel}→<b>{r.level}</b></> : r.level}</td>
+                <td className="num">{num(r.defeats)}</td>
+                <td className="num">{num(r.dealt)}</td>
+                <td className="num">{num(r.taken)}</td>
+                <td className="story-gains">{r.gainsText || "—"}</td>
+                <td className="story-marks">
+                  {r.mvp && <span className="story-mvp" title="Defeated the most in this battle">MVP</span>}
+                  {r.lost && <span className="story-lost" title="Ended the battle off the map: fell or retreated"><Icon name={CONCEPT_ICON.fell} />Fell</span>}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </>}
     </Modal>
   );
