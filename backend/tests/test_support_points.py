@@ -14,6 +14,7 @@ from app.gamefiles.extract import data
 from app.gamemem import supports
 from app.gamemem.fe3h import ROSTER_SIZE, VERSIONS, GameMemory, Snapshot
 from app.infrastructure import polling
+from app.infrastructure.game_assets import GameAssetError
 from app.infrastructure.polling import Scanner
 from app.main import create_app
 from app.storage import RunStore
@@ -74,6 +75,16 @@ def test_rows_come_from_the_import(monkeypatch):
     monkeypatch.setattr(supports.game_tables, "generation", lambda: ("rows from the import",))
     monkeypatch.setattr(supports.game_tables, "game_assets", Assets)
     assert supports.pairs_by_row() == {7: (1, 2)}
+
+
+def test_a_damaged_support_table_gives_no_rows(monkeypatch):
+    class Assets:
+        def json(self, rel):
+            raise GameAssetError(rel, "cannot decode JSON")
+
+    monkeypatch.setattr(supports.game_tables, "generation", lambda: ("a damaged table",))
+    monkeypatch.setattr(supports.game_tables, "game_assets", Assets)
+    assert supports.pairs_by_row() == {}
 
 
 @pytest.mark.parametrize("readable", [True, False])

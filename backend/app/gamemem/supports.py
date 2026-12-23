@@ -13,6 +13,7 @@ from functools import lru_cache
 
 from ..domain.supports import SupportPoints
 from ..infrastructure import game_tables
+from ..infrastructure.game_assets import GameAssetError
 
 log = logging.getLogger(__name__)
 
@@ -30,7 +31,10 @@ def pairs_by_row() -> dict[int, tuple[int, int]]:
 
 @lru_cache(maxsize=2)
 def _pairs_by_row(_generation: tuple) -> dict[int, tuple[int, int]]:
-    source = game_tables.game_assets().json("data/supports.json") or {}
+    try:
+        source = game_tables.game_assets().json("data/supports.json") or {}
+    except GameAssetError:  # a damaged table costs the support points, never the roster read with them
+        return {}
     found = {}
     for pair in source.get("pairs", []):
         row = pair.get("row")
