@@ -1,7 +1,8 @@
 /**
  * A run's achievements (#566): goals the run reaches on its own as it is played, each found in the recorded battles
- * and earned at the first battle that reaches it. Built on the run's chronicle (runChronicle.ts), so falls, joins,
- * masteries and level milestones are counted the same way History and the Chronicle count them. Pure; tested by
+ * and earned at the first battle that reaches it. Built on the run's chronicle (runChronicle.ts), so falls, joins and
+ * masteries are counted the same way History and the Chronicle count them. Levels are the units' own, so a run first
+ * tracked with its army past one still earns it. Pure; tested by
  * scripts/test-run-achievements.mjs.
  */
 import type { Battle } from "../../api";
@@ -89,14 +90,15 @@ export function runAchievements(entries: readonly ChronicleEntry[], isChapter: (
       if (battlesWithoutLoss >= CAREFUL) earn("careful", b);
     }
 
-    for (const u of b.units ?? []) if (!u.guest) fielded.add(u.key);
+    for (const u of b.units ?? []) {
+      if (u.guest) continue;
+      fielded.add(u.key);
+      if (u.level >= 20) earn("level-20", b);
+      if (u.level >= 30) earn("level-30", b);
+    }
     if (fielded.size >= ARMY) earn("army", b);
 
     if (before.some((h) => h.kind === "mastered")) earn("mastery", b);
-    for (const h of during) {
-      if (h.kind === "milestone" && h.level >= 20) earn("level-20", b);
-      if (h.kind === "milestone" && h.level >= 30) earn("level-30", b);
-    }
   }
 
   const progress: Record<string, string | null> = {

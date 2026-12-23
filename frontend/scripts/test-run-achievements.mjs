@@ -51,13 +51,13 @@ test("streaks: five in a row without a fall, ten without a loss for good", () =>
   assert.equal(lost.careful.progress, "a unit was lost for good");
 });
 
-test("army size, masteries and level milestones come from the chronicle", () => {
+test("army size and levels come from the units, masteries from the chronicle", () => {
   const units = Array.from({ length: 15 }, (_, i) => ({ key: `u${i}` }));
   const first = battle({ units: units.slice(0, 10).concat([{ key: "guest", guest: true }]) });
-  const second = battle({ units: units.slice(5) });
+  const second = battle({ units: units.slice(5).map((u, i) => ({ ...u, level: i ? 12 : 20 })) });
   const a = byId(runAchievements([
     entry(first),
-    entry(second, { before: [{ kind: "mastered", name: "Felix", classes: ["Myrmidon"] }], during: [{ kind: "milestone", name: "Felix", level: 20 }] }),
+    entry(second, { before: [{ kind: "mastered", name: "Felix", classes: ["Myrmidon"] }] }),
   ], chapter));
   assert.equal(a.army.earned, second);
   assert.equal(a.mastery.earned, second);
@@ -65,4 +65,12 @@ test("army size, masteries and level milestones come from the chronicle", () => 
   assert.equal(a["level-30"].earned, null);
   const b = byId(runAchievements([entry(first)], chapter));
   assert.equal(b.army.progress, "10 of 15");
+});
+
+test("a run first tracked with its army past a level earns it at once; a guest's level doesn't count", () => {
+  const first = battle({ units: [{ key: "felix", level: 24 }, { key: "guest", guest: true, level: 40 }] });
+  const second = battle({ units: [{ key: "felix", level: 30 }] });
+  const a = byId(runAchievements([entry(first), entry(second)], chapter));
+  assert.equal(a["level-20"].earned, first);
+  assert.equal(a["level-30"].earned, second);
 });
