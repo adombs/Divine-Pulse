@@ -289,7 +289,7 @@ export function buildSupports(files: Record<string, unknown>, wiki: { a: string;
       const entry = wiki.find((w) => (w.a === originalA && w.b === originalB) || (w.a === originalB && w.b === originalA));
       const name = (id: unknown, original: string) => `${portraitEntries[String(id)]?.name ?? original.replace(/ \([MF]\)$/, "")}${id === 0 ? ` (${gender})` : ""}`;
       const ranks = (p.ranks as unknown[]).filter((rank): rank is SupportRank => typeof rank === "string" && ["C", "C+", "B", "B+", "A", "A+", "S"].includes(rank) && (rank !== "S" || !gender || !!entry?.avail.S));
-      return { a: name(p.a, originalA), b: name(p.b, originalB), ranks, avail: entry?.avail ?? {}, notes: entry?.notes ?? [] };
+      return { a: name(p.a, originalA), b: name(p.b, originalB), ranks, ...(typeof p.a === "number" && typeof p.b === "number" ? { ids: [p.a, p.b] as [number, number] } : {}), avail: entry?.avail ?? {}, notes: entry?.notes ?? [] };
     });
   });
   const people: SupportData["people"] = {};

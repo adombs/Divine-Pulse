@@ -18,7 +18,9 @@ import { characterKeyOfUnit, portraitKey } from "../../portraits";
 import { SKILL_KEYS, SKILL_LABEL, type Aptitude, type Character, type ReferenceData, type SkillKey } from "../../reference/types";
 import { WEAPON_RANKS } from "../../reference/weaponRanks";
 import { useSupports } from "../../reference/supports";
-import { pairsByPartner, runBylethGender, visibleRanks } from "../reference/supports/shared";
+import { pairProgress } from "../../reference/supportProgress";
+import { useRunSupports } from "../../runSupports";
+import { ProgressChip, pairsByPartner, runBylethGender, visibleRanks } from "../reference/supports/shared";
 import { tidyAbility } from "../../appearance";
 import { RefLink } from "../common";
 import { Icon, IconButton, type IconName } from "../Icon";
@@ -272,7 +274,7 @@ export function PlannerWindow({ open, onClose, start, units, runId, toasts }: {
         </>}
       >
         {open && shown && (unit || offRoster) && (
-          <PlannerBody key={`${runId}:${subject.kind}:${subject.key}:${generation}`} unit={shown} units={units} onRoster={!!unit} initial={initial} toasts={toasts}
+          <PlannerBody key={`${runId}:${subject.kind}:${subject.key}:${generation}`} runId={runId} unit={shown} units={units} onRoster={!!unit} initial={initial} toasts={toasts}
             onStatus={setStatus} handle={body} save={save} />
         )}
       </Modal>
@@ -323,8 +325,8 @@ interface BodyHandle {
   queue: (plan: UnitPlan) => void;
 }
 
-function PlannerBody({ unit, units, onRoster, initial, toasts, onStatus, handle, save: send }: {
-  unit: Unit; units: Unit[]; onRoster: boolean; initial: UnitPlan | undefined; toasts: ToastState; onStatus: (s: SaveStatus) => void;
+function PlannerBody({ runId, unit, units, onRoster, initial, toasts, onStatus, handle, save: send }: {
+  runId: string; unit: Unit; units: Unit[]; onRoster: boolean; initial: UnitPlan | undefined; toasts: ToastState; onStatus: (s: SaveStatus) => void;
   handle: React.MutableRefObject<BodyHandle | null>; save: (plan: UnitPlan) => Promise<unknown>;
 }) {
   const { ref, entries } = useArchiveEntries();
@@ -416,7 +418,7 @@ function PlannerBody({ unit, units, onRoster, initial, toasts, onStatus, handle,
           <EntryList title="Combat Arts" icon={CONCEPT_ICON.art} kind="art" values={plan.arts} onChange={(arts) => update({ arts })} max={PLAN_MAX.arts}
             onRemoved={(v, i) => removed(v, (p) => ({ arts: putBack(p.arts, v, i) }))}
             entries={kinds("art")} suggested={suggestArts} add="Empty slot" have={artsLearned} haveLabel="Learned" data={ref} />
-          <SupportTargets unit={unit} units={units} plan={plan} update={update} removed={removed} entries={byKind.get("unit") ?? []} character={character} />
+          <SupportTargets runId={runId} unit={unit} units={units} plan={plan} update={update} removed={removed} entries={byKind.get("unit") ?? []} character={character} />
         </div>
       </div>
       <section className="plan-block plan-notes">
@@ -831,8 +833,9 @@ function SkillAdder({ skills, aptitudeOf, onPick }: { skills: SkillKey[]; aptitu
 const SUPPORT_RANKS: PlanSupportRank[] = ["C", "B", "A", "A+", "S"];
 
 /** Planned support partners, each with the rank to reach (only ranks the pair can have), in the player's order. */
-function SupportTargets({ unit, units, plan, update, removed, entries, character }: { unit: Unit; units: Unit[]; plan: UnitPlan; update: Update; removed: Removed; entries: ArchiveEntry[]; character: Character | undefined }) {
+function SupportTargets({ runId, unit, units, plan, update, removed, entries, character }: { runId: string; unit: Unit; units: Unit[]; plan: UnitPlan; update: Update; removed: Removed; entries: ArchiveEntry[]; character: Character | undefined }) {
   const supports = useSupports();
+  const run = useRunSupports(runId, units);
   const nav = useNav();
   const me = character?.name ?? unit.name;
   const myKey = character?.key ?? characterKeyOfUnit(unit);
@@ -865,6 +868,7 @@ function SupportTargets({ unit, units, plan, update, removed, entries, character
                 <RefLink onClick={() => nav.go({ page: "supports", tab: "character", id: me })} title="Support partners and gifts">{nameOf(partner)}</RefLink>
               </span>
               <span className="plan-row-end">
+                {pairs.has(partner) && <ProgressChip progress={pairProgress(pairs.get(partner)!, run)} />}
                 {ranksFor(partner).length ? (
                   <span className="plan-support-ranks" role="radiogroup" aria-label={`Support rank with ${nameOf(partner)}`}>
                     {ranksFor(partner).map((r) => (

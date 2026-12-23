@@ -16,7 +16,7 @@ from PIL import Image
 MANIFEST = "manifest.json"
 # Raised when an extractor's output changes in a way the app relies on, so an
 # older import is reported as needing a new one.
-FORMAT = 9  # the skill rank letters (images/icons/ranks)
+FORMAT = 10  # each support pair's row, which the run's support points are matched by (data/supports.json)
 
 
 def pixel_hash(image: Image.Image) -> str:

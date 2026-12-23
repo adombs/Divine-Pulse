@@ -16,6 +16,7 @@ from ..domain.best_unit import best_unit, unit_scores
 from ..domain.ebst import EbstBackup, EbstConfig
 from ..domain.runs import MAIN_SCENARIOS, BestUnit, ChapterRef, DeletedRun, RunSummary
 from ..domain.membership import on_roster
+from ..domain.supports import SupportPoints
 from ..domain.text import normalize
 from ..domain.units import Unit, UnitPlan, byleth_look, now
 from ..domain.runs import RosterSnapshot, Rule, Run, clean_tags, snapshot_roster
@@ -398,6 +399,16 @@ class RunStore:
             run = self.get(run_id)
             if record(run.saves, save, place, in_battle):
                 self._save(run)
+
+    def record_supports(self, run_id: str, supports: list[SupportPoints]) -> bool:
+        """Keep the support points just read from the game; whether they changed."""
+        with self._lock:
+            run = self.get(run_id)
+            if run.supports == supports:
+                return False
+            run.supports = supports
+            self._save(run)
+            return True
 
     def set_ebst(
         self, run_id: str, config: EbstConfig, units: Mapping[str, EbstConfig] | None = None
