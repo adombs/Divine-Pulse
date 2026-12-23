@@ -162,3 +162,27 @@ export function dangerCells(zones: Map<string, Set<string>>, only?: string | Rea
     return { x, y, n };
   });
 }
+
+/** As in the game (live: its Danger Area and the enemies marked with A; a replay: none), or every enemy's, always. */
+export type DangerMode = "game" | "always";
+export const DANGER_MODES: readonly DangerMode[] = ["game", "always"];
+
+export interface DangerLayer {
+  zones: Map<string, Set<string>>;
+  /** Every unit's zone, in purple. */
+  all: boolean;
+  /** The pieces whose zones are red (marked with A in the game). */
+  marked: ReadonlySet<string>;
+}
+
+/**
+ * Which danger zones the map shades. Live and As in the game: what the game shows (`danger_area`, `danger_marked`).
+ * Always: every enemy's, live or at any step of a replay. A replay As in the game shows none: it doesn't know which
+ * were on.
+ */
+export function dangerLayer(board: Board, battle: Pick<Battle, "enemy_stats" | "danger_area" | "danger_marked">, live: boolean, mode: DangerMode): DangerLayer | null {
+  const all = mode === "always" || (live && !!battle.danger_area);
+  const marked = new Set(live ? (battle.danger_marked ?? []).map((s) => `e:${s}`) : []);
+  if (!all && !marked.size) return null;
+  return { zones: dangerZones(board, battle), all, marked };
+}
