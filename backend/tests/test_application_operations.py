@@ -99,6 +99,9 @@ class MemoryRuns:
 
 
 class MemoryBattles:
+    def revision(self, _run_id):
+        return None
+
     def list(self, _run_id):
         return []
 
