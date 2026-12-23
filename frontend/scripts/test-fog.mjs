@@ -22,3 +22,19 @@ test("an enemy in the fog of war isn't drawn on the map or listed", () => {
 test("it is still one of the battle's units", () => {
   assert.deepEqual(enemies(battle).map((e) => e.slot), [1, 2, 3]);
 });
+
+test("a replay leaves units out while they're in the fog, unless asked to keep them", async () => {
+  const { frames, foggedAt } = await vite.ssrLoadModule("/src/components/battle/map.ts");
+  const steps = [
+    { step: 0, turn: 1, phase: 0, units: { "a:me": [1, 1, 30], "e:2": [5, 5, 30] } },
+    { step: 1, turn: 1, phase: 0, units: { "a:me": [2, 1, 30] } },
+    { step: 2, turn: 1, phase: 1, units: { "e:2": [4, 5, 30] } },
+  ];
+  const fog = { "e:2": [[0, true], [2, false]] };
+  assert.deepEqual(frames(steps, {}, fog).map((f) => [...f.keys()].sort()), [["a:me"], ["a:me"], ["a:me", "e:2"]]);
+  const kept = frames(steps, {}, fog, true);
+  assert.deepEqual(kept[1].get("e:2"), [5, 5, 30]);
+  assert.deepEqual([0, 1, 2].map((i) => [...foggedAt(fog, i)]), [["e:2"], ["e:2"], []]);
+  // A recording from before fog was kept apart has no marks: everyone stays.
+  assert.equal(frames(steps)[0].size, 2);
+});

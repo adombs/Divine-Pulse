@@ -407,6 +407,7 @@ export interface Branch {
   /** Complete map history as it stood before this rewind (absent in older recordings). */
   map_steps?: MapStep[];
   map_presence?: Battle["map_presence"];
+  map_fog?: Battle["map_fog"];
 }
 
 /** A weapon, spell, combat art, item or Rally a unit used in a battle. */
@@ -632,6 +633,9 @@ export interface Battle {
   /** When other units came onto the map or left it without being defeated: uid -> [step, on the map from then] in
    * order (not listed: on the map all along). */
   map_presence?: Record<string, [number, boolean][]>;
+  /** When other units went into the fog of war or came out of it, still on the map: uid -> [step, in the fog from
+   * then] in order (not listed: in sight all along; older recordings have none). */
+  map_fog?: Record<string, [number, boolean][]>;
   /** The map's terrain: a terrain ID per tile, rows from y = 0 (null: not read), and what each ID on it is. */
   terrain?: number[][] | null;
   terrain_tiles?: Record<string, TerrainTile>;
