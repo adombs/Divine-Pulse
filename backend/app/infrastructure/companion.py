@@ -129,10 +129,11 @@ class Companion:
             return {"code": self._code.code, "seconds": CODE_SECONDS}
 
     def pair(self, code: str, name: str) -> str | None:
-        """A new device's token for the right code, or None. A wrong code counts as a try; the fifth voids it."""
+        """A new device's token for the right code, or None. A wrong code counts as a try; the fifth voids it, and none
+        works while the companion is off."""
         with self._lock:
             current = self._code
-            if current is None or self.clock() > current.expires:
+            if current is None or self.clock() > current.expires or not self.enabled:
                 self._code = None
                 return None
             if not hmac.compare_digest(current.code.encode(), code.strip().encode()):

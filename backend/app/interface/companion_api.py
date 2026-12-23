@@ -12,6 +12,7 @@ A route in no group is refused to a phone, which is the safe default.
 
 from __future__ import annotations
 
+import json
 import re
 from typing import Protocol
 
@@ -61,6 +62,33 @@ _PATTERNS = [re.compile("^" + re.sub(r"\\\{[a-z_]+\\\}", "[^/]+", re.escape(p)) 
 
 def companion_may_read(path: str) -> bool:
     return any(p.match(path) for p in _PATTERNS)
+
+
+# What a paired phone gets of the game files' status: no folders, nothing of the PC.
+PHONE_GAME_ASSETS = ("available", "created", "version", "outdated", "languages", "dlc")
+# How far an import is, without its error, which can name a folder.
+_PHONE_JOB = ("state", "phase", "done", "total", "source", "started")
+#: The events a paired phone gets; any other stays on the PC, which is the safe default for a new one.
+PHONE_EVENTS = frozenset({
+    "hello", "runs_changed", "units_changed", "battle", "duplicate_battles", "auto", "roster_warning", "game_assets",
+})
+
+
+def phone_game_assets(status: dict) -> dict:
+    return {key: status[key] for key in PHONE_GAME_ASSETS if key in status}
+
+
+def phone_event(message: str) -> str | None:
+    """An event as a paired phone may have it (`event: name\\ndata: json\\n\\n`), or None to keep it on the PC."""
+    head, _, data = message.partition("\n")
+    name = head.removeprefix("event: ")
+    if name not in PHONE_EVENTS:
+        return None
+    if name != "game_assets":
+        return message
+    status = json.loads(data.removeprefix("data: "))
+    job = {**{key: status["job"][key] for key in _PHONE_JOB if key in status["job"]}, "error": None}
+    return f"event: {name}\ndata: {json.dumps({**phone_game_assets(status), 'job': job})}\n\n"
 
 
 router = APIRouter(prefix="/api/companion")

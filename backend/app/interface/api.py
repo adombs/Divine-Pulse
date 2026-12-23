@@ -20,7 +20,7 @@ from ..application.operations import (
     RunNameTaken,
     UnitMissing,
 )
-from .companion_api import TOKEN_HEADER
+from .companion_api import TOKEN_HEADER, phone_event, phone_game_assets
 from .inputs import (
     BookmarksIn,
     DuplicatesResolveIn,
@@ -56,8 +56,7 @@ router = APIRouter(prefix="/api")
 PLAN_KEY = re.compile(r"[a-z0-9_-]{1,40}")
 
 
-# What a paired phone gets of the game files' status and the settings: no folders, no window, nothing of the PC.
-PHONE_GAME_ASSETS = ("available", "created", "version", "outdated", "languages", "dlc")
+# What a paired phone doesn't get of the settings: folders, the window, anything of the PC.
 PC_ONLY_SETTINGS = ("save_folder", "window", "installation_version", "port")
 
 
@@ -65,7 +64,7 @@ PC_ONLY_SETTINGS = ("save_folder", "window", "installation_version", "port")
 def game_assets_status(request: Request) -> dict:
     status = _state(request).game_import.status()
     if request.scope.get("companion"):
-        return {key: status[key] for key in PHONE_GAME_ASSETS if key in status}
+        return phone_game_assets(status)
     return status
 
 
@@ -593,7 +592,10 @@ async def events(request: Request) -> StreamingResponse:
                     continue
                 if message is None or refused():
                     break
-                yield message
+                if request.scope.get("companion"):
+                    message = phone_event(message)
+                if message is not None:
+                    yield message
         finally:
             bus.unsubscribe(q)
 

@@ -11,7 +11,7 @@ from app.infrastructure.companion import CODE_SECONDS, CODE_TRIES, Companion, is
 from app.infrastructure.settings import SettingsStore
 from app.interface import security
 from app.interface.api import events
-from app.interface.companion_api import COMPANION_READS, DOWNLOADS, PC_READS, companion_may_read
+from app.interface.companion_api import COMPANION_READS, DOWNLOADS, PC_READS, companion_may_read, phone_event
 from app.main import create_app
 
 LAN = "192.168.1.50"
@@ -55,7 +55,9 @@ class Clock:
 @pytest.fixture
 def companion(tmp_path):
     clock = Clock()
-    c = Companion(SettingsStore(tmp_path / "settings.json"), tmp_path / "companion.json", clock=clock)
+    settings = SettingsStore(tmp_path / "settings.json")
+    settings.update(companion=True)
+    c = Companion(settings, tmp_path / "companion.json", clock=clock)
     c.clock_ref = clock  # type: ignore[attr-defined]
     return c
 
@@ -84,6 +86,14 @@ def test_a_code_runs_out(companion):
     companion.clock_ref.now += CODE_SECONDS + 1
     assert companion.pair(code, "x") is None
     assert companion.status()["code_active"] is False
+
+
+def test_turning_the_companion_off_voids_the_code(companion):
+    code = companion.new_code()["code"]
+    companion.settings.update(companion=False)
+    assert companion.pair(code, "x") is None
+    companion.settings.update(companion=True)
+    assert companion.pair(code, "x") is None and companion.devices() == []
 
 
 def test_revoking_a_device_stops_its_token(companion):
@@ -218,19 +228,54 @@ def test_an_open_stream_ends_once_the_phone_is_refused(app, local, phone, stop):
         stream = (await events(Request(scope, silent))).body_iterator
         got = [await anext(stream)]
         bus = app.state.runtime.events
-        bus._deliver("before")
+        bus._deliver("event: battle\ndata: 1\n\n")
         got.append(await anext(stream))
         if companion:
             if stop == "unpair":
                 local.delete(f"/api/companion/devices/{local.get('/api/companion').json()['devices'][0]['id']}")
             else:
                 local.put("/api/settings", json={"companion": False})
-        bus._deliver("after")
+        bus._deliver("event: battle\ndata: 2\n\n")
         bus._deliver(None)
         return got + [message async for message in stream]
 
-    assert [m for m in asyncio.run(read(True)) if "hello" not in m] == ["before"]
-    assert [m for m in asyncio.run(read(False)) if "hello" not in m] == ["before", "after"]  # the PC's own window
+    before, after = "event: battle\ndata: 1\n\n", "event: battle\ndata: 2\n\n"
+    assert [m for m in asyncio.run(read(True)) if "hello" not in m] == [before]
+    assert [m for m in asyncio.run(read(False)) if "hello" not in m] == [before, after]  # the PC's own window
+
+
+def test_a_phone_gets_events_without_the_pc():
+    """The game files' event carries their whole status, folder included; the status route trims it for a phone too."""
+    status = {"available": True, "folder": "C:/Users/someone/game", "version": "1.2.0",
+              "job": {"state": "done", "phase": "done", "done": 3, "total": 3, "error": "C:/Users/someone/x"}}
+    sent = phone_event(f"event: game_assets\ndata: {json.dumps(status)}\n\n")
+    assert "someone" not in sent
+    data = json.loads(sent.split("data: ")[1])
+    assert data["available"] and data["job"]["state"] == "done"  # what the page goes by to load the files again
+    units = 'event: units_changed\ndata: {"run_id": "x"}\n\n'
+    assert phone_event(units) == units
+    # The update check and anything new stay on the PC.
+    assert phone_event("event: update\ndata: {}\n\n") is None
+    assert phone_event("event: something_new\ndata: {}\n\n") is None
+
+
+def test_the_stream_keeps_the_pcs_events_from_a_phone(app, local, phone):
+    token = paired(local, phone)["x-divine-pulse-token"]
+
+    async def silent():
+        await asyncio.sleep(60)
+
+    async def read(companion: bool) -> list[str]:
+        scope = {"type": "http", "method": "GET", "path": "/api/events", "app": app, "query_string": b"",
+                 "headers": [(b"x-divine-pulse-token", token.encode())] if companion else [], "companion": companion}
+        stream = (await events(Request(scope, silent))).body_iterator
+        await anext(stream)
+        for message in ("event: update\ndata: {}\n\n", "event: runs_changed\ndata: null\n\n", None):
+            app.state.runtime.events._deliver(message)
+        return [message.split("\n")[0] async for message in stream]
+
+    assert asyncio.run(read(True)) == ["event: runs_changed"]
+    assert asyncio.run(read(False)) == ["event: update", "event: runs_changed"]
 
 
 def test_pairing_answers(local, phone):
@@ -272,7 +317,8 @@ def test_the_launcher_listens_on_both_addresses(companion, monkeypatch):
 
     monkeypatch.setattr(launcher, "_listen", FakeSocket)
     monkeypatch.setattr(launcher, "lan_address", lambda: LAN)
-    assert launcher._companion_sockets(companion, 8765) is None  # the setting is off
+    companion.settings.update(companion=False)
+    assert launcher._companion_sockets(companion, 8765) is None
     companion.settings.update(companion=True)
     sockets = launcher._companion_sockets(companion, 8765)
     assert [(s.host, s.port) for s in sockets] == [("127.0.0.1", 8765), (LAN, 8765)]
