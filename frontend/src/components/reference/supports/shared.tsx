@@ -2,12 +2,14 @@
  * Pieces every Supports view uses: who can be supported (Person), the rank badges and timelines, the
  * note chips for route and DLC locks, and the page's filter menu. Styling lives in ../supports.css.
  */
+import "./progress.css";
 import { CONCEPT_ICON } from "../../../icons/concepts";
 import type { Unit } from "../../../api";
 import { characterPortraitKey, deadCharacterKeys, runCharacterKeys } from "../../../portraits";
 import { AFFILIATIONS, PeopleFilters, passes, routesOf } from "../../../filters";
 import { RouteId, SupportPair, SupportRank, pairRoutes } from "../../../reference/supports";
 import { attackPair } from "../../../reference/supportRules";
+import { progressText, type PairProgress } from "../../../reference/supportProgress";
 
 // The pure rules each view shares live in reference/supportRules.ts (tested on their own).
 export { attackPair, isByleth, pairCharKey, pairsByPartner, sameBase, shortNote } from "../../../reference/supportRules";
@@ -152,7 +154,7 @@ export function PairMarks({ pair, a, b }: { pair: SupportPair; a: string; b: str
 
 
 /** What the marks under a list or the matrix mean. */
-export function Legend({ ranks, planned }: { ranks?: boolean; /** Explain the planned-pair mark: "dot" on the matrix, "chip" on By Character's rows. */ planned?: "dot" | "chip" }) {
+export function Legend({ ranks, planned, ready }: { ranks?: boolean; /** Explain the matrix's waiting-conversation frame. */ ready?: boolean; /** Explain the planned-pair mark: "dot" on the matrix, "chip" on By Character's rows. */ planned?: "dot" | "chip" }) {
   const [shown] = useSpoiler("supports");
   return (
     <p className="sup-legend">
@@ -179,6 +181,7 @@ export function Legend({ ranks, planned }: { ranks?: boolean; /** Explain the pl
         </span>
         in your run
       </span>
+      {ready && <span className="sup-key"><span className="sup-ready-frame" aria-hidden="true" /> conversation waiting</span>}
       {planned && (
         <span className="sup-key">
           {planned === "dot" ? <span className="sup-planned-dot" aria-hidden="true" /> : <span className="sup-planned"><Icon name={CONCEPT_ICON.target} /></span>}
@@ -186,6 +189,41 @@ export function Legend({ ranks, planned }: { ranks?: boolean; /** Explain the pl
         </span>
       )}
     </p>
+  );
+}
+
+/** Where the run's pair stands: the rank it has and the points to the next, or the conversation that is waiting. */
+export function ProgressChip({ progress }: { progress: PairProgress | null }) {
+  if (!progress || (!progress.points && !progress.ready)) return null;
+  const text = progressText(progress);
+  if (progress.ready) return <span className="sup-ready" title={text}><Icon name={CONCEPT_ICON.supports} /> {progress.ready} ready</span>;
+  return (
+    <span className="sup-progress" title={text}>
+      {progress.rank && <b>{progress.rank}</b>}
+      <span>{progress.next ? `${progress.points}/${progress.next.at}` : "Done"}</span>
+    </span>
+  );
+}
+
+/** The same in full, with a bar, for a pair's card and its opened row. */
+export function ProgressLine({ progress }: { progress: PairProgress | null }) {
+  if (!progress) return null;
+  const { points, next, ready } = progress;
+  return (
+    <div className={`sup-progress-line${ready ? " ready" : ""}`}>
+      <span>In your run: {progressText(progress)}</span>
+      {next && <span className="sup-progress-bar" aria-hidden="true"><i style={{ width: `${(100 * points) / next.at}%` }} /></span>}
+    </div>
+  );
+}
+
+/** Narrows a list to the pairs with a conversation waiting; not there when none is. */
+export function ReadyToggle({ count, on, onChange }: { count: number; on: boolean; onChange: (on: boolean) => void }) {
+  if (!count) return null;
+  return (
+    <button type="button" className={`btn small sup-ready-only${on ? " on" : ""}`} aria-pressed={on} onClick={() => onChange(!on)} title="Only pairs with a support conversation waiting in your run">
+      <Icon name={CONCEPT_ICON.supports} /> Ready {count}
+    </button>
   );
 }
 

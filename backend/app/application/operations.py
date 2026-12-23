@@ -18,6 +18,7 @@ from ..domain.runs import DeletedRun, Rule, Run, RunSummary
 from ..domain.storage import StorageReport
 from ..domain.records import BattleSummary, battle_summaries
 from ..domain.membership import on_roster
+from ..domain.supports import SupportPoints
 from ..domain.units import Unit, UnitPlan
 from .death_links import relink_deaths
 from .problem_report import problem_lines, report_text
@@ -138,6 +139,7 @@ class BackendOperations:
             updated_at=run.updated_at,
             route=run.route,
             tags=list(run.tags),
+            calendar=run.calendar,
         )
 
     def rename_run(self, run_id: str, name: str) -> None:
@@ -304,6 +306,13 @@ class BackendOperations:
             raise RunMissing from exc
         self.events.publish("units_changed", {"run_id": run_id, "unit_key": key})
         return unit
+
+    def list_supports(self, run_id: str) -> list[SupportPoints] | None:
+        """The support points last read from the game, or None if they never were."""
+        try:
+            return self.runs.get(run_id).supports
+        except MissingRecord as exc:
+            raise RunMissing from exc
 
     def list_plans(self, run_id: str) -> dict[str, UnitPlan]:
         """Plans for characters not on the roster yet, by Characters page key."""

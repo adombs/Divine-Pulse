@@ -176,6 +176,9 @@
 .aptitude-chip.strong { border-bottom-color: var(--green); }
 .aptitude-chip.weak { border-bottom-color: var(--red); }
 .aptitude-chip.budding, .aptitude-chip.weak_budding { border-bottom-color: var(--accent); }
+/* The run's date and professor level, beside the page's title while the buttons leave room for it. */
+.roster-calendar { margin-left: 0.6rem; color: var(--ink-soft); font: 400 0.95rem var(--ui); white-space: nowrap; }
+@media (max-width: 1080px), (min-width: 1241px) and (max-width: 1340px) { .roster-calendar { display: none; } }
 .toolbar-count { flex: none; color: var(--ink-soft); font-size: 0.9rem; white-space: nowrap; }
 .equip-mark-wrap { flex: none; height: 1.4em; padding: 0.1em; box-sizing: content-box; }
 .equip-mark { display: block; width: 1.3em; height: 1.3em; object-fit: contain; }

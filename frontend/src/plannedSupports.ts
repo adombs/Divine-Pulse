@@ -1,7 +1,7 @@
 /**
  * The support pairs the run's unit plans aim for (UnitPlan.supports), by pair, for the Supports page. A pair planned
- * from both sides keeps the higher rank. Only plans are known: support levels aren't read from the game. Pure, so it
- * is tested on its own (scripts/test-plan-progress.mjs).
+ * from both sides keeps the higher rank. How far the run has got is in
+ * reference/supportProgress.ts. Pure, so it is tested on its own (scripts/test-plan-progress.mjs).
  */
 import type { PlanSupportRank, Unit } from "./api";
 

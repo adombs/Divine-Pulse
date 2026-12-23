@@ -27,6 +27,14 @@ export interface BestUnit {
   score?: number;
 }
 
+/** Where a run stands in the school year, as last read from the game. */
+export interface CalendarState {
+  /** 1 = January. */
+  month: number;
+  day: number;
+  professor: { level: string; exp: number; next_at: number | null };
+}
+
 export interface RunSummary {
   id: string;
   name: string;
@@ -41,6 +49,15 @@ export interface RunSummary {
   /** The newest main-story battle, finished or in progress (its name is "" until read). */
   last_chapter: { scenario: number; name: string } | null;
   best_unit: BestUnit | null;
+  /** Null (or missing) until read from the game. */
+  calendar?: CalendarState | null;
+}
+
+/** A pair's support points in the game, by character ID. */
+export interface SupportPoints {
+  a: number;
+  b: number;
+  points: number;
 }
 
 export interface Unit {
@@ -798,6 +815,8 @@ export const api = {
     request<Unit[]>("PUT", `/runs/${enc(runId)}/marks`, { marks }),
   setUnitPlan: (runId: string, key: string, plan: UnitPlan) =>
     request<Unit>("PUT", `/runs/${enc(runId)}/units/${enc(key)}/plan`, plan),
+  /** The support points last read from the game; null if they never were. */
+  supports: (runId: string) => request<{ supports: SupportPoints[] | null }>("GET", `/runs/${enc(runId)}/supports`),
   /** Plans for characters not on the roster yet, by Characters page key. */
   plans: (runId: string) => request<{ plans: Record<string, UnitPlan> }>("GET", `/runs/${enc(runId)}/plans`),
   setPlan: (runId: string, key: string, plan: UnitPlan) =>
