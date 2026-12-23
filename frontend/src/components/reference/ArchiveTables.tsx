@@ -1,7 +1,7 @@
 /** The Archive's other tabs beside Classes (ClassesPage.tsx): Combat Arts, Abilities, Magic, Weapons and Items, with who in the run has each. */
 import { CONCEPT_ICON } from "../../icons/concepts";
 import { isStoryClass } from "../../reference/links";
-import { Fragment, useMemo, useState } from "react";
+import { Fragment, useMemo, useState, type KeyboardEvent } from "react";
 import type { Unit } from "../../api";
 import { characterPortraitKey } from "../../portraits";
 import { useNav } from "../../nav";
@@ -66,6 +66,21 @@ function RunCountCell({ who, verb }: { who: Unit[] | undefined; verb: string }) 
 /** The names of who in the run has it, each opening them on the Roster. */
 function RunNames({ who }: { who: Unit[] }) {
   return <span>{who.map((u, i) => <Fragment key={u.key}>{i > 0 && ", "}<UnitLink unitKey={u.key} name={u.name} /></Fragment>)}</span>;
+}
+
+/** A row that opens to show more: by click, or with Enter or Space while it has the focus (not a link inside it). */
+function expandableRow(open: boolean, toggle: () => void) {
+  return {
+    className: `expandable${open ? " open" : ""}`,
+    tabIndex: 0,
+    "aria-expanded": open,
+    onClick: toggle,
+    onKeyDown: (event: KeyboardEvent) => {
+      if (event.target !== event.currentTarget || (event.key !== "Enter" && event.key !== " ")) return;
+      event.preventDefault();
+      toggle();
+    },
+  };
 }
 
 export function ArtsTable({ data, units, initial }: { data: ReferenceData; units: Unit[]; initial: string }) {
@@ -149,7 +164,7 @@ export function ArtsTable({ data, units, initial }: { data: ReferenceData; units
               const who = learners.get(a.name) ?? [];
               return (
                 <Fragment key={id}>
-              <tr className={`expandable ${isOpen ? "open" : ""}`} onClick={() => setOpen(isOpen ? null : id)} aria-expanded={isOpen}>
+              <tr {...expandableRow(isOpen, () => setOpen(isOpen ? null : id))}>
                 <td className="left name-cell">
                   <ArtIcon name={a.name} weapon={false} />
                   {a.name}
@@ -333,7 +348,7 @@ export function MagicTable({ data, initial }: { data: ReferenceData; initial: st
         const expanded = open === spell.name;
         const learners = data.characters.flatMap((character) => [...character.spells.reason, ...character.spells.faith].filter((entry) => normalize(entry.name) === normalize(spell.name)).map((entry) => ({ character, rank: entry.rank })));
         return <Fragment key={spell.name}>
-          <tr className={`expandable${expanded ? " open" : ""}`} tabIndex={0} aria-expanded={expanded} onClick={() => setOpen(expanded ? null : spell.name)} onKeyDown={(event) => { if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); setOpen(expanded ? null : spell.name); } }}>
+          <tr {...expandableRow(expanded, () => setOpen(expanded ? null : spell.name))}>
             <td className="left name-cell"><SpellIcon name={spell.name} />{spell.name}</td><td className="left">{spell.type}</td>
             <td className="num">{spell.might}</td><td className="num">{spell.hit}</td><td>{spell.range}</td><td className="num">{spell.uses}</td>
             <td className="left wrap">{spell.effect ? <LinkedDescription text={spell.effect} /> : "?"}</td><td className="chevron"><RowCaret open={expanded} /></td>
@@ -410,7 +425,7 @@ export function InventoryTable({ data, units, initial, weapons = false }: { data
       {runRead && <th title="How many of the run's living units carry it, as the game was last read">This run</th>}
       <th aria-label="Expand" />
     </tr></thead><tbody>{rows.map((item) => { const expanded = open === item.name; return <Fragment key={item.name}>
-      <tr className={`expandable${expanded ? " open" : ""}`} tabIndex={0} aria-expanded={expanded} onClick={() => setOpen(expanded ? null : item.name)} onKeyDown={(event) => { if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); setOpen(expanded ? null : item.name); } }}>
+      <tr {...expandableRow(expanded, () => setOpen(expanded ? null : item.name))}>
         <td className="left name-cell"><ItemIcon name={item.name} /><ItemLink name={item.name} /></td>
         {weapons ? <><td className="left">{item.weapon_type}</td><td>{item.rank ? <RankIcon rank={item.rank} /> : "—"}</td><td className="num">{item.might}</td><td className="num">{item.hit}</td><td className="num">{item.crit ?? "—"}</td><td className="num">{item.weight ?? "—"}</td><td>{item.range}</td><td className="num">{item.uses}</td></> : <td className="left">{item.kind}</td>}
         {runRead && <td className="num" title={carried.has(item.name) ? `Carried by ${carriersText(carried.get(item.name)!)}` : "Nobody in this run carries it"}>{carried.get(item.name)?.length ?? "—"}</td>}

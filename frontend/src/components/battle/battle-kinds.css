@@ -1,8 +1,10 @@
 /* History cards, chips, run pips and comparison rows share the same battle-kind colours. */
 :is(.battle-card, .battle-kind-chip, .rh-pip).mission, .battle-kind-mission { --battle-kind-color: var(--accent); }
 :is(.battle-card, .battle-kind-chip, .rh-pip).paralogue, .battle-kind-paralogue { --battle-kind-color: #7a58aa; }
-:is(.battle-card, .battle-kind-chip, .rh-pip).auxiliary, .battle-kind-auxiliary { --battle-kind-color: #43866b; }
+:is(.battle-card, .battle-kind-chip, .rh-pip).auxiliary, .battle-kind-auxiliary { --battle-kind-color: #3f7f65; }
 :is(.battle-card, .battle-kind-chip, .rh-pip).quest, .battle-kind-quest { --battle-kind-color: #3f78a8; }
 :is(.battle-card, .battle-kind-chip, .rh-pip).dlc, .battle-kind-dlc { --battle-kind-color: #b87828; }
 .battle-card:is(.mission, .auxiliary, .paralogue, .quest, .dlc)::before,
 :is(.battle-kind-chip, .rh-pip):is(.mission, .auxiliary, .paralogue, .quest, .dlc) { background: var(--battle-kind-color); }
+/* The light colours need dark letters to be read (4.5 : 1 or more); the others keep white. */
+.battle-kind-chip:is(.mission, .dlc, .unknown) { color: var(--sel-ink); }
