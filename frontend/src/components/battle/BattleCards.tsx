@@ -374,7 +374,7 @@ const ASPECT = 1;
 const MIN_TILES = 10;
 
 /** The part of the map around the units still standing (all of them when none are), in the thumbnail's shape. */
-function closeUp(board: Board): Zoom | null {
+export function closeUp(board: Board): Zoom | null {
   const standing = board.pieces.filter((p) => !p.down);
   const pieces = standing.length ? standing : board.pieces;
   if (!pieces.length) return null;

@@ -19,6 +19,7 @@ import type { CameraPan } from "./camera";
 import { MoreStatsTab } from "./MoreStatsTab";
 import { OverviewTab } from "./OverviewTab";
 import { BattleNav, BattleNavContext, CopySummary, useElapsed } from "./parts";
+import { BattlePictureButton } from "./BattlePicture";
 import { battleName, KIND_LABEL } from "./scenarios";
 import { UnitsTab } from "./UnitsTab";
 import { ReplayExportButton } from "./ReplayExport";
@@ -267,6 +268,7 @@ export function BattleView(p: ViewProps) {
                 </button>
               )}
               <ReplayExportButton battle={battle} route={p.route} runName={p.runName} units={p.roster} part2={p.part2} history={p.history} />
+              <BattlePictureButton battle={counted} items={countedItems} seconds={seconds} runName={p.runName} part2={p.part2} />
               <CopySummary battle={counted} seconds={seconds} />
               {recording && (
                 <button type="button" className="btn small danger" onClick={recording.onDelete} title="Delete this battle from the history">
