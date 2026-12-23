@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { api, type GameAssetsJob, type GameFilesScan, type GameFilesStatus, type GameFilesSuggestions, type GameFilesVerify } from "../../api";
+import { api, type GameAssetsJob, type GameFilesScan, type GameFilesStatus, type GameFilesSuggestions } from "../../api";
 import { loadGameAssetsStatus } from "../../gameAssets";
 import { useEvents } from "../../useEvents";
 import { CONCEPT_ICON } from "../../icons/concepts";
@@ -9,6 +9,8 @@ import { SectionHead } from "../ui";
 import { mergeNspPaths, suggestedStart } from "./selection";
 import { formatElapsed, importSteps } from "./progress";
 import { ImportContents } from "./ImportContents";
+import { CheckResult } from "./CheckResult";
+import type { CheckedFiles } from "./contents";
 import "../settings-game-files.css";
 
 const DLC_NAMES: Record<string, string> = {
@@ -55,7 +57,7 @@ export function GameFilesSection({ desktop, heading = true }: { desktop: boolean
   const [scanning, setScanning] = useState(false);
   const [keepDumps, setKeepDumps] = useState(false);
   const [destination, setDestination] = useState("");
-  const [verification, setVerification] = useState<GameFilesVerify | null>(null);
+  const [verification, setVerification] = useState<CheckedFiles | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState(false);
@@ -87,6 +89,7 @@ export function GameFilesSection({ desktop, heading = true }: { desktop: boolean
   }, [suggestions, nsps, keys]);
   useEffect(() => {
     if (!running) return;
+    setVerification(null); // what the last check found was about the files being replaced
     const timer = window.setInterval(() => {
       void api.gameFilesStatus().then((result) => {
         setStatus(result);
@@ -129,7 +132,7 @@ export function GameFilesSection({ desktop, heading = true }: { desktop: boolean
           <button type="button" className="btn" disabled={busy || running} onClick={() => action(async () => setVerification(await api.verifyGameFiles()))}>Check files</button>
           <button type="button" className="btn" disabled={busy || running} onClick={() => setConfirm(true)}>Remove</button>
         </div>
-        {verification && <div><p>{verification.ok ? "Check complete" : "Check failed"}: {verification.checked} files checked</p>{(verification.errors.length > 0 || verification.warnings.length > 0) && <details><summary>Details</summary><ul>{[...verification.errors, ...verification.warnings].map((item, i) => <li key={i}>{item}</li>)}</ul></details>}</div>}
+        {verification && <CheckResult result={verification} />}
       </div>}
       {showFlow && !running && status && <div className="game-files-flow">
         <h2>Choose your game files</h2>

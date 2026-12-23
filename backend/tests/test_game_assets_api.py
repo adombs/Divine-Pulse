@@ -54,7 +54,7 @@ def test_routes_and_manifest_allowlist(tmp_path, assets):
         assert client.post("/api/game-assets/pick-folder").status_code == 501
         client.app.state.pick_game_dump = lambda: None
         assert client.post("/api/game-assets/pick-folder").json() == {"path": None}
-        assert set(client.post("/api/game-assets/verify").json()) == {"ok", "checked", "errors", "warnings"}
+        assert set(client.post("/api/game-assets/verify").json()) == {"ok", "checked", "errors", "warnings", "parts"}
         assert client.delete("/api/game-assets").status_code == 200
         assert not client.get("/api/game-assets/status").json()["available"]
 
