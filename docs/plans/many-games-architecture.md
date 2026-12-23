@@ -65,8 +65,9 @@ Readers depend on the console's memory map, and the emulator only says where tha
 | `ConsoleMemory` | "Give me `n` bytes at console address `a`" | GBA: EWRAM at `0x02000000` (256 KiB), IWRAM at `0x03000000`. DS: main RAM at `0x02000000` (4 MiB). 3DS: FCRAM. Switch: today's `Fastmem` and Ryujinx layouts |
 | `EmulatorLocator` | Where that console memory sits inside one emulator's process | Find the 256 KiB EWRAM block in mGBA by a known header; Citra's FCRAM mapping; Eden's fastmem arena |
 
-A game reader then reads console addresses only, and one locator per emulator serves every game on that console. A
-new emulator for a console that is already supported lights up every game on it.
+A game reader then reads console addresses only (nearly: [step 3](#step-3-in-detail-console-memory-and-locators) says
+where the Switch is different), and one locator per emulator serves every game on that console. A new emulator for a
+console that is already supported lights up every game on it.
 
 Some emulators offer a supported way in that avoids scanning their memory: mGBA's scripting and GDB stub, RetroArch's
 network commands, Citra's scripting RPC, Dolphin's memory engine. A locator may use one where it exists (verify each
@@ -221,6 +222,91 @@ synthetic units, and Three Houses' own pages must render exactly as before.
 Stat keys, skill keys and rank letters stay fixed until step 4. `Unit.displayed` is a `Record<ValueKey, number>` with
 Three Houses' ten values, so a game with other stats can't fill it whatever its capabilities say.
 
+## Step 3 in detail: console memory and locators
+
+Step 3 separates "what the console's memory holds" from "where this emulator keeps it". Measured on `release/1.6.0`,
+where three layouts already share one reader: `Fastmem` (Eden), `GuestRam` (Ryujinx and its forks) and `Native` (FE3H
+Recomp).
+
+### Three ways the reader finds things
+
+`gamemem/fe3h.py` never holds a console address on its own. It holds host addresses, reached in three ways:
+
+| How | What for | What it needs of the emulator |
+|---|---|---|
+| A fixed distance from the main program | The roster, the battle's turn, phase and map, the fog and danger flags | Where the main program starts (`main_candidates`) |
+| A search for a marker | The units' battle copies | Which memory to search (`heap_regions`), and that a place found can be read again later |
+| A pointer the game wrote | The battle history's list, the danger marks | The host address of a game address (`_switch_host`) |
+
+"Readers use console addresses only", as [above](#consoles-not-emulators), is right for the first and third but not
+the second. On Ryujinx a search finds a *physical* place in the Switch's RAM, while the game's pointers are *virtual*,
+and nothing tells the tracker how one maps to the other: `locate` finds each 2 MiB block by trying places until the
+bytes look right. So a search can't promise a console address there.
+
+### The interface this asks for
+
+| Method | Answers | Eden, Recomp | Ryujinx | A console with a fixed map (GBA, DS) |
+|---|---|---|---|---|
+| `read(place, size)` | Bytes at a place, or None | Host read | Host read | The address in the block, or a socket request |
+| `search(pattern, alignment)` | Places a pattern starts | Search of the game's regions | Search of the RAM block | Search of one small block |
+| `follow(pointer, size, check)` | The place a game's pointer leads to, or None | One offset for all of it | `locate`, remembered per block | The pointer itself |
+
+A **place** is whatever `read` takes: the reader keeps it and hands it back, and never does arithmetic between two
+places from different calls to `follow`. Distances *within* one structure stay ordinary additions. `check` is needed
+on Ryujinx only, but the game reader has to supply it either way, since only it knows what an entry looks like.
+
+What doesn't belong in it: byte order (a decoder's business: the Tellius games are big-endian, their emulator isn't
+the reason) and anything named after a game.
+
+### What has to move
+
+- **The main program is a Switch idea.** `_find_main` searches for its header and checks the build ID. It becomes the
+  Switch's own way to answer "which game is this, and where does it start"; a GBA or DS game answers from its
+  cartridge header, a 3DS game from its title.
+- **Six hooks aren't in the protocols.** `MemoryLayout` lists four methods, but the reader also uses a layout's
+  `paged`, `locate` and `hidden`, and a process's `describe`, `hidden_regions` and own `search`, most of them through
+  `getattr`. A new locator that misses or misspells one fails quietly. They become part of the two protocols, each
+  with a default.
+- **`_paged()` goes.** Both places that ask it (`_switch_host`, `_find_arena`) are the difference `follow` hides, and
+  with them `fe3h.py`'s two imports from `ryujinx.py`.
+- **What Ryujinx's layout remembers belongs to one connection.** `GuestRam` keeps each process's RAM block by process
+  ID and nothing calls its `forget`. A console memory made when the game is found, and dropped when it closes, needs
+  no such list.
+- **Battle recordings keep a host address** (`capture_battle`'s `pool_base`). `gamemem/analysis.py` adds offsets to it
+  to recognise the same record from one frame to the next, so it only has to mean the same place for as long as one
+  connection lasts. A place that is a plain number does that; older recordings stay readable.
+
+### Reading over a socket
+
+mGBA's scripting and RetroArch's network commands answer one request at a time, so three rules keep them usable:
+
+1. The reader asks for whole structures (the unit table, the chapter's data), never field by field. `fe3h.py` reads
+   the battle's globals in about a dozen small reads, which is fine in a process and slow over a socket.
+2. `read` returning None means "not now", as today; a connection that closes raises, so the tracker looks for the game
+   again.
+3. `search` reads the block once and searches the copy. For a GBA's 256 KiB that is one or two requests; it isn't
+   meant for a 3DS's or Switch's memory.
+
+### Three pull requests
+
+| # | Change | Tests | Size |
+|---|---|---|---|
+| 1 | The hooks join `MemoryLayout`, with defaults; `getattr` goes. Nothing moves | The three layouts' own tests, unchanged; a layout with only the required methods connects | Small |
+| 2 | A console memory made per connection, with `read`, `search` and `follow`; `fe3h.py` uses it and stops importing `ryujinx.py` | `test_gamemem.py`, `test_ryujinx_reader.py`, `test_recomp_reader.py` and `test_memory_linux.py` pass with only their setup changed; a game test on Eden | Medium |
+| 3 | A socket-backed console memory, with a made-up server in the tests | Reads, a refused read, a dropped connection, a slow answer | Small; lands with the first console that needs it |
+
+The first is worth doing on `release/1.6.0` whatever happens with other games, through an ordinary proposal: it turns
+a missing hook into an error a type check finds. The second waits for step 1, because both change how `GameMemory` is
+opened. The third waits for [GBA's first spike](gba.md#stage-0-a-time-boxed-spike), which decides whether a socket is
+the way in at all.
+
+### What could go wrong
+
+- **Speed.** Three Houses is read every poll, and a battle reads its whole history. `follow` must stay a dictionary
+  lookup once a block is known, as `_switch_host` is now. Time a long battle before and after.
+- **Ryujinx can't be tried here** without the maintainer running it; its tests use a made-up RAM block. The second
+  pull request should keep `locate`'s code as it is and only move who calls it.
+
 ## Step 4 in detail: stats, skills and ranks
 
 Step 2 hides what a game lacks. Step 4 lets a game bring its own: other stats, other skills, other rank letters.
@@ -285,7 +371,7 @@ from the inventory above.
 |---|---|---|
 | 1 | `GameModule` protocol, with Three Houses' existing code behind it; `polling.py`, `battle_scanning.py` and `runtime_services.py` stop importing `gamemem.fe3h` ([on 1.6.0](#step-1-on-release160)); the first boundary rule | Medium: smaller since #545 |
 | 2 | Capabilities sent with the run; `GAME_FEATURES` reads them; the remaining pages (unit card, battle popups, Archive) check them ([in detail](#step-2-in-detail-capabilities)) | Small backend, medium frontend |
-| 3 | `ConsoleMemory` and `EmulatorLocator`; Eden, Ryujinx and Recomp become Switch locators (`gamemem/emulators.py`, `ryujinx.py`, `recomp.py`: under 300 lines together). `ConsoleMemory` takes a socket backend as well as a process scan, since GBA's best ways in are mGBA's scripting and RetroArch's network commands ([GBA](gba.md#how-a-gba-emulator-fits-todays-reader)) | Medium |
+| 3 | `ConsoleMemory` and `EmulatorLocator`; Eden, Ryujinx and Recomp become Switch locators (`gamemem/emulators.py`, `ryujinx.py`, `recomp.py`: under 300 lines together). `ConsoleMemory` takes a socket backend as well as a process scan, since GBA's best ways in are mGBA's scripting and RetroArch's network commands ([GBA](gba.md#how-a-gba-emulator-fits-todays-reader); [in detail](#step-3-in-detail-console-memory-and-locators)) | Medium |
 | 4 | Stat keys per game in Roster, Export Team and charts; with them the skill or weapon-rank keys and the rank list (`reference/types.ts` `SKILL_KEYS`, `reference/weaponRanks.ts`), which GBA, DS and the Tellius games all need ([GBA](gba.md#per-game-unit-shape), [DS](ds.md#per-game-unit-shape); [in detail](#step-4-in-detail-stats-skills-and-ranks)) | Medium |
 | 5 | Reference data folders per game; `domain/battle.py`'s item ID ranges come from them | Medium |
 | 6 | The `memory_reader` setting becomes per console; save backup locations per game | Small |
