@@ -276,7 +276,7 @@ def test_extract_writes_meals_from_activity_file(tmp_path, monkeypatch):
     row[14] = 2
     preferences = bytearray(45)
     preferences[2] = 1
-    raw = section_file((1, []), (18, [bytes(row)]), (45, [bytes(preferences)]))
+    raw = section_file((1, []), (18, [bytes(row)]), (45, [bytes(preferences)]), *[(1, [])] * 9, (20, [bytes(20)]))
     monkeypatch.setattr(data, "load", lambda ctx, name: raw if name == "fixed_lobby_activity.bin" else None)
     strings = [""] * 11000
     strings[9852], strings[5152] = "Test dish", "River fish"
@@ -287,6 +287,8 @@ def test_extract_writes_meals_from_activity_file(tmp_path, monkeypatch):
     assert result["meals"][0]["ingredients"] == [{"id": 96, "name": "River fish", "quantity": 2}]
     assert result["characters"][0]["liked"] == [0]
     assert out.files["data/meals.json"]["source"] == "fixed_lobby_activity.bin sections 1-2"
+    levels = json.loads((tmp_path / "data/professor-levels.json").read_text())
+    assert levels == {"levels": [{"level": "E", "exp": 0, "points": 0}]}  # section 12
 
 
 def test_beginner_certification_any_of():

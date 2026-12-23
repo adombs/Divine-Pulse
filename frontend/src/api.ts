@@ -27,6 +27,14 @@ export interface BestUnit {
   score?: number;
 }
 
+/** Where a run stands in the school year, as last read from the game. */
+export interface CalendarState {
+  /** 1 = January. */
+  month: number;
+  day: number;
+  professor: { level: string; exp: number; next_at: number | null };
+}
+
 export interface RunSummary {
   id: string;
   name: string;
@@ -41,6 +49,8 @@ export interface RunSummary {
   /** The newest main-story battle, finished or in progress (its name is "" until read). */
   last_chapter: { scenario: number; name: string } | null;
   best_unit: BestUnit | null;
+  /** Null (or missing) until read from the game. */
+  calendar?: CalendarState | null;
 }
 
 export interface Unit {

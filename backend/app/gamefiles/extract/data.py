@@ -527,6 +527,15 @@ def meals(recipe_rows: list[bytes], preference_rows: list[bytes], text: Text) ->
     return {"meals": recipes, "characters": people}
 
 
+PROFESSOR_LEVELS = ("E", "E+", "D", "D+", "C", "C+", "B", "B+", "A", "A+")
+
+
+def professor_levels(rows: list[bytes]) -> dict:
+    """Byleth's professor levels (lobby_activity s12), lowest first: the experience each starts at and the activity
+    points a free day gives at it. The table has no names: they are the game's order of levels."""
+    return {"levels": [{"level": name, "exp": u16(row, 2), "points": row[6]} for name, row in zip(PROFESSOR_LEVELS, rows)]}
+
+
 def write(ctx: Context, name: str, data, source: str) -> None:
     ctx.out.json(f"data/{name}.json", data, source=source)
 
@@ -611,3 +620,4 @@ def extract(ctx: Context) -> None:
     if activity:
         write(ctx, "meals", meals(section(activity, 1), section(activity, 2), text),
               "fixed_lobby_activity.bin sections 1-2")
+        write(ctx, "professor-levels", professor_levels(section(activity, 12)), "fixed_lobby_activity.bin section 12")

@@ -16,6 +16,7 @@ from ..domain.best_unit import best_unit, unit_scores
 from ..domain.ebst import EbstBackup, EbstConfig
 from ..domain.runs import MAIN_SCENARIOS, BestUnit, ChapterRef, DeletedRun, RunSummary
 from ..domain.membership import on_roster
+from ..domain.calendar import CalendarState
 from ..domain.text import normalize
 from ..domain.units import Unit, UnitPlan, byleth_look, now
 from ..domain.runs import RosterSnapshot, Rule, Run, clean_tags, snapshot_roster
@@ -198,6 +199,7 @@ class RunStore:
                     updated_at=r.updated_at,
                     route=r.route,
                     tags=list(r.tags),
+                    calendar=r.calendar,
                     **self._battle_facts(r),
                 )
                 for r in runs
@@ -398,6 +400,16 @@ class RunStore:
             run = self.get(run_id)
             if record(run.saves, save, place, in_battle):
                 self._save(run)
+
+    def record_calendar(self, run_id: str, calendar: CalendarState) -> bool:
+        """Keep the date and professor level just read from the game; whether they changed."""
+        with self._lock:
+            run = self.get(run_id)
+            if run.calendar == calendar:
+                return False
+            run.calendar = calendar
+            self._save(run)
+            return True
 
     def set_ebst(
         self, run_id: str, config: EbstConfig, units: Mapping[str, EbstConfig] | None = None

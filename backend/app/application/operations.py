@@ -138,6 +138,7 @@ class BackendOperations:
             updated_at=run.updated_at,
             route=run.route,
             tags=list(run.tags),
+            calendar=run.calendar,
         )
 
     def rename_run(self, run_id: str, name: str) -> None:

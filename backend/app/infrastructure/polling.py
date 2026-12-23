@@ -30,6 +30,7 @@ from ..events import EventBus
 from .game_assets import game_assets
 from . import game_tables
 from ..gamemem.battle import FlagWatch
+from ..gamemem.calendar import decode_calendar, professor_levels
 from ..gamemem.fe3h import ROSTER_SIZE, GameMemory, GameMemoryError, Snapshot, decode_dead, decode_player_birthday, decode_player_name, decode_roster, save_fingerprint
 from ..gamemem.readers import emulators_for
 from ..gamemem.recorder import BattleRecorder
@@ -695,6 +696,8 @@ class Scanner:
             result.changes.extend(
                 self._detect_deaths(run, {unit.character for unit in decoded}, set(decode_dead(snapshot.roster)))
             )
+        calendar = decode_calendar(snapshot.calendar, professor_levels())
+        moved = calendar is not None and self.store.record_calendar(run_id, calendar)
         changes = result.changes
         warnings, key_of = result.warnings, result.keys
         self._mem_applied = (run_id, snapshot)
@@ -708,6 +711,8 @@ class Scanner:
 
         if warnings:
             self.events.publish("roster_warning", {"message": "\n".join(warnings)})
+        if moved and not changes:
+            self.events.publish("runs_changed")
         if changes:
             single = changes[0] if len(changes) == 1 else None
             self.events.publish("units_changed", {"run_id": run_id, "unit_key": single.key if single else None})
