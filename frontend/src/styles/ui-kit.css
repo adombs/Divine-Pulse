@@ -1,0 +1,154 @@
+/* ---- UI kit: icons, disclosure, windows, sliders and motion, shared by every page ---- */
+
+/* Icons (components/Icon.tsx, Phosphor duotone): sized and coloured by the text around them. */
+.icon { width: 1em; height: 1em; flex: none; vertical-align: -0.14em; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; }
+.link-btn .icon, .ref-link .icon { margin-left: 0.15rem; }
+.btn.icon-only { width: 2.1rem; height: 1.9rem; padding: 0; font-size: 1.05rem; }
+.icon-btn { display: inline-grid; place-items: center; font-size: 1.25rem; border-radius: 50%; transition: color 0.15s, background-color 0.15s; }
+.icon-btn:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
+.side-diamond .icon { width: 1.12rem; height: 1.12rem; filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / 0.7)); }
+.sort-arrow { display: inline-block; width: 0.9em; font-size: 0.72rem; margin-left: 0.15rem; vertical-align: middle; }
+.caret { font-size: 0.8rem; opacity: 0.7; transition: transform 0.2s ease; }
+.dropdown-btn[aria-expanded="true"] .caret { transform: rotate(180deg); }
+.aptitude { display: inline-flex; align-items: center; vertical-align: -0.1em; }
+.in-run .icon, .ending .icon, .atk .icon, .gender-mark .icon { vertical-align: -0.12em; }
+.row-caret { transition: transform 0.2s ease; }
+.row-caret.open { transform: rotate(90deg); }
+.search-box .search-icon { position: absolute; left: 0.55rem; color: var(--ink-soft); pointer-events: none; }
+.search-box .search { padding-left: 1.85rem; }
+.search-clear { display: inline-grid; place-items: center; }
+.filter-chip button { display: inline-grid; place-items: center; }
+.warn-text { color: var(--amber); }
+.hint-fold > summary .icon { margin-right: 0.15rem; }
+
+/* Disclosure (components/disclosure.tsx): bodies slide open and shut. */
+.collapse { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 0.28s cubic-bezier(0.3, 0.7, 0.3, 1), opacity 0.22s ease; }
+.collapse.open { grid-template-rows: 1fr; opacity: 1; }
+.collapse-inner { min-height: 0; overflow: hidden; }
+.fold-body { border-top: 0; }
+/* A card's sections (an accordion): every header shows, with a preview; one opens at a time. */
+.block.foldable { margin-top: 0.3rem; }
+.block.foldable > .sec-head, .unit-card .block.foldable > .sec-head {
+  margin: 0; padding: 0; background:
+    repeating-linear-gradient(45deg, rgb(255 255 255 / 0.08) 0 1px, transparent 1px 9px),
+    linear-gradient(90deg, var(--head-1), var(--head-2));
+  transition: filter 0.15s;
+}
+.block.foldable > .sec-head:hover { filter: brightness(1.08); }
+.sec-toggle {
+  flex: 1 1 auto; display: flex; align-items: center; gap: 0.6rem; min-width: 0; min-height: 2.2rem; padding: 0.2rem 0.55rem;
+  border: 0; background: none; color: var(--head-ink); font: inherit; text-align: left; cursor: pointer;
+}
+.sec-summary {
+  margin-left: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font: 600 0.84rem var(--ui); color: var(--head-ink); opacity: 0.82; transition: opacity 0.2s;
+}
+.block.foldable.open .sec-summary { opacity: 0; }
+.sec-caret { font-size: 0.85rem; transition: transform 0.25s ease; }
+.block.foldable.open .sec-caret { transform: rotate(180deg); }
+.block.foldable .sec-head-right { padding-right: 0.45rem; }
+.block-body { padding: 0.55rem 0 0.35rem; }
+.card-swap { display: grid; gap: 0.2rem; animation: view-in 0.25s ease both; }
+
+/* Windows (components/Modal.tsx): the page dims, the panel rises in and sinks away. */
+.modal-backdrop {
+  position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 2rem 1.5rem;
+  background: rgb(12 9 18 / 0.62); backdrop-filter: blur(2px); animation: fade-in 0.2s ease both;
+}
+.modal-backdrop.closing { animation: fade-out 0.2s ease both; }
+.modal {
+  display: flex; flex-direction: column; width: min(760px, 100%); max-height: calc(100dvh - 4rem); outline: none;
+  background: var(--paper); color: var(--ink); border: 1px solid var(--line); box-shadow: var(--shadow);
+  animation: rise-in 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.modal.wide { width: min(1240px, 100%); height: calc(100dvh - 4rem); }
+.modal-backdrop.closing .modal { animation: sink-out 0.2s ease both; }
+.modal-head { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; padding-right: 0.7rem; }
+.modal-head .name-banner { flex: 0 1 auto; min-width: 0; }
+.modal-actions { display: flex; align-items: center; gap: 0.4rem; }
+.modal-body { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 0.9rem 1.3rem 1.3rem; scrollbar-width: thin; }
+/* The character popup (CharacterPopup.tsx): the page's detail card, without its banner and side rule. */
+.character-popup { width: min(680px, 100%); }
+.character-popup.reference, .character-popup.stats { width: min(820px, 100%); }
+.unit-card.in-popup { position: static; padding: 0; border: 0; max-width: none; }
+/* A detail card's sections (layout.tsx DetailCard): a bar of icons along its bottom. An icon grows into its
+   section's name while the pointer (or keyboard focus) is on it; the picked section shows above the bar. */
+.card-frame { display: grid; grid-template-rows: minmax(0, 1fr); }
+.card-frame.with-bar { grid-template-rows: minmax(0, 1fr) auto; row-gap: 0.5rem; }
+.card-bar {
+  display: flex; flex-wrap: nowrap; align-items: stretch; justify-content: center; gap: 0.08rem; flex: none; min-width: 0;
+  padding: 0.2rem 0.2rem; background: var(--paper); border-top: 1px solid var(--line);
+}
+.bar-btn {
+  position: relative; display: flex; align-items: center; justify-content: center; gap: 0.15rem; flex: 1 1 0; min-width: 0;
+  height: 2.3rem; padding: 0 0.12rem; border: 0; border-radius: 3px; background: none;
+  color: var(--ink-soft); font: 600 1rem var(--display); white-space: nowrap; cursor: pointer;
+  transition: background-color 0.15s, color 0.15s;
+}
+.bar-btn .icon { flex: none; font-size: 1.25rem; }
+.bar-btn:hover { background: none; color: var(--ink); }
+.bar-btn.active { color: var(--head-ink); background: linear-gradient(180deg, var(--head-1), var(--head-2)); }
+/* Animated DetailCard bar tabs: labels expand over the card, so the content above never moves. */
+.bar-label {
+  position: absolute; z-index: 5; bottom: calc(100% + 0.35rem); left: 50%; display: block;
+  max-width: 0; overflow: hidden; opacity: 0; transform: translate(-50%, 0.2rem);
+  padding: 0.22rem 0.55rem; border: 1px solid var(--line); border-radius: 999px;
+  background: var(--paper); box-shadow: 0 2px 8px rgb(0 0 0 / 18%); white-space: nowrap; pointer-events: none;
+  transition: max-width 0.18s ease, opacity 0.15s ease, transform 0.18s ease;
+}
+.bar-btn:hover .bar-label, .bar-btn:focus-visible .bar-label {
+  max-width: 12rem; opacity: 1; transform: translate(-50%, 0);
+}
+@media (prefers-reduced-motion: reduce) {
+  .bar-label { transition: none; }
+}
+.card-main { display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; }
+.unit-card .card-pane > .sec-head { margin-top: 0.4rem; }
+/* A card's actions (Run Stats, Open in the Roster): icon buttons at the top right of its name banner, or of the
+   character window's header when the card is in one. */
+.banner-actions { margin-left: auto; flex: none; display: flex; align-items: center; gap: 0.25rem; }
+.banner-actions .btn.icon-only {
+  border-color: rgb(255 255 255 / 0.3); background: rgb(255 255 255 / 0.12); color: #fbf8f1;
+}
+.banner-actions .btn.icon-only:hover:not(:disabled) { background: rgb(255 255 255 / 0.24); color: #fff; border-color: rgb(255 255 255 / 0.5); }
+.banner-actions .btn.icon-only.danger { color: #ffb8b2; }
+.banner-actions .btn.icon-only.danger:hover:not(:disabled) { background: var(--red); border-color: var(--red); color: #fff; }
+/* The Roster card's Battle Stats and Planner buttons; the Planner's glyph draws smaller, so it gets a little more. */
+.banner-actions .btn.icon-only.card-history { font-size: 1.3rem; }
+.banner-actions .btn.icon-only.plan-open { font-size: 1.5rem; }
+.popup-card-actions { display: contents; }
+/* List pages with a side card (Roster, Characters, the battle's Units): on wide screens the page fits the sheet, the
+   search and filters stay put, only the table scrolls, and the card fills the column beside it. */
+@media (min-width: 1151px) {
+  /* Any page with a list and a side card, whether or not it says `list-page`: scrolling a table scrolls the table,
+     never the whole page. */
+  .list-page,
+  :is(.ref-page, .runs-page):has(> :is(.roster-layout, .table-wrap, .matrix-wrap, .row-list)) {
+    display: flex; flex-direction: column; height: 100%; min-height: 0;
+  }
+  /* A view that is only a table (the Classes page's Combat Arts and Abilities): the table scrolls, not the page. */
+  :is(.list-page, .ref-page, .runs-page) > :is(.table-wrap, .matrix-wrap, .row-list) {
+    flex: 0 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin;
+  }
+  :is(.list-page, .ref-page, .runs-page) > * { flex: none; }
+  :is(.list-page, .ref-page, .runs-page) > .roster-layout { flex: 1 1 auto; min-height: 0; grid-template-rows: minmax(0, 1fr); align-items: stretch; }
+  :is(.list-page, .ref-page, .runs-page) .master { display: flex; flex-direction: column; min-height: 0; }
+  :is(.list-page, .ref-page, .runs-page) .master > * { flex: none; }
+  /* The table sometimes sits a wrapper deep (Classes, Supports): that wrapper fits the column too, so the table
+     scrolls inside it rather than pushing the page down. */
+  :is(.list-page, .ref-page, .runs-page) .master > :is(div, section):has(> :is(.table-wrap, .matrix-wrap, .row-list)) {
+    flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column;
+  }
+  :is(.list-page, .ref-page, .runs-page) .master > :is(div, section) > :not(:is(.table-wrap, .matrix-wrap, .row-list)) { flex: none; }
+  :is(.list-page, .ref-page, .runs-page) .master :is(.table-wrap, .matrix-wrap, .row-list) {
+    flex: 0 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin;
+  }
+  :is(.list-page, .ref-page, .runs-page) .units thead th { position: sticky; top: 0; z-index: 1; background: var(--paper); }
+  :is(.list-page, .ref-page, .runs-page) .unit-card { position: static; min-height: 0; display: flex; flex-direction: column; }
+  :is(.list-page, .ref-page, .runs-page) .card-frame { flex: 1 1 auto; min-height: 0; }
+  :is(.list-page, .ref-page, .runs-page) .card-main { min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+  :is(.list-page, .ref-page, .runs-page) .card-pane { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+  .list-page .ref-sources { margin-top: 0.6rem; }
+  .battle-body.view-units { overflow: hidden; }
+}

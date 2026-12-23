@@ -43,7 +43,7 @@ const HistoryPage = lazy(() => import("./components/HistoryPage").then((module) 
 const ArchivePage = lazy(() => import("./components/reference/ArchivePage").then((module) => ({ default: module.ArchivePage })));
 const SupportsPage = lazy(() => import("./components/reference/SupportsPage").then((module) => ({ default: module.SupportsPage })));
 
-/** How long a unit's row on the Roster flashes after the tracker changes it (tr.flash in styles.css). */
+/** How long a unit's row on the Roster flashes after the tracker changes it (tr.flash in styles/roster.css). */
 const FLASH_MS = 1600;
 
 /** Units whose loss ends the battle in defeat (as CRITICAL in backend/app/domain/battle.py). */

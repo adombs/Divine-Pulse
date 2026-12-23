@@ -30,7 +30,7 @@ test("applying it marks the page, and turning it off takes the mark away", () =>
 });
 
 test("the palette swaps the green and red tokens, and the map's HP bars follow", () => {
-  const css = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
+  const css = ["base", "map"].map((name) => readFileSync(new URL(`../src/styles/${name}.css`, import.meta.url), "utf8")).join("\n");
   const block = css.match(/:root\[data-palette="colour-blind"\] \{([^}]*)\}/)?.[1] ?? "";
   for (const token of ["--green", "--red", "--team-ally"]) assert.match(block, new RegExp(`${token}:`), token);
   assert.match(css, /:root \{[^}]*--team-enemy: var\(--red\)/);
