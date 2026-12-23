@@ -125,22 +125,30 @@ the rows from 241 on (Jeritza and the Ashen Wolves).
 | Save | Type | Meaning | How sure |
 | --- | --- | --- | --- |
 | `0x250B5` | u32 | Gold | Likely: rises and falls between saves; not compared with the screen |
-| `0x250B9` | u32 | A counter that only grows: 0, 900, 2700, 2800, 4700, 6300, 13900 | Renown or professor experience |
-| `0x250BF` | u16 | A counter that only grows: 0, 210, 960, 1035, 1535, 4010, 37920 | The other of the two |
+| `0x250B9` | u32 | A counter that only grew: 0, 900, 2700, 2800, 4700, 6300, 13900 | Likely renown; not compared with the screen |
+| `0x250BF` | u16 | **Professor experience** | Its level gives the activity points at `0x250D5` (below) |
 | `0x250D3` | u8 | Day of the month | The same as the day in `system`, which the title screen's list of saves is made from |
 | `0x250D4` | u8 | Month, **1 = April** | 1 to 4 in chapters 1 to 4, and 9 (December) in the Part II save |
-| `0x250D5` | u8 | 3, 3, 4, 4, then 7 in Part II | Perhaps the activity points a free day gives |
+| `0x250D5` | u8 | Activity points a free day gives | Column 6 of the level table, in every save that has any |
 | `0x250D6` | u8 | 1, and 2 in Part II | Likely the part |
-| `0x250D7` | u8 | 0 to 3, never above the byte at `0x250D5` | Perhaps the activity points left |
+| `0x250D7` | u8 | 0 to 3, never above the byte at `0x250D5` | Likely the activity points left |
 
-The professor level itself wasn't found as a byte of its own. It may be worked out from one of the two counters: read
-both beside the status screen in the game, before and after a level-up, to tell which. No table of thresholds that fits
-either was found in the `fixed_*.bin` files.
+The professor level isn't kept as a byte of its own: it follows from the experience. `fixed_lobby_activity.bin` section 12
+has a row of 20 bytes for each of the ten levels (E, E+, D, D+, C, C+, B, B+, A, A+):
+
+| Bytes | Meaning |
+| --- | --- |
+| `0x02` (u16) | Experience the level starts at: 0, 100, 1500, 3600, 6400, 10900, 16300, 24000, 32800, 44500 |
+| `0x06` (u8) | Activity points for exploring: 3, 3, 4, 4, 5, 5, 6, 6, 7, 7 |
+
+The level worked out this way gives the save's own activity points in 40 of the 43 saves. The other three have 0 there:
+the two Cindered Shadows saves and one from before the first free day. The row names are the game's usual order of
+levels, not read from the table: check one against the status screen. The other columns aren't known yet.
 
 ### Looking in the running game
 
 Five minutes with a save loaded settles most of this: read main + `0x1B12194` + the offsets above, and compare one
-pair's rank and the date with the game's own screens; then see one waiting conversation and read its points again.
+pair's rank, the professor level and the date with the game's own screens; then see one waiting conversation and read its points again.
 
 ## Battle pool (heap)
 
