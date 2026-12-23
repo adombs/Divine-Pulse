@@ -20,6 +20,7 @@ from ..application.operations import (
     RunNameTaken,
     UnitMissing,
 )
+from .companion_api import TOKEN_HEADER
 from .inputs import (
     BookmarksIn,
     DuplicatesResolveIn,
@@ -568,6 +569,13 @@ async def events(request: Request) -> StreamingResponse:
     bus = runtime.events
     q = bus.subscribe()
 
+    def refused() -> bool:
+        """A phone unpaired (or the companion turned off) while its stream is open: the token was good when it opened."""
+        if not request.scope.get("companion"):
+            return False
+        companion = request.app.state.runtime.companion
+        return not (companion.enabled and companion.token_ok(request.headers.get(TOKEN_HEADER.decode())))
+
     async def stream():
         try:
             # The notices are for the PC's window: a paired phone doesn't take them.
@@ -579,9 +587,11 @@ async def events(request: Request) -> StreamingResponse:
                 try:
                     message = await asyncio.wait_for(q.get(), timeout=15)
                 except TimeoutError:
+                    if refused():
+                        break
                     yield ": keep-alive\n\n"
                     continue
-                if message is None:
+                if message is None or refused():
                     break
                 yield message
         finally:

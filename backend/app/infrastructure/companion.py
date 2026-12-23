@@ -26,6 +26,9 @@ from .settings import SettingsStore
 CODE_SECONDS = 120
 CODE_TRIES = 5
 MAX_DEVICES = 10
+#: The private ranges home and office networks use (RFC 1918). `ip.is_private` takes in more than these, such as
+#: 198.18.0.0/15, which some VPNs give the PC.
+LAN_NETWORKS = tuple(ipaddress.IPv4Network(n) for n in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"))
 
 
 def lan_address() -> str | None:
@@ -45,10 +48,10 @@ def lan_address() -> str | None:
 
 def is_private_lan(address: str) -> bool:
     try:
-        ip = ipaddress.ip_address(address)
+        ip = ipaddress.IPv4Address(address)
     except ValueError:
         return False
-    return ip.version == 4 and ip.is_private and not ip.is_loopback and not ip.is_link_local
+    return any(ip in network for network in LAN_NETWORKS)
 
 
 def _hash(token: str) -> str:

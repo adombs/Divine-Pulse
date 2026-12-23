@@ -1,13 +1,16 @@
 """Phone companion: which reads a phone gets, pairing by code, and the rules for requests on the network address."""
 
+import asyncio
 import json
 
 import pytest
+from fastapi import Request
 from fastapi.testclient import TestClient
 
 from app.infrastructure.companion import CODE_SECONDS, CODE_TRIES, Companion, is_private_lan, lan_address
 from app.infrastructure.settings import SettingsStore
 from app.interface import security
+from app.interface.api import events
 from app.interface.companion_api import COMPANION_READS, DOWNLOADS, PC_READS, companion_may_read
 from app.main import create_app
 
@@ -104,7 +107,7 @@ def test_damaged_file_means_no_devices(companion):
 
 @pytest.mark.parametrize(("address", "ok"), [
     ("192.168.1.5", True), ("10.0.0.2", True), ("172.20.1.1", True), ("127.0.0.1", False), ("169.254.1.1", False),
-    ("8.8.8.8", False), ("::1", False), ("fe80::1", False), ("nonsense", False),
+    ("8.8.8.8", False), ("198.18.0.1", False), ("100.64.0.1", False), ("172.32.0.1", False), ("0.0.0.0", False), ("::1", False), ("fe80::1", False), ("nonsense", False),
 ])
 def test_only_private_network_addresses(address, ok):
     assert is_private_lan(address) is ok
@@ -199,6 +202,35 @@ def test_turning_the_setting_off_stops_paired_phones(local, phone):
     token = paired(local, phone)
     assert local.put("/api/settings", json={"companion": False}).status_code == 200
     assert phone.get("/api/runs", headers=token).status_code == 401
+
+
+@pytest.mark.parametrize("stop", ["unpair", "turn off"])
+def test_an_open_stream_ends_once_the_phone_is_refused(app, local, phone, stop):
+    """The token is checked when the stream opens, and the stream stays open for hours."""
+    token = paired(local, phone)["x-divine-pulse-token"]
+
+    async def silent():
+        await asyncio.sleep(60)
+
+    async def read(companion: bool) -> list[str]:
+        scope = {"type": "http", "method": "GET", "path": "/api/events", "app": app, "query_string": b"",
+                 "headers": [(b"x-divine-pulse-token", token.encode())] if companion else [], "companion": companion}
+        stream = (await events(Request(scope, silent))).body_iterator
+        got = [await anext(stream)]
+        bus = app.state.runtime.events
+        bus._deliver("before")
+        got.append(await anext(stream))
+        if companion:
+            if stop == "unpair":
+                local.delete(f"/api/companion/devices/{local.get('/api/companion').json()['devices'][0]['id']}")
+            else:
+                local.put("/api/settings", json={"companion": False})
+        bus._deliver("after")
+        bus._deliver(None)
+        return got + [message async for message in stream]
+
+    assert [m for m in asyncio.run(read(True)) if "hello" not in m] == ["before"]
+    assert [m for m in asyncio.run(read(False)) if "hello" not in m] == ["before", "after"]  # the PC's own window
 
 
 def test_pairing_answers(local, phone):
