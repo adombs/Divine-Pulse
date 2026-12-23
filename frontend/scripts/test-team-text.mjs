@@ -22,10 +22,11 @@ test("plain text: a line per part, empty parts left out, a blank line between un
   ].join("\n"));
 });
 
-test("Markdown: a heading per unit, the stats as a table, names escaped", () => {
+test("Markdown: a heading per unit, the stats as a line Discord can show, names escaped", () => {
   const text = teamAsText(heading, [ashe], "markdown");
   assert.match(text, /^## Verdant Wind\nHard, Classic · Chapter 12 of 22\n\n### Ashe\\_2\\\*: No class\n/);
-  assert.match(text, /\| HP \| Str \| Mv \|\n\|---:\|---:\|---:\|\n\| 45 \| 30 \| 8 \|/);
+  assert.match(text, /\n\n- \*\*Stats:\*\* HP 45, Str 30, Mv 8\n/);
+  assert.ok(!text.includes("|")); // Discord shows a table as its raw characters
   assert.match(text, /- \*\*Battalion:\*\* none\n- \*Fell in Chapter 9, turn 3, to Archer\*\n$/);
 });
 

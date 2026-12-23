@@ -31,7 +31,7 @@ const LISTS: [keyof TextUnit, string][] = [
 ];
 
 /** Markdown's own characters in a name, escaped so "Hilda*" or "_Linhardt_" stay as written. */
-const md = (text: string) => text.replace(/([\\`*_[\]|<>#])/g, "\\$1");
+const md = (text: string) => text.replace(/([\\`*_~[\]|<>#])/g, "\\$1");
 
 function list(unit: TextUnit, key: keyof TextUnit): string[] {
   const value = unit[key];
@@ -53,10 +53,8 @@ function plainUnit(unit: TextUnit): string[] {
 
 function markdownUnit(unit: TextUnit): string[] {
   const lines = [`### ${md(unit.name)}: ${md(unit.className || "No class")}`, `**BST** ${unit.bst} · **Score** ${unit.score}`, ""];
-  lines.push(`| ${unit.stats.map(([label]) => label).join(" | ")} |`);
-  lines.push(`|${unit.stats.map(() => "---:").join("|")}|`);
-  lines.push(`| ${unit.stats.map(([, value]) => value).join(" | ")} |`);
-  lines.push("");
+  // A list line, not a table: Discord shows a Markdown table as its raw characters.
+  lines.push(`- **Stats:** ${unit.stats.map(([label, value]) => `${label} ${value}`).join(", ")}`);
   for (const [key, label] of LISTS) {
     const items = list(unit, key);
     if (items.length) lines.push(`- **${label}:** ${items.map(md).join(", ")}`);
