@@ -19,9 +19,14 @@ NOTICES: list[str] = []
 
 
 def _notify(message: str) -> None:
-    log.warning(message)
     if message not in NOTICES:
         NOTICES.append(message)
+
+
+def _unreadable(path: Path, what_now: str) -> None:
+    """The whole path for the log; the window gets the file and its folder, short enough for a message."""
+    log.warning("Could not read %s. %s", path, what_now)
+    _notify(f"{path.parent.name}/{path.name} couldn't be read. {what_now}")
 
 
 def take_notices() -> list[str]:
@@ -43,11 +48,11 @@ def read_with_backup[T](path: Path, decode: Callable[[str], T]) -> T:
         except (OSError, ValueError, TypeError):
             if path not in _warned:
                 _warned.add(path)
-                _notify(f"Could not read {path}. The file has been kept for recovery.")
+                _unreadable(path, "The file has been kept for recovery.")
             raise error
         if path not in _warned:
             _warned.add(path)
-            _notify(f"Could not read {path}. The last backup was loaded instead.")
+            _unreadable(path, "The last backup was loaded instead.")
         return result
 
 

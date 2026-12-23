@@ -196,12 +196,17 @@ export default function App() {
 
   useEffect(() => { void loadUpdate(); }, []);
 
+  // Saves that couldn't be read, and whether a backup stood in: with the connection, or as a page finds one.
+  const showNotices = (data: unknown) => {
+    const notices = (data as { notices?: unknown } | null)?.notices;
+    if (Array.isArray(notices)) notices.forEach((notice) => toasts.push({ kind: "warning", title: String(notice), ttl: 20000 }));
+  };
   const connected = useEvents({
     update: (data) => acceptUpdate(data as UpdateStatus | null),
     game_assets: (data) => updateImport((data as { job?: GameAssetsJob }).job ?? null),
+    notices: showNotices,
     hello: (data) => {
-      const notices = (data as { notices?: unknown } | null)?.notices;
-      if (Array.isArray(notices)) notices.forEach((notice) => toasts.push({ kind: "warning", title: String(notice) }));
+      showNotices(data);
       return Promise.all([loadRuns(), loadUnits(), loadAuto(), loadBattle()]).then(() => undefined);
     },
     battle: (data) => {

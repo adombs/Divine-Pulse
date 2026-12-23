@@ -3,16 +3,20 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+from fastapi import Request
 
 from app.gamemem.fe3h import GameMemoryError
 from app.infrastructure import json_files, runtime_services
 from app.infrastructure.runtime_services import MemoryCheck, SystemAdapter
 from app.infrastructure.settings import SettingsStore
+from app.interface.api import events
+from app.main import create_app
 
 
 @pytest.fixture(autouse=True)
@@ -63,7 +67,7 @@ def test_a_recovery_notice_is_shown_once_then_cleared(tmp_path):
     json_files._warned.clear()  # read again as if new: the same message is still only queued once
     json_files.read_with_backup(path, json.loads)
     notices = json_files.take_notices()
-    assert notices == [f"Could not read {path}. The last backup was loaded instead."]
+    assert notices == [f"{path.parent.name}/{path.name} couldn't be read. The last backup was loaded instead."]
     assert json_files.take_notices() == []
 
 
@@ -144,3 +148,28 @@ def test_the_system_adapter_falls_back_to_nothing_when_the_os_refuses(monkeypatc
 
 def test_the_system_adapter_gives_the_home_folder_when_there_is_one():
     assert SystemAdapter.home_folder() == str(Path.home())
+
+
+def test_the_window_is_told_when_a_backup_stood_in(tmp_path, monkeypatch):
+    """Found before the window connects: with hello. Found later, when a page reads the file: on the open stream."""
+    monkeypatch.setattr(json_files, "NOTICES", [])
+    app = create_app(tmp_path, background=False)
+
+    async def silent():
+        await asyncio.sleep(60)
+
+    async def connected(late: str) -> list[str]:
+        request = Request({"type": "http", "app": app, "method": "GET", "path": "/api/events", "headers": []}, silent)
+        stream = (await events(request)).body_iterator
+        got = [await anext(stream)]
+        json_files._notify(late)
+        for message in ("event: auto\ndata: {}\n\n", "event: auto\ndata: {}\n\n", None):
+            app.state.runtime.events._deliver(message)
+        return got + [message async for message in stream]
+
+    json_files._notify("runs/a.json")
+    hello, *rest = asyncio.run(connected("battles/b.json"))
+    assert hello == 'event: hello\ndata: {"notices": ["runs/a.json"]}\n\n'
+    assert rest == ["event: auto\ndata: {}\n\n", 'event: notices\ndata: {"notices": ["battles/b.json"]}\n\n',
+                    "event: auto\ndata: {}\n\n"]  # each told once
+    assert json_files.NOTICES == []

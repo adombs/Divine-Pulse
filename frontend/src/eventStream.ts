@@ -10,7 +10,7 @@ export interface EventSourceLike {
 }
 
 /** The named events the backend sends on /api/events. */
-export const EVENT_NAMES = ["hello", "roster_warning", "units_changed", "runs_changed", "auto", "battle", "duplicate_battles", "update", "game_assets"] as const;
+export const EVENT_NAMES = ["hello", "notices", "roster_warning", "units_changed", "runs_changed", "auto", "battle", "duplicate_battles", "update", "game_assets"] as const;
 
 const logError = (error: unknown) => console.error("Tracker event handler failed", error);
 
