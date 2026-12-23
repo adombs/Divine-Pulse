@@ -127,6 +127,100 @@ What this means for the order:
 - `release/2.0.0` should take 1.6.0 in before step 1 starts there, or step 1 would be written against the older,
   larger file.
 
+## Step 2 in detail: capabilities
+
+Step 2 decides what a run on another game *doesn't* show. Measured on `release/1.6.0`; `games.ts` and `Run.game` are on
+`release/2.0.0` only, so the step starts once 2.0.0 has taken 1.6.0 in.
+
+### Where the features stop today
+
+`GAME_FEATURES` has three flags and two readers: `Dashboard.tsx` (the eBST column, comparison and card setup, and the
+card's battalion) and `TeamExport.tsx`. Files under `frontend/src` that name each Three Houses idea show how much is
+still drawn for any run:
+
+| Idea | Files | Lines | Where most of it is |
+|---|---|---|---|
+| Battalions | 48 | 441 | `character/Battalion.tsx`, `ArchivePage.tsx`, `battalionHistory.ts` |
+| Gambits | 27 | 196 | `GambitsTab.tsx`, `character/Battalion.tsx` |
+| Crests | 41 | 241 | `CharactersPage.tsx`, `battle/UnitPopup.tsx` |
+| Divine Pulse | 59 | 214 | `chronicle.ts`, `replay.tsx`, `LogTab.tsx` |
+| Combat arts | 31 | 70 | `reference/icons.tsx`, `battle/parts.tsx`, `api.ts` |
+| Adjutants | 13 | 26 | `battle/marks.tsx`, `UnitStatus.tsx` |
+| eBST | 21 | 105 | `Dashboard.tsx`, `settings/EbstSection.tsx` |
+
+These are matches by word, so a mention in a comment counts too. "Route" is left out: the word also names the app's own
+addresses (`routes.ts`).
+
+### The list
+
+A capability is something a player can see, named for what it is rather than for a game. The first set, with what each
+one hides when a game lacks it:
+
+| Capability | Hidden without it |
+|---|---|
+| `ebst` | The Roster's column and comparison, the card's setup, Settings → eBST |
+| `battalions` | The card's and the battle popup's battalion, the Archive's Battalions and Gambits, History's Battalions |
+| `crests` | The Archive's Crests, the Crest fact on characters and in the battle popup |
+| `routes` | The run's route, Recruitment's route rules, route locks on Supports |
+| `rewind` | Divine Pulse in the log, the replay's undone branches, the Chronicle and achievements that count it |
+| `combat_arts` | The card's and the Planner's arts, the Archive's Combat Arts |
+| `adjutants` | The adjutant mark on the map and in the unit's status |
+| `skill_ranks` | The Planner's skill targets, rank filters, skill progress since the last battle |
+| `supports` | The Supports page, the Planner's supports |
+| `recruitment` | The Roster's Recruitment window |
+
+`rewind` is the one to name with care. Echoes' Turnwheel does the same job, so the capability says that turns can be
+taken back and the game's own word for it comes from its reference data ([3DS](3ds.md)).
+
+`roster`, `battles` and `map` are different: they say what the *reader* can do so far. Awakening's roster arrives a
+stage before its battles, so History and Battle need a "not read yet" state for that game, not a hidden page.
+
+### Sent by the backend
+
+1. `Game` (`domain/games.py`) gains `capabilities: frozenset[str]`, and `RunSummary` carries them as a sorted list.
+   `create_run` and `get_run` in `operations.py` each build a `RunSummary` by hand, so both must set it.
+2. `featuresOf(run)` reads that list. `GAME_FEATURES` goes.
+3. **An unknown game shows less, not more.** Today `featuresOf` treats a game this build doesn't know as Three Houses,
+   which would draw battalions and crests over another game's units. Only a run with no `game` at all (one from before
+   2.0) should be Three Houses.
+
+### Hiding a page takes more than its link
+
+For whole pages, half of this exists. `App.tsx` keeps one list of the pages that can be opened now (`pages`), gives it to
+the sidebar and the `g` shortcuts, and sends an address outside it back to Home. A capability filters that same list.
+What the list doesn't cover is anything smaller than a page:
+
+| Way in | Where | Knows about closed pages today |
+|---|---|---|
+| The sidebar, keyboard shortcuts | `App.tsx` `pages` | Yes |
+| An address: a link, a bookmark, Back, reopening where you left off | `routes.ts` `fromHash`, `App.tsx`, `resume.ts` | Pages only, not a tab or a Roster window |
+| Quick search | `quickSearch.ts` | Pages only; `ROSTER_WINDOWS`, `SETTINGS_SECTIONS` and Archive entries are listed whole |
+| The Roster's More menu | `RosterMore.tsx` `FOLDED_WINDOWS` | No |
+| The Archive's tabs | `ArchivePage.tsx` `TABS` | No |
+
+So the rule becomes one pure function beside `routes.ts`, `reachable(route, capabilities)`, that looks at the tab as well
+as the page, and every way in asks it. A closed tab or window falls back to its own page, a closed page to Home, as now.
+
+The Archive and Supports read reference data, not the run. Until reference data is per game (step 5), a run on another
+game should not show them at all: their entries would be Three Houses' characters and items beside another game's
+units.
+
+### Three pull requests
+
+| # | Change | Tests | Size |
+|---|---|---|---|
+| 1 | The list on `Game`, sent with the run, read by `featuresOf`; an unknown game shows less | Every game's capabilities are known names; both `RunSummary` paths carry them; a run without `game` is Three Houses | Small |
+| 2 | `reachable`, asked by every way in | One table of page, tab and window × capability, run against each way in | Medium |
+| 3 | The sections inside pages: unit card, battle popup, Planner, History, Archive tabs | A made-up game with no capabilities renders each page with no Three Houses word on it | Medium |
+
+The test in the third is the one that lasts: it finds a section somebody adds later without a check. It needs only
+synthetic units, and Three Houses' own pages must render exactly as before.
+
+### What it doesn't cover
+
+Stat keys, skill keys and rank letters stay fixed until step 4. `Unit.displayed` is a `Record<ValueKey, number>` with
+Three Houses' ten values, so a game with other stats can't fill it whatever its capabilities say.
+
 ## Steps
 
 Each a small, behaviour-preserving pull request; Three Houses players see no change until a new game ships. Sizes are
@@ -135,7 +229,7 @@ from the inventory above.
 | Step | Change | Size |
 |---|---|---|
 | 1 | `GameModule` protocol, with Three Houses' existing code behind it; `polling.py`, `battle_scanning.py` and `runtime_services.py` stop importing `gamemem.fe3h` ([on 1.6.0](#step-1-on-release160)); the first boundary rule | Medium: smaller since #545 |
-| 2 | Capabilities sent with the run; `GAME_FEATURES` reads them; the remaining pages (unit card, battle popups, Archive) check them | Small backend, medium frontend |
+| 2 | Capabilities sent with the run; `GAME_FEATURES` reads them; the remaining pages (unit card, battle popups, Archive) check them ([in detail](#step-2-in-detail-capabilities)) | Small backend, medium frontend |
 | 3 | `ConsoleMemory` and `EmulatorLocator`; Eden, Ryujinx and Recomp become Switch locators (`gamemem/emulators.py`, `ryujinx.py`, `recomp.py`: under 300 lines together). `ConsoleMemory` takes a socket backend as well as a process scan, since GBA's best ways in are mGBA's scripting and RetroArch's network commands ([GBA](gba.md#how-a-gba-emulator-fits-todays-reader)) | Medium |
 | 4 | Stat keys per game in Roster, Export Team and charts; with them the skill or weapon-rank keys and the rank list (`reference/types.ts` `SKILL_KEYS`, `reference/weaponRanks.ts`), which GBA, DS and the Tellius games all need ([GBA](gba.md#per-game-unit-shape), [DS](ds.md#per-game-unit-shape)) | Medium |
 | 5 | Reference data folders per game; `domain/battle.py`'s item ID ranges come from them | Medium |
