@@ -376,7 +376,7 @@ export function Dashboard({ run, units, flashKey, part2, onGoToRuns, toasts, bat
         title="Roster"
         actions={
           <>
-            {/* Every Roster window, most used first; in a narrow window the last three fold into More (styles.css). */}
+            {/* Every Roster window, most used first; in a narrow window the last three fold into More (styles/roster-layout.css). */}
             {units.length > 0 && (
               <>
                 <BeforeBattleButton units={planOrder} runId={run.id} part2={part2} battleVersion={battleVersion} onOpen={(key) => setSelected(key)} />

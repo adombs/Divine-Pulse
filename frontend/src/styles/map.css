@@ -1,0 +1,255 @@
+/* Battle map: the Overview's map and the small maps in unit cards and in unit cards (Minimap.tsx). Tokens are drawn in
+   tile units, so strokes use non-scaling widths. */
+
+/* The map sits in a panel like the rest of the page's blocks. */
+.map-frame {
+  display: flex; justify-content: center; padding: 0.4rem;
+  background: var(--paper-2);
+  border: 1px solid var(--row-border); border-radius: 4px;
+}
+.map-frame.compact { padding: 0.35rem; }
+.map-frame { position: relative; }
+/* Zoom: the map's content slides inside the frame to follow the cursor; zoomed in, it can be dragged around. */
+.map-tools { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 0.4rem 0.9rem; margin: 0 0 0.35rem; }
+.map-tool { display: inline-flex; align-items: center; gap: 0.4rem; }
+.map-tool-label { font-size: 0.85rem; color: var(--ink-soft); }
+.map-zoom { transform-origin: 0 0; transition: transform 0.28s cubic-bezier(0.3, 0.7, 0.3, 1); }
+.minimap.zoomed { cursor: grab; touch-action: none; }
+.minimap.zoomed:active { cursor: grabbing; }
+.minimap.dragging .map-zoom { transition: none; }
+.minimap { display: block; width: 100%; height: auto; max-height: min(68vh, 760px); }
+/* Filling its frame (Overview, Map tab): the map keeps its shape, centred in whatever room there is. */
+.map-frame.fill { grid-area: map; min-height: 0; min-width: 0; align-items: center; }
+.map-frame.fill .minimap { height: 100%; max-height: none; }
+.minimap.compact { max-height: 260px; }
+/* The game's minimap: its grid and translucent tiles (mini-*.png) on near black, in both themes. */
+.map-ground { fill: #0d0c11; }
+.map-grid { pointer-events: none; }
+.map-hit { fill: transparent; }
+/* Units glide from tile to tile while a replay steps (their transform is the tile they stand on). */
+.map-piece { transition: transform 0.38s cubic-bezier(0.3, 0.7, 0.3, 1), opacity 0.15s; }
+.map-piece.pickable { cursor: pointer; }
+.map-piece:focus { outline: none; }
+.map-piece.pickable:hover .map-hit, .map-piece:focus-visible .map-hit { fill: rgb(255 236 170 / 0.22); stroke: #e8d08a; stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
+.map-token { filter: drop-shadow(0 1px 1.2px rgb(0 0 0 / 0.5)); }
+/* A portrait's badge: a pale wash of its army's colour in a ring of it. */
+.map-badge { fill: var(--side); stroke: rgb(255 255 255 / 0.85); stroke-width: 0.05; }
+.map-token.player { --side: #2f6fd8; }
+.map-token.enemy { --side: #d2382c; }
+.map-token.ally { --side: #2f9a4a; }
+.map-token.third { --side: #d9a520; }
+.map-token.object { --side: #6d655c; }
+.map-token.portrait .map-badge { fill: color-mix(in srgb, var(--side) 42%, #000); stroke: var(--side); stroke-width: 0.06; }
+/* A portrait stands out from a solid dark shade of its army's colour, the army kept in a full-colour ring. */
+.map-piece.down .map-token { opacity: 0.6; filter: grayscale(1); }
+.map-piece.low .map-token { filter: drop-shadow(0 0 2px rgb(255 70 50 / 0.95)) drop-shadow(0 1px 1.2px rgb(0 0 0 / 0.5)); }
+.map-glyph { pointer-events: none; }
+.map-sprite { overflow: hidden; pointer-events: none; image-rendering: pixelated; }
+/* Rounded corners around a tile (Minimap.tsx Cursor), all one weight: the unit picked in the app's accent, the one acting
+   in a replay step quieter, the one it attacks in red, over a soft dark edge so they read on light and dark ground; the
+   game's own cursor gold, breathing a little. */
+.map-cursor {
+  fill: none; stroke: var(--accent-2); stroke-width: 2.5px; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke;
+  filter: drop-shadow(0 0 0.8px rgb(20 14 36 / 0.95)) drop-shadow(0 1px 2px rgb(0 0 0 / 0.35)); pointer-events: none;
+  transform-box: fill-box; transform-origin: center;
+}
+.map-cursor.acting { opacity: 0.7; }
+.map-cursor.target { stroke: var(--red); }
+.map-cursor.game { stroke: none; filter: none; animation: map-cursor 1.6s ease-in-out infinite; }
+/* The game's own cursor, where it is in the game. */
+.map-game-cursor { pointer-events: none; transition: transform 0.18s ease-out; }
+@keyframes map-cursor { 50% { transform: scale(0.95); opacity: 0.85; } }
+.map-piece.faded { opacity: 0.3; }
+.map-piece.faded:hover, .map-piece.faded:focus-visible { opacity: 0.8; }
+.map-hp-bg { fill: #000; }
+.map-hp.player .map-hp-fill { fill: rgb(78 203 255); }
+.map-hp.enemy .map-hp-fill { fill: rgb(255 141 122); }
+.map-hp.ally .map-hp-fill { fill: rgb(102 255 82); }
+.map-hp.third .map-hp-fill { fill: rgb(255 251 133); }
+.map-hp.object .map-hp-fill { fill: #fff; }
+
+/* Colour-blind friendly palette (Settings → Appearance, appearance.ts): the green and red pairs become sky blue and
+   orange, and allies reddish purple, from the Okabe–Ito set, which stays distinct with red-green colour blindness. Your
+   own units keep their blue; the Roster's mark colours are the player's own choice and stay. */
+:root[data-palette="colour-blind"] {
+  --green: #5ab8ee;
+  --red: #f08c3a;
+  --team-ally: #d98cc2;
+}
+:root[data-palette="colour-blind"] .map-hp.enemy .map-hp-fill { fill: rgb(240 140 58); }
+:root[data-palette="colour-blind"] .map-hp.ally .map-hp-fill { fill: rgb(217 140 194); }
+:root[data-palette="colour-blind"] .map-piece.low .map-token { filter: drop-shadow(0 0 2px rgb(240 140 58 / 0.95)) drop-shadow(0 1px 1.2px rgb(0 0 0 / 0.5)); }
+/* A replay step being animated (replay.tsx): positions come from its clock, not a transition. The attack's or heal's
+   badge pops in, a ring spreads where the blow lands; heals pulse on whoever is healed. */
+.minimap.animating .map-piece { transition: none; }
+.map-effect { pointer-events: none; }
+.map-effect-ring { fill: none; stroke: var(--tone); stroke-width: 2px; vector-effect: non-scaling-stroke; }
+.map-effect-glow { fill: color-mix(in srgb, var(--tone) 45%, transparent); }
+/* What a replay step did (Minimap.tsx Trail, ActionBadge), in tile units so it scales with the units: a soft trail in
+   the mover's army colour from a badge where it set out, a line to whoever it attacked (red) or healed (green) with
+   that badge between them, and the log's badge on the fallen. Badges are the log's icons on a tinted paper chip. */
+.map-tone.player { --tone: var(--team-player); }
+.map-tone.enemy { --tone: var(--team-enemy); }
+.map-tone.ally { --tone: var(--team-ally); }
+.map-tone.third { --tone: var(--team-third); }
+.map-tone.object { --tone: #a89c8c; }
+.map-tone.attack, .map-act.attack, .map-act.fell, .map-act.defeat { --tone: var(--red); }
+.map-tone.heal, .map-act.heal { --tone: var(--green); }
+/* An action's badge in the colour of the army that acted (Minimap.tsx), like its arrow and labels. */
+.map-act.team-player { --tone: var(--team-player); }
+.map-act.team-enemy { --tone: var(--team-enemy); }
+.map-act.team-ally { --tone: var(--team-ally); }
+.map-act.team-third { --tone: var(--team-third); }
+.map-tone.aim { --tone: var(--accent-2); }
+.map-trail { pointer-events: none; animation: fade-in 0.2s ease-out both; }
+.map-trail-shadow { fill: #000; stroke: #000; stroke-width: 0.15; stroke-linecap: round; stroke-linejoin: round; opacity: 0.28; }
+.map-trail-line { fill: none; stroke-width: 0.075; stroke-linecap: round; }
+.map-trail-faint { stop-color: var(--tone); stop-opacity: 0.3; }
+.map-trail-full { stop-color: var(--tone); }
+.map-trail-head { fill: var(--tone); stroke: var(--tone); stroke-width: 0.05; stroke-linejoin: round; }
+.map-act { pointer-events: none; color: var(--tone, var(--ink-soft)); filter: drop-shadow(0 0.5px 1.2px rgb(0 0 0 / 0.5)); }
+.map-act circle { fill: color-mix(in srgb, var(--tone, var(--ink-soft)) 14%, var(--paper)); stroke: var(--tone, var(--ink-soft)); stroke-width: 0.03; }
+/* The condensed log (CondensedLog.tsx): the replay's newest actions in the map's bottom-right corner, one line each:
+   who, the action as an oval (icon, name and number), and whom. Text the log's size. */
+.condensed-log {
+  list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 0;
+  pointer-events: none; font: inherit; line-height: 1.35;
+  /* Its own size (the log's text, 1.06rem) times its UI Size setting (videoLog.ts overlaySizeStyle). */
+  font-size: calc(1.06rem * var(--overlay-size, 1));
+}
+.condensed-row {
+  display: inline-flex; align-items: center; gap: 0.45em; padding: 0.22em 0.55em 0.22em 0.3em;
+  border-radius: 99px; background: color-mix(in srgb, var(--paper-2) 92%, transparent);
+  border: 1px solid var(--row-border); box-shadow: 0 4px 12px rgb(0 0 0 / 0.35); max-width: 100%;
+}
+.condensed-row .unit-face, .condensed-row .unit-face.sm { width: 1.9em; height: 1.9em; flex: none; }
+.condensed-row .unit-face.initial { font-size: 0.85em; }
+/* The action, as an oval like the log's number chips (.num-chip): its icon, in the doer's army colour, then its name (an
+   art, spell or Rally) and number. */
+.condensed-action {
+  display: inline-flex; align-items: center; gap: 0.35em; flex: 0 1 auto; min-width: 0; white-space: nowrap; padding: 0.06em 0.6em 0.06em 0.35em;
+  border-radius: 99px; color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 9%, transparent); border: 1px solid color-mix(in srgb, var(--ink) 22%, transparent);
+}
+/* Every action icon at one size (the star's and the gambit's, which set it). */
+.condensed-icon { display: inline-grid; place-items: center; width: 1.02em; height: 1.02em; flex: none; color: var(--ink-soft); font-size: 1em; }
+.condensed-icon .game-icon { width: 100%; height: 100%; vertical-align: 0; cursor: inherit; }
+.condensed-icon img, .condensed-icon svg { width: 100%; height: 100%; object-fit: contain; }
+/* The game's square icons (a gambit's tile, an item's) with their corners rounded off. */
+.condensed-icon img { border-radius: 28%; }
+/* Item and ability icons (a Rally) are cut to circles. */
+.condensed-icon .game-icon.condensed-round img { border-radius: 50%; }
+/* The whole name; the row grows to fit it, and only a row wider than its corner's room cuts it short. */
+.condensed-name { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.condensed-value { font: 700 1em var(--nums); font-variant-numeric: tabular-nums lining-nums; }
+/* The icon in the colour of the army of the unit that did it (unit 1), as in the log's chips; the game's own coloured
+   icons (an item, a Rally, a gambit) keep theirs. */
+.condensed-row.by-player .condensed-icon { color: var(--team-player); }
+.condensed-row.by-ally .condensed-icon { color: var(--team-ally); }
+.condensed-row.by-enemy .condensed-icon { color: var(--team-enemy); }
+.condensed-row.by-third .condensed-icon { color: var(--team-third); }
+/* On the battle page's map: in its corner, clear of the turn banner. */
+.map-condensed { position: absolute; right: 0.6rem; bottom: 0.6rem; z-index: 2; font-size: 0.92rem; }
+.map-caption { margin-top: 0.3rem; }
+
+.map-legend { display: flex; flex-wrap: wrap; gap: 0.25rem 0.9rem; margin: 0.35rem 0 0; }
+.map-key { display: inline-flex; align-items: center; gap: 0.3rem; }
+.map-key::before { content: ""; display: inline-block; width: 0.7rem; height: 0.7rem; flex: none; }
+.map-key.ally::before, .map-key.foe::before, .map-key.down::before, .map-key.wall::before { width: 0.85rem; height: 0.8rem; border-radius: 3px; background: var(--team-player); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.8); }
+.map-key.foe::before { background: var(--team-enemy); }
+.map-key.team-ally::before, .map-key.team-third::before { width: 0.85rem; height: 0.8rem; border-radius: 3px; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.8); }
+.map-key.team-ally::before { background: var(--team-ally); }
+.map-key.team-third::before { background: var(--team-third); }
+.map-key.wall::before { background: var(--map-wall) center / cover; box-shadow: none; }
+.map-key.down::before { filter: grayscale(1); opacity: 0.55; }
+/* The replay's marks: the map's badges, the log's icons on a tinted chip. */
+.map-key.act::before { display: none; }
+.map-key.act .icon {
+  box-sizing: content-box; padding: 0.18rem; border-radius: 50%; font-size: 0.78rem; color: var(--tone);
+  background: color-mix(in srgb, var(--tone) 14%, var(--paper)); box-shadow: inset 0 0 0 1px var(--tone);
+}
+.map-key.act.move { --tone: var(--blue); }
+.map-key.act.attack { --tone: var(--red); }
+.map-key.act.heal { --tone: var(--green); }
+.map-counts { list-style: none; padding-left: 0; }
+
+/* Replay: the turn counter over the map's bottom left corner, a pill like the condensed log's rows: "Turn 3/12 · Player
+   Phase · Step 45/69", its numbers in the numbers' face and its phase mark in the phase's army colour (blue player, red
+   enemy, green ally, yellow third army, purple now). */
+.replay-banner {
+  --mark: var(--accent-2);
+  position: absolute; z-index: 2; left: 0.6rem; bottom: 0.6rem; max-width: calc(100% - 1.2rem);
+  display: inline-flex; align-items: center; gap: 0.5em; margin: 0; padding: 0.22em 0.75em 0.22em 0.35em; min-width: 0;
+  font-size: calc(0.92rem * var(--overlay-size, 1)); line-height: 1.35; color: var(--ink); white-space: nowrap; pointer-events: none;
+  border-radius: 99px; background: color-mix(in srgb, var(--paper-2) 92%, transparent);
+  border: 1px solid var(--row-border); box-shadow: 0 4px 12px rgb(0 0 0 / 0.35);
+}
+.replay-banner.player { --mark: var(--team-player); }
+.replay-banner.enemy { --mark: var(--team-enemy); }
+.replay-banner.ally { --mark: var(--team-ally); }
+.replay-banner.third { --mark: var(--team-third); }
+.replay-banner-mark {
+  display: inline-grid; place-items: center; width: 1.6em; height: 1.6em; flex: none; border-radius: 50%; color: var(--mark);
+  background: color-mix(in srgb, var(--ink) 9%, transparent); border: 1px solid color-mix(in srgb, var(--ink) 22%, transparent);
+}
+.replay-banner-mark .icon { width: 1em; height: 1em; }
+.replay-banner-part { display: inline-flex; align-items: baseline; gap: 0.3em; }
+.replay-banner-part + .replay-banner-part::before { content: "·"; margin-right: 0.2em; color: var(--ink-soft); }
+.replay-banner-key { color: var(--ink-soft); }
+.replay-banner-part b { font: 700 1em var(--nums); font-variant-numeric: tabular-nums lining-nums; }
+.replay-banner-phase { font-weight: 600; color: var(--mark); }
+/* The replay under the map: buttons, then a timeline with a notch per step. */
+.replay-bar { display: flex; align-items: center; gap: 0.6rem; min-width: 0; }
+.replay-buttons { display: flex; gap: 0.2rem; flex: none; }
+.replay-btn { display: inline-grid; place-items: center; width: 2.1rem; height: 1.9rem; min-width: 0; padding: 0; }
+.replay-timeline { flex: 1 1 auto; }
+/* A slider with notches inside its bar (replay.tsx NotchedRange). The bar is inset by half the thumb so notches line
+   up with the values the thumb stops at. */
+.notched { --thumb: 14px; position: relative; display: flex; align-items: center; height: 20px; min-width: 4rem; }
+.notched-track {
+  position: absolute; left: calc(var(--thumb) / 2); right: calc(var(--thumb) / 2); top: 50%; height: 12px; transform: translateY(-50%);
+  background: var(--bar-bg); border: 1px solid var(--row-border); border-radius: 6px; overflow: hidden; pointer-events: none;
+}
+.notch { position: absolute; top: 3px; bottom: 3px; width: 1px; transform: translateX(-0.5px); background: var(--ink); opacity: 0.85; }
+.notch.major { top: 0; bottom: 0; width: 2px; transform: translateX(-1px); opacity: 1; }
+.notch.player { background: #4f8ff0; }
+.notch.enemy { background: #e0554a; }
+.notch.ally { background: #5fbf73; }
+.notch.third { background: var(--team-third); }
+.notched input { position: relative; width: 100%; height: var(--thumb); margin: 0; background: transparent; appearance: none; -webkit-appearance: none; cursor: pointer; }
+.notched input::-webkit-slider-runnable-track { height: var(--thumb); background: transparent; }
+.notched input::-moz-range-track { height: var(--thumb); background: transparent; }
+.notched input::-webkit-slider-thumb {
+  -webkit-appearance: none; width: var(--thumb); height: var(--thumb); border-radius: 50%;
+  background: var(--accent); border: 2px solid var(--paper); box-shadow: 0 0 0 1px var(--accent), 0 1px 3px rgb(0 0 0 / 0.35);
+}
+.notched input::-moz-range-thumb {
+  width: var(--thumb); height: var(--thumb); border-radius: 50%; box-sizing: border-box;
+  background: var(--accent); border: 2px solid var(--paper); box-shadow: 0 0 0 1px var(--accent);
+}
+.notched input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.log-row.current { background: color-mix(in srgb, var(--accent) 18%, transparent); box-shadow: inset 3px 0 0 var(--accent); }
+@media (prefers-reduced-motion: reduce) { .map-piece, .map-game-cursor { transition: none; } .map-cursor { animation: none; } }
+/* Terrain under the map's units (Battle.terrain): tiles by what they do (map.tileLook), impassable ones hatched;
+   icons for what's on a tile (chests, doors, levers, siege weapons, breakable walls, warp and heal tiles). */
+.map-tile { stroke: none; }
+.map-own { pointer-events: none; image-rendering: pixelated; }
+.map-key.tkey.t-floor::before { background: var(--map-tile-floor) center / cover, var(--map-grid) center / cover, #0d0c11; }
+.map-key.tkey.t-forest::before { background: var(--map-tile-forest) center / cover, var(--map-grid) center / cover, #0d0c11; }
+.map-key.tkey.t-thicket::before { background: var(--map-tile-thicket) center / cover, var(--map-grid) center / cover, #0d0c11; }
+.map-key.tkey.t-cover::before { background: var(--map-tile-cover) center / cover, var(--map-grid) center / cover, #0d0c11; }
+.map-key.tkey.t-sand::before { background: var(--map-tile-sand) center / cover, var(--map-grid) center / cover, #0d0c11; }
+.map-key.tkey.t-water::before { background: var(--map-tile-water) center / cover, var(--map-grid) center / cover, #0d0c11; }
+.map-key.tkey.t-shoal::before { background: var(--map-tile-shoal) center / cover, var(--map-grid) center / cover, #0d0c11; }
+.map-key.tkey.t-heal::before { background: var(--map-tile-heal) center / cover, var(--map-grid) center / cover, #0d0c11; }
+.map-key.tkey.t-hazard::before { background: var(--map-tile-hazard) center / cover, var(--map-grid) center / cover, #0d0c11; }
+.map-key.tkey.t-siege::before { background: var(--map-tile-siege) center / cover, var(--map-grid) center / cover, #0d0c11; }
+.map-key.tkey.t-fliers::before { background: var(--map-tile-fliers) center / cover, var(--map-grid) center / cover, #0d0c11; }
+.map-key.tkey.t-impassable::before { background: var(--map-tile-impassable) center / cover, var(--map-grid) center / cover, #0d0c11; }
+.map-marks { pointer-events: none; }
+.map-mark { pointer-events: none; }
+.map-key.mkey::before { display: none; }
+.map-key.mkey svg { width: 0.95rem; height: 0.95rem; flex: none; background: var(--map-grid) center / cover, #0d0c11; border-radius: 2px; }
+.map-legends { display: grid; gap: 0.2rem; margin: 0.35rem 0 0; }
+.map-legends .map-legend { margin: 0; }
+.map-key.tkey::before { border-radius: 2px; box-shadow: inset 0 0 0 1px var(--line); }

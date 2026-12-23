@@ -1,0 +1,16 @@
+/* The app's shared rules, in the order they apply: a later file wins over an earlier one of the same weight, so keep the
+   order, and add a page's own rules to its own file beside its component instead. */
+@import "./base.css"; /* The theme tokens, the app shell, the sidebar, the sheet, section headers, buttons and lists. */
+@import "./roster.css"; /* The Roster's table and unit card, portraits and the update log. */
+@import "./app-pages.css"; /* Runs, Settings, the tracker status and toasts, then the shell at medium and small widths. */
+@import "./reference.css"; /* The Archive, Characters and Supports pages. */
+@import "./disclosure.css"; /* Page and card tabs, filters, folds, hover explanations and the search box. */
+@import "../styles.css"; /* The Battle page: its frame, the Overview, More stats, and the page building blocks. */
+@import "./timelines.css"; /* The battle log's tree, and "Why N%?". */
+@import "./map.css"; /* The battle map, the condensed log over it, the replay's controls and the terrain. */
+@import "./history.css"; /* History: the record row, battle cards and the comparison columns. */
+@import "./ui-kit.css"; /* Icons, disclosure, windows and detail cards, and list pages with a side card. */
+@import "./battle-log.css"; /* What a unit carries, sliders, the log's rows, links, faces, the battle header and the map's legend. */
+@import "./motion.css"; /* Motion, and turning it off. */
+@import "./roster-layout.css"; /* Skill icons, Roster density, marks, header and fit, unit form, dead units, range sliders, duplicate battles. */
+@import "./layers-and-contrast.css"; /* The heatmap and danger layers, contrast themes and the Roster's Columns menu. */

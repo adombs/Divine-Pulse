@@ -1,5 +1,5 @@
 /* The Classes page (ClassesPage.tsx): the game's map sprite for each class and the Units grid in a class card. The
-   page's layout and scrolling come from the shared .ref-page rules in styles.css. */
+   page's layout and scrolling come from the shared .ref-page rules in styles/ui-kit.css. */
 
 /* ---- Class sprites (frontend/public/game, drawn by battle/mapIcons.tsx) ---- */
 .class-sprite {

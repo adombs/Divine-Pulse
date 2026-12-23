@@ -1,5 +1,5 @@
 /* The Supports page (components/reference/supports/). Everything here is scoped to .sup-page, so it adds to
-   styles.css rather than changing it. The page keeps to the shared tokens (--paper, --row, --accent, --amber). */
+   the shared rules in styles/ rather than changing them. The page keeps to the shared tokens (--paper, --row, --accent, --amber). */
 
 /* ------------------------------------------------------------------ Ranks */
 
@@ -668,7 +668,7 @@ table.sup-matrix {
 
 /* ------------------------------------------------------------------ Scrolling: only the inner region */
 
-/* The lists and the matrix sit in the shared `.table-wrap` / `.matrix-wrap` wrappers, so styles.css already
+/* The lists and the matrix sit in the shared `.table-wrap` / `.matrix-wrap` wrappers, so styles/ already
    keeps their scrolling inside the column on wide screens. The matrix height and containment on narrow screens
    are set here. */
 @media (min-width: 1151px) {

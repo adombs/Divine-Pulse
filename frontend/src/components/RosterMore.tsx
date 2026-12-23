@@ -12,7 +12,7 @@ export const FOLDED_WINDOWS: readonly { id: RosterWindow; label: string; icon: I
   { id: "export-team", label: "Export Team", icon: CONCEPT_ICON.share, title: "Save images of the team's loadouts and run statistics, to share" },
 ];
 
-/** More, in a narrow window: the less-used Roster windows, whose own buttons the header hides then (styles.css). */
+/** More, in a narrow window: the less-used Roster windows, whose own buttons the header hides then (styles/roster-layout.css). */
 export function RosterMore() {
   const nav = useNav();
   return (
