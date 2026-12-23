@@ -37,9 +37,11 @@ export interface SearchSources {
   battles?: SearchBattle[];
   /** Every run, found while the Runs page can be opened. */
   runs?: { id: string; name: string }[];
+  /** The achievements History lists (none before the run has a finished battle). */
+  achievements?: readonly { id: string; title: string; goal: string }[];
 }
 
-export function searchEntries({ pages, units, data, storyClasses, battles = [], runs = [] }: SearchSources): SearchEntry[] {
+export function searchEntries({ pages, units, data, storyClasses, battles = [], runs = [], achievements = [] }: SearchSources): SearchEntry[] {
   const open = new Set(pages.map((p) => p.id));
   const entries: SearchEntry[] = [
     ...pages.map((p) => ({ kind: "Page", name: p.label, route: { page: p.id } })),
@@ -50,7 +52,9 @@ export function searchEntries({ pages, units, data, storyClasses, battles = [], 
     ...(open.has("runs") ? runs.map((r) => ({ kind: "Run", name: r.name, route: { page: "runs" as const, id: r.id } })) : []),
   ];
   // Last, so a tie goes to the rest: every chapter's name starts with "Chapter".
-  const recorded = battles.map((b) => ({ kind: "Battle", name: b.title, detail: b.detail, route: { page: "battle" as const, id: b.id } }));
+  const recorded: SearchEntry[] = battles.map((b) => ({ kind: "Battle", name: b.title, detail: b.detail, route: { page: "battle", id: b.id } }));
+  // Found by what they ask for too: "level 20" finds Seasoned.
+  if (open.has("history")) recorded.push(...achievements.map((a): SearchEntry => ({ kind: "Achievement", name: a.title, also: a.goal, detail: a.goal, route: { page: "history", tab: "achievements", id: a.id } })));
   if (!data) return [...entries, ...recorded];
   const entry = (kind: string, name: string, tab: string, by: "id" | "q", id: string = name): SearchEntry =>
     ({ kind, name, route: { page: "archive", tab, [by]: id } });

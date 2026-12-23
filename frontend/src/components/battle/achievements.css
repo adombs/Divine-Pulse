@@ -7,6 +7,8 @@
 .achievement.earned { border-color: color-mix(in srgb, var(--amber) 45%, var(--line)); }
 .achievement.earned .achievement-mark { color: var(--amber); border: 1px solid currentColor; background: color-mix(in srgb, var(--amber) 14%, transparent); }
 .achievement:not(.earned) b { color: var(--ink-soft); }
+/* The one quick search led to. */
+.achievement.found { outline: 2px solid var(--accent); outline-offset: 1px; }
 .achievement-open { color: var(--ink-soft); }
 @media (forced-colors: active) {
   .achievement.earned { border: 2px solid CanvasText; }

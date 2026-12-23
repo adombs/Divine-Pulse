@@ -1,12 +1,13 @@
 /**
  * Quick search: Ctrl+K (⌘K on a Mac) or the sidebar's Search opens a box over any page; type a name and Enter goes
- * to that page, unit, recorded battle, run, Settings section or Archive entry.
+ * to that page, unit, recorded battle, achievement, run, Settings section or Archive entry.
  */
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useNav } from "../nav";
 import { IS_MAC } from "../platform";
 import { findEntries, rememberPick, searchBattles, searchEntries, type SearchSources } from "../quickSearch";
 import { useRunBattles } from "../runBattles";
+import { ACHIEVEMENTS } from "./battle/runAchievements";
 import { battleName } from "./battle/scenarios";
 import { useReference } from "../reference/types";
 import { useSpoiler } from "../spoilers";
@@ -47,7 +48,7 @@ function Results({ pages, units, runs, runId, battleVersion, onClose }: Props & 
     const byId = new Map(read.battles.map((b) => [b.id, b]));
     return searchBattles(read.battles, (id) => battleName(byId.get(id)!).title);
   }, [read]);
-  const entries = useMemo(() => searchEntries({ pages, units, data, storyClasses, battles, runs }), [pages, units, data, storyClasses, battles, runs]);
+  const entries = useMemo(() => searchEntries({ pages, units, data, storyClasses, battles, runs, achievements: battles.length ? ACHIEVEMENTS : [] }), [pages, units, data, storyClasses, battles, runs]);
   const [recent] = useState(readRecent);
   const found = useMemo(() => findEntries(entries, query, undefined, recent), [entries, query, recent]);
   const current = Math.min(at, found.length - 1);
@@ -80,7 +81,7 @@ function Results({ pages, units, runs, runId, battleVersion, onClose }: Props & 
         className="search quick-search-input"
         type="text"
         role="combobox"
-        aria-label="Search pages, units, battles, runs, Settings and the Archive"
+        aria-label="Search pages, units, battles, achievements, runs, Settings and the Archive"
         aria-expanded={found.length > 0}
         aria-controls={id}
         aria-activedescendant={found.length ? `${id}-${current}` : undefined}
