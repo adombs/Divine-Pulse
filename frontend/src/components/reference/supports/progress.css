@@ -1,0 +1,46 @@
+/* How far the run's pairs have got (reference/supportProgress.ts). */
+.sup-progress {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.3rem;
+  color: var(--ink-soft);
+  font: 600 0.85rem var(--ui);
+  font-variant-numeric: lining-nums tabular-nums;
+  white-space: nowrap;
+}
+.sup-progress b {
+  color: var(--ink);
+}
+.sup-ready {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.05rem 0.4rem;
+  border: 1px solid var(--amber);
+  color: var(--amber);
+  font: 700 0.85rem var(--ui);
+  white-space: nowrap;
+}
+.sup-ready-only.on {
+  color: var(--amber);
+  border-color: var(--amber);
+}
+.sup-progress-line {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0.35rem 0 0.5rem;
+  font: 600 0.95rem var(--ui);
+  color: var(--ink);
+}
+.sup-progress-line.ready {
+  color: var(--amber);
+}
+.sup-progress-bar {
+  height: 0.35rem;
+  background: var(--bar-bg);
+}
+.sup-progress-bar i {
+  display: block;
+  height: 100%;
+  background: var(--bar);
+}

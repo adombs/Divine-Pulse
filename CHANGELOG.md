@@ -29,6 +29,7 @@
 - A battle's replay jumps between moments: the buttons beside the timeline, or [ and ], go to the previous or next fall, level-up, Divine Pulse or bookmark, and a menu between them picks which kind. The timeline marks falls and level-ups.
 - Import plans can take them straight from another run (**From a run**), and a new run whose units have no plans yet offers the last run's on the Roster, once.
 - The Characters page keeps the class picked under With class between visits. A class hidden by your spoiler settings isn't kept.
+- The Supports page follows your run: each pair's rank and points toward the next ("C 212/300"), read from the game, on All Pairings, By Character, the pair's card and the Planner's supports. **Ready** lists the pairs with a support conversation waiting, which the matrix frames in amber. Reprocess your game files once to turn it on.
 - The Supports page's By character view keeps the partner sort you last chose: Rank, Name or House.
 - The Supports page marks the pairings your units' plans aim for: a green dot on All Pairings' matrix, and the planned rank beside the partner in By Character, where **Planned** shows only those partners.
 - History has **Achievements**: goals a run reaches on its own as you play (a chapter with no one falling, one without Divine Pulse, a unit with five defeats in a battle, five battles in a row without a fall, a hundred foes, a full army, a first mastery, levels 20 and 30, and more), each with the battle that earned it, which opens it, and how far the open ones have got.

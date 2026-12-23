@@ -31,6 +31,7 @@ from ..domain.units import SkillProgress
 from .calendar import CALENDAR_SIZE
 from .emulators import EMULATORS, Emulator, MemoryLayout, names, running
 from .skills import decode_skill_progress, skill_exp_total
+from .supports import SUPPORT_POINTS_SIZE
 from ..domain.saves import SaveFingerprint
 
 log = logging.getLogger(__name__)
@@ -43,10 +44,14 @@ class GameVersion:
     build_id_offset: int  # GNU build-id note, from the start of the main program
     roster_offset: int  # slot 0, from the start of the main program
     calendar_offset: int  # the professor experience and the date (gamemem/calendar.py), from the start of the main program
+    supports_offset: int  # the support points (gamemem/supports.py), from the start of the main program
 
 
 VERSIONS = (
-    GameVersion("1.2.0", bytes.fromhex("89048449BA238C8CF565518B83BF02D3"), 0x19E3840, 0x1B127E4, 0x1B37253),
+    GameVersion(
+        "1.2.0", bytes.fromhex("89048449BA238C8CF565518B83BF02D3"), build_id_offset=0x19E3840, roster_offset=0x1B127E4,
+        calendar_offset=0x1B37253, supports_offset=0x1B363F9,
+    ),
 )
 
 # The main program starts with a zero word, then the offset (8) of its MOD0 header.
@@ -398,6 +403,7 @@ class Snapshot:
     # The game is at its title screen (or starting): no save is loaded, whatever the roster holds (TITLE_SCENARIOS).
     on_title: bool = False
     calendar: bytes = b""  # the professor experience and the date (gamemem/calendar.py); empty when not read
+    support_points: bytes = b""  # the support counters (gamemem/supports.py); empty when they couldn't be read
 
 
 class GameMemory:
@@ -508,6 +514,7 @@ class GameMemory:
         return Snapshot(
             merged, snapshot.player_name, used, fighting, key, tuple(start), snapshot.scenario,
             battle_gambit_uses(roster, copies), snapshot.on_title, calendar=snapshot.calendar,
+            support_points=snapshot.support_points,
         )
 
     def battle_units(self) -> list:
@@ -839,7 +846,8 @@ class GameMemory:
         raw = self._scenario_id()
         return Snapshot(data[:ROSTER_SIZE], data[ROSTER_SIZE:], scenario=raw if raw is not None and raw < NO_SCENARIO else None,
                         on_title=raw is not None and raw >= TITLE_SCENARIOS,
-                        calendar=p.read(self._main + v.calendar_offset, CALENDAR_SIZE) or b"")
+                        calendar=p.read(self._main + v.calendar_offset, CALENDAR_SIZE) or b"",
+                        support_points=p.read(self._main + v.supports_offset, SUPPORT_POINTS_SIZE) or b"")
 
     def _scenario(self) -> int | None:
         scenario = self._scenario_id()

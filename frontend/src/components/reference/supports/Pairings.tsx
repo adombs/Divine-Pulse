@@ -16,6 +16,7 @@ import { NoMatches, SearchBox, Segmented } from "../../common";
 import { Icon } from "../../Icon";
 import { usePeopleFilters } from "../../../filters";
 import { searchMatches } from "../../../fuzzy";
+import { pairProgress, progressText, type PairProgress, type RunSupports } from "../../../reference/supportProgress";
 import { CharLink } from "../../Links";
 import { characterKeyOfUnit } from "../../../portraits";
 import { pairId, plannedPairs, plannedTitle } from "../../../plannedSupports";
@@ -29,8 +30,11 @@ import {
   NoteChip,
   PairMarks,
   Person,
+  ProgressChip,
+  ProgressLine,
   RankBadge,
   RankTimeline,
+  ReadyToggle,
   WikiCredit,
   inRun,
   passesPeople,
@@ -54,6 +58,7 @@ interface Props {
   filters: Filters;
   setFilters: (f: Filters) => void;
   onOpen: (name: string) => void;
+  progress: RunSupports | null;
 }
 
 interface Row {
@@ -61,9 +66,10 @@ interface Row {
   a: Person;
   b: Person;
   id: string;
+  progress: PairProgress | null;
 }
 
-export function Pairings({ data, people, part2, units, routeOk, filters, setFilters, onOpen }: Props) {
+export function Pairings({ data, people, part2, units, routeOk, filters, setFilters, onOpen, progress }: Props) {
   const [showSupports] = useSpoiler("supports");
   const [peopleFilters] = usePeopleFilters();
   // The layout and sort last chosen are kept between visits; the search and the picked person start empty.
@@ -82,11 +88,14 @@ export function Pairings({ data, people, part2, units, routeOk, filters, setFilt
         .map((pair) => {
           const a = byName.get(pair.a);
           const b = byName.get(pair.b);
-          return a && b ? { pair, a, b, id: `${pair.a}|${pair.b}` } : null;
+          return a && b ? { pair, a, b, id: `${pair.a}|${pair.b}`, progress: pairProgress(pair, progress) } : null;
         })
         .filter((r): r is Row => !!r),
-    [data, byName],
+    [data, byName, progress],
   );
+  const [readyOnly, setReadyOnly] = useState(false);
+  const readyCount = all.filter((r) => r.progress?.ready).length;
+  const onlyReady = readyOnly && readyCount > 0 && view === "list";
 
   const rows = all
     .filter(
@@ -95,7 +104,8 @@ export function Pairings({ data, people, part2, units, routeOk, filters, setFilt
         inView.has(r.b.name) &&
         routeOk(r.pair) &&
         (!showSupports || !filters.endingsOnly || hasEnding(r.pair)) &&
-        searchMatches(q, r.a.label, r.b.label, `${r.a.label} ${r.b.label}`),
+        searchMatches(q, r.a.label, r.b.label, `${r.a.label} ${r.b.label}`) &&
+        (!onlyReady || !!r.progress?.ready),
     )
     .sort((x, y) => {
       if (sort === "name") return x.a.label.localeCompare(y.a.label) || x.b.label.localeCompare(y.b.label);
@@ -136,6 +146,8 @@ export function Pairings({ data, people, part2, units, routeOk, filters, setFilt
           </>
         )}
         <FilterControls filters={filters} setFilters={setFilters} />
+        {/* The waiting conversations are a list: from the matrix, the button opens it. */}
+        <ReadyToggle count={readyCount} on={onlyReady} onChange={(on) => { setReadyOnly(on); if (on) setView("list"); }} />
         <SpoilerSwitch />
       </div>
       {view === "list" ? (
@@ -166,6 +178,7 @@ export function Pairings({ data, people, part2, units, routeOk, filters, setFilt
                         </span>
                       </span>
                       <span className="sup-row-marks">
+                        <ProgressChip progress={r.progress} />
                         <PairMarks pair={r.pair} a={r.a.name} b={r.b.name} />
                         {note && <NoteChip note={note} />}
                         {(inRun(r.a, units) || inRun(r.b, units)) && (
@@ -184,6 +197,7 @@ export function Pairings({ data, people, part2, units, routeOk, filters, setFilt
                 what="pairings"
                 onReset={() => {
                   setQ("");
+                  setReadyOnly(false);
                   setFilters({ ...filters, endingsOnly: false });
                 }}
               />
@@ -274,7 +288,9 @@ function Matrix({
                   if (sameBase(row.name, col.name)) return <td key={col.name} className="self" />;
                   const r = lookup.get(`${row.name}|${col.name}`);
                   const plan = r ? planned.get(pairId(personKey(row), personKey(col))) : undefined;
+                  const got = r?.progress && r.progress.points > 0 ? progressText(r.progress) : "";
                   const cls = [
+                    r?.progress?.ready ? "ready" : "",
                     plan ? "planned" : "",
                     r ? `has r-${rankClass(visibleMaxRank(r.pair))}` : "none",
                     r && showSupports && !routeOk(r.pair) ? "locked" : "",
@@ -290,8 +306,8 @@ function Matrix({
                           type="button"
                           className="sup-cell"
                           aria-pressed={r.id === picked}
-                          aria-label={`${row.label} and ${col.label}: up to ${visibleMaxRank(r.pair)}${plan ? `. ${plannedTitle(plan)}` : ""}`}
-                          title={plan ? plannedTitle(plan) : undefined}
+                          aria-label={`${row.label} and ${col.label}: up to ${visibleMaxRank(r.pair)}${plan ? `. ${plannedTitle(plan)}` : ""}${got ? `. ${got}` : ""}`}
+                          title={[got, plan && plannedTitle(plan)].filter(Boolean).join(". ") || undefined}
                           onFocus={() => setHot([i, j])}
                           onClick={() => onPick(r.id)}
                         >
@@ -306,7 +322,7 @@ function Matrix({
           </tbody>
         </table>
       </div>
-      <Legend ranks planned={planned.size ? "dot" : undefined} />
+      <Legend ranks planned={planned.size ? "dot" : undefined} ready={pairs.some((r) => r.progress?.ready)} />
     </>
   );
 }
@@ -321,7 +337,7 @@ function PairCard({ row, part2, onOpen }: { row: Row | null; part2: boolean; onO
         <EmptyState title="Nothing to show">Clear the search and filters to see the game&rsquo;s supports.</EmptyState>
       </DetailCard>
     );
-  const { pair, a, b } = row;
+  const { pair, a, b, progress } = row;
   const note = shortNote(pair);
   return (
     <DetailCard title={`${a.label} & ${b.label}`} label={`${a.label} and ${b.label}`}>
@@ -343,6 +359,7 @@ function PairCard({ row, part2, onOpen }: { row: Row | null; part2: boolean; onO
         <PairMarks pair={pair} a={a.name} b={b.name} />
         {note && <NoteChip note={note} />}
       </div>
+      <ProgressLine progress={progress} />
       <Section title="Support Ranks" icon={CONCEPT_ICON.supports} summary={visibleRanks(pair).join(" · ")}>
         <RankTimeline p={pair} />
       </Section>

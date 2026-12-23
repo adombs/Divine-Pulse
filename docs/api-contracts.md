@@ -63,6 +63,7 @@ unknown fields); 409 when a run name is taken.
 | `GET /api/runs/{run_id}/ebst` | The run's default eBST setup |
 | `PUT /api/runs/{run_id}/ebst` | Applies an eBST setup to every unit; `{config, previous}`, `previous` for Undo |
 | `PUT /api/runs/{run_id}/ebst/restore` | Undo of the above: puts back the default and each unit's setup |
+| `GET /api/runs/{run_id}/supports` | `{supports}`: each pair's support points as last read from the game, `[{a, b, points}]` by character ID; null if they never were |
 | `GET /api/runs/{run_id}/plans` | `{plans}`: the Planner's plans, by character key |
 | `PUT /api/runs/{run_id}/plans/{key}` | Sets one character's plan; 422 when `key` isn't a character's key |
 | `GET /api/runs/{run_id}/ruleset` | `{rules}`: the run's challenge rules |

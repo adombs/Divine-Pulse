@@ -17,6 +17,7 @@ from ..domain.ebst import EbstBackup, EbstConfig
 from ..domain.runs import MAIN_SCENARIOS, BestUnit, ChapterRef, DeletedRun, RunSummary
 from ..domain.membership import on_roster
 from ..domain.calendar import CalendarState
+from ..domain.supports import SupportPoints
 from ..domain.text import normalize
 from ..domain.units import Unit, UnitPlan, byleth_look, now
 from ..domain.runs import RosterSnapshot, Rule, Run, clean_tags, snapshot_roster
@@ -408,6 +409,16 @@ class RunStore:
             if run.calendar == calendar:
                 return False
             run.calendar = calendar
+            self._save(run)
+            return True
+
+    def record_supports(self, run_id: str, supports: list[SupportPoints]) -> bool:
+        """Keep the support points just read from the game; whether they changed."""
+        with self._lock:
+            run = self.get(run_id)
+            if run.supports == supports:
+                return False
+            run.supports = supports
             self._save(run)
             return True
 

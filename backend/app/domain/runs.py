@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 from .calendar import CalendarState
 from .ebst import EbstConfig
 from .saves import SaveLineage
+from .supports import SupportPoints
 from .units import Unit, UnitPlan, now
 
 
@@ -76,6 +77,8 @@ class Run(BaseModel):
     plans: dict[str, UnitPlan] = Field(default_factory=dict)
     # The date and Byleth's professor level, as last read from the game; None until they are read.
     calendar: CalendarState | None = None
+    # The support points of every pair that has any, as last read from the game; None until they are read.
+    supports: list[SupportPoints] | None = None
     # The game saves synced with this run, to recognise them when the game loads one (saves.py).
     saves: SaveLineage = Field(default_factory=SaveLineage)
     # The roster as it stood before the run was last synced with a save it wasn't following (a save new to the run,

@@ -451,6 +451,17 @@ table.sup-matrix {
   color: var(--green);
   border-color: var(--green);
 }
+/* A pair with a conversation waiting (the rest of the run's progress is in supports/progress.css). */
+.sup-matrix td.ready .sup-cell,
+.sup-ready-frame {
+  outline: 2px solid var(--amber);
+  outline-offset: -2px;
+}
+.sup-ready-frame {
+  display: inline-block;
+  width: 0.9rem;
+  height: 0.9rem;
+}
 /* The cross-hair: the hovered or focused cell's row and column, and both their heads. */
 .sup-matrix tr.hot > th,
 .sup-matrix thead th.hot {

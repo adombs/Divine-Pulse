@@ -542,7 +542,7 @@ export default function App() {
               />
             )}
             {page === "archive" && <ArchivePage units={units} part2={part2} runId={loaded ? activeRunId : null} battleVersion={battleVersion} />}
-            {page === "supports" && <SupportsPage units={units} part2={part2} />}
+            {page === "supports" && <SupportsPage units={units} part2={part2} runId={loaded ? activeRunId : null} />}
             {loaded && page === "runs" && <Runs runs={runs} activeRunId={activeRunId} onActivate={switchRun} toasts={toasts} battleVersion={battleVersion} />}
             {page === "settings" && (
               <SettingsPage

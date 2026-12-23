@@ -47,7 +47,7 @@ from ..domain.units import UnitPlan
 from ..domain.battle import Battle
 from pydantic import ValidationError
 from .responses import EbstAppliedOut, UnitOut
-from .responses import DeletedRunOut, PlansOut, RulesetOut, RunsOut, battle_out
+from .responses import DeletedRunOut, PlansOut, RulesetOut, RunsOut, SupportsOut, battle_out
 from .runtime import RuntimeView, runtime_for
 
 router = APIRouter(prefix="/api")
@@ -272,6 +272,11 @@ def set_unit_marks(run_id: str, body: MarksIn, request: Request) -> list[UnitOut
 def set_unit_plan(run_id: str, key: str, body: PlanIn, request: Request) -> UnitOut:
     unit = _call(_state(request).operations.set_unit_plan, run_id, key, body.model_dump())
     return UnitOut.from_unit(key, unit, _call(_state(request).operations.unit_scores, run_id).get(key, 0))
+
+
+@router.get("/runs/{run_id}/supports")
+def get_run_supports(run_id: str, request: Request) -> SupportsOut:
+    return SupportsOut(supports=_call(_state(request).operations.list_supports, run_id))
 
 
 @router.get("/runs/{run_id}/plans")
