@@ -98,3 +98,11 @@
 .game-files-contents li { padding:.2rem 0; border-bottom:0; align-items:flex-start; gap:.5rem; }
 .game-files-contents strong { font-weight:600; }
 .game-files-contents .hint { font-size:.85em; }
+/* Check files: a line, then the parts with something found. */
+.game-files-check { display:grid; gap:.35rem; margin-top:.35rem; }
+.game-files-check p { display:flex; align-items:flex-start; gap:.5rem; margin:0; }
+.game-files-check p > .icon { flex:none; margin-top:.15rem; }
+.game-files-check p.ok > .icon { color:var(--green); }
+.game-files-check p.failed > .icon, .game-files-check summary .failed { color:var(--amber); }
+.game-files-check summary { cursor:pointer; }
+.game-files-findings { margin:.25rem 0 .35rem; padding-left:1.4rem; font-size:.9em; color:var(--ink-soft); overflow-wrap:anywhere; }

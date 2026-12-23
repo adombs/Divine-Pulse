@@ -1,7 +1,7 @@
 import json
 
 from app.infrastructure.game_assets import GameAssets
-from app.infrastructure.game_assets_contents import import_contents
+from app.infrastructure.game_assets_contents import MAX_LISTED, check_parts, import_contents
 
 FULL = [
     "data/characters.json", "data/classes.json", "data/weapons.json", "data/items.json", "data/battalions.json",
@@ -69,3 +69,30 @@ def test_status_survives_an_unreadable_music_table(tmp_path):
     (tmp_path / "assets" / "data" / "music.json").write_text("not json", encoding="utf-8")
     contents = by_id(GameAssets(tmp_path / "assets").status()["contents"])
     assert not contents["music"]["present"] and contents["characters"]["present"]
+
+
+def test_findings_are_grouped_by_part_in_the_lists_order():
+    parts = check_parts(
+        ["audio/bgm/1.ogg: missing", "images/portraits/a.png: damaged (size or sha256 differs from the manifest)",
+         "images/portraits/b.png: missing", "manifest.json: invalid extractor summaries"],
+        ["images/portraits/c.png: fully transparent", "music: skipped a theme", "notes.txt: not in the manifest"],
+    )
+    assert [(p["id"], p["name"], p["errors"], p["warnings"]) for p in parts] == [
+        ("portraits", "Portraits", 2, 1), ("music", "Music", 1, 1), ("other", "Other files", 1, 1),
+    ]
+    assert parts[0]["items"][-1] == "images/portraits/c.png: fully transparent"  # errors first
+    assert check_parts([], []) == []
+
+
+def test_every_file_of_an_import_and_every_extractor_has_a_part():
+    from app.gamefiles.extract import FAMILIES
+    from app.gamefiles.verify import REQUIRED_FILES
+
+    names = [*FULL, *REQUIRED_FILES, *FAMILIES, "images/houses/1.png", "audio/bgm/1.ogg"]
+    assert "other" not in by_id(check_parts([f"{name}: missing" for name in names], []))
+    assert by_id(check_parts(["data/minimap-terrain.json: missing"], [])).keys() == {"map"}
+
+
+def test_a_part_counts_everything_but_lists_the_first():
+    part, = check_parts([f"images/map/{i}.png: missing" for i in range(500)], [])
+    assert part["errors"] == 500 and len(part["items"]) == MAX_LISTED
