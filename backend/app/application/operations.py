@@ -81,12 +81,14 @@ class BackendOperations:
     version: str
     window: WindowOperations | None = None
     route_resolver: Callable[[Battle], str | None] | None = None
+    #: Changes whenever the game files the routes are worked out from do.
+    route_version: Callable[[], tuple] | None = None
     quest_battles: frozenset[int] = frozenset()
     updates: UpdateChecks | None = None
     save_backups: SaveBackupOperations | None = None
     launch_with_game: LaunchWithGameSync | None = None
     storage: StorageMeter | None = None
-    #: Each run's battle summaries, with the run name and history version they were made from (battle_records). Changed
+    #: Each run's battle summaries, with the run name, history and game files they were made from (battle_records). Changed
     #: in place: every request works on its own copy of these operations (interface/runtime.py), sharing this one.
     summaries: dict[str, tuple[tuple, list[BattleSummary]]] = field(default_factory=dict, repr=False)
 
@@ -376,11 +378,12 @@ class BackendOperations:
         """Every run's finished battles in a few fields, for personal bests across runs."""
         out: list[BattleSummary] = []
         runs = self.runs.list()
+        routes = self.route_version() if self.route_version is not None else None
         for gone in set(self.summaries) - {run.id for run in runs}:
             self.summaries.pop(gone, None)
         for run in runs:
             try:
-                version = (run.name, self.battles.revision(run.id))
+                version = (run.name, self.battles.revision(run.id), routes)
                 kept = self.summaries.get(run.id)
                 if kept is None or kept[0] != version:
                     battles = self.battles.list(run.id)

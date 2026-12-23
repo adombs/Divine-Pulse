@@ -7,7 +7,8 @@ import os
 import pytest
 from fastapi.testclient import TestClient
 
-from app.infrastructure import json_files, persistence
+from app import composition
+from app.infrastructure import game_tables, json_files, persistence
 from app.infrastructure.persistence import BattleStore
 from app.main import create_app
 from helpers.saved_data import a_battle
@@ -133,6 +134,18 @@ def test_personal_bests_read_only_the_runs_that_changed(client, decoded):
     assert records() == [("Azure Moon", "b2"), ("Church", "s1")]
     client.delete(f"/api/runs/{other}")
     assert records() == [("Azure Moon", "b2")]
+
+
+def test_personal_bests_take_the_routes_of_a_new_import(client, monkeypatch):
+    """A battle's route comes from the game files' names: importing them changes it with the history unchanged."""
+    def routes():
+        return {r["route"] for r in client.get("/api/battles/records").json()}
+
+    monkeypatch.setattr(composition, "route_of", lambda run, battles: None)
+    assert routes() == {None}
+    monkeypatch.setattr(composition, "route_of", lambda run, battles: "vw")
+    monkeypatch.setattr(game_tables, "_generation", lambda: ("a new import",))
+    assert routes() == {"vw"}
 
 
 def test_personal_bests_come_back_once_a_damaged_history_can_be_read(client):
