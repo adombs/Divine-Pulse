@@ -232,7 +232,9 @@
   .ms-fill { overflow: visible; }
   .turn-plot { min-height: 9rem; }
 }
-.battle-table tr.off-map td { opacity: 0.55; }
+/* Quieter, but readable: a class name is already soft, so here it takes the full ink. */
+.battle-table tr.off-map td { opacity: 0.6; }
+.battle-table tr.off-map:not(.selected) .who-class { color: var(--ink); }
 .battle-table .who-name { display: inline-flex; align-items: center; gap: 0.3rem; }
 .hp-bar { display: inline-flex; align-items: center; gap: 0.35rem; min-width: 5.5rem; font-variant-numeric: tabular-nums; }
 .hp-bar .meter { flex: 1 1 3rem; min-width: 2.4rem; height: 8px; }

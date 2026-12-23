@@ -111,7 +111,11 @@ interface Pane {
   id: string;
   title: ReactNode;
   icon: IconName;
+  /** Where the section is in the card, so one that arrives late still takes its own place in the bar. */
+  mark: Element;
 }
+
+const inCardOrder = (a: Pane, b: Pane) => (a.mark.compareDocumentPosition(b.mark) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1);
 
 interface PaneState {
   active: string | undefined;
@@ -138,7 +142,7 @@ export function DetailCard({ title, label, actions, icon, scope, children }: { t
   const [picked, setPicked] = useState(lastPane);
   const active = panes.some((p) => p.id === picked) ? picked : panes[0]?.id;
   const register = useCallback((p: Pane) => {
-    setPanes((list) => [...list.filter((x) => x.id !== p.id), p]);
+    setPanes((list) => [...list.filter((x) => x.id !== p.id), p].sort(inCardOrder));
     return () => setPanes((list) => list.filter((x) => x.id !== p.id));
   }, []);
   const pick = (id: string) => {
@@ -218,17 +222,22 @@ export function Section({
   const id = typeof title === "string" ? title : "";
   const register = pane?.register;
   const paneIcon = icon ?? PANE_ICON[id] ?? CONCEPT_ICON.section;
-  useLayoutEffect(() => (register && id ? register({ id, title, icon: paneIcon }) : undefined), [register, id, paneIcon]); // eslint-disable-line react-hooks/exhaustive-deps
+  const mark = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => (register && id && mark.current ? register({ id, title, icon: paneIcon, mark: mark.current }) : undefined), [register, id, paneIcon]); // eslint-disable-line react-hooks/exhaustive-deps
   if (pane && id) {
-    if (pane.active !== id) return null;
     return (
-      <section className="block card-pane" role="tabpanel" aria-label={id}>
-        <SectionHead right={right}>{title}</SectionHead>
-        {/* Sections inside a section are laid out as usual. */}
-        <PaneContext.Provider value={null}>
-          <NoAccordion>{guarded}</NoAccordion>
-        </PaneContext.Provider>
-      </section>
+      <>
+        <span ref={mark} hidden />
+        {pane.active === id && (
+          <section className="block card-pane" role="tabpanel" aria-label={id}>
+            <SectionHead right={right}>{title}</SectionHead>
+            {/* Sections inside a section are laid out as usual. */}
+            <PaneContext.Provider value={null}>
+              <NoAccordion>{guarded}</NoAccordion>
+            </PaneContext.Provider>
+          </section>
+        )}
+      </>
     );
   }
   if (!collapsible) {
