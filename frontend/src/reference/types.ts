@@ -1,9 +1,10 @@
 /**
  * Game reference data for the Characters and Classes pages.
  */
-import { useEffect, useState } from "react";
 import { onGameAssetsChange } from "../gameAssets";
 import { loadImportedReference } from "./gameData";
+import { shareImport } from "./sharedImport";
+import { useSharedImport } from "./useSharedImport";
 import wiki from "./wiki/fe-wiki.json";
 import structure from "./structure.json";
 
@@ -236,33 +237,8 @@ export function heightOf(c: Character | undefined, female: boolean | undefined):
 /** "Female" / "Male" (a unit's gender) as a flag; "" is unknown. */
 export const isFemale = (gender: string | undefined): boolean | undefined => (gender === "Female" ? true : gender === "Male" ? false : undefined);
 
-let cache: Promise<ReferenceData> | null = null;
-
-export function loadReference(): Promise<ReferenceData> {
-  cache ??= loadImportedReference(structure, wiki.classes);
-  return cache;
-}
+const shared = shareImport<ReferenceData>(() => loadImportedReference(structure, wiki.classes), onGameAssetsChange);
 
 export function useReference(): ReferenceData | null {
-  const [data, setData] = useState<ReferenceData | null>(null);
-  const [error, setError] = useState<Error | null>(null);
-  useEffect(() => {
-    let live = true;
-    let generation = 0;
-    const refresh = () => {
-      const current = ++generation;
-      cache = null;
-      setError(null);
-      loadReference().then((d) => live && current === generation && setData(d))
-        .catch((e: unknown) => { if (live && current === generation) setError(e instanceof Error ? e : new Error(String(e))); });
-    };
-    refresh();
-    const unsubscribe = onGameAssetsChange(refresh);
-    return () => {
-      live = false;
-      unsubscribe();
-    };
-  }, []);
-  if (error) throw error;
-  return data;
+  return useSharedImport(shared);
 }
