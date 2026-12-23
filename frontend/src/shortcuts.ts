@@ -113,6 +113,7 @@ export function shortcutSheet(mac: boolean): ShortcutGroup[] {
         { keys: [["p"]], what: "Open the unit's Planner" },
         { keys: [["b"]], what: "Open Before battle" },
         { keys: [["c"]], what: "Open Compare units" },
+        { keys: [["s"]], what: "Open the unit's story" },
       ],
     },
     {

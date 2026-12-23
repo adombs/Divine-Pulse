@@ -46,7 +46,7 @@ test("a battle link can open the replay at a log row (a log search's result)", (
 
 test("the Roster's windows have addresses that keep the picked unit", async () => {
   const { ROSTER_WINDOWS, windowOpen, windowRoute, withoutWindow } = await import("../src/rosterWindows.ts");
-  assert.equal(ROSTER_WINDOWS.length, 7);
+  assert.equal(ROSTER_WINDOWS.length, 8);
   for (const { id } of ROSTER_WINDOWS) {
     const open = windowRoute({ page: "roster", id: "claude" }, id);
     assert.equal(toHash(open), `#/roster/${id}/claude`);

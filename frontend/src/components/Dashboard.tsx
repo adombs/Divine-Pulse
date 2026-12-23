@@ -51,6 +51,7 @@ import { MarkMenu, UnitMarks } from "./MarkMenu";
 import { validMarks, type Mark } from "../marks";
 import { deathText } from "../deaths";
 import { FallenButton } from "./Fallen";
+import { UnitStoryButton } from "./UnitStory";
 import { ArmoryButton } from "./Armory";
 import { usePageKeys } from "./Shortcuts";
 import { openRosterWindow } from "../useRosterWindow";
@@ -315,6 +316,7 @@ export function Dashboard({ run, units, flashKey, part2, onGoToRuns, toasts, bat
     k: () => stepUnit(-1),
     b: () => { if (!units.length) return false; openRosterWindow(nav, "before-battle"); },
     c: () => { if (units.length < 2) return false; openRosterWindow(nav, "compare-units"); },
+    s: () => { if (!current) return false; openRosterWindow(nav, "unit-story"); },
   });
   // The Planner's Previous and Next: the Roster as listed, then any of it the filters hide.
   const planOrder = useMemo(() => [...sorted, ...units.filter((u) => u.on_roster !== false && !sorted.includes(u))], [sorted, units]);
@@ -427,6 +429,7 @@ export function Dashboard({ run, units, flashKey, part2, onGoToRuns, toasts, bat
               units={planOrder}
               runId={run.id}
               battles={runBattles}
+              battleVersion={battleVersion}
               mode={mode}
               lens={lens}
               part2={part2}
@@ -671,9 +674,10 @@ interface CardProps {
   marks: Mark[];
   /** The run's battles, for the Class history; null while they're read. */
   battles: Battle[] | null;
+  battleVersion: number;
 }
 
-function UnitCard({ unit, units, runId, mode, lens, part2, toasts, marks, battles }: CardProps) {
+function UnitCard({ unit, units, runId, mode, lens, part2, toasts, marks, battles, battleVersion }: CardProps) {
   const left: StatKey[] = ["str", "mag", "dex", "spd"];
   const right: StatKey[] = ["lck", "def", "res", "cha"];
   const values = valuesFor(unit, mode);
@@ -779,6 +783,7 @@ function UnitCard({ unit, units, runId, mode, lens, part2, toasts, marks, battle
           <IconButton icon={CONCEPT_ICON.history} label="Battle Stats" onClick={() => nav.go({ page: "history", tab: "stats", id: unit.key })} className="card-history" />
           <PlannerButton unit={unit} units={units} runId={runId} toasts={toasts} shortcut />
           <CompareFromCardButton unitKey={unit.key} name={unit.name} enough={units.length >= 2} />
+          <UnitStoryButton unit={unit} runId={runId} battleVersion={battleVersion} part2={part2} />
         </>
       }
     >

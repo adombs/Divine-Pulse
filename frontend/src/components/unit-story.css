@@ -1,0 +1,40 @@
+/* A unit's Story window (UnitStory.tsx). */
+.unit-story .story-head { display:grid; grid-template-columns:auto 1fr; gap:.5rem 1rem; align-items:center; margin-bottom:.75rem; }
+.story-totals { display:flex; flex-wrap:wrap; gap:.4rem 1.25rem; margin:0; }
+.story-totals div { display:grid; }
+.story-totals dt { font-size:.78em; color:var(--ink-soft); text-transform:uppercase; letter-spacing:.04em; }
+.story-totals dd { margin:0; font-size:1.15em; font-weight:600; font-variant-numeric:tabular-nums; }
+.story-classes { grid-column:1 / -1; margin:0; color:var(--ink-soft); }
+.story-charts { display:grid; grid-template-columns:repeat(auto-fill, minmax(9rem, 1fr)); gap:.5rem .9rem; margin:0 0 .9rem; padding:.6rem .75rem; border:1px solid var(--line); border-radius:4px; }
+.story-spark { display:grid; grid-template-columns:auto 1fr; align-items:center; gap:.1rem .5rem; margin:0; }
+.story-spark figcaption { font-size:.8em; color:var(--ink-soft); }
+.story-spark svg { grid-column:1 / -1; width:100%; height:1.5rem; overflow:visible; }
+.story-spark polyline { fill:none; stroke:var(--accent); stroke-width:1.6; vector-effect:non-scaling-stroke; stroke-linejoin:round; }
+.story-spark-values { justify-self:end; font-size:.85em; font-variant-numeric:tabular-nums; }
+.story-spark-values small { color:var(--green); }
+.story-table { width:100%; border-collapse:collapse; }
+.story-table th, .story-table td { padding:.35rem .5rem; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; }
+/* The window scrolls, not the table: its headings stay at the top (over the body's padding). */
+.story-table thead th { position:sticky; top:-.9rem; z-index:1; box-shadow:0 1px 0 var(--line); background:var(--paper); font-size:.8em; color:var(--ink-soft); font-weight:600; }
+.story-table .num { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.story-table tbody th { font-weight:normal; }
+.story-table tbody th .link-btn { font-weight:600; text-align:left; }
+.story-table small { display:block; color:var(--ink-soft); font-size:.8em; }
+.story-gains { font-size:.88em; }
+.story-marks { white-space:nowrap; }
+.story-mvp, .story-lost { display:inline-flex; align-items:center; gap:.2rem; padding:0 .35rem; border:1px solid currentColor; border-radius:3px; font-size:.78em; margin-right:.25rem; }
+.story-mvp { color:var(--accent); }
+.story-lost { color:var(--red, var(--amber)); }
+@media (forced-colors: active) { .story-spark polyline { stroke:CanvasText; } }
+/* The Roster card's title has four buttons with this one. Where the card is too narrow for them, a long name and the
+   This Run badge, the badge goes (on the Roster it can only be this run); narrower still, the name and the buttons
+   shrink so that neither covers the other. */
+.unit-card > .name-banner:has(.card-story) { container: unit-banner / inline-size; }
+@container unit-banner (max-width: 25.5rem) {
+  .banner-title .cv-scope { display:none; }
+}
+@container unit-banner (max-width: 20.5rem) {
+  .name-banner.small .banner-title { font-size:1.1rem; }
+  .banner-actions { gap:.1rem; margin-right:-1rem; }
+  .banner-actions .btn.icon-only { width:1.7rem; min-width:0; }
+}
