@@ -7,7 +7,7 @@
  */
 import { CONCEPT_ICON } from "../../icons/concepts";
 import "./battle-picture.css";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Battle } from "../../api";
 import { elementPng } from "../../exporting/snapshot";
 import { safeFilename, saveFiles } from "../../exporting/save";
@@ -149,12 +149,24 @@ function ScaledCard({ children }: { children: React.ReactNode }) {
 function PictureCard({ ref, battle, facts: f, part2 }: { ref: React.Ref<HTMLDivElement>; battle: Battle; facts: PictureFacts; part2: boolean }) {
   const board = useMemo(() => (hasMap(battle) ? boardNow(battle) : null), [battle]);
   const zoom = useMemo(() => (board ? closeUp(board) : null), [board]);
+  // The card's height is fixed: with a long title, place or list of the fallen, the last awards make room, so the
+  // run and date at the bottom are never cut off.
+  const side = useRef<HTMLDivElement>(null);
+  const [awards, setAwards] = useState(f.awards.length);
+  useLayoutEffect(() => {
+    const fit = () => { const el = side.current; if (el && awards > 0 && el.scrollHeight > el.clientHeight) setAwards(awards - 1); };
+    fit();
+    // Again once the card's fonts are in: they can wrap a line more than the stand-ins did.
+    let live = true;
+    void document.fonts?.ready.then(() => { if (live) fit(); });
+    return () => { live = false; };
+  }, [awards, f]);
   return (
     <div className="battle-picture" ref={ref} role="img" aria-label={pictureSummary(f)} style={{ width: PICTURE_W, height: PICTURE_H }}>
       <div className="bpic-map" aria-hidden inert>
         {board ? <Minimap board={board} size="compact" part2={part2} label="" zoom={zoom} /> : <div className="bpic-blank">No map was read for this battle</div>}
       </div>
-      <div className="bpic-side" aria-hidden>
+      <div className="bpic-side" ref={side} aria-hidden>
         <div className="bpic-head">
           {f.where && <p className="bpic-where">{f.where}</p>}
           <h2 className="bpic-title">{f.title}</h2>
@@ -174,9 +186,9 @@ function PictureCard({ ref, battle, facts: f, part2 }: { ref: React.Ref<HTMLDivE
             <span className="bpic-mvp-name">{f.mvp.name}</span>
           </div>
         )}
-        {f.awards.length > 0 && (
+        {awards > 0 && (
           <ul className="bpic-awards">
-            {f.awards.map((a) => (
+            {f.awards.slice(0, awards).map((a) => (
               <li key={a.key}>
                 <span className="bpic-award-title">{a.title}</span>
                 <span className="bpic-award-name">{a.name}</span>
