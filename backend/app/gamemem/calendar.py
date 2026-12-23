@@ -29,15 +29,16 @@ def professor_levels() -> list[dict]:
 def decode_calendar(data: bytes, levels: list[dict]) -> CalendarState | None:
     """The date and the professor level, or None when the block doesn't hold them.
 
-    The block vouches for itself: the activity points it holds are those of the level its experience makes (or 0, before
-    the first free day). Anything else means it isn't the calendar, and nothing in it is used."""
+    The block vouches for itself: the activity points it holds are those of the level its experience makes, or of the
+    one before it (a level gained since the free day began may not have changed them yet), or 0, before the first free
+    day. Anything else means it isn't the calendar, and nothing in it is used."""
     if len(data) != CALENDAR_SIZE or not levels:
         return None
     exp, day, month = struct.unpack_from("<H", data, _EXP)[0], data[_DAY], data[_MONTH]
     if not (1 <= month <= 12 and 1 <= day <= 31):
         return None
     at = max((i for i, level in enumerate(levels) if level["exp"] <= exp), default=None)
-    if at is None or data[_POINTS] not in (0, levels[at]["points"]):
+    if at is None or data[_POINTS] not in (0, *(level["points"] for level in levels[max(at - 1, 0):at + 1])):
         return None
     following = levels[at + 1]["exp"] if at + 1 < len(levels) else None
     return CalendarState(

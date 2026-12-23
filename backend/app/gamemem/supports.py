@@ -19,7 +19,7 @@ log = logging.getLogger(__name__)
 
 SUPPORT_ROWS = 270
 SUPPORT_POINTS_SIZE = SUPPORT_ROWS * 2
-# The points stop just above a rank's threshold (100, 300, 600) until its conversation is seen. Anything far beyond the
+# The points stop on a rank's threshold (100, 300, 600) until its conversation is seen. Anything far beyond the
 # last one means the counters aren't where they were expected, and then none of them can be trusted.
 MAX_POINTS = 2000
 

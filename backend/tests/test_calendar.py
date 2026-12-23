@@ -58,6 +58,11 @@ def test_before_the_first_free_day_there_are_no_activity_points():
     assert calendar.decode_calendar(block(points=0), LEVELS) is not None
 
 
+def test_a_level_just_gained_may_still_have_the_last_ones_points():
+    assert calendar.decode_calendar(block(exp=200, points=2), LEVELS).professor.level == "D"
+    assert calendar.decode_calendar(block(exp=60, points=5), LEVELS) is None  # never the next one's
+
+
 @pytest.mark.parametrize("raw, levels", [
     (b"", LEVELS),  # not read
     (block()[:-1], LEVELS),  # cut short
