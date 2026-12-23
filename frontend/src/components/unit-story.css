@@ -26,3 +26,15 @@
 .story-mvp { color:var(--accent); }
 .story-lost { color:var(--red, var(--amber)); }
 @media (forced-colors: active) { .story-spark polyline { stroke:CanvasText; } }
+/* The Roster card's title has four buttons with this one. Where the card is too narrow for them, a long name and the
+   This Run badge, the badge goes (on the Roster it can only be this run); narrower still, the name and the buttons
+   shrink so that neither covers the other. */
+.unit-card > .name-banner:has(.card-story) { container: unit-banner / inline-size; }
+@container unit-banner (max-width: 25.5rem) {
+  .banner-title .cv-scope { display:none; }
+}
+@container unit-banner (max-width: 20.5rem) {
+  .name-banner.small .banner-title { font-size:1.1rem; }
+  .banner-actions { gap:.1rem; margin-right:-1rem; }
+  .banner-actions .btn.icon-only { width:1.7rem; min-width:0; }
+}
