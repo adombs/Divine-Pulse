@@ -413,6 +413,7 @@ export default function App() {
   const roster = useMemo(() => rosterUnits(units), [units]);
 
   if (assetsAvailable === null) return null;
+  if (!assetsAvailable && isCompanion()) return <main className="game-files-gate"><p role="status">Import your game files on the PC first. This page follows on its own.</p></main>;
   if (!assetsAvailable) return <GameFilesGate toasts={toasts} />;
   if (!indexesReady) return indexError ? <><div className="startup-error" role="alert">Game files could not be loaded: {indexError}</div><GameFilesGate toasts={toasts} /></> : <main className="game-files-gate"><p role="status">Loading game files…</p></main>;
   if (wasGated.current) return null;
@@ -456,7 +457,7 @@ export default function App() {
           </button>
         </nav>
         <div className="side-foot">
-          {importJob?.state === "running" && <button type="button" className="link-btn auto-status" title={`Importing game files ${importJob.done}/${importJob.total}`} aria-label={`Importing game files${importJob.total > 0 ? ` ${importJob.done}/${importJob.total}` : ""}; open Game files`} onClick={() => nav.go({ page: "settings", tab: "game-files" })}>
+          {importJob?.state === "running" && !isCompanion() && <button type="button" className="link-btn auto-status" title={`Importing game files ${importJob.done}/${importJob.total}`} aria-label={`Importing game files${importJob.total > 0 ? ` ${importJob.done}/${importJob.total}` : ""}; open Game files`} onClick={() => nav.go({ page: "settings", tab: "game-files" })}>
             <Icon name={CONCEPT_ICON.settings} /><span className="status-text">Importing game files{importJob.total > 0 ? ` ${importJob.done}/${importJob.total}` : "\u2026"}</span>
           </button>}
           {auto?.state === "held" && connected && !isCompanion() ? (
@@ -486,7 +487,7 @@ export default function App() {
       />
 
       <main className="sheet">
-        <GameAssetAlert onGameFiles={() => nav.go({ page: "settings", tab: "game-files" })} />
+        {!isCompanion() && <GameAssetAlert onGameFiles={() => nav.go({ page: "settings", tab: "game-files" })} />}
         <UpdateBanner />
         <ErrorBoundary resetKey={`${page}/${routeId ?? ""}/${assetsVersion}`}>
         {bootstrap.startup.error && (
