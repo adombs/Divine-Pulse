@@ -89,6 +89,7 @@
 .home-new-row .btn { flex: none; white-space: nowrap; }
 .home-new .field-hint { margin: 0.35rem 0 0; }
 
+.home-no-run { width: var(--col); margin: 0; text-align: center; }
 .home-stairs { display: flex; gap: var(--stair-gap); width: var(--col); }
 .home-stair {
   display: flex; flex: 1; align-items: center; justify-content: center; gap: calc(12 * var(--k)); min-width: 0; height: var(--stair-h); color: #e6e1f7;

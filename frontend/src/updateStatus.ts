@@ -1,6 +1,7 @@
 // The startup update check, shared by the banner and the app (events). Settings holds which version was dismissed.
 import { useSyncExternalStore } from "react";
 import { api, type UpdateStatus } from "./api.ts";
+import { isCompanion } from "./companion.ts";
 
 interface State { status: UpdateStatus | null; dismissed: string | null }
 
@@ -12,8 +13,10 @@ function publish(next: Partial<State>) {
   listeners.forEach((l) => l());
 }
 
-/** Load the check's result and the dismissed version; a failure leaves the banner hidden. */
+/** Load the check's result and the dismissed version; a failure leaves the banner hidden. Not for a phone: updating
+ * is done on the PC. */
 export async function loadUpdate(): Promise<void> {
+  if (isCompanion()) return;
   try {
     const [status, settings] = await Promise.all([api.update(), api.settings()]);
     publish({ status, dismissed: settings.update_dismissed ?? null });

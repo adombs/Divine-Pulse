@@ -39,6 +39,10 @@ unknown fields); 409 when a run name is taken.
 | `GET /api/events` | The event stream (SSE): `hello` with pending notices first, then every event, with a keep-alive every 15 s |
 | `POST /api/window/show` | Brings the desktop window forward (a second launch uses it); 404 without a window |
 | `POST /api/quit` | Quits the app after answering with its `pid`, for the uninstaller's `--quit`; 404 without a window |
+| `GET /api/companion` | Phone companion for Settings: `{enabled, listening, address, error, code_active, devices}` (this PC only) |
+| `POST /api/companion/code` | A six-digit pairing code that lasts two minutes, `{code, seconds}`; 409 while the companion isn't listening |
+| `DELETE /api/companion/devices/{device_id}` | Unpairs a device; 404 if it isn't paired |
+| `POST /api/companion/pair` | `{code, name}` from a phone on the local network: `{token}`, or 403 for a wrong or expired code (five wrong codes void it) |
 | `GET /api/auto` | The tracker's state and message, the battle it is watching, and a held-back save waiting for "Sync with this Run" |
 | `POST /api/auto/sync-save` | Syncs the game save the tracker held back with the active run anyway ("Sync with this Run") |
 | `GET /api/memory/check` | `{ok, message}`: reads the roster once now, and says how many units it found or why it couldn't |

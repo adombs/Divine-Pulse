@@ -5,7 +5,7 @@ import { gambitsOf } from "./reference/gambits.ts";
 import type { ReferenceData } from "./reference/types";
 import { toHash, type Route } from "./routes.ts";
 import { ROSTER_WINDOWS } from "./rosterWindows.ts";
-import { SETTINGS_SECTIONS } from "./settingsSections.ts";
+import { settingsSections } from "./settingsSections.ts";
 
 export interface SearchEntry {
   /** What it is, as the results show it ("Class", "Page"). */
@@ -46,7 +46,7 @@ export function searchEntries({ pages, units, data, storyClasses, battles = [], 
     ...units.map((u) => ({ kind: "Roster", name: u.name, also: u.full_name ?? undefined, route: { page: "roster" as const, id: u.key } })),
     ...(units.length ? ROSTER_WINDOWS.map((w) => ({ kind: "Roster window", name: w.label, route: { page: "roster" as const, tab: w.id } })) : []),
     // Found by what they hold too: "text size" finds Appearance.
-    ...(open.has("settings") ? SETTINGS_SECTIONS.map((s) => ({ kind: "Settings", name: s.label, also: s.blurb, route: { page: "settings" as const, tab: s.id } })) : []),
+    ...(open.has("settings") ? settingsSections().map((s) => ({ kind: "Settings", name: s.label, also: s.blurb, route: { page: "settings" as const, tab: s.id } })) : []),
     ...(open.has("runs") ? runs.map((r) => ({ kind: "Run", name: r.name, route: { page: "runs" as const, id: r.id } })) : []),
   ];
   // Last, so a tie goes to the rest: every chapter's name starts with "Chapter".

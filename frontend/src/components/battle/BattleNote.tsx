@@ -5,6 +5,7 @@
 import "./battle-note.css";
 import { useContext, useEffect, useRef, useState } from "react";
 import { api, type Battle } from "../../api";
+import { isCompanion } from "../../companion";
 import { CONCEPT_ICON } from "../../icons/concepts";
 import { Icon } from "../Icon";
 import { ToastContext } from "../Toasts";
@@ -68,6 +69,7 @@ export function BattleNote({ battle }: { battle: Battle }) {
     );
   }
   if (!note) {
+    if (isCompanion()) return null;
     return (
       <p className="battle-note empty">
         <button type="button" className="link-btn" onClick={() => setDraft("")}>
@@ -79,9 +81,9 @@ export function BattleNote({ battle }: { battle: Battle }) {
   return (
     <p className="battle-note">
       <span className="battle-note-text">{note}</span>
-      <button type="button" className="icon-btn battle-note-edit" onClick={() => setDraft(note)} title="Edit the note" aria-label="Edit the note">
+      {!isCompanion() && <button type="button" className="icon-btn battle-note-edit" onClick={() => setDraft(note)} title="Edit the note" aria-label="Edit the note">
         <Icon name={CONCEPT_ICON.edit} />
-      </button>
+      </button>}
     </p>
   );
 }

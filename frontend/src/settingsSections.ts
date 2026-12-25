@@ -1,4 +1,6 @@
-/** Settings' sections, in the order the page lists them: shared by the Settings page and quick search. */
+import { isCompanion } from "./companion.ts";
+
+/** Settings' sections, in the order the page lists them. */
 export type SettingsTab = "game-files" | "general" | "saves" | "ebst" | "spoilers" | "appearance" | "battle-replay" | "storage" | "about";
 
 export const SETTINGS_SECTIONS: readonly { id: SettingsTab; label: string; blurb: string }[] = [
@@ -12,3 +14,11 @@ export const SETTINGS_SECTIONS: readonly { id: SettingsTab; label: string; blurb
   { id: "appearance", label: "Appearance", blurb: "Text size, font and colours" },
   { id: "about", label: "About", blurb: "Version, data folder, credits" },
 ];
+
+/** The sections kept in the browser itself, so a paired phone has its own. The rest are the PC's. */
+const PHONE_SECTIONS: ReadonlySet<SettingsTab> = new Set(["spoilers", "battle-replay", "appearance"]);
+
+/** The sections this device can change: shared by the Settings page and quick search. */
+export function settingsSections(phone: boolean = isCompanion()) {
+  return phone ? SETTINGS_SECTIONS.filter((s) => PHONE_SECTIONS.has(s.id)) : SETTINGS_SECTIONS;
+}
