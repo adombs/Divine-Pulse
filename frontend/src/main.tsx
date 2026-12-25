@@ -2,6 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App";
 import { ErrorBoundary } from "./components/ErrorBoundary";
+import { CompanionGate } from "./components/CompanionPair";
 import { applyAppearance, loadAppearance } from "./appearance";
 import "./styles/index.css";
 import { blockFileNavigation } from "./fileDrop";
@@ -15,6 +16,6 @@ applyAppearance(loadAppearance());
 markSidewaysScroll(document);
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <ErrorBoundary><App /></ErrorBoundary>
+    <ErrorBoundary><CompanionGate><App /></CompanionGate></ErrorBoundary>
   </StrictMode>,
 );

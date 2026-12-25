@@ -12,6 +12,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from .api import router
+from .interface.companion_api import router as companion_router
 from .composition import build_runtime
 from .config import DATA_DIR, FRONTEND_DIST, SettingsStore
 from .inputs import describe_errors
@@ -61,6 +62,7 @@ def create_app(data_dir: Path = DATA_DIR, background: bool = True, settings: Set
     app.state.events = runtime.events
     app.state.scanner = runtime.scanner
     app.include_router(router)
+    app.include_router(companion_router)
 
     @app.get("/game-assets/{path:path}", include_in_schema=False)
     def imported_asset(path: str) -> FileResponse:
