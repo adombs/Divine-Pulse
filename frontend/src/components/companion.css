@@ -1,0 +1,16 @@
+/* Phone companion: the pairing page on a phone (CompanionPair.tsx) and its details in Settings (CompanionSection.tsx). */
+.companion-pair { min-height:100vh; padding:clamp(1rem, 4vw, 3rem); display:grid; place-items:center; box-sizing:border-box; }
+.companion-pair-banner { background:#2c2440; padding:1.25rem 1.5rem; display:flex; justify-content:center; width:min(100%, 28rem); box-sizing:border-box; }
+.companion-pair-banner img { display:block; width:min(100%, 18rem); height:auto; }
+.companion-pair-sheet { background:var(--paper); color:var(--ink); padding:clamp(1rem, 5vw, 1.75rem); width:min(100%, 28rem); box-sizing:border-box; display:grid; gap:.75rem; }
+.companion-pair-sheet h1 { margin:0; font-size:1.35rem; }
+.companion-pair-sheet p { margin:0; }
+.companion-pair-sheet input { font-size:1.6rem; letter-spacing:.2em; text-align:center; padding:.5rem; font-variant-numeric:tabular-nums; }
+.companion-pair-sheet .btn { justify-self:stretch; min-height:2.75rem; }
+.companion-pair-error { color:var(--red); }
+.companion-pair-note { font-size:.9rem; opacity:.8; }
+.companion-address { user-select:all; font-size:1rem; }
+.companion-code strong { font-size:1.4rem; letter-spacing:.15em; font-variant-numeric:tabular-nums; }
+.companion-devices { list-style:none; margin:0; padding:0; display:grid; gap:.4rem; }
+.companion-devices li { display:flex; align-items:center; gap:.6rem; }
+.companion-devices .btn { margin-left:auto; }
