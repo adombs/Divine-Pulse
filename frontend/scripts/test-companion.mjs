@@ -1,6 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { companionHeaders, isCompanion, TOKEN_HEADER } from "../src/companion.ts";
+import { fileURLToPath } from "node:url";
+import { createElement as h } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { createServer } from "vite";
+import { companionHeaders, isCompanion, runIsOpen, TOKEN_HEADER } from "../src/companion.ts";
 import { fetchEventSource, parseEvents } from "../src/fetchEventSource.ts";
 
 test("the page is a phone's when it wasn't opened from this computer", () => {
@@ -9,6 +13,45 @@ test("the page is a phone's when it wasn't opened from this computer", () => {
   // On the PC (and in this test, with no page address) no token goes out.
   assert.deepEqual(companionHeaders(), {});
   assert.equal(TOKEN_HEADER, "X-Divine-Pulse-Token");
+});
+
+test("a phone has the PC's active run open without loading it", () => {
+  assert.equal(runIsOpen("a", null, true), true);
+  assert.equal(runIsOpen(null, null, true), false);
+  // On the PC a run is open once it was loaded, and until another becomes active.
+  assert.equal(runIsOpen("a", null, false), false);
+  assert.equal(runIsOpen("a", "a", false), true);
+  assert.equal(runIsOpen("b", "a", false), false);
+});
+
+test("Home on a phone shows the run open on the PC, and nothing to load or start", async () => {
+  const server = await createServer({
+    root: fileURLToPath(new URL("..", import.meta.url)), configFile: false,
+    server: { middlewareMode: true, watch: null }, esbuild: { jsx: "automatic" },
+  });
+  const run = (id, updated_at) => ({ id, name: `Run ${id}`, unit_count: 3, route: null, created_at: updated_at, updated_at, battle_count: 0, last_chapter: null, best_unit: null });
+  const runs = [run("new", "2026-12-20T10:00:00Z"), run("active", "2026-12-01T10:00:00Z")];
+  try {
+    const { NavProvider } = await server.ssrLoadModule("/src/nav.tsx");
+    const { Home } = await server.ssrLoadModule("/src/components/Home.tsx");
+    const nav = { route: { page: "home" }, go() {}, back() {}, canBack: false };
+    const render = (hostname, activeRunId, list = runs) => {
+      globalThis.location = { hostname };
+      try {
+        return renderToStaticMarkup(h(NavProvider, { nav }, h(Home, { runs: list, activeRunId, loaded: true, battleVersion: 0, toasts: { push() {} }, onSwitchRun: async () => {}, onRunsChanged() {} })));
+      } finally { delete globalThis.location; }
+    };
+    const phone = render("192.168.1.50", "active");
+    assert.match(phone, /Run active/);
+    assert.doesNotMatch(phone, /Run new|LOAD A RUN|START A NEW RUN/);
+    const none = render("192.168.1.50", null, []);
+    assert.match(none, /Load a run on the PC/);
+    assert.doesNotMatch(none, /new-run-name|START A NEW RUN/);
+    const pc = render("127.0.0.1", "active");
+    assert.match(pc, /Run new/);
+    assert.match(pc, /LOAD A RUN/);
+    assert.doesNotMatch(pc, /Load a run on the PC/);
+  } finally { await server.close(); }
 });
 
 test("SSE text splits into named events, keeping a partial one for later", () => {

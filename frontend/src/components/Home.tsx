@@ -5,6 +5,7 @@
  */
 import { FormEvent, useState } from "react";
 import { api, Battle, BestUnit, RunSummary } from "../api";
+import { isCompanion } from "../companion";
 import { useNav } from "../nav";
 import { MAX_LEN, cleanText, runNameError } from "../validation";
 import { CONCEPT_ICON } from "../icons/concepts";
@@ -41,12 +42,14 @@ export function Home({ runs, activeRunId, loaded, battleVersion, toasts, onSwitc
   const nav = useNav();
   const sprites = useSprites();
   const ordered = [...runs].sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at));
-  const latest = ordered[0] ?? null;
+  // A phone shows the run the PC has open, and can't load or start another.
+  const phone = isCompanion();
+  const latest = (phone ? runs.find((r) => r.id === activeRunId) : ordered[0]) ?? null;
   const others = ordered.slice(1);
   const [picking, setPicking] = useState(false);
   // The new-run form opens when picked, and on its own while there are no runs to load.
   const [adding, setAdding] = useState<boolean | undefined>(undefined);
-  const open = adding ?? !runs.length;
+  const open = !phone && (adding ?? !runs.length);
   const [name, setName] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const error = name.trim() ? runNameError(name, runs) : null;
@@ -151,14 +154,15 @@ export function Home({ runs, activeRunId, loaded, battleVersion, toasts, onSwitc
               {error && <p className="field-hint error">{error}</p>}
             </form>
           )}
-          <div className="home-stairs">
+          {phone && !latest && <p className="home-no-run">Load a run on the PC and it opens here.</p>}
+          {!phone && <div className="home-stairs">
             <button type="button" className="home-stair" disabled={!others.length || !!busy} aria-haspopup="dialog" onClick={() => setPicking(true)}>
               <Icon name={CONCEPT_ICON.runs} /> LOAD A RUN
             </button>
             <button type="button" className="home-stair" aria-expanded={open} onClick={() => setAdding(true)}>
               <Icon name={CONCEPT_ICON.add} /> START A NEW RUN
             </button>
-          </div>
+          </div>}
           <button type="button" className="home-stair home-settings" onClick={() => nav.go({ page: "settings" })}>
             <Icon name={CONCEPT_ICON.settings} /> SETTINGS
           </button>

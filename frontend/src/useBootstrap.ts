@@ -4,6 +4,7 @@ import type { AutoStatus, RunSummary, Settings, Unit } from "./api";
 import { createUnitsLoader, requestGate } from "./requestGate";
 import { createStartupController } from "./startup";
 import type { StartupState } from "./startup";
+import { isCompanion, runIsOpen } from "./companion";
 
 export function useBootstrap() {
   const [runs, setRuns] = useState<RunSummary[]>([]);
@@ -13,7 +14,7 @@ export function useBootstrap() {
   const [settings, setSettings] = useState<Settings | null>(null);
   const [auto, setAuto] = useState<AutoStatus | null>(null);
   const [startup, setStartup] = useState<StartupState>({ loading: true, error: null });
-  const loaded = loadedRunId !== null && loadedRunId === activeRunId;
+  const loaded = runIsOpen(activeRunId, loadedRunId);
   const runsGate = useRef(requestGate());
   const unitsLoader = useRef<ReturnType<typeof createUnitsLoader> | null>(null);
   if (!unitsLoader.current) unitsLoader.current = createUnitsLoader(api.units, setUnits);
@@ -51,6 +52,11 @@ export function useBootstrap() {
   }, [activeRunId, loaded, loadUnits]);
 
   const switchRun = useCallback(async (id: string) => {
+    // A phone follows the run the PC has active, which is already open.
+    if (isCompanion()) {
+      if (id !== activeRunId) throw new Error("A phone follows the run open on the PC. Load this one there.");
+      return;
+    }
     await api.activateRun(id);
     startupLoader.current!.invalidate();
     runsGate.current.invalidate();
@@ -58,7 +64,7 @@ export function useBootstrap() {
     setLoadedRunId(id);
     unitsLoader.current!.setRun(id, true);
     void startupLoader.current!.retry();
-  }, []);
+  }, [activeRunId]);
   const acceptAuto = useCallback((value: AutoStatus) => setAuto(value), []);
 
   return {
