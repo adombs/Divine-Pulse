@@ -44,6 +44,16 @@ test("Home on a phone shows the run open on the PC, and nothing to load or start
     const phone = render("192.168.1.50", "active");
     assert.match(phone, /Run active/);
     assert.doesNotMatch(phone, /Run new|LOAD A RUN|START A NEW RUN/);
+    const { BattleNote } = await server.ssrLoadModule("/src/components/battle/BattleNote.tsx");
+    const noteOn = (hostname, note) => {
+      globalThis.location = { hostname };
+      try { return renderToStaticMarkup(h(BattleNote, { battle: { id: `b-${note}`, run_id: "active", note } })); } finally { delete globalThis.location; }
+    };
+    assert.equal(noteOn("192.168.1.50", null), "");
+    assert.match(noteOn("192.168.1.50", "Close one"), /Close one/);
+    assert.doesNotMatch(noteOn("192.168.1.50", "Close one"), /<button/);
+    assert.match(noteOn("localhost", null), /Add a note/);
+    assert.match(noteOn("localhost", "Close one"), /Edit the note/);
     const none = render("192.168.1.50", null, []);
     assert.match(none, /Load a run on the PC/);
     assert.doesNotMatch(none, /new-run-name|START A NEW RUN/);

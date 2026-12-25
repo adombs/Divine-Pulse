@@ -10,7 +10,7 @@ import { FormEvent, KeyboardEvent, useEffect, useId, useRef, useState } from "re
 import { api, Settings } from "../api";
 import { ToastState } from "./Toasts";
 import { Segmented } from "./ui";
-import { SETTINGS_SECTIONS, type SettingsTab } from "../settingsSections";
+import { settingsSections, type SettingsTab } from "../settingsSections";
 import { AppearanceState } from "../appearance";
 import { useNav } from "../nav";
 import { keepChoice, readKeptOne, storedRaw } from "../keptChoices";
@@ -56,7 +56,7 @@ const SECTION_ICON: Record<SettingsTab, IconName> = {
   ebst: CONCEPT_ICON.statUp, spoilers: CONCEPT_ICON.hide, "battle-replay": CONCEPT_ICON.play, appearance: CONCEPT_ICON.edit,
   about: CONCEPT_ICON.info,
 };
-const TABS = SETTINGS_SECTIONS.map((s) => ({ ...s, icon: SECTION_ICON[s.id] }));
+const TABS = settingsSections().map((s) => ({ ...s, icon: SECTION_ICON[s.id] }));
 
 
 interface SettingsProps {
@@ -69,7 +69,7 @@ export function SettingsPage({ toasts, onSaved, appearance }: SettingsProps) {
   const nav = useNav();
   // A link to a section opens it; otherwise the section last viewed (General the first time).
   const tab = TABS.find((t) => t.id === nav.route.tab)?.id
-    ?? readKeptOne<SettingsTab>(storedRaw(SETTINGS_TAB_KEY), TABS.map((t) => t.id), "general");
+    ?? readKeptOne<SettingsTab>(storedRaw(SETTINGS_TAB_KEY), TABS.map((t) => t.id), TABS[0].id);
   useEffect(() => keepChoice(SETTINGS_TAB_KEY, tab), [tab]);
   const setTab = (t: SettingsTab) => nav.go({ page: "settings", tab: t });
   const [settings, setSettings] = useState<Settings | null>(null);
@@ -108,7 +108,7 @@ export function SettingsPage({ toasts, onSaved, appearance }: SettingsProps) {
     let live = true;
     setLoadError(null);
     api.settings().then((s) => { if (live) apply(s); }, (err: Error) => { if (live) setLoadError(err.message); });
-    api.about().then((a) => { if (live) setDesktop(a.desktop); }, () => { if (live) setDesktop(false); });
+    if (!isCompanion()) api.about().then((a) => { if (live) setDesktop(a.desktop); }, () => { if (live) setDesktop(false); });
     return () => { live = false; };
   }, [loadAttempt]);
   // A new section starts at its top.
@@ -179,6 +179,7 @@ export function SettingsPage({ toasts, onSaved, appearance }: SettingsProps) {
       <PageHeader
         title="Settings"
       />
+      {isCompanion() && <p className="muted">For this device only. The rest of Divine Pulse's settings are on the PC.</p>}
       <div className="settings-shell">
         <nav className="settings-rail" aria-label="Settings sections">
           <div role="tablist" aria-orientation="vertical" aria-label="Settings sections" className="rail-list">

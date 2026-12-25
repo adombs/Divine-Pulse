@@ -5,6 +5,7 @@
  */
 import { useEffect, useState } from "react";
 import { api, type RunSummary, type Unit } from "../api";
+import { isCompanion } from "../companion";
 import { CONCEPT_ICON } from "../icons/concepts";
 import { useKept } from "../keptChoices";
 import { offersPlansFromRun, planIsEmpty, planSourceOrder } from "../planTransfer";
@@ -26,7 +27,7 @@ export function PlansFromRunNote({ run, units, toasts }: { run: RunSummary; unit
   const [dismissed, setDismissed] = useKept(`roster.plansOffer.${run.id}`, (raw) => raw === "true");
   const [offer, setOffer] = useState<{ from: RunSummary; runs: RunSummary[] } | null>(null);
   const [open, setOpen] = useState(false);
-  const eligible = offersPlansFromRun(units, dismissed);
+  const eligible = !isCompanion() && offersPlansFromRun(units, dismissed);
 
   // A new run starts from nothing; the offer itself outlives the note, so "Use plans" can still open the import.
   useEffect(() => { setOffer(null); setOpen(false); }, [run.id]);

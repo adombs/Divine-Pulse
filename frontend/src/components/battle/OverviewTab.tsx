@@ -3,6 +3,7 @@
  * replay are one chronology of the battle (chronicle.ts), Divine Pulse uses and the actions they undid included. */
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { api, type Battle, type BattleBookmark } from "../../api";
+import { isCompanion } from "../../companion";
 import { currentBookmarks, putBackBookmark, rememberBookmarks, toggleBookmark } from "../../bookmarks";
 import { ToastContext } from "../Toasts";
 import { chronicle, fallBeat } from "./chronicle";
@@ -46,7 +47,7 @@ export function OverviewTab({ battle, items, seconds, fell = null, moment = null
     setMarks(next);
     api.setBookmarks(battle.run_id, battle.id, next).then((r) => { rememberBookmarks(battle.id, r.bookmarks); setMarks(r.bookmarks); }, () => setMarks(before));
   };
-  const onBookmark = battle.active ? undefined : (item: Item) => {
+  const onBookmark = battle.active || isCompanion() ? undefined : (item: Item) => {
     const gone = marks.find((b) => b.key === item.key);
     saveMarks(toggleBookmark(marks, item));
     // Un-starring loses the label written for the moment too: Undo puts the bookmark back as it was (#372).

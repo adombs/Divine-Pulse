@@ -6,6 +6,7 @@
  */
 import { useContext, useMemo, useRef, useState } from "react";
 import { api, type Battle } from "../../api";
+import { isCompanion } from "../../companion";
 import { CONCEPT_ICON } from "../../icons/concepts";
 import { bookmarkEntries, LABEL_MAX, putBackBookmark, rememberBookmarks, relabel } from "../../bookmarks";
 import { ToastContext } from "../Toasts";
@@ -64,7 +65,7 @@ export function BookmarksSection({ battles }: { battles: readonly Battle[] }) {
                   <span className="muted">This moment is no longer in the battle's log.</span>
                 </span>
               )}
-              <span className="bookmark-tools">
+              {isCompanion() ? bookmark.label && <span className="muted">{bookmark.label}</span> : <span className="bookmark-tools">
                 <input type="text" className="bookmark-label" maxLength={LABEL_MAX} defaultValue={bookmark.label}
                   placeholder="Add a label" aria-label={`Label for this bookmark in ${battleName(battle).title}`}
                   onBlur={(e) => { if (e.target.value.trim() !== bookmark.label) save(battle, relabel(list, bookmark.key, e.target.value)); }}
@@ -76,7 +77,7 @@ export function BookmarksSection({ battles }: { battles: readonly Battle[] }) {
                     action: { label: "Undo", run: () => { const now = shownNow.current.find((b) => b.id === battle.id) ?? battle; save(now, putBackBookmark(now.bookmarks ?? [], bookmark)); } },
                   });
                 }}>Remove</button>
-              </span>
+              </span>}
             </li>
           );
         })}

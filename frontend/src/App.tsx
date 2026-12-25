@@ -7,6 +7,7 @@ import { useBootstrap } from "./useBootstrap";
 import { LAST_PLACE_KEY, placeToKeep, readLastPlace, resumeRoute } from "./resume";
 import { keepChoice, storedRaw } from "./keptChoices";
 import { useBattleSync } from "./useBattleSync";
+import { isCompanion } from "./companion";
 import { Home } from "./components/Home";
 import { Icon } from "./components/Icon";
 import { Sidebar } from "./components/Sidebar";
@@ -62,6 +63,8 @@ const PAGES: { id: Page; label: string }[] = [
 
 /** Pages showing a run's data: hidden until a run is loaded in this session. */
 const RUN_PAGES = new Set<Page>(["roster", "battle", "history", "runs"]);
+/** Runs is for making, loading and changing runs, which a paired phone can't do. */
+const DEVICE_PAGES = PAGES.filter((p) => !(p.id === "runs" && isCompanion()));
 
 function statusText(a: AutoStatus | null): string {
   if (!a) return "Starting…";
@@ -337,10 +340,11 @@ export default function App() {
   }, [activeRunId, loaded, nav.route]);
 
   // Without a loaded run only the reference pages are open; anything else goes back to Home.
-  const pages = loaded ? PAGES : PAGES.filter((p) => !RUN_PAGES.has(p.id));
+  const pages = loaded ? DEVICE_PAGES : DEVICE_PAGES.filter((p) => !RUN_PAGES.has(p.id));
   const [sheetOpen, setSheetOpen] = useState(false);
   useEffect(() => {
-    if (!loaded && RUN_PAGES.has(page) && !(page === "battle" && nav.route.id)) nav.go({ page: "home" }, { replace: true });
+    const closed = !loaded && RUN_PAGES.has(page) && !(page === "battle" && nav.route.id);
+    if (closed || !DEVICE_PAGES.some((p) => p.id === page)) nav.go({ page: "home" }, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loaded, page]);
 
@@ -455,7 +459,7 @@ export default function App() {
           {importJob?.state === "running" && <button type="button" className="link-btn auto-status" title={`Importing game files ${importJob.done}/${importJob.total}`} aria-label={`Importing game files${importJob.total > 0 ? ` ${importJob.done}/${importJob.total}` : ""}; open Game files`} onClick={() => nav.go({ page: "settings", tab: "game-files" })}>
             <Icon name={CONCEPT_ICON.settings} /><span className="status-text">Importing game files{importJob.total > 0 ? ` ${importJob.done}/${importJob.total}` : "\u2026"}</span>
           </button>}
-          {auto?.state === "held" && connected ? (
+          {auto?.state === "held" && connected && !isCompanion() ? (
             <button type="button" className="link-btn auto-status" role="status" title={auto.message} onClick={() => setReopenSavePrompt((n) => n + 1)}>
               <span className="dot offline" />
               <span className="status-text">{status}</span>
@@ -559,7 +563,7 @@ export default function App() {
         </ErrorBoundary>
       </main>
 
-      <SavePrompt prompt={connected ? auto?.save_prompt ?? null : null} runs={runs} reopen={reopenSavePrompt} onSwitchRun={switchRun} toasts={toasts} />
+      <SavePrompt prompt={connected && !isCompanion() ? auto?.save_prompt ?? null : null} runs={runs} reopen={reopenSavePrompt} onSwitchRun={switchRun} toasts={toasts} />
       <Toasts state={toasts} />
     </div>
     </PortraitPhaseContext.Provider>

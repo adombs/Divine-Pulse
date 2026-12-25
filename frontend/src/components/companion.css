@@ -1,4 +1,12 @@
 /* Phone companion: the pairing page on a phone (CompanionPair.tsx) and its details in Settings (CompanionSection.tsx). */
+/* The page bar at phone width: every page's icon in reach, with the name only on the open one while there's room. */
+@media (max-width: 560px) {
+  .sidebar .side-tabs { gap: 0; }
+  .sidebar .side-tab { position: relative; flex: 1 0 auto; justify-content: center; gap: .4rem; padding: .35rem .2rem; min-height: 2.75rem; }
+  .sidebar .side-tab:not(.active) .side-label { display: none; }
+  .sidebar .side-tab .live-dot { position: absolute; top: .3rem; right: .2rem; margin: 0; }
+}
+@media (max-width: 440px) { .sidebar .side-tab .side-label { display: none; } }
 .companion-pair { min-height:100vh; padding:clamp(1rem, 4vw, 3rem); display:grid; place-items:center; box-sizing:border-box; }
 .companion-pair-banner { background:#2c2440; padding:1.25rem 1.5rem; display:flex; justify-content:center; width:min(100%, 28rem); box-sizing:border-box; }
 .companion-pair-banner img { display:block; width:min(100%, 18rem); height:auto; }
