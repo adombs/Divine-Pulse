@@ -5,6 +5,7 @@ import { ErrorBoundary } from "./components/ErrorBoundary";
 import { CompanionGate } from "./components/CompanionPair";
 import { applyAppearance, loadAppearance } from "./appearance";
 import "./styles.css";
+import "./safe-area.css";
 import { blockFileNavigation } from "./fileDrop";
 import { markSidewaysScroll } from "./tableScroll";
 

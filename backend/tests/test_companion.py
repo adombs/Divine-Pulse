@@ -2,12 +2,14 @@
 
 import asyncio
 import json
+import re
 
 import pytest
 from fastapi import Request
 from fastapi.testclient import TestClient
 
 from app.infrastructure.companion import CODE_SECONDS, CODE_TRIES, Companion, is_private_lan, lan_address
+from app.infrastructure.paths import FRONTEND_DIST
 from app.infrastructure.settings import SettingsStore
 from app.interface import security
 from app.interface.api import events
@@ -206,6 +208,26 @@ def test_the_page_loads_before_pairing(phone):
     assert phone.get("/").status_code != 403
     for path in ("/docs", "/redoc", "/openapi.json"):
         assert phone.get(path).status_code == 403
+
+
+def test_add_to_home_screen_works_before_pairing(phone):
+    """The browser reads the manifest and icons itself, so they come without a token and the page's rules allow them."""
+    page = (FRONTEND_DIST.parent / "index.html").read_text("utf-8")
+    link = re.search(r'<link rel="manifest" href="([^"]+)"', page)
+    icon = re.search(r'<link rel="apple-touch-icon" href="([^"]+)"', page)
+    assert link and icon
+    response = phone.get(link.group(1))
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("application/manifest+json")
+    policy = response.headers["content-security-policy"]
+    assert "default-src 'self'" in policy and "manifest-src" not in policy
+    manifest = response.json()
+    assert (manifest["start_url"], manifest["scope"], manifest["display"]) == ("/", "/", "standalone")
+    assert {i["sizes"] for i in manifest["icons"]} == {"192x192", "512x512"}
+    assert {i["purpose"] for i in manifest["icons"]} == {"any", "maskable"}
+    for src in [icon.group(1), *(i["src"] for i in manifest["icons"])]:
+        picture = phone.get(src)
+        assert picture.status_code == 200 and picture.headers["content-type"] == "image/png"
 
 
 def test_turning_the_setting_off_stops_paired_phones(local, phone):

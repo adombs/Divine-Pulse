@@ -49,7 +49,7 @@ export function CompanionDetails({ saved }: { saved: boolean }) {
   return (
     <>
       <Row label="Open on your phone" hint={status.listening
-        ? "On the same Wi-Fi, open this address in the phone's browser, then enter a pairing code."
+        ? "On the same Wi-Fi, open this address in the phone's browser, then enter a pairing code. Add to Home Screen in the browser's menu gives it its own icon, full screen where the phone allows it. An iPhone may ask to pair once more there."
         : status.error ?? "Restart Divine Pulse to start listening on your network. Windows may ask to allow it: allow private networks only."}>
         {status.address ? <code className="companion-address">{status.address}</code> : <span className="set-hint">Not listening yet</span>}
       </Row>
