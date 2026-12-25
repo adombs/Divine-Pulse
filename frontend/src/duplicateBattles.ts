@@ -1,6 +1,7 @@
 // The active run's repeated one-time battles, shared by every page header (the warning button) and the app (events).
 import { useSyncExternalStore } from "react";
 import { api, type DuplicateGroup, type DuplicateGroups } from "./api.ts";
+import { isCompanion } from "./companion.ts";
 
 export { defaultKeep, discardFor } from "./duplicateChoice.ts";
 
@@ -31,10 +32,10 @@ export function setDuplicateRun(id: string | null) {
   void refreshDuplicates();
 }
 
-/** Reload the active run's groups; a failure leaves the last ones. */
+/** Reload the active run's groups; a failure leaves the last ones. Not for a phone: choosing is done on the PC. */
 export async function refreshDuplicates(): Promise<void> {
   const asked = runId;
-  if (!asked) return;
+  if (!asked || isCompanion()) return;
   try {
     const result = await api.duplicateBattles(asked);
     if (asked === runId) publish(result.groups);

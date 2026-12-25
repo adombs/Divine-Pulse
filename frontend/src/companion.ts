@@ -13,6 +13,12 @@ export function isCompanion(hostname: string = globalThis.location?.hostname ?? 
   return !LOOPBACK.has(hostname.toLowerCase());
 }
 
+/** Whether the active run is open. The PC asks for it to be loaded first; a phone can't load one (that is a change on
+ * the PC), so it follows whichever run the PC has active. */
+export function runIsOpen(activeRunId: string | null, loadedRunId: string | null, phone: boolean = isCompanion()): boolean {
+  return activeRunId !== null && (phone || loadedRunId === activeRunId);
+}
+
 export function companionToken(): string | null {
   try {
     return localStorage.getItem(TOKEN_KEY);
