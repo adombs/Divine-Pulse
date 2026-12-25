@@ -1,0 +1,125 @@
+/* Reference pages (Characters / Classes) */
+
+
+.ref-layout { grid-template-columns: minmax(0, max-content) minmax(300px, 1fr); }
+.roster-layout.single { grid-template-columns: minmax(0, 1fr); }
+.ref-table .house-cell { font: 500 0.95rem var(--display); color: var(--ink-soft); padding-right: 0.8rem; }
+.ref-table tr.selected .house-cell { color: var(--ink-soft); }
+/* Ten stat columns plus Total: a slimmer slot for the mount tag than the roster's. */
+.ref-table th:not(.left) { padding-right: 0.4rem; }
+.ref-table td.num { padding-right: 0.4rem; font-size: 1.12rem; }
+.ref-table .who-class { white-space: normal; }
+.ref-table td.num > .mark.mount { position: absolute; right: 0.15rem; top: 0.4rem; margin: 0; }
+.mark.mount { color: var(--green); font: 700 0.72rem/1 var(--ui); vertical-align: super; margin-left: 0.15rem; }
+.mark.mount.neg { color: var(--red); }
+.ref-table tr.selected .mark.mount { color: inherit; opacity: 0.8; }
+.ref-table .gender-mark { margin-left: 0.35rem; font: 700 0.95rem var(--ui); color: var(--accent); }
+.ref-table tr.selected .gender-mark { color: inherit; }
+.in-run { margin-left: 0.35rem; font-size: 0.7rem; color: var(--accent); vertical-align: middle; }
+.ref-table tr.selected .in-run { color: inherit; }
+
+/* Text-heavy tables (crests, combat arts, abilities): not clickable, wrap long text. */
+.ref-table.plain tbody tr { cursor: default; }
+.ref-table.plain td.wrap { white-space: normal; text-align: left; font: 1rem var(--text); min-width: 14rem; }
+.ref-table.plain td.wrap.small { font-size: 0.9rem; color: var(--ink-soft); min-width: 10rem; }
+.ref-table.plain .name-cell { white-space: nowrap; font: 600 1.02rem var(--display); }
+.ref-table.plain td.num { font-size: 1.1rem; }
+
+.ref-card { gap: 0.25rem; }
+.ref-card .sec-head { margin-top: 1rem; margin-bottom: 0.4rem; }
+.ref-card .profile-rows dd { white-space: normal; }
+.ref-page .search { width: 280px; max-width: 100%; }
+.ref-table tr.selected td, .roster-page .units tr.selected td { background: var(--row-hover); color: var(--ink); border-color: var(--sel-border); }
+.ref-table tr.selected .mark.bonus, .ref-table tr.selected .boosted, .roster-page .units tr.selected .mark.bonus, .roster-page .units tr.selected .boosted { color: var(--blue); }
+.ref-table tr.selected td.ebst-col, .roster-page .units tr.selected td.ebst-col { color: var(--accent); }
+.ref-table tr.selected td.excluded, .roster-page .units tr.selected td.excluded { color: color-mix(in srgb, var(--ink) 35%, transparent); }
+.ref-facts { display: grid; grid-template-columns: auto 1fr; margin: 0 0 0.2rem; }
+.ref-facts dt, .ref-facts dd { margin: 0; padding: 0.25rem 0; border-bottom: 1px solid var(--line); }
+.ref-facts dt { font: 600 1rem var(--display); color: var(--ink-soft); padding-right: 0.9rem; white-space: nowrap; }
+.ref-facts dd { font: 500 1.02rem var(--display); }
+.segmented.mini button { padding: 0.05rem 0.5rem; font-size: 0.92rem; }
+
+.ref-link {
+  border: 0; background: none; padding: 0; font: inherit; cursor: pointer;
+}
+.spoiler-btn {
+  display: inline-flex; align-items: center; justify-content: center; vertical-align: middle;
+  width: 1.9rem; height: 1.9rem; flex-shrink: 0; padding: 0; border-radius: 4px;
+  font: 600 1.1rem var(--ui); border: 1px solid var(--row-border); background: var(--row); color: var(--ink-soft); cursor: pointer;
+}
+.spoiler-btn:hover { color: var(--ink); border-color: var(--ink-soft); }
+.spoiler-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.spoiler-open { color: var(--accent); }
+
+.ref-stats { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums lining-nums; }
+.ref-stats th, .ref-stats td { padding: 0.22rem 0.4rem; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+.ref-stats thead th { font: 700 0.95rem var(--display); color: var(--ink-soft); }
+.ref-stats tbody th { font: 600 1.05rem var(--display); text-align: left; }
+.ref-stats td { font: 1.15rem var(--nums); font-variant-numeric: tabular-nums lining-nums; }
+.ref-stats tr.total td, .ref-stats tr.total th { border-bottom: 0; color: var(--ink-soft); font-size: 1rem; }
+.ref-stats td.capped { color: var(--green); }
+.ref-stats .mark.mount { font-size: 0.7rem; }
+.growth { display: inline-grid; grid-template-columns: 56px 3.3em; align-items: center; gap: 0.45rem; }
+.growth > :last-child { text-align: right; }
+.growth .stat-bar { width: 56px; height: 7px; }
+
+/* Fixed slots: symbol | skill | rank, so ranks line up whether or not a row has a symbol. */
+.skill-rank { font: 1.05rem var(--nums); text-align: right; }
+.aptitude { font: 700 0.85rem var(--ui); letter-spacing: -0.05em; }
+.aptitude.strong { color: var(--green); }
+.aptitude.weak { color: var(--red); }
+.aptitude.budding { color: var(--accent); }
+.aptitude.weak_budding { color: var(--accent); }
+.legend { margin-top: 0.3rem; }
+
+.item-list .desc { display: block; font: 0.95rem var(--text); color: var(--ink-soft); margin-top: 0.1rem; white-space: pre-line; }
+.item-list li > span:first-child { min-width: 0; }
+.item-list .rank { font: 0.95rem var(--display); color: var(--ink-soft); white-space: nowrap; }
+.item-list.learned li { padding-top: 0.2rem; padding-bottom: 0.2rem; }
+.spell-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; }
+.spell-cols h3 { font: 600 1rem var(--display); color: var(--ink-soft); margin-bottom: 0.25rem; }
+
+.people { display: flex; flex-wrap: wrap; gap: 0.5rem 0.35rem; }
+.person { display: grid; justify-items: center; gap: 0.1rem; width: 4.4rem; padding: 0.25rem 0; }
+.person:hover .person-name { color: var(--accent); }
+.person-name { font: 600 0.92rem var(--display); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.person-apt { line-height: 1; }
+
+.ref-sources { margin-top: 1.2rem; }
+.ref-page .sec-head { flex-wrap: wrap; row-gap: 0.3rem; }
+@media (max-width: 1150px) {
+  .ref-layout { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 760px) {
+  .ref-page .search { width: 100%; }
+  .ref-card .profile { grid-template-columns: 1fr; justify-items: center; }
+  .ref-card .profile-rows { width: 100%; }
+  .spell-cols { grid-template-columns: 1fr; }
+}
+
+/* Supports page */
+
+.ending { color: var(--accent); font-weight: 700; margin-right: 0.5rem; }
+.atk { color: var(--red); font-weight: 700; }
+
+.chip-list { display: inline-flex; flex-wrap: wrap; gap: 3px; }
+.item-chip { font: 500 0.92rem var(--display); padding: 0.05rem 0.45rem; background: var(--row); border: 1px solid var(--row-border); }
+.item-chip.good { border-left: 3px solid var(--green); }
+.item-chip.bad { border-left: 3px solid var(--red); }
+.gift-facts dd { line-height: 1.6; }
+
+.matrix-wrap { overflow: auto; scrollbar-gutter: stable; max-height: 75vh; border: 1px solid var(--row-border); }
+table.matrix { border-collapse: collapse; font-variant-numeric: lining-nums; }
+.matrix th, .matrix td { border: 1px solid var(--line); padding: 0; }
+.matrix thead th { position: sticky; top: 0; z-index: 2; background: var(--paper); vertical-align: bottom; }
+.matrix .corner { position: sticky; left: 0; z-index: 3; }
+.matrix td { width: 1.9rem; height: 1.7rem; text-align: center; font: 700 0.78rem var(--ui); cursor: default; }
+.matrix td.has { cursor: pointer; background: var(--row); color: var(--ink-soft); }
+.matrix td.r-a, .matrix td.r-bp { color: var(--ink); }
+.matrix td.r-ap { background: color-mix(in srgb, var(--accent) 75%, var(--row)); color: #fff; }
+.matrix td.r-s { background: color-mix(in srgb, var(--amber) 80%, var(--row)); color: #fff; }
+.matrix td.self { background: repeating-linear-gradient(45deg, transparent 0 3px, var(--line) 3px 4px); }
+.matrix td.locked { opacity: 0.25; }
+.matrix tr.hot > th, .matrix th.hot { background: var(--row-hover); }
+.matrix tr.hot > td:not(.has), .matrix td.hot:not(.has) { background: var(--row-hover); }
+.matrix td.picked { outline: 2px solid var(--accent); outline-offset: -2px; }

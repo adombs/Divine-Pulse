@@ -1,6 +1,6 @@
 /* Character views (components/character): one look for the battle window, the Roster's card, the Archive's character
    card and the run's stats window. The face is the game's round portrait medallion; turned over, the medallion shows
-   the unit's map sprite standing on a tile. Uses only the app's tokens from styles.css. */
+   the unit's map sprite standing on a tile. Uses only the app's tokens from styles/base.css. */
 
 /* ---------- The window (CharacterPopup.tsx): the same size in every view and on every section. ---------- */
 .modal.character-popup {
@@ -214,7 +214,7 @@
 .cv-run-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; margin: 0.2rem 0 0.4rem; }
 
 /* ---------- Phones: no page-wide scrolling on the views this module owns. ----------
-   styles.css lets the app grow and the page scroll below 760px; for the Roster, the Archive and the battle's Units
+   styles/app-pages.css lets the app grow and the page scroll below 760px; for the Roster, the Archive and the battle's Units
    tab and Overview (its unit list and log are this worker's) the app stays the screen's height and each view scrolls inside itself, under a header that stays put. Scoped by
    :has() so other pages keep their own behaviour (Settings, History and More Stats bound themselves the same way in
    their own CSS). */

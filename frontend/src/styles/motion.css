@@ -1,0 +1,26 @@
+/* Motion: views fade in, popups pop, rows ease in, toasts slide out. Reduced motion turns it all off. */
+.view-enter { animation: view-in 0.28s ease both; }
+@keyframes view-in { from { opacity: 0; transform: translateY(6px); } }
+.pop-in { animation: pop-in 0.16s ease-out both; }
+@keyframes pop-in { from { opacity: 0; transform: translateY(-4px) scale(0.98); } }
+.tip { animation: fade-in 0.12s ease both; }
+.toast { animation: slide 0.22s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.toast.leaving { animation: toast-out 0.2s ease forwards; }
+@keyframes toast-out { to { opacity: 0; transform: translateX(18px); } }
+.toast-icon { flex: none; font-size: 1.25rem; margin-top: 0.08rem; color: var(--accent-2); }
+.toast.ok .toast-icon { color: #79d18f; }
+.toast.warning .toast-icon { color: #e8b45a; }
+.toast.error .toast-icon { color: #e0786c; }
+.toast-main { flex: 1 1 auto; min-width: 0; }
+.units tbody tr { animation: row-in 0.25s ease both; }
+@keyframes row-in { from { opacity: 0; } }
+.btn, .segmented button, .side-tab, .sub-tabs button, .list-row, .units td, .chip, .status-chip { transition: background-color 0.15s, color 0.15s, border-color 0.15s, box-shadow 0.15s, transform 0.15s; }
+.btn:active:not(:disabled) { transform: translateY(1px); }
+.side-diamond::before { transition: transform 0.25s ease, background 0.2s, box-shadow 0.25s; }
+.side-tab:hover .side-diamond::before { transform: rotate(45deg) scale(1.1); }
+.sub-tabs button.on::after { animation: tab-line 0.25s ease both; transform-origin: center; }
+@keyframes tab-line { from { transform: scaleX(0.2); opacity: 0; } }
+.empty-state { animation: view-in 0.3s ease both; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
