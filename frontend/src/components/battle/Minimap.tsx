@@ -513,7 +513,7 @@ const HEAD = 0.24;
 const HEAD_W = 0.14;
 
 /**
- * A soft line between two tile centres in its group's tone (`--tone`, styles.css .map-tone), faint where it sets out
+ * A soft line between two tile centres in its group's tone (`--tone`, styles/map.css .map-tone), faint where it sets out
  * and full at its rounded arrowhead, over a light shadow so it reads on any ground. It stops short of what's at either
  * end (`gap`, tiles: about a token's radius, or the badge it starts from) so its head stays visible. In tiles, so it
  * scales with the units at every zoom.

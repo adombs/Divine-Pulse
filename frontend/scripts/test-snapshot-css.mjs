@@ -46,6 +46,21 @@ function cssFiles(dir) {
     e.isDirectory() ? cssFiles(join(dir, e.name)) : e.name.endsWith(".css") ? [join(dir, e.name)] : []);
 }
 
+/** The shared rules are one stylesheet in several files: styles/index.css imports them in order. */
+const INDEX = join(SRC, "styles", "index.css");
+const sharedFiles = [...readFileSync(INDEX, "utf8").matchAll(/^@import "([^"]+)";/gm)].map((m) => join(SRC, "styles", m[1]));
+
+/** Every stylesheet as [name, text], the shared one put together from its files. */
+function stylesheets() {
+  const own = cssFiles(SRC).filter((f) => f !== INDEX && !sharedFiles.includes(f)).map((f) => [relative(SRC, f), readFileSync(f, "utf8")]);
+  return [["the shared styles", sharedFiles.map((f) => readFileSync(f, "utf8")).join("\n")], ...own];
+}
+
+test("every file in styles/ is imported once by its index", () => {
+  assert.equal(new Set(sharedFiles).size, sharedFiles.length);
+  assert.deepEqual(cssFiles(join(SRC, "styles")).filter((f) => f !== INDEX && !sharedFiles.includes(f)), []);
+});
+
 /** Top-level rules as [selector, body], with each @media block's rules under its condition. */
 function rules(css) {
   const out = [];
@@ -78,14 +93,14 @@ test("the parser finds rules inside and outside @media blocks", () => {
 
 test("every focus style that removes the outline has a forced-colours outline in its stylesheet", () => {
   const missing = [];
-  for (const file of cssFiles(SRC)) {
-    const all = rules(readFileSync(file, "utf8"));
+  for (const [name, css] of stylesheets()) {
+    const all = rules(css);
     const fallbacks = new Set(all.filter((r) => forced(r.media) && /outline:\s*(?!none)\S/.test(r.body)).flatMap((r) => selectorsOf(r.selector)));
     for (const r of all) {
       if (forced(r.media) || !/outline:\s*none/.test(r.body)) continue;
       for (const sel of selectorsOf(r.selector)) {
         if (!/:focus/.test(sel) || OUTLINE_ELSEWHERE.has(sel)) continue;
-        if (!fallbacks.has(sel) && !fallbacks.has(sel.replace(/:focus(?!-)/g, ":focus-visible"))) missing.push(`${relative(SRC, file)}: ${sel}`);
+        if (!fallbacks.has(sel) && !fallbacks.has(sel.replace(/:focus(?!-)/g, ":focus-visible"))) missing.push(`${name}: ${sel}`);
       }
     }
   }
