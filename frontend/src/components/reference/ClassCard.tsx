@@ -138,17 +138,15 @@ export function ClassCard({
   );
 }
 
-/** What one unit still needs for the class: the ranks, then the level. */
+/** The skill rank a unit still needs for the class (any one of them, for a class that takes any). */
 function takerNeeds(c: GameClass, t: ClassTaker): string {
-  const ranks = t.missing.map((m) => `${SKILL_LABEL[m.skill]} ${m.rank}`).join(c.requirement_any ? " or " : ", ");
-  const level = t.levelShort ? `level ${c.level} (now ${t.level})` : "";
-  return [ranks, level].filter(Boolean).join(", ");
+  return t.missing.map((m) => `${SKILL_LABEL[m.skill]} ${m.rank}`).join(c.requirement_any ? " or " : ", ");
 }
 
 /**
  * The class's card in the Archive, This run: who of the loaded run's living units could take its exam today, who is
- * one step short and what that step is, and who is in it or has mastered it. Levels come from the run's battles; while
- * they are read, or if they can't be, only the skill ranks are checked.
+ * one step short and what that step is, and who is in it or has mastered it. Levels come from the run's battles: nobody
+ * is called ready before they are read, and if they can't be, only the skill ranks are checked and it says so.
  */
 function ClassRunTakers({ c, data, units, runId, battleVersion }: { c: GameClass; data: ReferenceData; units: Unit[]; runId: string; battleVersion: number }) {
   const read = useRunBattles(runId, battleVersion);
@@ -161,13 +159,21 @@ function ClassRunTakers({ c, data, units, runId, battleVersion }: { c: GameClass
   const names = (list: { unit: Unit }[]) => list.map(({ unit }, i) => (
     <Fragment key={unit.key}>{i > 0 && ", "}<UnitLink unitKey={unit.key} name={unit.name} /></Fragment>
   ));
+  // One line for each step that is missing, with everyone who is missing it.
+  const steps = new Map<string, ClassTaker[]>();
+  for (const t of takers.short) {
+    const step = t.levelShort ? `Level ${c.level}` : takerNeeds(c, t);
+    steps.set(step, [...(steps.get(step) ?? []), t]);
+  }
   const inClass = takers.has.filter((h) => !h.mastered);
   const mastered = takers.has.filter((h) => h.mastered);
   const none = !takers.ready.length && !takers.short.length && !takers.has.length;
   return (
     <div className="class-run">
       <h3 className="class-subhead">This run</h3>
-      {none ? (
+      {read.state === "loading" ? (
+        <p className="muted small" role="status">Reading the run's battles…</p>
+      ) : none ? (
         <p className="muted small">Nobody in the run is ready or one step away.</p>
       ) : (
         <dl className="class-run-list">
@@ -177,7 +183,16 @@ function ClassRunTakers({ c, data, units, runId, battleVersion }: { c: GameClass
               <dt>One step short</dt>
               <dd>
                 <ul className="class-run-short">
-                  {takers.short.map((t) => <li key={t.unit.key}><UnitLink unitKey={t.unit.key} name={t.unit.name} />: needs {takerNeeds(c, t)}</li>)}
+                  {[...steps].map(([step, list]) => (
+                    <li key={step}>
+                      <b>{step}</b>{" "}
+                      {list.map((t, i) => (
+                        <Fragment key={t.unit.key}>
+                          {i > 0 && ", "}<UnitLink unitKey={t.unit.key} name={t.unit.name} />{t.levelShort && <span className="muted"> (now {t.level})</span>}
+                        </Fragment>
+                      ))}
+                    </li>
+                  ))}
                 </ul>
               </dd>
             </>

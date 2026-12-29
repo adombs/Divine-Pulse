@@ -2,7 +2,7 @@
  * The Archive: the game's reference in one place. Characters, Crests, Battalions and their Gambits (who and what you
  * field), then Classes and gear. Everything here is general: the same in every run; the run's own units are on the Roster.
  */
-import { Fragment, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import type { Unit } from "../../api";
 import { useNav } from "../../nav";
 import { useSpoiler } from "../../spoilers";
@@ -19,7 +19,8 @@ import type { ClassesTab } from "./ClassesPage";
 import { BattalionPanel } from "../character/Battalion";
 import { GameImage } from "../GameImage";
 import { ScopeTag } from "../character/CharacterHero";
-import { UnitLink } from "../Links";
+import { RankIcon } from "../RankIcon";
+import { RunNames, RunWhoCell } from "./RunWho";
 import { leadersByBattalion } from "../../archiveRun";
 import { BATTALION_RANKS, authorityOrder, canLead, withinAuthority, type BattalionRank } from "../../reference/battalionAuthority";
 import { readKeptOne, useKept } from "../../keptChoices";
@@ -89,6 +90,8 @@ function BattalionTable({ data, units }: { data: ReferenceData; units: Unit[] })
   const nav = useNav();
   const leaders = useMemo(() => leadersByBattalion(units), [units]);
   const runLoaded = units.length > 0;
+  // A column of dashes says nothing: it shows once somebody leads a battalion.
+  const runColumn = leaders.size > 0;
   const [filter, setFilter] = useState(nav.route.q ?? "");
   const fresh = Boolean(nav.route.q);
   const [maximumRank, setMaximumRank] = useKept<BattalionRank | null>("divine-pulse-archive-battalions-rank",
@@ -137,6 +140,7 @@ function BattalionTable({ data, units }: { data: ReferenceData; units: Unit[] })
   );
   if (!current) return <>{toolbar}<NoMatches what="battalions" onReset={() => { setFilter(""); setMaximumRank(null); }} /></>;
   const able = canLead(units, current.authority);
+  const ledBy = leaders.get(current.name);
   return (
     <MasterDetail
       wide
@@ -150,23 +154,16 @@ function BattalionTable({ data, units }: { data: ReferenceData; units: Unit[] })
             <ScopeTag scope="reference" />
             {current.authority && <span className="muted small" title="The Authority rank a unit needs to lead this battalion">Needs Authority {current.authority}</span>}
           </div>
-          {runLoaded && (
-            <p className="archive-run-line">
-              <span className="expand-label">This run</span>
-              {leaders.has(current.name)
-                ? <span>Led by {leaders.get(current.name)!.map((u, i) => <Fragment key={u.key}>{i > 0 && ", "}<UnitLink unitKey={u.key} name={u.name} /></Fragment>)}</span>
-                : <span className="muted">Nobody in this run leads it.</span>}
-            </p>
-          )}
-          {runLoaded && current.authority && (
-            <p className="archive-run-line">
-              <span className="expand-label">Can lead</span>
-              {able.length
-                ? <span>{able.map((u, i) => <Fragment key={u.key}>{i > 0 && ", "}<UnitLink unitKey={u.key} name={u.name} /></Fragment>)}</span>
-                : <span className="muted">Nobody in this run has Authority {current.authority} yet.</span>}
-            </p>
-          )}
           <BattalionPanel name={current.name} scope="reference" />
+          {runLoaded && (ledBy || current.authority) && (
+            <div className="class-run">
+              <h4 className="sub-title">This run</h4>
+              <dl className="class-run-list">
+                {ledBy && <><dt>Led by</dt><dd><RunNames who={ledBy} /></dd></>}
+                {current.authority && <><dt>Can lead</dt><dd>{able.length ? <RunNames who={able} /> : <span className="muted">Nobody yet</span>}</dd></>}
+              </dl>
+            </div>
+          )}
         </DetailCard>
       }
     >
@@ -176,10 +173,10 @@ function BattalionTable({ data, units }: { data: ReferenceData; units: Unit[] })
           <thead>
             <tr>
               {header("name", "Battalion", { className: "left" })}
-              {hasAuthority && header("authority", "Authority", { title: "The Authority rank a unit needs to lead it. Click to sort." })}
+              {hasAuthority && header("authority", "Rank", { title: "The Authority rank a unit needs to lead it. Click to sort." })}
               {header("endurance", "End", { title: "Endurance, from your imported game files. Click to sort." })}
               <th className="left">Gambit</th>
-              {runLoaded && <th className="left" title="Who in the run leads it, as the game was last read">This run</th>}
+              {runColumn && <th className="left" title="Who in the run leads it, as the game was last read">This run</th>}
             </tr>
           </thead>
           <tbody>
@@ -199,10 +196,10 @@ function BattalionTable({ data, units }: { data: ReferenceData; units: Unit[] })
                       <span className="who-name">{b.name}</span>
                     </div>
                   </td>
-                  {hasAuthority && <td className="num">{b.authority ?? <span className="muted">—</span>}</td>}
+                  {hasAuthority && <td className="rank-cell"><RankIcon rank={b.authority} /></td>}
                   <td className="num">{b.endurance || "—"}</td>
                   <td className="left small">{b.gambit?.name ?? <span className="muted" title="Not in your imported game files yet">—</span>}</td>
-                  {runLoaded && <td className="left small">{leaders.get(b.name)?.map((u) => u.name).join(", ") ?? <span className="muted">—</span>}</td>}
+                  {runColumn && <RunWhoCell who={leaders.get(b.name)} />}
                 </tr>
               );
             })}

@@ -2,7 +2,7 @@
  * The Archive's Gambits tab: each gambit once, with every battalion that carries it, the Authority each needs and who
  * in the loaded run leads one. Everything comes from the imported game files (data/battalions.json).
  */
-import { Fragment, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import type { Unit } from "../../api";
 import { useNav } from "../../nav";
 import { searchMatches } from "../../fuzzy";
@@ -15,7 +15,9 @@ import { CONCEPT_ICON } from "../../icons/concepts";
 import { GameImage } from "../GameImage";
 import { ScopeTag } from "../character/CharacterHero";
 import { GambitHalf } from "../character/Battalion";
-import { BattalionLink, UnitLink } from "../Links";
+import { BattalionLink } from "../Links";
+import { RankIcon } from "../RankIcon";
+import { RunWhoCell } from "./RunWho";
 import { leadersByBattalion } from "../../archiveRun";
 import { authorityOrder } from "../../reference/battalionAuthority";
 
@@ -28,7 +30,6 @@ const known = (n: number | undefined) => n ?? -Infinity;
 export function GambitTable({ data, units }: { data: ReferenceData; units: Unit[] }) {
   const nav = useNav();
   const leaders = useMemo(() => leadersByBattalion(units), [units]);
-  const runLoaded = units.length > 0;
   const [filter, setFilter] = useState(nav.route.q ?? "");
   const { sort, header } = useSort<GambitSort>({ key: "order", dir: 1 }, ["order", "name"],
     { key: "divine-pulse-archive-gambits-sort", columns: GAMBIT_SORT });
@@ -67,7 +68,10 @@ export function GambitTable({ data, units }: { data: ReferenceData; units: Unit[
   );
   if (!current) return <>{toolbar}<NoMatches what="gambits" onReset={() => setFilter("")} /></>;
   const hasAuthority = current.battalions.some((b) => b.authority);
-  const carriers = [...current.battalions].sort((a, b) => authorityOrder(a.authority) - authorityOrder(b.authority));
+  // The ones the run leads come first; without any, no column for them.
+  const led = (name: string) => Number(leaders.has(name));
+  const runColumn = current.battalions.some((b) => led(b.name));
+  const carriers = [...current.battalions].sort((a, b) => led(b.name) - led(a.name) || authorityOrder(a.authority) - authorityOrder(b.authority));
   return (
     <MasterDetail
       wide
@@ -96,9 +100,9 @@ export function GambitTable({ data, units }: { data: ReferenceData; units: Unit[
               <thead>
                 <tr>
                   <th className="left">Battalion</th>
-                  {hasAuthority && <th title="The Authority rank a unit needs to lead it">Authority</th>}
+                  {hasAuthority && <th title="The Authority rank a unit needs to lead it">Rank</th>}
                   <th title="Endurance, from your imported game files">End</th>
-                  {runLoaded && <th className="left" title="Who in the run leads it, as the game was last read">This run</th>}
+                  {runColumn && <th className="left" title="Who in the run leads it, as the game was last read">This run</th>}
                 </tr>
               </thead>
               <tbody>
@@ -110,14 +114,9 @@ export function GambitTable({ data, units }: { data: ReferenceData; units: Unit[
                         <BattalionLink name={b.name} />
                       </div>
                     </td>
-                    {hasAuthority && <td className="num">{b.authority ?? <span className="muted">—</span>}</td>}
+                    {hasAuthority && <td className="rank-cell"><RankIcon rank={b.authority} /></td>}
                     <td className="num">{b.endurance || "—"}</td>
-                    {runLoaded && (
-                      <td className="left small">
-                        {leaders.get(b.name)?.map((u, i) => <Fragment key={u.key}>{i > 0 && ", "}<UnitLink unitKey={u.key} name={u.name} /></Fragment>)
-                          ?? <span className="muted">—</span>}
-                      </td>
-                    )}
+                    {runColumn && <RunWhoCell who={leaders.get(b.name)} linked />}
                   </tr>
                 ))}
               </tbody>

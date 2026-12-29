@@ -9,9 +9,18 @@
 .archive-battalion-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin: 0.2rem 0 0.6rem; }
 .battalion-table .who { display: flex; align-items: center; gap: 0.45rem; }
 .battalion-table td.small { max-width: 14rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ref-table .rank-cell { text-align: center; }
+/* The card keeps the room its battalion and gambit need to sit side by side; the table takes what it needs of the rest. */
+@media (min-width: 1151px) {
+  .archive-battalions .ref-layout, .archive-gambits .ref-layout { grid-template-columns: minmax(0, max-content) minmax(min(42rem, 50%), 1fr); }
+}
+@container battalion (min-width: 35rem) {
+  .archive-battalions .bp { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.1rem; }
+  .archive-battalions .bp-gambit { border-top: 0; border-left: 1px solid var(--line); padding-top: 0; padding-left: 1.1rem; }
+}
 .archive-battalions .unit-card .sub-title { margin-top: 0.9rem; }
 /* Gambits tab: the gambit alone in its panel, so no divider above it; then the battalions that carry it. */
-.archive-gambit .bp { grid-template-columns: minmax(0, 1fr); max-width: 34rem; }
+.archive-gambit .bp { grid-template-columns: minmax(0, 1fr); }
 .archive-gambit .bp-gambit { border: 0; padding: 0; }
 .archive-gambits .unit-card .sub-title { margin-top: 0.9rem; }
 /* Phones: the ten tabs are one row that scrolls sideways, so the header that stays put stays short. */
@@ -20,5 +29,10 @@
   .archive-page .sub-tabs > * { flex: none; }
 }
 
+/* The This run cells (RunWho.tsx) take only the width of two names, so the text beside them keeps its own. */
+.ref-table .run-cell, .ref-table .kind-cell { width: 1%; padding-left: 0.9rem; padding-right: 0.8rem; font: 0.9rem var(--text); color: var(--ink-soft); white-space: nowrap; }
+.ref-table .run-cell { color: var(--ink); }
+.ref-table .run-cell.all { min-width: 11rem; white-space: normal; }
+.run-more { margin-left: 0.3rem; }
 /* Who in the run has a weapon, item or battalion (archiveRun.ts). */
 .archive-run-line { margin: 0.4rem 0 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.2rem; }

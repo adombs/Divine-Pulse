@@ -447,10 +447,6 @@ table.sup-matrix {
   color: var(--green);
   font: 700 0.85rem var(--ui);
 }
-.sup-planned-only.on {
-  color: var(--green);
-  border-color: var(--green);
-}
 /* The cross-hair: the hovered or focused cell's row and column, and both their heads. */
 .sup-matrix tr.hot > th,
 .sup-matrix thead th.hot {

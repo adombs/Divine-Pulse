@@ -13,7 +13,7 @@ import { Character, ClassStats, GameClass, ReferenceData, SKILL_LABEL, STAT_KEYS
 import { revealCard } from "../ui";
 import { MasterDetail } from "../layout";
 import { TierIcon, TierLabel } from "./TierIcon";
-import { Icon } from "../Icon";
+import { Icon, IconButton } from "../Icon";
 import { useSpoiler } from "../../spoilers";
 import { CheckChips, CheckList, FilterMenu, NoMatches, SearchBox, Segmented, useSort } from "../common";
 import { compareValues, fmt, VIEW_HINT, VIEW_LABEL, type View } from "./classViews";
@@ -195,18 +195,15 @@ function ClassTable({ data, units, part2, runId = null, battleVersion = 0 }: { d
   const full = picks.length >= MAX_COMPARED;
 
   const cardCompare = current && (
-    <button
-      type="button"
-      className="btn small class-compare-open"
+    <IconButton
+      icon={CONCEPT_ICON.compare}
       onClick={() => {
         if (!picks.includes(current.name)) setPicks(togglePick(picks, current.name));
         openCompare();
       }}
       disabled={full && !picks.includes(current.name)}
-      title={full && !picks.includes(current.name) ? `At most ${MAX_COMPARED} classes at once: untick one in the table` : `Compare ${current.name} with other classes`}
-    >
-      <Icon name={CONCEPT_ICON.classes} /> Compare
-    </button>
+      label={full && !picks.includes(current.name) ? `At most ${MAX_COMPARED} classes at once: untick one in the table` : `Compare ${current.name} with other classes`}
+    />
   );
 
   const detail = current && (
@@ -241,7 +238,7 @@ function ClassTable({ data, units, part2, runId = null, battleVersion = 0 }: { d
             <CheckList label="Usable By" columns={2} options={GENDERS} value={genders} onChange={setGenders} />
           </FilterMenu>
           <button type="button" className="btn small class-compare-open" onClick={openCompare} title="The ticked classes side by side, all three stat views at once">
-            <Icon name={CONCEPT_ICON.classes} /> Compare{picks.length ? ` (${picks.length})` : ""}
+            <Icon name={CONCEPT_ICON.compare} /> Compare{picks.length ? ` (${picks.length})` : ""}
           </button>
         </div>
         <div className="table-wrap">
