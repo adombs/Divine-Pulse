@@ -20,6 +20,15 @@ test("a rule needs a name, fits the limits and isn't there twice", () => {
   assert.equal(ruleError(r("My own rule", "Anything goes"), [r("No Divine Pulse")]), null);
 });
 
+test("names in any alphabet are told apart", () => {
+  const names = ["リセット禁止", "再行動なし", "Без сброса", "Règle à", "Règle é", "!!!", "???"];
+  assert.deepEqual(sanitizeRules(names.map((n) => r(n))).map((x) => x.name), names);
+  assert.equal(ruleError(r("без  СБРОСА!"), [r("Без сброса")]), "This run already has that rule.");
+  assert.equal(ruleError(r("Règle e\u0301"), [r("Règle é")]), "This run already has that rule.");
+  assert.equal(ruleError(r("!!!"), [r("!!!")]), "This run already has that rule.");
+  assert.equal(ruleCheckId(r("Lord Can’t Fall")), "lord-fall");
+});
+
 test("adding keeps order, cleans, and refuses duplicates and overflow", () => {
   let rules = addRule([], r(" Maddening ", " Hard "));
   rules = addRule(rules, r("Classic mode"));

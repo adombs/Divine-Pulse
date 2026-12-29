@@ -92,7 +92,7 @@
 - The Chronicle can be saved as a tall picture with Save image…, headed with the run's name, to share at the end of a run.
 - Deleting a run on the Runs page shows Undo, which brings the run back with its roster and battles, still in use if it was.
 - Editing a rule in a run's ruleset shows Undo, which puts the rule's old name and description back.
-- A run's ruleset keeps every change: moving or removing a rule while another is open for editing no longer saves the edit over the wrong rule, and rules added quickly one after another all stay.
+- A run's ruleset keeps every change: moving or removing a rule while another is open for editing no longer saves the edit over the wrong rule, and rules added quickly one after another all stay. Rules named in Japanese, Russian or another alphabet no longer count as the same rule.
 - The outlook says the battle is lost when Byleth or a house leader is down at 0 HP and still on the map; it could read 99%. One who is an adjutant no longer counts as out.
 - Clear Filters, on every page with a Filters panel, shows Undo, which puts back the filters you had set.
 - A run's ruleset on the Runs page checks itself against the run's recorded battles: No Divine Pulse, No auxiliary battles, No battalions, Low man, Lord can't fall and Nuzlocke (fallen units fighting again) show Kept, or the battles that broke them. Other rules show Not checked.
