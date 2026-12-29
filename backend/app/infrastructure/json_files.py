@@ -9,6 +9,8 @@ import tempfile
 from collections.abc import Callable
 from pathlib import Path
 
+from ..system.files import when_free
+
 log = logging.getLogger(__name__)
 _warned: set[Path] = set()
 _damaged: set[Path] = set()
@@ -39,7 +41,8 @@ def take_notices() -> list[str]:
 def read_with_backup[T](path: Path, decode: Callable[[str], T]) -> T:
     """Decode a save, recovering from its last good backup when necessary."""
     try:
-        return decode(path.read_text(encoding="utf-8"))
+        # A file that is only busy isn't damaged: its backup is older.
+        return decode(when_free(lambda: path.read_text(encoding="utf-8")))
     except (OSError, ValueError, TypeError) as error:
         _damaged.add(path)
         backup = path.with_suffix(path.suffix + ".bak")
@@ -85,7 +88,7 @@ def atomic_write_bytes(path: Path, contents: bytes, *, backup: bool = False) -> 
     backup = path.with_suffix(path.suffix + ".bak")
     if path.exists() and path not in _damaged:
         try:
-            previous = path.read_bytes()
+            previous = when_free(path.read_bytes)
             json.loads(previous)
         except (OSError, ValueError):
             pass  # Never replace a good backup with damaged data.
@@ -109,6 +112,6 @@ def _replace_bytes(path: Path, contents: bytes) -> None:
             Path(name).unlink(missing_ok=True)
             raise
     try:
-        os.replace(name, path)
+        when_free(lambda: os.replace(name, path))
     finally:
         Path(name).unlink(missing_ok=True)
