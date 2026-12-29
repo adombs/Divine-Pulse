@@ -5,7 +5,7 @@
  */
 import { CONCEPT_ICON } from "../icons/concepts";
 import "./compare-units.css";
-import { Fragment, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import type { Unit, ValueKey } from "../api";
 import { openRosterWindow, useRosterWindow } from "../useRosterWindow";
 import { useRunBattles } from "../runBattles";
@@ -19,9 +19,9 @@ import { useNav } from "../nav";
 import { fmtScore } from "../score";
 import { Icon, IconButton } from "./Icon";
 import { BattlesReadError } from "./BattlesReadError";
-import { ClassLink, UnitLink } from "./Links";
+import { ClassLink } from "./Links";
 import { Modal } from "./Modal";
-import { Portrait } from "./ui";
+import { GroupRow, UnitCell, WindowTable } from "./rosterWindowParts";
 
 interface Props {
   /** The Roster's units in its order (the window lists them in that order). */
@@ -116,79 +116,60 @@ export function CompareUnitsWindow({ units, runId, current, part2, valuesOf, ebs
   }, [picked, lookup, ref, ran, valuesOf, ebstOf, fmtEbst]);
 
   const others = units.filter((u) => !picks.includes(u.key));
-  const full = picks.length >= MAX_COMPARED;
+  // Always room for four: a place nobody fills asks for a unit, so the figures don't move as units come and go.
+  const free = Array.from({ length: MAX_COMPARED - picked.length }, (_, i) => i);
 
   return (
-    <Modal
-      open
-      onClose={onClose}
-      title="Compare units"
-      icon={<Icon name={CONCEPT_ICON.compare} />}
-      wide
-      className="compare-units"
-      actions={
-        <label className="compare-units-add">
-          <span>Add a unit</span>
-          <select
-            value=""
-            disabled={full || !others.length}
-            title={full ? `At most ${MAX_COMPARED} units at once` : undefined}
-            onChange={(e) => e.target.value && setPicks(togglePick(picks, e.target.value))}
-          >
-            <option value="">{full ? `${MAX_COMPARED} units at most` : "Choose…"}</option>
-            {others.map((u) => <option key={u.key} value={u.key}>{u.name}{u.class_name ? ` (${u.class_name})` : ""}</option>)}
-          </select>
-        </label>
-      }
-    >
-      {picked.length < MIN_COMPARED && <p className="muted" role="status">Add {picked.length ? "another unit" : "two units"} to compare.</p>}
-      <div className="table-wrap">
-        <table className="compare-units-table" style={{ ["--compared" as string]: picked.length }}>
-          <thead>
-            <tr>
-              <th className="left" scope="col"><span className="sr-only">Figure</span></th>
-              {picked.map((u) => (
-                <th key={u.key} scope="col" className="compare-units-who">
-                  <div className="compare-units-face">
-                    <Portrait unit={u} part2={part2} size={40} />
-                    <IconButton icon={CONCEPT_ICON.close} label={`Stop comparing ${u.name}`} onClick={() => setPicks(togglePick(picks, u.key))} />
-                  </div>
-                  <b><UnitLink unitKey={u.key} name={u.name} /></b>
-                  {u.class_name && <span className="muted small"><ClassLink name={u.class_name} /></span>}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {sections.map((section) => (
-              <Fragment key={section.id}>
-                <tr className="compare-units-section">
-                  <th colSpan={picked.length + 1} scope="rowgroup">
-                    {section.title}
-                    {section.id === "stats" && <span className="muted small"> · {valuesLabel}{lensName ? `, eBST as ${lensName}` : ""}</span>}
-                    {section.id === "run" && read.state === "loading" && <span className="muted small"> · reading the run's battles…</span>}
-                    {section.id === "run" && read.state === "error" && <BattlesReadError onRetry={read.retry} />}
-                  </th>
-                </tr>
-                {section.rows.map((row) => (
-                  <tr key={row.id}>
-                    <th scope="row" className="left" title={row.title}>{row.label}</th>
-                    {row.cells.map((cell, i) => {
-                      const shown = cell.value === null ? "—" : cell.text ?? (section.id === "run" && row.id === "score" ? fmtScore(cell.value) : String(cell.value));
-                      return (
-                        <td key={picked[i].key} className={`num${row.best[i] ? " best" : ""}`} title={cell.title}>
-                          {shown}
-                          {row.best[i] && <span className="sr-only"> (best)</span>}
-                        </td>
-                      );
-                    })}
-                  </tr>
-                ))}
-              </Fragment>
+    <Modal open onClose={onClose} title="Compare units" wide className="compare-units">
+      {read.state === "error" && <BattlesReadError onRetry={read.retry} />}
+      <WindowTable className="compare-units-table" label="Compare units">
+        <thead>
+          <tr>
+            <th className="left" scope="col"><span className="sr-only">Figure</span></th>
+            {picked.map((u) => (
+              <th key={u.key} scope="col" className="left">
+                <span className="compare-units-who">
+                  <UnitCell unit={u} part2={part2} sub={u.class_name && <ClassLink name={u.class_name} />} />
+                  <button type="button" className="icon-btn" aria-label={`Stop comparing ${u.name}`} title={`Stop comparing ${u.name}`} onClick={() => setPicks(togglePick(picks, u.key))}><Icon name={CONCEPT_ICON.close} /></button>
+                </span>
+              </th>
+            ))}
+            {free.map((i) => (
+              <th key={`free-${i}`} scope="col" className="left">
+                {i === 0 && others.length > 0 && (
+                  <select aria-label="Add a unit" value="" onChange={(e) => e.target.value && setPicks(togglePick(picks, e.target.value))}>
+                    <option value="">Add a unit…</option>
+                    {others.map((u) => <option key={u.key} value={u.key}>{u.name}{u.class_name ? ` (${u.class_name})` : ""}</option>)}
+                  </select>
+                )}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        {sections.map((section) => (
+          <tbody key={section.id}>
+            <GroupRow columns={MAX_COMPARED + 1}>
+              {section.title}
+              {section.id === "stats" && <span className="compare-units-as">{valuesLabel}{lensName ? `, eBST as ${lensName}` : ""}</span>}
+            </GroupRow>
+            {section.rows.map((row) => (
+              <tr key={row.id}>
+                <th scope="row" className="left" title={row.title}>{row.label}</th>
+                {row.cells.map((cell, i) => {
+                  const shown = cell.value === null ? (section.id === "run" && read.state === "loading" ? "…" : "—") : cell.text ?? (row.id === "score" ? fmtScore(cell.value) : cell.value.toLocaleString());
+                  return (
+                    <td key={picked[i].key} className={`num${row.best[i] ? " best" : ""}`} title={cell.title}>
+                      {shown}
+                      {row.best[i] && <span className="sr-only"> (best)</span>}
+                    </td>
+                  );
+                })}
+                {free.length > 0 && <td colSpan={free.length} className="compare-units-free" />}
+              </tr>
             ))}
           </tbody>
-        </table>
-      </div>
+        ))}
+      </WindowTable>
     </Modal>
   );
 }

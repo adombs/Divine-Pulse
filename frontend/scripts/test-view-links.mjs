@@ -31,6 +31,8 @@ test("the Roster's windows and Compare runs link the names they show", async (t)
         }
         // Server rendering reads the spoiler choices made in the test (the app's server snapshot is always "hidden").
         if (id.endsWith("/src/spoilers.ts")) return source.replace("() => HIDDEN)", "snapshot)");
+        // The run's battles are read (there are none), or still being read when a test says so.
+        if (id.endsWith("/src/runBattles.ts")) return `export const useRunBattles = () => ({ state: globalThis.battlesLoading ? "loading" : "ready", battles: [], retry() {} });`;
         // The window's frame portals into the page; here it just draws its contents.
         if (id.endsWith("/components/Modal.tsx")) {
           return `import { createElement as h } from "react";
@@ -50,9 +52,10 @@ export function Modal(p) { return h("div", null, p.actions, p.children, p.footer
     await t.test("Armory links weapons and items it knows", async () => {
       const { ArmoryWindow } = await server.ssrLoadModule("/src/components/Armory.tsx");
       const units = [unit("lysithea", "Lysithea", { inventory: [{ name: "Iron Sword", uses: 40, full: 40 }, { name: "Odd Trinket", uses: 1, full: 1 }] })];
-      const html = render(h(ArmoryWindow, { units, onOpen: noop, onClose: noop }));
-      assert.deepEqual(links(html), ["Iron Sword"]);
+      const html = render(h(ArmoryWindow, { units, part2: false, onClose: noop }));
+      assert.deepEqual(links(html).sort(), ["Iron Sword", "Lysithea", "Lysithea"]);
       assert.match(html, /title="Look up Iron Sword in Weapons"/);
+      assert.match(html, /title="Open Lysithea on the Roster"/);
       assert.match(html, /Odd Trinket/);
     });
 
@@ -65,8 +68,8 @@ export function Modal(p) { return h("div", null, p.actions, p.children, p.footer
       const html = render(h(FallenWindow, { units, runId: "r", part2: false, battleVersion: 0, onClose: noop }));
       assert.deepEqual(links(html), ["Raphael", "Lorenz", "Ignatz"]);
       assert.match(html, /title="Open Raphael on the Roster"/);
-      assert.match(textOf(html), /Gronder Field, turn 3, to Lorenz/);
-      assert.match(textOf(html), /Gronder Field, turn 4, to Archer 4/);
+      assert.match(textOf(html), /Gronder Field3Lorenz/);
+      assert.match(textOf(html), /Gronder Field4Archer 4/);
     });
 
     await t.test("Recruitment links army units to the Roster and others to the Archive", async () => {
@@ -84,20 +87,33 @@ export function Modal(p) { return h("div", null, p.actions, p.children, p.footer
       const props = { units, runId: "r", route: null, part2: false, battleVersion: 0, onClose: noop };
       setSpoiler("recruitment", false);
       const hidden = render(h(RecruitmentWindow, props));
-      assert.match(hidden, /aria-label="Show route spoilers"/);
-      assert.match(textOf(hidden), /Who can still join is hidden by your spoiler settings/);
-      assert.doesNotMatch(textOf(hidden), /Recruitable|Depends on route|Not on this route/);
-      assert.match(hidden, /class="recruit"/);
+      assert.match(hidden, /aria-label="Show who can still join"/);
+      assert.doesNotMatch(textOf(hidden), /Recruitable|Until Chapter|Depends on route|Not on this route/);
+      assert.match(hidden, /class="who recruit"/);
       assert.ok(links(hidden).includes("Lorenz"));
       setSpoiler("recruitment", true);
       try {
         const shown = render(h(RecruitmentWindow, props));
-        assert.match(shown, /aria-label="Hide route spoilers"/);
-        assert.match(textOf(shown), /Recruitable|Depends on route|Your house/);
-        assert.match(shown, /class="recruit (own-house|recruitable|depends|lost)"/);
+        assert.match(shown, /aria-label="Hide who can still join"/);
+        assert.match(textOf(shown), /Until Chapter 12/);
+        assert.match(shown, /class="who recruit (own-house|recruitable|depends|lost)"/);
+        // Too late comes from the battles: no status is claimed before they are read.
+        globalThis.battlesLoading = true;
+        assert.doesNotMatch(textOf(render(h(RecruitmentWindow, props))), /Recruitable|Until Chapter|Too late/);
       } finally {
+        globalThis.battlesLoading = false;
         setSpoiler("recruitment", false);
       }
+    });
+
+    await t.test("Export Team's statistics put each figure under its own heading", async () => {
+      const { StatsTable } = await server.ssrLoadModule("/src/components/TeamExport.tsx");
+      // As History's Character Stats keep them: the Score, then Battles to Tiles.
+      const row = { id: "lysithea", name: "Lysithea", note: "", live: false, values: { combat: [68, 9, 51, 11, 612, 238, 7, 144, 95], growth: [1, 2, 3, 4, 5], records: [] } };
+      const html = render(h(StatsTable, { units: [unit("lysithea", "Lysithea", { score: 68 })], rows: [row], totals: [], part2: false, face: "portrait", columns: ["score", "combat:0", "combat:1", "combat:7", "growth:0"] }));
+      const cells = (part) => [...html.split(part)[1].matchAll(/<t[dh][^>]*>(.*?)<\/t[dh]>/g)].map((m) => textOf(m[1])).slice(1, 6);
+      assert.deepEqual(cells("<tbody>"), ["68", "9", "51", "95", "1"]);
+      assert.deepEqual(cells("<tfoot>"), ["68", "9", "51", "95", "1"]);
     });
 
     await t.test("Compare units links each unit and its class", async () => {
