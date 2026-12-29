@@ -111,34 +111,32 @@ export function PlansTransfer({ mode, runs, toasts, onClose, onBack, runId: init
   const importPlans = async () => {
     if (!run || !chosen.length) return;
     setWorking(true);
-    let done = 0;
+    const saved: PlanTarget[] = [];
     const into = runId;
     const save = (target: PlanTarget, plan: UnitPlan) =>
       target.unitKey ? api.setUnitPlan(into, target.unitKey, plan) : api.setPlan(into, target.key, plan);
+    // Undo gives each character that took one back the plan it had before, or none.
+    const undo = {
+      ttl: 9000,
+      action: {
+        label: "Undo",
+        run: () => {
+          Promise.all(saved.map((target) => save(target, target.previous ?? EMPTY_PLAN))).then(
+            () => toasts.push({ kind: "ok", title: "Put back the plans from before the import" }),
+            (error: Error) => toasts.push({ kind: "error", title: "Couldn't put the plans back", body: error.message }),
+          ).finally(() => forgetSavedPlans(into));
+        },
+      },
+    };
     try {
       for (const target of chosen as PlanTarget[]) {
         await save(target, target.plan);
-        done++;
+        saved.push(target);
       }
-      // Undo gives each character back the plan it had before, or none.
-      const imported = chosen as PlanTarget[];
-      toasts.push({
-        kind: "ok",
-        title: `Imported ${plansWord(done)} into "${run.name}"`,
-        ttl: 9000,
-        action: {
-          label: "Undo",
-          run: () => {
-            Promise.all(imported.map((target) => save(target, target.previous ?? EMPTY_PLAN))).then(
-              () => toasts.push({ kind: "ok", title: "Put back the plans from before the import" }),
-              (error: Error) => toasts.push({ kind: "error", title: "Couldn't put the plans back", body: error.message }),
-            ).finally(() => forgetSavedPlans(into));
-          },
-        },
-      });
+      toasts.push({ kind: "ok", title: `Imported ${plansWord(saved.length)} into "${run.name}"`, ...undo });
       onClose();
     } catch (error) {
-      toasts.push({ kind: "error", title: done ? `Imported ${plansWord(done)} of ${chosen.length}` : "Couldn't import plans", body: (error as Error).message });
+      toasts.push({ kind: "error", title: saved.length ? `Imported ${plansWord(saved.length)} of ${chosen.length}` : "Couldn't import plans", body: (error as Error).message, ...(saved.length ? undo : {}) });
     } finally {
       forgetSavedPlans(runId);
       setWorking(false);

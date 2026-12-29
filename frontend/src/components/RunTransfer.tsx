@@ -105,7 +105,7 @@ export function RunTransfer({ mode, runs, toasts, onClose, kind: initialKind = n
         const incoming = readRulesetFile(payload);
         const current = (await api.ruleset(runId)).rules;
         if (current.length) setPendingRules({ incoming, current });
-        else await saveRules(incoming);
+        else await saveRules(incoming, []);
       } else {
         const result = await api.importBattles(runId, payload);
         const target = runId;
@@ -133,7 +133,7 @@ export function RunTransfer({ mode, runs, toasts, onClose, kind: initialKind = n
     finally { setWorking(false); if (file.current) file.current.value = ""; }
   };
   // `previous` is the ruleset the import changed: Undo saves it back, rules in their order.
-  const saveRules = async (rules: Rule[], previous?: Rule[]) => {
+  const saveRules = async (rules: Rule[], previous: Rule[]) => {
     const target = runId;
     const saved = await api.setRuleset(target, rules);
     const run = runs.find((r) => r.id === target);
@@ -141,18 +141,16 @@ export function RunTransfer({ mode, runs, toasts, onClose, kind: initialKind = n
     toasts.push({
       kind: "ok",
       title: `${run ? `"${run.name}" has` : "The run has"} ${saved.rules.length} rule${saved.rules.length === 1 ? "" : "s"}`,
-      ...(previous ? {
-        ttl: 9000,
-        action: {
-          label: "Undo",
-          run: () => {
-            api.setRuleset(target, previous).then(
-              () => toasts.push({ kind: "ok", title: `Gave ${name} back its ${previous.length} rule${previous.length === 1 ? "" : "s"}` }),
-              (error: Error) => toasts.push({ kind: "error", title: `Couldn't give ${name} back its rules`, body: error.message }),
-            );
-          },
+      ttl: 9000,
+      action: {
+        label: "Undo",
+        run: () => {
+          api.setRuleset(target, previous).then(
+            () => toasts.push({ kind: "ok", title: previous.length ? `Gave ${name} back its ${previous.length} rule${previous.length === 1 ? "" : "s"}` : `Took the imported rules out of ${name}` }),
+            (error: Error) => toasts.push({ kind: "error", title: previous.length ? `Couldn't give ${name} back its rules` : `Couldn't take the imported rules out of ${name}`, body: error.message }),
+          );
         },
-      } : {}),
+      },
     });
     onClose();
   };
