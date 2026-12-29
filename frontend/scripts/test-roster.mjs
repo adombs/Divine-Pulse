@@ -1,5 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { carriersByName, leadersByBattalion } from "../src/archiveRun.ts";
+import { canLead } from "../src/reference/battalionAuthority.ts";
 import { livingUnits, onRoster, rosterUnits } from "../src/roster.ts";
 import { readHiddenColumns, readRosterView } from "../src/rosterView.ts";
 import { computeEbst, DEFAULT_CONFIG, fmtEbst } from "../src/ebst.ts";
@@ -83,4 +85,12 @@ test("what looks ahead leaves out the fallen and those who left", () => {
   const units = [{ key: "alive", in_army: true }, { key: "fell", in_army: true, on_roster: true, death: { manual: true } }, { key: "left", in_army: false }];
   assert.deepEqual(rosterUnits(units).map((u) => u.key), ["alive", "fell"]);
   assert.deepEqual(livingUnits(units).map((u) => u.key), ["alive"]);
+});
+
+test("the Archive's This run names only who is in the army and alive", () => {
+  const unit = (name, more) => ({ key: name, name, in_army: true, battalion: "Knights", skills: { authority: { rank: "B" } }, inventory: [{ name: "Iron Sword", kind: "weapon", uses: 9, full: 40 }], ...more });
+  const units = [unit("Here"), unit("Fell", { death: { manual: true } }), unit("Left", { in_army: false })];
+  assert.deepEqual(carriersByName(units).get("Iron Sword").map((c) => c.unit.name), ["Here"]);
+  assert.deepEqual(leadersByBattalion(units).get("Knights").map((u) => u.name), ["Here"]);
+  assert.deepEqual(canLead(units, "C").map((u) => u.name), ["Here"]);
 });

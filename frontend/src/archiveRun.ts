@@ -1,10 +1,11 @@
 /**
  * What the run has of the Archive's general entries: who carries each weapon or item, and who leads each battalion.
- * Only living units, as the game was last read (the convoy isn't read). Pure, so it is tested on its own
+ * Only living units still in the army, as the game was last read (the convoy isn't read). Pure, so it is tested on its own
  * (scripts/test-archive-run.mjs); the Archive's Weapons, Items and Battalions tabs show it.
  */
 import type { Unit } from "./api";
 import { rankIndex, reaches } from "./planner.ts";
+import { livingUnits } from "./roster.ts";
 import type { Ranked, SkillKey } from "./reference/types";
 
 export interface RunCarrier {
@@ -14,12 +15,10 @@ export interface RunCarrier {
   full: number | null;
 }
 
-const alive = (u: Unit) => !u.death;
-
 /** Each weapon, item or piece of equipment the run's living units carry, by name, with its carriers by name. */
 export function carriersByName(units: readonly Unit[]): Map<string, RunCarrier[]> {
   const out = new Map<string, RunCarrier[]>();
-  for (const unit of units.filter(alive)) {
+  for (const unit of livingUnits(units)) {
     for (const i of unit.inventory ?? []) {
       if (i.kind === "spell" || i.kind === "other") continue;
       out.set(i.name, [...(out.get(i.name) ?? []), { unit, uses: i.uses, full: i.full }]);
@@ -32,7 +31,7 @@ export function carriersByName(units: readonly Unit[]): Map<string, RunCarrier[]
 /** Each battalion a living unit of the run leads, by name, with its leaders by name. */
 export function leadersByBattalion(units: readonly Unit[]): Map<string, Unit[]> {
   const out = new Map<string, Unit[]>();
-  for (const unit of units.filter(alive)) {
+  for (const unit of livingUnits(units)) {
     if (unit.battalion) out.set(unit.battalion, [...(out.get(unit.battalion) ?? []), unit]);
   }
   for (const list of out.values()) list.sort((a, b) => a.name.localeCompare(b.name));
@@ -70,7 +69,7 @@ export function unitLearned(unit: Unit, kind: LearnedKind, tidy: (name: string) 
 export function learnersByName(units: readonly Unit[], kind: LearnedKind, tidy: (name: string) => string = (s) => s): Map<string, Unit[]> {
   const out = new Map<string, Unit[]>();
   const read = (u: Unit) => (kind === "art" ? u.learned_arts !== undefined : kind === "ability" ? u.learned_abilities !== undefined : u.inventory !== undefined);
-  for (const unit of units.filter(alive).filter(read)) {
+  for (const unit of livingUnits(units).filter(read)) {
     for (const name of unitLearned(unit, kind, tidy)) out.set(name, [...(out.get(name) ?? []), unit]);
   }
   for (const list of out.values()) list.sort((a, b) => a.name.localeCompare(b.name));

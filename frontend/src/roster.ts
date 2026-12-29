@@ -17,7 +17,7 @@ export function rosterUnits<T extends RosterFields>(units: T[]): T[] {
   return units.filter(onRoster);
 }
 
-/** The units on the Roster who can still fight: what looks ahead (Team plan) leaves the fallen out. */
-export function livingUnits<T extends RosterFields>(units: T[]): T[] {
+/** The units on the Roster who can still fight: what looks ahead (Team plan) or says who has something now (the Archive) uses this. */
+export function livingUnits<T extends RosterFields>(units: readonly T[]): T[] {
   return units.filter((u) => onRoster(u) && !u.death);
 }

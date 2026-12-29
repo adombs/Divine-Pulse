@@ -4,6 +4,7 @@
  * Battalions tab shows it.
  */
 import type { Unit } from "../api";
+import { livingUnits } from "../roster.ts";
 import { WEAPON_RANKS } from "./weaponRanks.ts";
 
 export const BATTALION_RANKS = ["E", "D", "C", "B", "A"] as const;
@@ -28,7 +29,7 @@ export const authorityOrder = (rank: string | undefined) => {
 export function canLead(units: readonly Unit[], authority: string | undefined): Unit[] {
   const needed = rankAt(authority);
   if (needed < 0) return [];
-  return units
-    .filter((u) => !u.death && rankAt(u.skills?.authority?.rank) >= needed)
+  return livingUnits(units)
+    .filter((u) => rankAt(u.skills?.authority?.rank) >= needed)
     .sort((a, b) => a.name.localeCompare(b.name));
 }
