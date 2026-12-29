@@ -52,7 +52,16 @@ export function keepChoice(key: string, value: unknown): void {
 }
 
 /** What shows each kept choice now, so an Undo that comes after its page was left and opened again still reaches it. */
-const shown = new Map<string, Set<(next: never) => void>>();
+const shown = new Map<string, Set<(next: unknown) => void>>();
+/** Calls `show` with each value chosen for `key` from now on; returns how to stop. */
+export function watchKept(key: string, show: (next: unknown) => void): () => void {
+  const watching = shown.get(key) ?? new Set();
+  shown.set(key, watching.add(show));
+  return () => { watching.delete(show); };
+}
+export function tellKept(key: string, next: unknown): void {
+  shown.get(key)?.forEach((show) => show(next));
+}
 
 /**
  * State kept under `key`: `read` turns the stored text into a value (see readKeptList, readKeptOne). With `fresh`
@@ -60,14 +69,10 @@ const shown = new Map<string, Set<(next: never) => void>>();
  */
 export function useKept<T>(key: string, read: (raw: string | null) => T, fresh = false): [T, (next: T) => void] {
   const [value, setValue] = useState<T>(() => read(fresh ? null : storedRaw(key)));
-  useEffect(() => {
-    const setters = shown.get(key) ?? new Set();
-    shown.set(key, setters.add(setValue));
-    return () => { setters.delete(setValue); };
-  }, [key]);
+  useEffect(() => watchKept(key, (next) => setValue(() => next as T)), [key]);
   const set = (next: T) => {
     setValue(() => next);
-    shown.get(key)?.forEach((show) => show(next as never));
+    tellKept(key, next);
     keepChoice(key, next);
   };
   return [value, set];
