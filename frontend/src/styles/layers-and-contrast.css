@@ -57,6 +57,15 @@
   .map-heat .heat-l3 { fill-opacity: 0.5; }
   .map-heat .heat-l4 { fill-opacity: 0.65; }
   .map-heat .heat-l5 { fill-opacity: 0.8; }
+  /* The legend's steps and the HP bars say something only by their fills too. */
+  .heat-legend { forced-color-adjust: none; }
+  .heat-swatch.heat-swatch { background: color-mix(in srgb, Highlight var(--share), #0d0c11); }
+  .heat-swatch.heat-l1 { --share: 20%; }
+  .heat-swatch.heat-l2 { --share: 35%; }
+  .heat-swatch.heat-l3 { --share: 50%; }
+  .heat-swatch.heat-l4 { --share: 65%; }
+  .heat-swatch.heat-l5 { --share: 80%; }
+  .hp-bar .meter { forced-color-adjust: none; box-shadow: 0 0 0 1px CanvasText; }
   .map-danger.all rect { fill: Mark; fill-opacity: 0.45; }
   .map-danger.marked rect { fill: Mark; fill-opacity: 0.75; stroke: CanvasText; stroke-width: 1px; stroke-dasharray: 2 2; vector-effect: non-scaling-stroke; }
 }

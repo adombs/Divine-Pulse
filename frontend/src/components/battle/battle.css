@@ -103,6 +103,14 @@
 @media (max-width: 1250px) {
   .battle-page .more-stats { height: 100%; min-height: 0; }
   .battle-page .overview { grid-template-rows: min(38vh, 22rem) auto auto; }
+  /* The heatmap's options go straight under the map, on one line, rather than below the units. */
+  .battle-page .overview:has(> .overview-units > .heat-bar) { grid-template-areas: "map map" "heat heat" "units log" "cards cards"; grid-template-rows: min(38vh, 22rem) auto auto auto; }
+  .battle-page .overview:has(> .overview-units > .heat-bar) > .overview-units { display: contents; }
+  .battle-page .overview:has(> .overview-units > .heat-bar) .overview-units-list { grid-area: units; }
+  .overview .heat-bar { grid-area: heat; display: flex; flex-wrap: nowrap; padding: 0; border-top: 0; }
+  .overview .heat-bar > .segmented, .overview .heat-bar > .heat-field { flex: none; }
+  .overview .heat-bar > select { width: auto; flex: 0 1 9rem; }
+  .overview .heat-bar > .heat-legend { margin-left: auto; }
   /* The map is short here: the open legend scrolls inside it instead of running off its bottom edge. */
   .battle-page .overview .map-key-panel .map-legends { max-height: calc(min(38vh, 22rem) - 9rem); }
 }

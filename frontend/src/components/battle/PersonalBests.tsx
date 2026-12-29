@@ -40,7 +40,8 @@ export function PersonalBestChip({ battle }: { battle: Battle }) {
   const standing = useMemo(() => (records ? clearStanding(records, battle) : null), [records, battle]);
   if (!standing?.bestTurns || !standing.bestTime) return null;
   const best = `Best of your other clears: ${turns(standing.bestTurns.turn)} (${where(standing.bestTurns)}); fastest ${clock(standing.bestTime.seconds)} (${where(standing.bestTime)})`;
-  if (standing.recordTurns || standing.recordTime) {
+  // A battle still being fought hasn't beaten anything yet: it shows the clear to beat.
+  if (!battle.active && (standing.recordTurns || standing.recordTime)) {
     const what = standing.recordTurns && standing.recordTime ? "Fewest turns and fastest clear" : standing.recordTurns ? "Fewest turns" : "Fastest clear";
     return <StatusChip tone="good" title={best}>{what}</StatusChip>;
   }

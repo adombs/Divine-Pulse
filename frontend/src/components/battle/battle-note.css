@@ -13,9 +13,9 @@
   .battle-page > .page-header > .page-status { min-width: 0; }
   .battle-page .battle-meta { display: flex; flex-wrap: nowrap; min-width: 0; white-space: nowrap; }
   .battle-page .battle-meta > * { flex: none; }
-  .battle-page .battle-meta > .status-chip:not(:first-child) { flex: 0 2 auto; display: block; min-width: 3rem; overflow: hidden; text-overflow: ellipsis; }
-  .battle-page .battle-meta > .battle-place { flex: 0 1 auto; min-width: 4rem; overflow: hidden; text-overflow: ellipsis; }
-  .battle-page .battle-meta > .battle-note { flex: 0 100 auto; }
+  .battle-page .battle-meta > .status-chip:not(:first-child) { flex: 0 1 auto; display: block; min-width: 3rem; overflow: hidden; text-overflow: ellipsis; }
+  .battle-page .battle-meta > .battle-place { flex: 0 20 auto; min-width: 4rem; overflow: hidden; text-overflow: ellipsis; }
+  .battle-page .battle-meta > .battle-note { flex: 0 2000 auto; }
 }
 .chronicle-note { margin: 0.25rem 0 0; font-size: 0.9rem; }
 .bc-note { margin: 0; font-size: 0.8rem; font-style: italic; color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
