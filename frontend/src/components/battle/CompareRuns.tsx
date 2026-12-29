@@ -64,7 +64,7 @@ export function CompareRuns({ runs, initial, onClose }: Props) {
   const others = (tag ? runsWithTag(runs, tag) : runs).filter((r) => !picked.includes(r.id));
   const full = picked.length >= MAX_COMPARED;
 
-  return <Modal open onClose={onClose} title="Compare runs" icon={<Icon name={CONCEPT_ICON.runs} />} wide className="run-stats-popup compare-runs-popup"
+  return <Modal open onClose={onClose} title="Compare runs" icon={<Icon name={CONCEPT_ICON.compare} />} wide className="run-stats-popup compare-runs-popup"
     actions={<span className="compare-runs-picker">
       {tags.length > 0 && <label>Tag
         <select value={tag ?? ""} onChange={(e) => setTag(e.target.value || null)}>
@@ -80,7 +80,7 @@ export function CompareRuns({ runs, initial, onClose }: Props) {
     {failed.length ? <div className="run-stats-state" role="alert"><Icon name={CONCEPT_ICON.warning} /><h3>Couldn't load the battles of {failed.map((r) => r.name).join(", ")}</h3>
       <span className="compare-runs-failed"><button type="button" className="btn primary" onClick={retryFailed}>Try again</button>
         <button type="button" className="btn" onClick={() => setPicked(picked.filter((id) => !failed.some((r) => r.id === id)))}>Leave out</button></span></div>
-      : !chosen.length ? <div className="run-stats-state" role="status"><Icon name={CONCEPT_ICON.runs} /><h3>Add runs to compare</h3></div>
+      : !chosen.length ? <div className="run-stats-state" role="status"><Icon name={CONCEPT_ICON.compare} /><h3>Add runs to compare</h3></div>
       : !table ? <div className="run-stats-loading" role="status" aria-busy="true"><span>Loading runs…</span></div>
       : <Result runs={table.runs} comparison={table.comparison} onRemove={toggle} />}
   </Modal>;

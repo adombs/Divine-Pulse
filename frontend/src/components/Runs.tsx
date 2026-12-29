@@ -97,7 +97,7 @@ export function Runs({ runs, activeRunId, onActivate, toasts, battleVersion }: P
       <PageHeader
         title="Runs"
         status={active && <span>Active: {active.name}</span>}
-        actions={runs.length >= 2 && <button type="button" className="btn small" onClick={() => setComparing(true)}><Icon name={CONCEPT_ICON.runs} /> Compare runs</button>}
+        actions={runs.length >= 2 && <button type="button" className="btn small" onClick={() => setComparing(true)}><Icon name={CONCEPT_ICON.compare} /> Compare runs</button>}
       />
       {comparing && <CompareRuns runs={runs} initial={current?.id ?? null} onClose={() => setComparing(false)} />}
       <MasterDetail

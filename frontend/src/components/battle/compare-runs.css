@@ -6,7 +6,7 @@
 .compare-table th, .compare-table td { padding: 0.32rem 0.4rem; }
 .compare-table th:first-child { width: 17rem; min-width: 11rem; padding-inline: 0.65rem; }
 .compare-table .compare-run-start { border-left: 1px solid var(--line); }
-.compare-table thead th { padding: 0.45rem 0.65rem; }
+.compare-runs-popup .run-stats-table.compare-table thead th { height: auto; padding: 0.45rem 0.65rem; }
 .compare-run-head { display: flex; align-items: center; justify-content: center; gap: 0.4rem; color: var(--ink); font: 600 1.05rem/1.2 var(--display); white-space: normal; overflow-wrap: anywhere; }
 .compare-run-head .icon-only { width: 1.5rem; height: 1.5rem; min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; font-size: 0.8rem; color: var(--ink-soft); }
 .compare-run-head .icon-only:hover { color: var(--ink); }
