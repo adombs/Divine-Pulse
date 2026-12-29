@@ -50,7 +50,7 @@
   .map-piece.pickable:hover .map-hit, .map-piece:focus-visible .map-hit { stroke: Highlight; stroke-width: 2.5px; }
   /* What is picked in a row of buttons, tabs or results: filled in the theme's Highlight, or framed where the row
      holds pictures and several lines. */
-  .segmented button.on, .sub-tabs button.on, .bar-btn.active, .quick-search-results li[aria-selected="true"] {
+  .segmented button.on, .type-buttons .segmented button.on, .sub-tabs button.on, .bar-btn.active, .quick-search-results li[aria-selected="true"] {
     forced-color-adjust: none; background: Highlight; color: HighlightText;
   }
   .sub-tabs button.on::before { background: HighlightText; border-color: HighlightText; }
@@ -65,8 +65,8 @@
   .meter, .stat-bar, .storage-bar { outline: 1px solid CanvasText; }
   .meter > span, .stat-bar > span, .storage-bar > span { forced-color-adjust: none; background: Highlight; }
   .game-icon.weapon, .skill-icon-mask { forced-color-adjust: none; background-color: CanvasText; }
-  /* Which army someone is in is said by these dots' colours only. */
-  .who-link::before, .team-dot { forced-color-adjust: none; }
+  /* Said by these dots' colours only: which army someone is in, the connection, a planned support. */
+  .who-link::before, .team-dot, .dot, .sup-planned-dot, .sup-matrix td.planned::after { forced-color-adjust: none; }
   /* The danger zone and the heat map mean something only by their fills: keep them, in the theme's own colours. */
   .map-heat, .map-danger { forced-color-adjust: none; }
   .map-heat rect { fill: Highlight; }
