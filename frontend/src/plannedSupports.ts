@@ -4,6 +4,7 @@
  * is tested on its own (scripts/test-plan-progress.mjs).
  */
 import type { PlanSupportRank, Unit } from "./api";
+import { livingUnits } from "./roster.ts";
 
 const RANK_ORDER: readonly PlanSupportRank[] = ["C", "B", "A", "A+", "S"];
 
@@ -16,14 +17,15 @@ export interface PlannedPair {
 /** One key per pair of Characters page keys, whichever comes first. */
 export const pairId = (a: string, b: string) => (a < b ? `${a}|${b}` : `${b}|${a}`);
 
-/** Every planned pair; `charKey` gives a unit's Characters page key (portraits.ts `characterKeyOfUnit`). */
+/** Every planned pair of living units still in the army, with no partner who fell; `charKey` gives a unit's Characters page key (portraits.ts `characterKeyOfUnit`). */
 export function plannedPairs(units: readonly Unit[], charKey: (u: Unit) => string | null): Map<string, PlannedPair> {
   const out = new Map<string, PlannedPair>();
-  for (const unit of units) {
+  const fallen = new Set(units.filter((u) => u.death).map(charKey));
+  for (const unit of livingUnits(units)) {
     const me = charKey(unit);
     if (!me) continue;
     for (const s of unit.plan?.supports ?? []) {
-      if (!s.partner || s.partner === me) continue;
+      if (!s.partner || s.partner === me || fallen.has(s.partner)) continue;
       const id = pairId(me, s.partner);
       const had = out.get(id);
       const rank = had && RANK_ORDER.indexOf(had.rank) >= RANK_ORDER.indexOf(s.rank) ? had.rank : s.rank;
