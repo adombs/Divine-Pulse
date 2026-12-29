@@ -90,14 +90,14 @@ def test_a_run_that_cannot_be_written_does_not_hide_the_others(client, monkeypat
     make_run(client, "Azure Moon")
     make_run(client, "Verdant Wind")
     backup = client.get("/api/backup").json()
-    save = client.app_state.runs.save
+    save = client.app_state.store.save
 
     def full(run):
         if run.name.startswith("Azure"):
             raise OSError("disk full")
         save(run)
 
-    monkeypatch.setattr(client.app_state.runs, "save", full)
+    monkeypatch.setattr(client.app_state.store, "save", full)
     result = client.post("/api/backup/restore", json=backup).json()
     assert [r["name"] for r in result["skipped"]] == ["Azure Moon"]
     assert [r["name"] for r in result["added"]] == ["Verdant Wind (restored)"]
@@ -105,8 +105,8 @@ def test_a_run_that_cannot_be_written_does_not_hide_the_others(client, monkeypat
 
 def test_a_restored_dead_unit_still_links_to_the_battle_where_it_fell(client):
     azure = make_run(client, "Azure Moon", battles=2)
-    client.app_state.runs.apply_units(azure, {"dedue": Unit(name="Dedue", death=Death(battle_id=f"{azure}-1", turn=3))})
+    client.app_state.store.apply_units(azure, {"dedue": Unit(name="Dedue", death=Death(battle_id=f"{azure}-1", turn=3))})
     added = client.post("/api/backup/restore", json=client.get("/api/backup").json()).json()["added"][0]["id"]
-    death = client.app_state.runs.get(added).units["dedue"].death
+    death = client.app_state.store.get(added).units["dedue"].death
     fell_in = next(b for b in client.app_state.battles.list(added) if b.id == death.battle_id)
     assert fell_in.started_at.hour == 1 and death.turn == 3

@@ -276,7 +276,7 @@ export function GameSavesSection({ toasts, id, limit, setLimit, invalid, folder,
           </Row>
         )}
       </Group>
-      <Modal open={restoring !== null} onClose={closeRestore} title={restored ? "Saves restored" : "Restore saves?"} className="snap-confirm">
+      <Modal open={restoring !== null} onClose={closeRestore} title={restored?.undone ? "Restore undone" : restored ? "Saves restored" : "Restore saves?"} className="snap-confirm">
         {restoring && !restored && (
           <>
             <dl className="snap-compare">
