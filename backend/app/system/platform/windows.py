@@ -6,6 +6,7 @@ import ctypes
 import logging
 import os
 import re
+import time
 from collections.abc import Mapping
 from pathlib import Path
 from types import ModuleType
@@ -271,6 +272,7 @@ class GameWatch:
     STOP_EVENT = r"Local\DivinePulseGameWatcherStop"
     RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
     RUN_VALUE = "Divine Pulse (Launch with Game)"
+    STARTING_S = 1.0  # how long stop() waits for a starting watcher's event
     # Hidden, and not ended with the process that started it.
     DETACHED = HIDDEN_CONSOLE_FLAGS | 0x00000200  # CREATE_NEW_PROCESS_GROUP
 
@@ -322,11 +324,16 @@ class GameWatch:
         return True
 
     def stop(self) -> None:
+        """Ask the watcher to end. claim() makes the mutex before the event: with only the mutex there, the watcher is
+        just starting (or ending), so look again until the event is there or the mutex is gone."""
         k32 = self._kernel32()
-        handle = k32.OpenEventW(0x0002, False, self.STOP_EVENT)  # EVENT_MODIFY_STATE
-        if handle:
-            k32.SetEvent(handle)
-            k32.CloseHandle(handle)
+        deadline = time.monotonic() + self.STARTING_S
+        while not (handle := k32.OpenEventW(0x0002, False, self.STOP_EVENT)):  # EVENT_MODIFY_STATE
+            if not self.running() or time.monotonic() >= deadline:
+                return
+            time.sleep(0.01)
+        k32.SetEvent(handle)
+        k32.CloseHandle(handle)
 
     def set_autostart(self, command: list[str] | None) -> None:
         import subprocess
