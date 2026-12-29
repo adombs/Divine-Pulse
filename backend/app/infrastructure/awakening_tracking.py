@@ -19,13 +19,14 @@ from ..domain.handlers import apply_unit_stats
 from ..domain.inventory import InventoryItem
 from ..domain.readings import AbilityInfo, UnitStatsReading
 from ..domain.runs import Run
-from ..domain.units import VALUE_KEYS, unit_key
+from ..domain.units import VALUE_KEYS, SkillProgress, unit_key
 from ..events import EventBus
 from ..gamemem.fe3h import GameMemoryError
 from ..gamemem.units import SCREEN_TITLE as MEMORY_TITLE
 from ..storage import NotFound, RunStore
 
 if TYPE_CHECKING:
+    from ..domain.units import WeaponKey
     from ..gamemem.awakening import AwakeningMemory, AwakeningSnapshot, AwakeningUnit
 
 log = logging.getLogger(__name__)
@@ -47,6 +48,13 @@ def army(snapshot: AwakeningSnapshot) -> list[AwakeningUnit]:
     return [unit for unit in snapshot.units if not unit.chapter_only]
 
 
+def weapon_ranks(unit: AwakeningUnit) -> dict[WeaponKey, SkillProgress]:
+    from ..gamemem.awakening import weapon_rank
+
+    ranks = {weapon: weapon_rank(exp) for weapon, exp in unit.weapon_exp.items()}
+    return {weapon: SkillProgress(rank=rank, exp=exp) for weapon, (rank, exp) in ranks.items()}
+
+
 def to_reading(unit: AwakeningUnit) -> UnitStatsReading:
     """One unit as the app stores it. The game has no Charm, and what kind of item an item is isn't known."""
     name = unit.name or unit.pid
@@ -59,6 +67,9 @@ def to_reading(unit: AwakeningUnit) -> UnitStatsReading:
         class_name=unit.class_name or None,
         gender=unit.gender or None,
         game_id=unit.character,
+        level=unit.level,
+        exp=unit.exp,
+        weapon_ranks=weapon_ranks(unit),
         abilities=AbilityInfo(
             equipped=list(unit.skills),
             inventory=[

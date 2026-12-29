@@ -104,6 +104,12 @@ def apply_unit_stats(
         unit.look = reading.look
     if reading.birthday is not None:
         unit.birthday = reading.birthday
+    if reading.level is not None:
+        unit.level = reading.level
+    if reading.exp is not None:
+        unit.exp = reading.exp
+    if reading.weapon_ranks is not None:
+        unit.weapon_ranks = dict(reading.weapon_ranks)
     unit.source = "memory" if reading.game_id is not None else "scan"
     unit.updated_at = now()
 

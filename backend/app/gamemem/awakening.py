@@ -27,6 +27,7 @@ from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 
 from ..domain.games import CITRA_FAMILY, EmulatorProgram
+from ..domain.units import SkillRank, WeaponKey
 from ..system import MEMORY_ACCESS_HELP
 from ..system.memory import AccessDenied, ProcessMemory, open_process, search
 from . import citra
@@ -81,11 +82,11 @@ ITEM_KNOWN, ITEM_NEXT = ("IID_鋼の剣", 3), ("IID_銀の剣", 4)
 SKILL_KNOWN = ("MRSID_力＋２", 2)
 
 STAT_ORDER = ("hp", "str", "mag", "dex", "spd", "lck", "def", "res")
-WEAPONS = ("sword", "lance", "axe", "bow", "tome", "staff")
+WEAPONS: tuple[WeaponKey, ...] = ("sword", "lance", "axe", "bow", "tome", "staff")
 # What the avatar's asset adds and its flaw takes, in the order their numbers 1-8 name the stat.
 ASSET_GAIN = (5, 2, 2, 2, 2, 4, 2, 2)
 FLAW_LOSS = (3, 1, 1, 1, 1, 2, 1, 1)
-RANKS = ((90, "A"), (60, "B"), (35, "C"), (15, "D"), (0, "E"))
+RANKS: tuple[tuple[int, SkillRank], ...] = ((90, "A"), (60, "B"), (35, "C"), (15, "D"), (0, "E"))
 CHAPTER_ONLY = re.compile(r"^PID_[A-Z]\d{3}_")
 GENDERS = {"男": "Male", "女": "Female"}
 
@@ -111,7 +112,7 @@ class AwakeningUnit:
     hp: int  # current
     stats: dict[str, int]  # hp (maximum), str, mag, dex (Skill), spd, lck, def, res, mv
     skills: tuple[str, ...]
-    weapon_exp: dict[str, int]  # only the weapons the class uses
+    weapon_exp: dict[WeaponKey, int]  # only the weapons the class uses
     items: tuple[AwakeningItem, ...]
     x: int
     y: int
@@ -125,8 +126,9 @@ class AwakeningSnapshot:
     enemies: tuple[AwakeningUnit, ...]
 
 
-def weapon_rank(exp: int) -> str:
-    return next((rank for least, rank in RANKS if exp >= least), "E")
+def weapon_rank(exp: int) -> tuple[SkillRank, int]:
+    """The rank a weapon's experience gives, and the experience gained within it."""
+    return next((rank, exp - least) for least, rank in RANKS if exp >= least)
 
 
 class _Stale(Exception):

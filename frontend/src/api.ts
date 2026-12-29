@@ -7,6 +7,10 @@ export const VALUE_KEYS = ["hp", "mv", ...STAT_KEYS] as const;
 export type StatKey = (typeof STAT_KEYS)[number];
 export type ValueKey = (typeof VALUE_KEYS)[number];
 
+/** Fire Emblem Awakening's weapon types, in the game's order. */
+export const WEAPON_KEYS = ["sword", "lance", "axe", "bow", "tome", "staff"] as const;
+export type WeaponKey = (typeof WEAPON_KEYS)[number];
+
 export const LABELS: Record<ValueKey, string> = {
   hp: "HP", mv: "Mv", str: "Str", mag: "Mag", dex: "Dex", spd: "Spd",
   lck: "Lck", def: "Def", res: "Res", cha: "Cha",
@@ -90,6 +94,10 @@ export interface Unit {
   gambit_uses?: number | null;
   /** Current skill progress from game memory, when its roster fields are known. */
   skills?: Partial<Record<SkillKey, { rank: string; exp: number }>>;
+  /** Level, the EXP towards the next, and the ranks of the weapons its class uses (Awakening; null/absent: not read). */
+  level?: number | null;
+  exp?: number | null;
+  weapon_ranks?: Partial<Record<WeaponKey, { rank: string; exp: number }>>;
   /** The classes it has mastered, as read from game memory (null/absent: not read yet; [] none). */
   mastered_classes?: string[] | null;
   updated_at: string;

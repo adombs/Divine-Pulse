@@ -110,6 +110,9 @@ export function CompareUnitsWindow({ units, runId, current, part2, valuesOf, ebs
         personal: character?.growths ?? null,
         cls: cls ? { name: u.class_name, growths: cls.growths } : null,
         skills: u.skills ?? {},
+        level: u.level,
+        exp: u.exp,
+        weapons: u.weapon_ranks,
         mastered: u.mastered_classes ?? null,
         run: ran ? { score: u.score ?? 0, battles: own?.battles ?? 0, defeats: own ? own.defeats : 0, damage_dealt: own ? own.damage_dealt : 0, damage_taken: own ? own.damage_taken : 0 } : null,
       };

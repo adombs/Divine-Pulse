@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from .inventory import InventoryItem
-from .units import SkillKey, SkillProgress
+from .units import SkillKey, SkillProgress, WeaponKey
 
 
 @dataclass
@@ -48,3 +48,6 @@ class UnitStatsReading(Reading):
     game_id: int | None = None
     look: str | None = None  # Byleth's hair: "dark" or "green"
     birthday: str | None = None  # Byleth's birthday as the player set it ("3/5")
+    level: int | None = None
+    exp: int | None = None
+    weapon_ranks: dict[WeaponKey, SkillProgress] | None = None

@@ -18,6 +18,8 @@ export interface GameFeatures {
   /** The Planner (and its plans). */
   planner: boolean;
   mastery: boolean;
+  /** A unit's level, EXP and weapon ranks are read with the roster. */
+  levels: boolean;
   combatArts: boolean;
   /** Spells are apart from the rest of the inventory. */
   spells: boolean;
@@ -38,7 +40,7 @@ export interface GameFeatures {
 export const GAME_FEATURES: Record<GameId, GameFeatures> = {
   fe3h: {
     shortName: "FE3H",
-    ebst: true, battalions: true, routes: true, charm: true, battles: true, reference: true, planner: true, mastery: true,
+    ebst: true, battalions: true, routes: true, charm: true, battles: true, reference: true, planner: true, mastery: true, levels: false,
     combatArts: true, spells: true, baseValues: true,
     statLabels: {},
     statInfo: {},
@@ -48,11 +50,12 @@ export const GAME_FEATURES: Record<GameId, GameFeatures> = {
   },
   fea: {
     shortName: "Fire Emblem Awakening",
-    ebst: false, battalions: false, routes: false, charm: false, battles: false, reference: false, planner: false, mastery: false,
+    ebst: false, battalions: false, routes: false, charm: false, battles: false, reference: false, planner: false, mastery: false, levels: true,
     combatArts: false, spells: false, baseValues: false,
     statLabels: { dex: "Skl" },
     // As the game's own help explains them.
     statInfo: {
+      level: { name: "Level", text: "100 EXP raises it by one." },
       str: { name: "Strength", text: "Damage with physical attacks." },
       mag: { name: "Magic", text: "Damage with magical attacks." },
       dex: { name: "Skill", text: "Hit rate, and how often critical hits come." },
@@ -89,6 +92,7 @@ export function unitsOfGame(units: Unit[], game: GameId | undefined): Unit[] {
 /** Whether the game has this Roster column (or sort). */
 export function hasColumn(features: GameFeatures, key: string): boolean {
   if (key === "ebst") return features.ebst;
+  if (key === "level") return features.levels;
   if (key === "cha") return features.charm;
   if (key === "score" || key === "luck") return features.battles;
   return true;

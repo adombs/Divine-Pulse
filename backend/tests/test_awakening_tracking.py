@@ -104,6 +104,25 @@ def test_units_are_read_without_an_import_after_two_reads_that_agree(tmp_path):
     assert scanner.memory.reads == 0
 
 
+def test_level_exp_and_weapon_ranks_follow_the_game(tmp_path):
+    scanner, run_id = make(tmp_path, replace(CHROM, level=3, exp=45, weapon_exp={"sword": 40, "lance": 0}))
+    ticks(scanner)
+    unit = scanner.store.get(run_id).units["chrom"]
+    assert (unit.level, unit.exp) == (3, 45)
+    assert {w: (p.rank, p.exp) for w, p in unit.weapon_ranks.items()} == {"sword": ("C", 5), "lance": ("E", 0)}
+    # EXP alone is a change to save.
+    scanner._awakening.memory.units = (replace(CHROM, level=3, exp=60, weapon_exp={"sword": 41, "lance": 0}),)
+    ticks(scanner)
+    unit = scanner.store.get(run_id).units["chrom"]
+    assert (unit.exp, unit.weapon_ranks["sword"].exp) == (60, 6)
+    # A promotion: the level starts over, and the new class uses other weapons.
+    scanner._awakening.memory.units = (replace(CHROM, level=1, exp=0, class_name="Great Lord", weapon_exp={"lance": 15}),)
+    ticks(scanner)
+    unit = scanner.store.get(run_id).units["chrom"]
+    assert (unit.level, unit.exp) == (1, 0)
+    assert {w: (p.rank, p.exp) for w, p in unit.weapon_ranks.items()} == {"lance": ("D", 0)}
+
+
 def test_hp_and_position_changes_alone_are_not_a_change(tmp_path):
     scanner, run_id = make(tmp_path, CHROM)
     ticks(scanner)

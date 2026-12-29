@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 import { stripTypeScriptTypes } from "./strip-types.mjs";
 import { addPath, describeRunning, samePath, samePaths, SUPPORT_TEXT } from "../src/gamesView.ts";
 import * as gamesModule from "../src/games.ts";
-import { compareUnits } from "../src/unitComparison.ts";
+import { compareUnits, weaponRankTitle } from "../src/unitComparison.ts";
 import { searchEntries } from "../src/quickSearch.ts";
 const { GAME_FEATURES, featuresOf, hasColumn, rosterSort, unitsOfGame, otherGameName } = gamesModule;
 
@@ -64,7 +64,7 @@ test("an Awakening comparison has only its own stats", () => {
   const unit = (key, dex) => ({ key, values: { dex, cha: 0 }, ebst: 0, personal: null, cls: null, skills: {}, mastered: null, run: null });
   const [stats, ...rest] = compareUnits([unit("a", 5), unit("b", 7)], undefined, GAME_FEATURES.fea);
   assert.deepEqual(rest, []);
-  assert.deepEqual(stats.rows.map((r) => r.label), ["HP", "Mv", "Str", "Mag", "Skl", "Spd", "Lck", "Def", "Res"]);
+  assert.deepEqual(stats.rows.map((r) => r.label), ["Level", "HP", "Mv", "Str", "Mag", "Skl", "Spd", "Lck", "Def", "Res"]);
   assert.equal(compareUnits([unit("a", 5)]).length, 4);
 });
 
@@ -100,4 +100,27 @@ test("a game read for its roster says battles aren't", () => {
   assert.equal(SUPPORT_TEXT.roster.listed, "Roster read live; battles aren't yet");
   const roster = games.map((g) => ({ ...g, support: "roster" }));
   assert.match(describeRunning(running({ game: "fea" }), roster).detail, /battles aren't read yet/);
+});
+
+test("an Awakening comparison lines up levels and the weapons any of the units uses", () => {
+  const unit = (key, level, exp, weapons) => ({ key, values: {}, ebst: 0, personal: null, cls: null, skills: {}, mastered: null, run: null, level, exp, weapons });
+  const [stats, ranks] = compareUnits([
+    unit("a", 3, 10, { sword: { rank: "D", exp: 4 } }),
+    unit("b", 3, 45, { sword: { rank: "D", exp: 9 }, tome: { rank: "E", exp: 0 } }),
+    unit("c", null, null, undefined),
+  ], undefined, GAME_FEATURES.fea);
+  assert.deepEqual(stats.rows[0].cells.map((c) => [c.value, c.title]), [[3, "10 EXP"], [3, "45 EXP"], [null, undefined]]);
+  assert.deepEqual(stats.rows[0].best, [false, false, false]);
+  assert.deepEqual(ranks.rows.map((r) => [r.label, ...r.cells.map((c) => c.text ?? null)]), [["Sword", "D", "D", null], ["Tome", null, "E", null]]);
+  assert.deepEqual(ranks.rows[0].best, [false, true, false]);
+});
+
+test("a weapon rank says what the next one takes", () => {
+  assert.equal(weaponRankTitle("sword", { rank: "C", exp: 12 }), "Sword: C, 12 of 25 EXP to B");
+  assert.equal(weaponRankTitle("tome", { rank: "A", exp: 5 }), "Tome: A, the highest rank");
+});
+
+test("only a game that reads levels has the Level column", () => {
+  assert.equal(hasColumn(GAME_FEATURES.fea, "level"), true);
+  assert.equal(hasColumn(GAME_FEATURES.fe3h, "level"), false);
 });

@@ -18,6 +18,8 @@ ValueKey = Literal["hp", "mv", "str", "mag", "dex", "spd", "lck", "def", "res", 
 SkillKey = Literal[
     "sword", "lance", "axe", "bow", "brawling", "reason", "faith", "authority", "heavy_armor", "riding", "flying"
 ]
+# Fire Emblem Awakening's weapon types, in the game's order.
+WeaponKey = Literal["sword", "lance", "axe", "bow", "tome", "staff"]
 # A Roster mark: one of five shapes in one of five colors (the Roster's Mark menu).
 MARK_SHAPES = ("circle", "square", "triangle", "diamond", "star")
 MARK_COLORS = ("red", "gold", "green", "blue", "violet")
@@ -37,7 +39,7 @@ def unit_key(name: str) -> str:
 
 
 class SkillProgress(BaseModel):
-    """Current progress decoded from the game's skill-rank fields."""
+    """Current progress decoded from the game's skill-rank (or weapon-rank) fields."""
 
     rank: SkillRank
     # The decoder bounds this to the memory field width; stored domain data retains any nonnegative value.
@@ -134,6 +136,11 @@ class Unit(BaseModel):
     battalion_endurance: int | None = Field(default=None, ge=0)
     gambit_uses: int | None = Field(default=None, ge=0)
     skills: dict[SkillKey, SkillProgress] = Field(default_factory=dict)
+    # Level and the experience towards the next, and the ranks of the weapons its class uses (Awakening runs; None and
+    # empty until read, and for Three Houses, whose levels are kept with its battles).
+    level: int | None = Field(default=None, ge=1, le=99)
+    exp: int | None = Field(default=None, ge=0, le=99)
+    weapon_ranks: dict[WeaponKey, SkillProgress] = Field(default_factory=dict)
     # Classes the unit has mastered, read from the game (None until read: older runs; [] when it has mastered none).
     mastered_classes: list[str] | None = None
     source: Literal["scan", "memory", "manual"] = "manual"
@@ -185,6 +192,7 @@ __all__ = [
     "UnitMark",
     "UnitPlan",
     "VALUE_KEYS",
+    "WeaponKey",
     "byleth_look",
     "ValueKey",
     "now",

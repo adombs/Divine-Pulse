@@ -253,7 +253,7 @@ def test_the_avatars_name_asset_and_flaw(emulator, asset):
 @pytest.mark.parametrize(("exp", "rank"), [(0, "E"), (14, "E"), (15, "D"), (34, "D"), (35, "C"), (59, "C"),
                                            (60, "B"), (89, "B"), (90, "A"), (255, "A")])
 def test_weapon_ranks(exp, rank):
-    assert weapon_rank(exp) == rank
+    assert weapon_rank(exp)[0] == rank
 
 
 def test_unnamed_things_are_listed_by_number_or_key(emulator):

@@ -15,9 +15,7 @@ import { PeopleFilterChips, PeopleFilterFields, usePeopleFilterCount } from "./P
 import { Dropdown, FilterChip, FilterMenu, NoMatches, SearchBox, Segmented, compareValues, useSort } from "./common";
 import { AbilityLink, ArtLink, CharLink, ClassLink, CrestLink, ItemLink, SpellLink } from "./Links";
 import { AbilityIcon, ArtIcon, ItemIcon } from "../reference/icons";
-import { SkillIcon } from "./SkillIcon";
-import { RankIcon } from "./RankIcon";
-import { SKILL_LABEL, type SkillKey } from "../reference/types";
+import { LevelCell, levelText, SkillRanks, WeaponRanks } from "./character/UnitRanks";
 import { GearIcon } from "./battle/gameIcons";
 import { EquipMark } from "./EquipMark";
 import {
@@ -66,12 +64,13 @@ import { useRunBattles } from "../runBattles";
 import { ClassHistoryPanel } from "./character/ClassHistoryPanel";
 import { SinceLastBattlePanel } from "./character/SinceLastBattlePanel";
 
-type SortKey = "name" | "ebst" | "score" | "luck" | ValueKey;
+type SortKey = "name" | "level" | "ebst" | "score" | "luck" | ValueKey;
 type Mode = "base" | "displayed";
 
 const LUCK_EXPLANATION = "Luck: stat points gained from level-ups in battle, minus the points their growth rates expected. Above 0 is lucky. Level-ups outside battle aren't recorded.";
 
 const NUMERIC_COLS: { key: SortKey; label: string; title?: string }[] = [
+  { key: "level", label: "Lv", title: "Level" },
   { key: "hp", label: "HP" },
   { key: "mv", label: "Mv" },
   ...STAT_KEYS.map((k) => ({ key: k as SortKey, label: LABELS[k] })),
@@ -162,6 +161,7 @@ function valueOf(u: Unit, key: SortKey, mode: Mode, lens: Lens = null, luck?: Ma
   if (key === "luck") return luck?.get(u.key)?.difference ?? 0;
   if (key === "ebst") return resultFor(u, mode, lens).ebst;
   if (key === "score") return u.score ?? 0;
+  if (key === "level") return (u.level ?? 0) * 100 + (u.exp ?? 0);
   return valuesFor(u, mode)[key];
 }
 
@@ -597,6 +597,7 @@ export function Dashboard({ run, units, flashKey, part2, onGoToRuns, toasts, bat
                             </td>
                           );
                         }
+                        if (c.key === "level") return <LevelCell key={c.key} unit={u} />;
                         if (c.key === "luck") {
                           const own = luck?.get(u.key);
                           return (
@@ -807,6 +808,7 @@ function UnitCard({ unit, units, runId, mode, lens, part2, toasts, marks, featur
         facts={[
           ["Name", <span key="name" className="cv-name-marked"><UnitMarks marks={marks} /><CharLink charKey={characterKeyOfUnit(unit)} title="Base stats, growths and skills in the Archive">{unit.full_name || unit.name}</CharLink></span>],
           ["Class", unit.class_name ? <ClassLink key="class" name={unit.class_name} /> : "—"],
+          ...(features.levels ? [["Level", levelText(unit)] as [string, ReactNode]] : []),
           features.reference
             ? ["Crest", crests.length ? <span className="crest-marks">{crests.map((c) => <span key={`${c.name}-${c.major}`}><CrestLink name={c.name}>{crestLabel(c.name, c.major)}</CrestLink></span>)}</span> : "None"]
             : ["Gender", unit.gender || "—"],
@@ -833,17 +835,8 @@ function UnitCard({ unit, units, runId, mode, lens, part2, toasts, marks, featur
         }
       >
         <div className="roster-stat-panel">
-        {Object.keys(unit.skills ?? {}).length > 0 && (
-          <div className="roster-skills" role="group" aria-label="Current skill ranks">
-            {(Object.entries(unit.skills ?? {}) as [SkillKey, { rank: string; exp: number }][]).map(([skill, value]) => {
-              const aptitude = character?.skills[skill]?.aptitude ?? null;
-              const iconAptitude = aptitude === "budding" || aptitude === null ? undefined : aptitude;
-              return <span className={`skill-chip roster-skill aptitude-chip ${aptitude ?? ""}`} key={skill} title={`${SKILL_LABEL[skill]}: ${value.rank} · ${value.exp} EXP within this rank${aptitude ? ` · ${aptitude.replace("_", " and ")}` : ""}`}>
-                <SkillIcon skill={skill} aptitude={iconAptitude} /><RankIcon rank={value.rank} title="" />
-              </span>;
-            })}
-          </div>
-        )}
+        <SkillRanks unit={unit} character={character} />
+        {features.levels && <WeaponRanks unit={unit} />}
         <div className="vitals">
           <div className="vital hp">{statRow("hp")}</div>
           <div className="vital">{statRow("mv")}</div>
