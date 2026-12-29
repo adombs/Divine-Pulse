@@ -4,6 +4,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import { api, AutoStatus, Battle, type GameAssetsJob } from "./api";
 import { useEvents } from "./useEvents";
 import { useBootstrap } from "./useBootstrap";
+import { toHash } from "./routes";
 import { LAST_PLACE_KEY, placeToKeep, readLastPlace, resumeRoute } from "./resume";
 import { keepChoice, storedRaw } from "./keptChoices";
 import { useBattleSync } from "./useBattleSync";
@@ -315,14 +316,15 @@ export default function App() {
   }, []);
 
   // On start: Where I left off. Once startup has read the runs, load the run kept with the last address and reopen it,
-  // unless the app was opened at an address of its own (a battle link). Until that is settled nothing is kept, so the
+  // unless the app was opened at an address of its own (a link to another battle than the one last open). Until that is settled nothing is kept, so the
   // Home the app opens on can't replace the place to go back to.
   const resumed = useRef(false);
   useEffect(() => {
     if (resumed.current || bootstrap.startup.loading || bootstrap.startup.error) return;
     resumed.current = true;
-    if (appearance.appearance.onStart !== "resume" || (nav.route.page === "battle" && nav.route.id)) return;
-    const route = resumeRoute(readLastPlace(storedRaw(LAST_PLACE_KEY)), runs.map((r) => r.id), activeRunId);
+    const place = readLastPlace(storedRaw(LAST_PLACE_KEY));
+    if (appearance.appearance.onStart !== "resume" || (nav.route.page === "battle" && nav.route.id && toHash(nav.route) !== place?.hash)) return;
+    const route = resumeRoute(place, runs.map((r) => r.id), activeRunId);
     if (!route || !activeRunId) return;
     void switchRun(activeRunId).then(
       () => nav.go(route, { replace: true }),
