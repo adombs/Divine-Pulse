@@ -131,7 +131,7 @@ export function Modal(p) { return h("div", null, p.actions, p.children, p.footer
       assert.deepEqual(links(html), ["Lysithea"]);
       assert.match(html, /Death Knight/);
     });
-    await t.test("History's Battalions section links each battalion to the Archive and its leaders to the Roster", async () => {
+    await t.test("History's Battalions tab links each battalion to the Archive and its leaders to the Roster", async () => {
       const { BattalionsSection } = await server.ssrLoadModule("/src/components/battle/BattalionsSection.tsx");
       const led = (key, name, battalion, endurance) => ({ key, name, battalion, battalion_exp: 0, battalion_endurance: endurance });
       const battles = [
@@ -142,7 +142,7 @@ export function Modal(p) { return h("div", null, p.actions, p.children, p.footer
       assert.ok(shown.includes("Alpha Company") && shown.includes("Lysithea") && shown.includes("Lorenz"), shown.join(", "));
       assert.ok(!shown.includes("Odd Band"));
       assert.match(html, /title="Open Lysithea on the Roster"/);
-      assert.match(textOf(html), /Low on endurance before the next battle: Alpha Company \(2 of 40\)\./);
+      assert.match(textOf(html), /Low2 \/ 40/);
     });
 
     await t.test("The Chronicle words each happening as before, with units, classes and foes linked", async () => {

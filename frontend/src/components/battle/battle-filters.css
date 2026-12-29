@@ -2,3 +2,7 @@
 .battle-filter-fields { display: grid; gap: 0.6rem; }
 .all-battles .toolbar .search-box { flex: 0 1 18rem; }
 .all-battles .toolbar .search { width: 100%; }
+.all-battles .dropdown-panel { min-width: 27rem; }
+.all-battles .battle-filter-fields { grid-template-columns: auto 1fr; gap: 0.7rem 1.4rem; }
+.all-battles .battle-filter-fields > :is(:first-child, :last-child) { grid-column: 1 / -1; }
+.battle-unit-filter { padding-block: 0.15rem; }

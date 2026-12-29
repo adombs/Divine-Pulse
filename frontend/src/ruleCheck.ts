@@ -270,9 +270,9 @@ export function brokenByBattle(rules: readonly Rule[], checks: readonly RuleChec
   return out;
 }
 
-/** A battle's broken rules in a few words, for its mark: "Broke No Divine Pulse", or "Broke 2 rules". */
+/** A battle's broken rules in a few words, for its mark: Broke “No Divine Pulse”, or "Broke 2 rules". */
 export function brokeLabel(broke: readonly BrokeRule[]): string {
-  return broke.length === 1 ? `Broke ${broke[0].rule}` : `Broke ${broke.length} rules`;
+  return broke.length === 1 ? `Broke “${broke[0].rule}”` : `Broke ${broke.length} rules`;
 }
 
 /** Each broken rule and what broke it, for the mark's tooltip: "Broke Low man: 8 units deployed (at most 6)". */

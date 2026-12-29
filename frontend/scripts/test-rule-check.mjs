@@ -150,7 +150,7 @@ test("each battle lists the rules it broke, in the ruleset's order", () => {
 test("a battle's mark: one rule by name, several by count, each with what broke it", () => {
   const one = [{ rule: "No Divine Pulse", why: "1 Divine Pulse" }];
   const two = [...one, { rule: "Low man", why: "8 units deployed (at most 6)" }];
-  assert.equal(brokeLabel(one), "Broke No Divine Pulse");
+  assert.equal(brokeLabel(one), "Broke “No Divine Pulse”");
   assert.equal(brokeLabel(two), "Broke 2 rules");
   assert.equal(brokeDetail(two), "Broke No Divine Pulse: 1 Divine Pulse; Broke Low man: 8 units deployed (at most 6)");
 });
@@ -162,7 +162,7 @@ test("the Battle page judges the battle as shown: its stored copy replaced, or a
   const live = battle("c", 3, { divine_pulses: 2 });
   assert.deepEqual(withBattle(stored, live).map((b) => b.id), ["a", "b", "c"]);
   const broke = brokenByBattle([r("No Divine Pulse")], checkRules([r("No Divine Pulse")], withBattle(stored, live), [], describe));
-  assert.equal(brokeLabel(broke.get("c")), "Broke No Divine Pulse");
+  assert.equal(brokeLabel(broke.get("c")), "Broke “No Divine Pulse”");
   assert.equal(stored.length, 2);
 });
 
