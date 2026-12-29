@@ -84,6 +84,7 @@
 - Personal bests across all your runs: History lists each battle you've cleared more than once with its fewest turns and fastest clear, linked to those battles, and a battle's page says when it has the fewest turns or fastest clear, or shows the best of your other clears on hover.
 - Importing a run as a new run shows Undo, which moves it to Deleted runs. An import that overwrote a run has no Undo.
 - The replay export keeps the camera mode (Dynamic or Static) and zoom you last used. A static camera still starts in the middle of each battle's map.
+- Saving a video or picture over a file that's open in another program, such as a video player, no longer loses the export: it's saved beside it as "name (2)".
 - Settings → Appearance has Colour-blind friendly: blue and orange in place of green and red for better and worse, kept and broken, and ally and enemy units, on the map's HP bars too. Pictures and videos you export use it as well.
 - Skill icons mark a unit's aptitude in their corner as well as by colour: ▲ strength, ▼ weakness, ✦ budding talent.
 - In a window under 1,250 pixels wide, a battle's units list scrolls like the log beside it, so the Heatmap switch stays just under it instead of a screen below a long list of enemies, and the map's open legend scrolls inside the map instead of running off its bottom edge.
