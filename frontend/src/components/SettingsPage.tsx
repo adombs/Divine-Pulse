@@ -70,6 +70,8 @@ export function SettingsPage({ toasts, onSaved, appearance }: SettingsProps) {
   const tab = TABS.find((t) => t.id === nav.route.tab)?.id
     ?? readKeptOne<SettingsTab>(storedRaw(SETTINGS_TAB_KEY), TABS.map((t) => t.id), "general");
   useEffect(() => keepChoice(SETTINGS_TAB_KEY, tab), [tab]);
+  // The address names the section that opened, so Back from the next one returns to it.
+  useEffect(() => { if (nav.route.tab !== tab) nav.go({ page: "settings", tab }, { replace: true }); }, [nav, tab]);
   const setTab = (t: SettingsTab) => nav.go({ page: "settings", tab: t });
   const [settings, setSettings] = useState<Settings | null>(null);
   const [recordingLimit, setRecordingLimit] = useState("3");

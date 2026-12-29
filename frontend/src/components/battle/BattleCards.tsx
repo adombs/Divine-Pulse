@@ -4,7 +4,8 @@
  */
 import { noteOf } from "./BattleNote";
 import { CONCEPT_ICON } from "../../icons/concepts";
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
+import { useKept } from "../../keptChoices";
 import type { Battle, Unit } from "../../api";
 import { brokeDetail, brokeLabel, type BrokeRule } from "../../ruleCheck";
 import { EmptyState, Section } from "../layout";
@@ -33,15 +34,7 @@ type BattleFilters = SavedFilters<Kind>;
 
 const VIEW_KEY = "divine-pulse-battle-list-view";
 
-function savedView(): BattleListView<Kind> {
-  let raw: string | null = null;
-  try {
-    raw = localStorage.getItem(VIEW_KEY);
-  } catch {
-    /* storage unavailable */
-  }
-  return readBattleListView(raw, KINDS);
-}
+const savedView = (raw: string | null): BattleListView<Kind> => readBattleListView(raw, KINDS);
 const KIND_OPTIONS = KINDS.map((k) => [k, KIND_PLURAL[k]] as const);
 const SORTS = [
   ["newest", "Newest"],
@@ -93,16 +86,12 @@ export function BattleCards({ history, live, roster, part2, broke = null, onOpen
   const rosterKeys = useMemo(() => new Set(roster.keys()), [roster]);
   const [query, setQuery] = useState("");
   // The sort and filters are kept between visits and sessions; the search starts empty.
-  const [view] = useState(savedView);
-  const [filters, setFilters] = useState<BattleFilters>(view.filters);
-  const [sort, setSort] = useState<Sort>(view.sort);
-  useEffect(() => {
-    try {
-      localStorage.setItem(VIEW_KEY, JSON.stringify({ sort, filters }));
-    } catch {
-      /* storage unavailable */
-    }
-  }, [sort, filters]);
+  const [view, setView] = useKept(VIEW_KEY, savedView);
+  const { filters, sort } = view;
+  const newest = useRef(view);
+  newest.current = view;
+  const setFilters = (next: BattleFilters) => setView({ ...newest.current, filters: next });
+  const setSort = (next: Sort) => setView({ ...newest.current, sort: next });
   const [open, setOpen] = useState(false);
   // Stable, so the window doesn't take focus back from its search box on every keystroke.
   const close = useCallback(() => setOpen(false), []);
