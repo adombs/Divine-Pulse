@@ -28,6 +28,15 @@ test("No Divine Pulse: the battles where time was turned back", () => {
   assert.equal(checkRules([r("No Divine Pulse")], [battle("a", 1)], [], describe)[0].state, "kept");
 });
 
+test("No auxiliary battles: the DLC's extra auxiliary battles break it, Cindered Shadows doesn't", () => {
+  const battles = [80, 81, 85, 86].map((scenario, i) => battle(`s${scenario}`, i + 1, { scenario, kindForTest: scenario === 80 ? "auxiliary" : "dlc" }));
+  const quest = battle("q", 9, { scenario: 82, kindForTest: "quest" });
+  const [check] = checkRules([r("No auxiliary battles")], [...battles, quest], [], describe);
+  assert.deepEqual(check.battles.map((b) => [b.id, b.why]), [
+    ["s80", "an auxiliary battle"], ["s81", "an auxiliary battle"], ["s85", "an auxiliary battle"], ["q", "a quest battle"],
+  ]);
+});
+
 test("No auxiliary battles: auxiliary and quest battles break it, others don't", () => {
   const battles = [battle("a", 1, { kindForTest: "paralogue" }), battle("b", 2, { kindForTest: "auxiliary" }), battle("c", 3, { kindForTest: "quest" }), battle("d", 4, { kindForTest: "dlc" }), battle("e", 5, { kindForTest: null })];
   const [check] = checkRules([r("No auxiliary battles")], battles, [], describe);
@@ -49,6 +58,13 @@ test("Low man: deployed army units over the limit, adjutants and guests aside", 
   assert.equal(lowManLimit(r("Low man", "At most 4 units")), 4);
   assert.equal(lowManLimit(r("Low man", "three units")), 3);
   assert.equal(lowManLimit(r("Low man")), 6);
+  // The limit, not whichever number comes first or is written as a digit.
+  assert.equal(lowManLimit(r("Low man", "Deploy at most six units, with 1 adjutant.")), 6);
+  assert.equal(lowManLimit(r("Low man", "From Part 2 on, at most 8 units")), 8);
+  assert.equal(lowManLimit(r("Low man", "No one else joins: deploy only five")), 5);
+  assert.equal(lowManLimit(r("Four-man army", "No recruits before chapter 6")), 4);
+  assert.equal(lowManLimit(r("Low man", "Max 3")), 3);
+  assert.equal(lowManLimit(r("Low man 7")), 7);
   const team = (n) => Array.from({ length: n }, (_, i) => unit(`u${i}`));
   const battles = [
     battle("a", 1, { units: team(6) }),

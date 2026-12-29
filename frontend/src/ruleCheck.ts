@@ -50,9 +50,21 @@ export function isLord(u: Pick<Unit, "name" | "personal_ability">): boolean {
 }
 
 const WORDS: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12 };
-/** Low man's limit: the first number in the rule's name or description (a digit or one to twelve), else six. */
+const NUMBER = `(\\d{1,2}|${Object.keys(WORDS).join("|")})`;
+/** Numbers that are the limit itself: "six units", "four-man", "deploy 5", "at most three" (not "1 adjutant", "Part 2"). */
+const LIMITS = [
+  new RegExp(`\\b${NUMBER}[\\s-]+(?:units?|characters?|people|man|men)\\b`),
+  new RegExp(`\\bdeploy(?:ing)?\\s+(?:only\\s+|just\\s+)?${NUMBER}\\b`),
+  new RegExp(`\\b(?:at most|up to|no more than|max(?:imum)?(?: of)?)\\s+${NUMBER}\\b`),
+];
+/** Low man's limit, a digit or one to twelve: the number the rule gives for its units, else the first in its name or
+ * description, else six. */
 export function lowManLimit(rule: Rule): number {
   const text = `${rule.name} ${rule.description}`.toLowerCase();
+  for (const limit of LIMITS) {
+    const found = text.match(limit)?.[1];
+    if (found) return Math.max(1, WORDS[found] ?? Number(found));
+  }
   const digit = text.match(/\b(\d{1,2})\b/);
   if (digit) return Math.max(1, Number(digit[1]));
   const word = text.match(new RegExp(`\\b(${Object.keys(WORDS).join("|")})\\b`));
@@ -109,6 +121,9 @@ function runHouse(ctx: Context): string | null {
   return null;
 }
 
+/** The DLC's extra auxiliary battles (scenarios.ts gives them the kind "dlc", like Cindered Shadows' chapters). */
+const isDlcAuxiliary = (b: Battle) => b.scenario != null && b.scenario >= 81 && b.scenario <= 85;
+
 const CHECKS: Record<Exclude<RuleCheckId, "none">, Check> = {
   "divine-pulse": perBattle(
     (n) => `Divine Pulse uses in ${count(n, "battle")}`,
@@ -121,7 +136,8 @@ const CHECKS: Record<Exclude<RuleCheckId, "none">, Check> = {
     (n) => `the kind of ${count(n, "battle")}`,
     (b, ctx) => {
       const kind = ctx.describe(b).kind;
-      return kind === "auxiliary" ? "an auxiliary battle" : kind === "quest" ? "a quest battle" : null;
+      if (kind === "quest") return "a quest battle";
+      return kind === "auxiliary" || isDlcAuxiliary(b) ? "an auxiliary battle" : null;
     },
   ),
   "battalions": perBattle(
