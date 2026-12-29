@@ -1,6 +1,6 @@
 /**
  * History's Battalions section: each battalion the run used, with who led it, its level, the endurance it has left,
- * and a small chart of its endurance battle by battle (battalionHistory.ts). A battalion near its level cap, or low on
+ * (as the roster was last read) and a small chart of its endurance battle by battle (battalionHistory.ts). A battalion near its level cap, or low on
  * endurance before the next battle, says so. A bar opens that battle. Table, beside the title, lists each battle's
  * endurance instead of the charts (kept between visits); screen readers hear each chart as a sentence.
  */
@@ -8,14 +8,14 @@ import { CONCEPT_ICON } from "../../icons/concepts";
 import "./battalions-section.css";
 import { useMemo } from "react";
 import { readKeptOne, useKept } from "../../keptChoices";
-import type { Battle } from "../../api";
+import type { Battle, Unit } from "../../api";
 import { useReference } from "../../reference/types";
 import { battalionReference } from "../../reference/battalions";
 import { plural } from "../../format";
 import { Section } from "../layout";
 import { BattalionLink, UnitLink } from "../Links";
 import { battleName } from "./scenarios";
-import { BATTALIONS_SECTION_ID, battalionHistory, enduranceSummary, lowEndurance, type BattalionRun } from "./battalionHistory";
+import { BATTALIONS_SECTION_ID, battalionHistory, enduranceSummary, lowEndurance, withEnduranceNow, type BattalionRun } from "./battalionHistory";
 
 const CHART_H = 28;
 const BAR_W = 9;
@@ -62,8 +62,8 @@ function EnduranceList({ run, full, onOpen }: { run: BattalionRun; full: number 
   );
 }
 
-export function BattalionsSection({ battles, onOpen }: { battles: Battle[]; onOpen: (battleId: string) => void }) {
-  const runs = useMemo(() => battalionHistory(battles), [battles]);
+export function BattalionsSection({ battles, roster, onOpen }: { battles: Battle[]; roster: Unit[]; onOpen: (battleId: string) => void }) {
+  const runs = useMemo(() => withEnduranceNow(battalionHistory(battles), roster), [battles, roster]);
   const ref = useReference();
   const [asTable, setAsTable] = useKept<boolean>(KEPT_TABLE, (raw) => readKeptOne(raw, [true, false], false));
   if (!runs.length) return null;
@@ -93,7 +93,7 @@ export function BattalionsSection({ battles, onOpen }: { battles: Battle[]; onOp
               <th className="left">Battalion</th>
               <th className="left">Led by</th>
               <th>Level</th>
-              <th>Endurance</th>
+              <th title="As last read: the roster's when a unit leads it now, or what its last battle left">Endurance</th>
               <th title="Endurance at the end of each battle it was in, oldest first">Over the run</th>
             </tr>
           </thead>

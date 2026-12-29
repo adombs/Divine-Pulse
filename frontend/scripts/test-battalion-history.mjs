@@ -4,7 +4,7 @@ import { createServer } from "vite";
 
 const vite = await createServer({ configFile: false, optimizeDeps: { noDiscovery: true, entries: [] }, server: { middlewareMode: true }, appType: "custom" });
 after(() => vite.close());
-const { BATTALIONS_SECTION_ID, battalionHistory, enduranceSummary, lowEndurance, showBattalionsSection } = await vite.ssrLoadModule("/src/components/battle/battalionHistory.ts");
+const { BATTALIONS_SECTION_ID, battalionHistory, enduranceSummary, lowEndurance, showBattalionsSection, withEnduranceNow } = await vite.ssrLoadModule("/src/components/battle/battalionHistory.ts");
 
 const unit = (key, battalion, extra = {}) => ({ key, name: key[0].toUpperCase() + key.slice(1), battalion, ...extra });
 let n = 0;
@@ -54,6 +54,19 @@ test("the same name with different IDs are different battalions; without an ID t
   n = 0;
   const runs = battalionHistory([battle([unit("a", "Knights", { battalion_id: 1 }), unit("b", "Knights", { battalion_id: 2 }), unit("c", "Archers")])]);
   assert.deepEqual(runs.map((r) => r.key).sort(), ["id:1", "id:2", "name:Archers"]);
+});
+
+test("endurance now is the roster's when a living unit leads the battalion, or what its last battle left", () => {
+  n = 0;
+  const runs = battalionHistory([battle([unit("hilda", "Mercs", { battalion_id: 3, battalion_endurance: 4 })])]);
+  const now = (...roster) => withEnduranceNow(runs, roster)[0].endurance;
+  assert.equal(now(unit("hilda", "Mercs", { battalion_id: 3, battalion_endurance: 30 })), 30);
+  assert.equal(now(unit("claude", "Mercs", { battalion_id: 3, battalion_endurance: 30 })), 30);
+  assert.equal(now(unit("hilda", "Mercs", { battalion_id: 8, battalion_endurance: 30 })), 4);
+  assert.equal(now(unit("hilda", "Mercs", { battalion_id: 3, battalion_endurance: 30, death: { manual: true } })), 4);
+  assert.equal(now(unit("hilda", "Mercs", { battalion_id: 3, battalion_endurance: null })), 4);
+  assert.equal(now(), 4);
+  assert.equal(runs[0].endurance, 4);
 });
 
 test("a link to the Battalions section waits for History to show it, then scrolls there", async () => {

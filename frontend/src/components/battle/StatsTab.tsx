@@ -179,7 +179,7 @@ export function StatsTab({ history, runId = null, roster, part2, selected, onSel
           </MasterDetail>
         </Section>
       </div>
-      <BattalionsSection battles={battles} onOpen={(id) => onOpen(id)} />
+      <BattalionsSection battles={battles} roster={roster} onOpen={(id) => onOpen(id)} />
       <CharacterPopup open={!!current} onClose={() => nav.go({ page: "history", tab: "stats" }, { replace: true })} context="stats" title={current ? <CharLink charKey={shownUnit ? characterKeyOfUnit(shownUnit) : null} title="Base stats, growths and skills">{shownUnit?.full_name || current.name}</CharLink> : ""} icon={popupIcon}>
         {current && (() => {
           const unit = portraitOf.get(current.key);

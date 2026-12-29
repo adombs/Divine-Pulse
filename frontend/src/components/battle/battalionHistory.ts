@@ -4,7 +4,7 @@
  * monastery). Battles recorded before battalions were read are skipped, not counted as "no battalion". Pure, so it is
  * tested on its own (scripts/test-battalion-history.mjs); History's Battalions section shows it.
  */
-import type { Battle } from "../../api";
+import type { Battle, Unit } from "../../api";
 import { battalionLevel } from "../../reference/battalions";
 
 export interface BattalionPoint {
@@ -99,6 +99,16 @@ export function enduranceSummary(run: BattalionRun, full: number | undefined): s
 /** Whether a battalion's endurance is at or under `percent` of its full endurance (false when either is unknown). */
 export const lowEndurance = (run: Pick<BattalionRun, "endurance">, full: number | undefined, percent = 30): boolean =>
   run.endurance !== null && !!full && (100 * run.endurance) / full <= percent;
+
+/** The runs with each battalion's endurance as the roster was last read, when a living unit leads it now: it can have been
+ * replenished since its last battle. One nobody leads keeps what its last battle left. */
+export function withEnduranceNow(runs: readonly BattalionRun[], roster: readonly Unit[]): BattalionRun[] {
+  return runs.map((run) => {
+    const leader = roster.find((u) => !u.death && u.in_army !== false
+      && (run.id !== null && typeof u.battalion_id === "number" ? u.battalion_id === run.id : u.battalion === run.name));
+    return { ...run, endurance: leader?.battalion_endurance ?? run.endurance };
+  });
+}
 
 /** The element History's Battalions section sits in, for links to it. */
 export const BATTALIONS_SECTION_ID = "history-battalions";
