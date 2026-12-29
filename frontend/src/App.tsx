@@ -127,7 +127,8 @@ export default function App() {
   }, [assetsAvailable, goNav]);
   const routeId = nav.route.id;
   const page = nav.route.page;
-  const setPage = (p: Page) => nav.go({ page: p });
+  // Settings names its section in the address, so its button does nothing while it is open.
+  const setPage = (p: Page) => { if (p !== "settings" || page !== "settings") nav.go({ page: p }); };
   const bootstrap = useBootstrap();
   const { runs, activeRunId, loaded, units, auto } = bootstrap;
   const { loadRuns, loadUnits, loadAuto, retryStartup } = bootstrap;

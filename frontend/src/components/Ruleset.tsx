@@ -55,6 +55,8 @@ export function RulesetSection({ run, toasts }: { run: RunSummary; toasts: Toast
   // The rules as last shown, for an Undo that runs after other changes.
   const latest = useRef<Rule[] | null>(null);
   latest.current = rules;
+  const here = useRef(true);
+  useEffect(() => { here.current = true; return () => { here.current = false; }; }, []);
 
   useEffect(() => {
     let live = true;
@@ -66,8 +68,8 @@ export function RulesetSection({ run, toasts }: { run: RunSummary; toasts: Toast
     return () => { live = false; };
   }, [run.id, run.updated_at, retry]);
 
-  /** Show the change at once, save it, and go back if it couldn't be saved. */
-  const commit = async (next: Rule[]) => {
+  /** Show the change at once, save it, and go back if it couldn't be saved. Returns whether it was. */
+  const commit = async (next: Rule[]): Promise<boolean> => {
     const before = latest.current;
     latest.current = next;
     setRules(next);
@@ -76,13 +78,23 @@ export function RulesetSection({ run, toasts }: { run: RunSummary; toasts: Toast
       const saved = await api.setRuleset(run.id, next);
       latest.current = sanitizeRules(saved.rules);
       setRules(latest.current);
+      return true;
     } catch (err) {
       latest.current = before;
       setRules(before);
       toasts.push({ kind: "error", title: "Couldn't save the ruleset", body: (err as Error).message });
+      return false;
     } finally {
       saving.current--;
     }
+  };
+  /** For an Undo: the rules as they are now. Once this section was left they may have changed, so they are read again. */
+  const undoWith = (undo: (now: Rule[]) => void) => {
+    if (here.current) { if (latest.current) undo(latest.current); return; }
+    api.ruleset(run.id).then(
+      (r) => undo(sanitizeRules(r.rules)),
+      (err: Error) => toasts.push({ kind: "error", title: "Couldn't undo", body: err.message }),
+    );
   };
 
   if (failed) {
@@ -116,29 +128,27 @@ export function RulesetSection({ run, toasts }: { run: RunSummary; toasts: Toast
     setDraft({ name: "", description: "" });
   };
   /** Remove a rule at once, with an Undo that puts it back where it was. */
-  const remove = (index: number) => {
+  const remove = async (index: number) => {
     const rule = rules[index];
-    void commit(removeRule(rules, index));
+    if (!(await commit(removeRule(rules, index)))) return;
     toasts.push({
       kind: "info",
       title: `Removed "${rule.name}"`,
       ttl: 9000,
       action: {
         label: "Undo",
-        run: () => {
-          const now = latest.current;
-          if (!now) return;
+        run: () => undoWith((now) => {
           const back = restoreRule(now, index, rule);
           if (back.length === now.length) {
             toasts.push({ kind: "error", title: `Couldn't put "${rule.name}" back`, body: now.length >= MAX_RULES ? `The ruleset already has ${MAX_RULES} rules.` : "The ruleset already has that rule." });
             return;
           }
           void commit(back);
-        },
+        }),
       },
     });
   };
-  const saveEdit = (e: FormEvent) => {
+  const saveEdit = async (e: FormEvent) => {
     e.preventDefault();
     if (!editing || editError) return;
     const original = rules[editing.index];
@@ -146,23 +156,21 @@ export function RulesetSection({ run, toasts }: { run: RunSummary; toasts: Toast
     const edited = next[editing.index];
     setEditing(null);
     if (!original || (edited.name === original.name && edited.description === original.description)) return;
-    void commit(next);
+    if (!(await commit(next))) return;
     toasts.push({
       kind: "ok",
       title: `Saved "${edited.name}"`,
       ttl: 9000,
       action: {
         label: "Undo",
-        run: () => {
-          const now = latest.current;
-          if (!now) return;
+        run: () => undoWith((now) => {
           const back = revertRuleEdit(now, edited, original);
           if (back.every((r, i) => r === now[i])) {
             toasts.push({ kind: "error", title: `Couldn't put "${original.name}" back`, body: "The rule was changed or removed since, or another rule has that name." });
             return;
           }
           void commit(back);
-        },
+        }),
       },
     });
   };
@@ -219,7 +227,7 @@ export function RulesetSection({ run, toasts }: { run: RunSummary; toasts: Toast
                 <IconButton icon={CONCEPT_ICON.up} label={`Move "${rule.name}" up`} onClick={() => void commit(moveRule(rules, i, i - 1))} disabled={i === 0} />
                 <IconButton icon={CONCEPT_ICON.down} label={`Move "${rule.name}" down`} onClick={() => void commit(moveRule(rules, i, i + 1))} disabled={i === rules.length - 1} />
                 <IconButton icon={CONCEPT_ICON.edit} label={`Edit "${rule.name}"`} onClick={() => setEditing({ index: i, rule })} />
-                <IconButton icon={CONCEPT_ICON.delete} label={`Remove "${rule.name}"`} onClick={() => remove(i)} className="danger" />
+                <IconButton icon={CONCEPT_ICON.delete} label={`Remove "${rule.name}"`} onClick={() => void remove(i)} className="danger" />
               </span>
             </li>
           ))}

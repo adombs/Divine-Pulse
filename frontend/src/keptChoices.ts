@@ -1,5 +1,5 @@
 /** Choices a page keeps between visits in the window's storage. Tested by scripts/test-kept-choices.mjs. */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 function parse(raw: string | null): unknown {
   try {
@@ -42,10 +42,6 @@ export function storedRaw(key: string): string | null {
   }
 }
 
-/**
- * State kept under `key`: `read` turns the stored text into a value (see readKeptList, readKeptOne). With `fresh`
- * the page starts from `read(null)`, as when it opens on a linked entry, but later choices are still kept.
- */
 /** Keep `value` under `key`; when storage is unavailable it lasts until the page is left. */
 export function keepChoice(key: string, value: unknown): void {
   try {
@@ -55,10 +51,23 @@ export function keepChoice(key: string, value: unknown): void {
   }
 }
 
+/** What shows each kept choice now, so an Undo that comes after its page was left and opened again still reaches it. */
+const shown = new Map<string, Set<(next: never) => void>>();
+
+/**
+ * State kept under `key`: `read` turns the stored text into a value (see readKeptList, readKeptOne). With `fresh`
+ * the page starts from `read(null)`, as when it opens on a linked entry, but later choices are still kept.
+ */
 export function useKept<T>(key: string, read: (raw: string | null) => T, fresh = false): [T, (next: T) => void] {
   const [value, setValue] = useState<T>(() => read(fresh ? null : storedRaw(key)));
+  useEffect(() => {
+    const setters = shown.get(key) ?? new Set();
+    shown.set(key, setters.add(setValue));
+    return () => { setters.delete(setValue); };
+  }, [key]);
   const set = (next: T) => {
-    setValue(next);
+    setValue(() => next);
+    shown.get(key)?.forEach((show) => show(next as never));
     keepChoice(key, next);
   };
   return [value, set];

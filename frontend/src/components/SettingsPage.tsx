@@ -294,6 +294,9 @@ function MultiplierInput({ label, value, onChange }: { label: string; value: num
 /** The offense and defense stats, which only follow their type: whether `physical` or `magical` can be counted. */
 const countsUnder = (type: EbstType, own: "physical" | "magical") => type === "auto" || type === "flex" || type === own;
 
+/** How the eBST section open now shows a run's setup, for an Undo that comes after Settings was left and opened again. */
+const ebstShown = new Map<string, (config: EbstConfig) => void>();
+
 function EbstSection({ runId, toasts }: { runId: string | null; toasts: ToastState }) {
   const [config, setConfig] = useState<EbstConfig>(DEFAULT_CONFIG);
   const [loading, setLoading] = useState(true);
@@ -307,7 +310,8 @@ function EbstSection({ runId, toasts }: { runId: string | null; toasts: ToastSta
       (value) => { if (live) { setConfig(value); setError(""); setLoading(false); } },
       (err: Error) => { if (live) { setError(err.message); setLoading(false); } },
     );
-    return () => { live = false; };
+    ebstShown.set(runId, setConfig);
+    return () => { live = false; if (ebstShown.get(runId) === setConfig) ebstShown.delete(runId); };
   }, [runId]);
   if (!runId) return <p className="set-empty">Create a playthrough to set eBST for its units.</p>;
   if (loading) return <p className="set-empty">Loading eBST settings…</p>;
@@ -325,7 +329,7 @@ function EbstSection({ runId, toasts }: { runId: string | null; toasts: ToastSta
           label: "Undo",
           run: () => {
             api.restoreRunEbst(runId, previous)
-              .then(setConfig)
+              .then((back) => ebstShown.get(runId)?.(back))
               .catch((e) => toasts.push({ kind: "error", title: "Couldn't undo", body: (e as Error).message }));
           },
         },
@@ -408,6 +412,8 @@ export function SettingsPage({ toasts, onSaved, appearance }: SettingsProps) {
   const tab = TABS.find((t) => t.id === nav.route.tab)?.id
     ?? readKeptOne<SettingsTab>(storedRaw(SETTINGS_TAB_KEY), TABS.map((t) => t.id), "general");
   useEffect(() => keepChoice(SETTINGS_TAB_KEY, tab), [tab]);
+  // The address names the section that opened, so Back from the next one returns to it.
+  useEffect(() => { if (nav.route.tab !== tab) nav.go({ page: "settings", tab }, { replace: true }); }, [nav, tab]);
   const setTab = (t: SettingsTab) => nav.go({ page: "settings", tab: t });
   const [settings, setSettings] = useState<Settings | null>(null);
   const [recordingLimit, setRecordingLimit] = useState("3");
