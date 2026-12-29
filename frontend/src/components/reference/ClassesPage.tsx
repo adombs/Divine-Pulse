@@ -1,7 +1,7 @@
 import { CONCEPT_ICON } from "../../icons/concepts";
 import { isStoryClass, tierRank } from "../../reference/links";
 import { gameLanguageLocale } from "../../gameLanguage";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import type { Unit } from "../../api";
 import { useSprites } from "../battle/mapIcons";
 import { CLASS_UNIT, EXCLUSIVE_CLASS_OWNERS } from "../../reference/classSprites";
@@ -20,7 +20,7 @@ import { compareValues, fmt, VIEW_HINT, VIEW_LABEL, type View } from "./classVie
 import { ClassCard, ClassSprite } from "./ClassCard";
 import { CompareClassesWindow } from "./CompareClasses";
 import { classPicksKey, COMPARE_QUERY, MAX_COMPARED, readClassPicks, togglePick } from "../../classComparison";
-import { keepChoice, storedRaw } from "../../keptChoices";
+import { keepChoice, storedRaw, useKept } from "../../keptChoices";
 import { toHash } from "../../routes";
 import { AbilitiesTable, ArtsTable, InventoryTable, MagicTable } from "./ArchiveTables";
 
