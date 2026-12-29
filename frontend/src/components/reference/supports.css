@@ -1,5 +1,5 @@
 /* The Supports page (components/reference/supports/). Everything here is scoped to .sup-page, so it adds to
-   styles.css rather than changing it. The page keeps to the shared tokens (--paper, --row, --accent, --amber). */
+   the shared rules in styles/ rather than changing them. The page keeps to the shared tokens (--paper, --row, --accent, --amber). */
 
 /* ------------------------------------------------------------------ Ranks */
 
@@ -418,6 +418,39 @@ table.sup-matrix {
 .sup-matrix td.locked .sup-cell {
   opacity: 0.3;
 }
+/* A pair a unit plan aims for (plannedSupports.ts): a corner mark on the cell, and a chip on By Character's rows. */
+.sup-matrix td.planned {
+  position: relative;
+}
+.sup-matrix td.planned::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: var(--green);
+  pointer-events: none;
+}
+.sup-planned-dot {
+  display: inline-block;
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: var(--green);
+}
+.sup-planned {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  color: var(--green);
+  font: 700 0.85rem var(--ui);
+}
+.sup-planned-only.on {
+  color: var(--green);
+  border-color: var(--green);
+}
 /* The cross-hair: the hovered or focused cell's row and column, and both their heads. */
 .sup-matrix tr.hot > th,
 .sup-matrix thead th.hot {
@@ -635,7 +668,7 @@ table.sup-matrix {
 
 /* ------------------------------------------------------------------ Scrolling: only the inner region */
 
-/* The lists and the matrix sit in the shared `.table-wrap` / `.matrix-wrap` wrappers, so styles.css already
+/* The lists and the matrix sit in the shared `.table-wrap` / `.matrix-wrap` wrappers, so styles/ already
    keeps their scrolling inside the column on wide screens. The matrix height and containment on narrow screens
    are set here. */
 @media (min-width: 1151px) {
@@ -744,3 +777,11 @@ table.sup-matrix {
 /* Spoiler text stays in place as a quiet word; the toolbar switch reveals it all at once. */
 .sup-concealed { color: var(--ink-soft); font-style: italic; letter-spacing: 0.01em; }
 .toolbar > .sup-spoiler-switch:last-child { margin-left: auto; }
+
+/* Contrast themes: every rank looks alike once the theme replaces the backgrounds, so A+ and S get their own border. */
+@media (forced-colors: active) {
+  .sup-page .sup-rank { border-color: CanvasText; color: CanvasText; }
+  .sup-page .sup-rank.r-a, .sup-page .sup-rank.r-bp { border-width: 2px; }
+  .sup-page .sup-rank.r-ap { border: 3px double CanvasText; }
+  .sup-page .sup-rank.r-s { border: 3px solid Highlight; color: CanvasText; }
+}

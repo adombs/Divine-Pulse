@@ -24,6 +24,10 @@ import { actingBeats, CONDENSED_KEEP, condensedEntries, type CondensedEntry } fr
 import { BattleNavContext, KeyNumber, keyNumbers, teamNumber } from "./parts";
 import { actionRuns, type MoveRuns } from "./moveRuns";
 import type { Team, TeamCount } from "./marks";
+import { kindsOf, MOMENT_KINDS, MOMENT_NAME, momentFilter, replayMoments, stepMoment, type Moment } from "./replayMoments";
+import { readKeptName, useKept } from "../../keptChoices";
+import { usePageKeys } from "../Shortcuts";
+import "./replay-moments.css";
 
 /** Each stage of a step's animation at normal speed (ms): moving (a base, and per tile, up to a most), acting, the
  * fades, and a pause before the next step while playing (longer at the start of a phase, to read its banner). */
@@ -460,7 +464,13 @@ export function useReplay(battle: Battle, chron: Chronicle, options: ReplayOptio
   const waitForPan = (ms: number) => {
     panWait.current = { beat: at, ms };
   };
-  return { follow, waitForPan, steps, beats, pulses, turns, at, playing, board: rewinding ? rewinding.board : board, action, animation, rewind, condensed, condensedFade, logged, cursor, go, seek, seeks, next, play, pose, label, detail, army, counter };
+  // The moments worth jumping to (replayMoments.ts): falls, level-ups, Divine Pulses and bookmarks.
+  const bookmarked = battle.bookmarks;
+  const moments = useMemo(
+    () => replayMoments(chron.items, beats, new Set((bookmarked ?? []).map((b) => b.key))),
+    [chron, beats, bookmarked],
+  );
+  return { follow, waitForPan, steps, beats, pulses, turns, moments, at, playing, board: rewinding ? rewinding.board : board, action, animation, rewind, condensed, condensedFade, logged, cursor, go, seek, seeks, next, play, pose, label, detail, army, counter };
 }
 
 export type Replay = ReturnType<typeof useReplay>;
@@ -542,12 +552,27 @@ export interface TurnCounter {
 /** The replay under the map: the buttons, and a timeline from the start (left) to now (right) with a notch per beat
  * (taller at each new turn, coloured by the phase's army). */
 export function ReplayBar({ replay: r }: { replay: Replay }) {
-  const { steps, beats, turns, at, playing, go } = r;
+  const { steps, beats, turns, moments, at, playing, go } = r;
   const notches = useMemo(() => {
     const starts = new Set(turns.map((t) => t.index));
-    return steps.map((s, i) => ({ at: i, className: `${phaseArmy(s.phase)}${starts.has(i) ? " major" : ""}${beats[i].pulse !== null ? " pulse" : ""}` }));
-  }, [steps, beats, turns]);
+    const marked = new Map<number, string>();
+    for (const m of moments) if (m.kind === "fall" || m.kind === "level") marked.set(m.beat, `${marked.get(m.beat) ?? ""} ${m.kind}`);
+    return steps.map((s, i) => ({ at: i, className: `${phaseArmy(s.phase)}${starts.has(i) ? " major" : ""}${beats[i].pulse !== null ? " pulse" : ""}${marked.get(i) ?? ""}` }));
+  }, [steps, beats, turns, moments]);
   const end = steps.length;
+  // The previous and next moment of the kind picked (kept between visits), also on [ and ].
+  const [picked, setPicked] = useKept("divine-pulse-replay-moments", readKeptName);
+  const filter = momentFilter(picked);
+  const kinds = useMemo(() => kindsOf(filter), [filter]);
+  const before = stepMoment(moments, at, end, -1, kinds);
+  const after = stepMoment(moments, at, end, 1, kinds);
+  const jump = (m: Moment | null) => {
+    if (!m) return false;
+    go(m.beat);
+  };
+  usePageKeys({ "[": () => jump(before), "]": () => jump(after) }, moments.length > 0);
+  const titled = (which: string, m: Moment | null) =>
+    m ? `${which}: ${m.text}${steps[m.beat]?.turn != null ? ` (turn ${steps[m.beat].turn})` : ""}` : `No ${which.toLowerCase()} ${filter === "all" ? "moment" : MOMENT_NAME[filter].toLowerCase().replace(/s$/, "")}`;
   const target = at ?? end;
   // After a seek (a log row picked) the thumb glides from where it was to the new step, rather than jumping.
   const [glide, setGlide] = useState<number | null>(null);
@@ -600,6 +625,16 @@ export function ReplayBar({ replay: r }: { replay: Replay }) {
         label="Step of the battle"
         valueText={`${r.label}, ${r.detail}`}
       />
+      {moments.length > 0 && (
+        <div className="replay-moments" role="group" aria-label="Jump between moments">
+          <IconButton icon={CONCEPT_ICON.prev} onClick={() => jump(before)} disabled={!before} label={titled("Previous", before)} className="replay-btn" />
+          <select className="replay-moments-kind" aria-label="Moments to jump to" value={filter} onChange={(e) => setPicked(e.target.value)}>
+            <option value="all">All moments</option>
+            {MOMENT_KINDS.filter((k) => moments.some((m) => m.kind === k)).map((k) => <option key={k} value={k}>{MOMENT_NAME[k]}</option>)}
+          </select>
+          <IconButton icon={CONCEPT_ICON.next} onClick={() => jump(after)} disabled={!after} label={titled("Next", after)} className="replay-btn" />
+        </div>
+      )}
     </div>
   );
 }

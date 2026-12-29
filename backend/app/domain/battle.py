@@ -251,6 +251,20 @@ class EnemyStats(BaseModel):
 MAP_SIZE = 32  # battle maps are at most 32 x 32 tiles (the game's terrain grids are that size)
 
 
+class BattleBookmark(BaseModel):
+    """A moment of a recorded battle the player marked: a row of its log (the chronicle's row key), when it was, and
+    an optional label ("the crit that saved Hilda")."""
+
+    key: str = Field(min_length=1, max_length=120)
+    t: float = Field(0, ge=0)
+    label: str = Field("", max_length=80)
+
+
+MAX_BOOKMARKS = 100
+# A recorded battle's note: a line or two of the player's own about the battle as a whole.
+MAX_NOTE = 500
+
+
 class MapStep(BaseModel):
     """Where units stood after one step of the game's history (the standing timeline), for replaying the battle on
     the map. Only the units the step changed are listed; the first step lists everyone."""
@@ -488,6 +502,10 @@ class Battle(BaseModel):
     quest: int | None = None
     # The tile the game's map cursor is on, as last read (None: not read). The minimap follows it.
     cursor: tuple[int, int] | None = None
+    # The danger zones the game shows now, as last read (gamemem/danger.py): every enemy's (its Danger Area, ZR) and
+    # those of the enemies marked with A, by slot. The map shades what the game shades; nothing when neither is on.
+    danger_area: bool = False
+    danger_marked: list[int] = Field(default_factory=list)
     # Every action, as the game's Divine Pulse list shows them (from the game's history; empty if it couldn't be read).
     log: list[LogEntry] = Field(default_factory=list)
     events: list[BattleEvent] = Field(default_factory=list)
@@ -501,6 +519,10 @@ class Battle(BaseModel):
     # The outlook (domain/outlook.outlook) as last worked out: at the start of the battle, when your phase ends and
     # after a Divine Pulse. It holds in between (None: not worked out yet, so it's worked out on demand).
     outlook_at: dict | None = None
+    # Moments the player bookmarked in the log, in the order they happen.
+    bookmarks: list[BattleBookmark] = Field(default_factory=list)
+    # The player's note on the battle as a whole ("Lost Leonie to the archer on the bridge"); None: no note.
+    note: str | None = Field(None, max_length=MAX_NOTE)
 
     def seconds(self, at: datetime | None = None) -> float:
         end = self.ended_at or at or now()
@@ -703,13 +725,17 @@ class BattleSample:
     army_slots: dict[int, str] = field(default_factory=dict)
     # The map's terrain IDs, rows from y = 0 (gamemem/terrain.py), once known; None when it can't be.
     terrain: tuple[tuple[int, ...], ...] | None = None
-    scenario: int | None = None  # which battle this is (app/data/scenarios.json), once located
+    scenario: int | None = None  # which battle this is (named by the import's scenario_title text), once located
     map_id: int | None = None  # which map it's on (the import's data/maps.json), with `terrain`
     cursor: tuple[int, int] | None = None  # the tile the map cursor is on, once located
     hidden: frozenset[str] = frozenset()  # uids of other units in the pool but off the map now (scanner)
     # Slots of the other armies' units on the map that stand in the fog of war, unseen (gamemem/fog.py).
     fogged: frozenset[int] = frozenset()
     quest: int | None = None  # the quest the battle is for (its row in the game's quest table), once located
+    # The game's own danger zones (gamemem/danger.py): its Danger Area on (None: not read), and the slots of the
+    # enemies the player marked.
+    danger_area: bool | None = None
+    danger_marked: frozenset[int] = frozenset()
 
 
 # Time allowed to work out the fights between two reads (gamemem/pairing.py), and the most a pairing that the combat
@@ -721,7 +747,8 @@ WEAPONS = range(10, 510)  # inventory item IDs (see gamemem/fe3h.py for the rang
 CONSUMABLES = range(1000, 1200)
 
 
-def _uses_by_item(items: tuple[tuple[int, int], ...], ids: range) -> dict[int, int]:
+def uses_by_item(items: tuple[tuple[int, int], ...], ids: range) -> dict[int, int]:
+    """Uses left per item, for the items in an inventory whose IDs are in `ids` (WEAPONS, CONSUMABLES)."""
     out: dict[int, int] = {}
     for item, uses in items:
         if item in ids:
@@ -729,7 +756,7 @@ def _uses_by_item(items: tuple[tuple[int, int], ...], ids: range) -> dict[int, i
     return out
 
 
-def _spent(before: dict[int, int], after: dict[int, int]) -> int:
+def uses_spent(before: dict[int, int], after: dict[int, int]) -> int:
     """Uses spent between two inventories, minus uses that came back to an item the unit already had (time turned
     back). An item that disappears counts only if it had one use left (used up); otherwise it was traded or sent to
     the convoy."""
@@ -762,15 +789,17 @@ def power(values: dict[str, int], level: int) -> float:
     return (values.get("hp", 0) + 2 * offense + 1.5 * defense + 1.5 * values.get("spd", 0)) * (1 + level / 100)
 
 
-def _gain_text(gains: dict[str, int]) -> str:
+def gain_text(gains: dict[str, int]) -> str:
+    """Stat changes as the log shows them: "Str +2, Def -1"."""
     return ", ".join(f"{LABELS.get(k, k)} {v:+d}" for k, v in gains.items())
 
 
-def _plus_text(gains: dict[str, int]) -> str:
+def plus_text(gains: dict[str, int]) -> str:
+    """A level-up's gains as the log shows them: "HP +1, Str +1", or "no stat gains"."""
     return ", ".join(f"{LABELS.get(k, k)} +{v}" for k, v in gains.items() if v) or "no stat gains"
 
 
-def _looks_like_level_up(diff: dict[str, int]) -> bool:
+def looks_like_level_up(diff: dict[str, int]) -> bool:
     """Stat changes only a level-up gives: +1 in one or more stats (Mv aside) and nothing else."""
     return bool(diff) and "mv" not in diff and all(v == 1 for v in diff.values())
 

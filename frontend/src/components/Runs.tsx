@@ -1,6 +1,8 @@
 import { CONCEPT_ICON } from "../icons/concepts";
+import { RunProgressLine } from "./RunProgress";
 import { FormEvent, useEffect, useMemo, useState } from "react";
-import { api, Battle, DeletedRun, RunSummary } from "../api";
+import { api, Battle, DeletedRun, RunSummary, Unit } from "../api";
+import { useRunBattles } from "../runBattles";
 import { ToastState } from "./Toasts";
 import { Icon, IconButton } from "./Icon";
 import { useNav } from "../nav";
@@ -10,9 +12,13 @@ import { MAX_LEN, cleanText, runNameError } from "../validation";
 import { DetailCard, EmptyState, Facts, ListRow, MasterDetail, PageHeader, RowList, StatusChip } from "./layout";
 import { BattleFacts, BattleKindChip, RunTotals } from "./battle/BattleList";
 import { countedBattles } from "./battle/rosterRule";
+import { CompareRuns } from "./battle/CompareRuns";
 import { RunTransfer } from "./RunTransfer";
 import { RulesetSection } from "./Ruleset";
 import { carriesFiles } from "../fileDrop";
+import { readKeptName, useKept } from "../keptChoices";
+import { runsWithTag, tagsInUse } from "../runTags";
+import { RunTagsEditor, TagChips, TagFilter } from "./RunTags";
 import "./runs.css";
 
 interface Props {
@@ -20,9 +26,11 @@ interface Props {
   activeRunId: string | null;
   onActivate: (id: string) => void;
   toasts: ToastState;
+  /** Changes when the active run's battles change, to read them again. */
+  battleVersion: number;
 }
 
-export function Runs({ runs, activeRunId, onActivate, toasts }: Props) {
+export function Runs({ runs, activeRunId, onActivate, toasts, battleVersion }: Props) {
   const nav = useNav();
   const [name, setName] = useState("");
   const [copyFrom, setCopyFrom] = useState("");
@@ -30,8 +38,13 @@ export function Runs({ runs, activeRunId, onActivate, toasts }: Props) {
   const current = runs.find((r) => r.id === nav.route.id) ?? runs.find((r) => r.id === activeRunId) ?? runs[0] ?? null;
   const active = runs.find((r) => r.id === activeRunId);
   const [transfer, setTransfer] = useState<"import" | "export" | null>(null);
+  const [comparing, setComparing] = useState(false);
   const [dropped, setDropped] = useState<File | null>(null);
   const [dragging, setDragging] = useState(false);
+  // The Tag filter, kept between visits; a tag no run carries any more lists every run.
+  const [keptTag, setTag] = useKept("divine-pulse-runs-tag", readKeptName);
+  const tag = tagsInUse(runs).find((t) => t.toLowerCase() === keptTag.toLowerCase()) ?? null;
+  const shown = runsWithTag(runs, tag);
 
   // A file dragged anywhere over the window imports it, unless a window is already open over the page.
   useEffect(() => {
@@ -84,9 +97,11 @@ export function Runs({ runs, activeRunId, onActivate, toasts }: Props) {
       <PageHeader
         title="Runs"
         status={active && <span>Active: {active.name}</span>}
+        actions={runs.length >= 2 && <button type="button" className="btn small" onClick={() => setComparing(true)}>Compare runs</button>}
       />
+      {comparing && <CompareRuns runs={runs} initial={current?.id ?? null} onClose={() => setComparing(false)} />}
       <MasterDetail
-        detail={current && <RunCard key={current.id} run={current} runs={runs} active={current.id === activeRunId} onActivate={onActivate} toasts={toasts} />}
+        detail={current && <RunCard key={current.id} run={current} runs={runs} active={current.id === activeRunId} onActivate={onActivate} toasts={toasts} battleVersion={battleVersion} />}
       >
         <form className="new-run" onSubmit={create}>
           <label htmlFor="new-run-name">New run name</label>
@@ -108,7 +123,7 @@ export function Runs({ runs, activeRunId, onActivate, toasts }: Props) {
           {newError && <p id="new-run-error" className="field-hint error" role="status">{newError}</p>}
           {runs.length > 0 && (
             <label className="runs-copy-from">
-              Copy rules and plans from
+              Copy rules, plans and tags from
               <select value={copyFrom} onChange={(e) => setCopyFrom(e.target.value)}>
                 <option value="">No run</option>
                 {runs.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
@@ -125,23 +140,29 @@ export function Runs({ runs, activeRunId, onActivate, toasts }: Props) {
         {runs.length === 0 ? (
           <EmptyState title="No runs yet">Name your playthrough above to create it.</EmptyState>
         ) : (
-          <RowList>
-            {runs.map((r) => (
-              <ListRow
-                key={r.id}
-                selected={r.id === current?.id}
-                onClick={() => nav.go({ page: "runs", id: r.id })}
-                lead={<span className="runs-list-lead"><RunIcon route={r.route} />{r.id === activeRunId && <StatusChip tone="good">Active</StatusChip>}</span>}
-                title={r.name}
-                facts={
-                  <>
-                    <span>{plural(r.unit_count, "unit")}</span>
-                    <span>updated {new Date(r.updated_at).toLocaleDateString()}</span>
-                  </>
-                }
-              />
-            ))}
-          </RowList>
+          <>
+          <TagFilter runs={runs} value={tag} onChange={(t) => setTag(t ?? "")} />
+          {shown.length === 0 && <p className="muted">No run has the tag {tag}.</p>}
+            <RowList>
+              {shown.map((r) => (
+                <ListRow
+                  key={r.id}
+                  selected={r.id === current?.id}
+                  onClick={() => nav.go({ page: "runs", id: r.id })}
+                  lead={<span className="runs-list-lead"><RunIcon route={r.route} />{r.id === activeRunId && <StatusChip tone="good">Active</StatusChip>}</span>}
+                  title={r.name}
+                  facts={
+                    <>
+                      <span>{plural(r.unit_count, "unit")}</span>
+                      <span>updated {new Date(r.updated_at).toLocaleDateString()}</span>
+                      <RunProgressLine run={r} />
+                      <TagChips tags={r.tags} />
+                    </>
+                  }
+                />
+              ))}
+            </RowList>
+          </>
         )}
         <DeletedRuns runs={runs} toasts={toasts} />
       </MasterDetail>
@@ -224,31 +245,41 @@ This can't be undone: it can no longer be restored.`)) return;
 }
 
 /** The selected run: its facts, its battles, and what can be done with it. */
-function RunCard({ run, runs, active, onActivate, toasts }: { run: RunSummary; runs: RunSummary[]; active: boolean; onActivate: (id: string) => void; toasts: ToastState }) {
+function RunCard({ run, runs, active, onActivate, toasts, battleVersion }: { run: RunSummary; runs: RunSummary[]; active: boolean; onActivate: (id: string) => void; toasts: ToastState; battleVersion: number }) {
   const nav = useNav();
   const [renaming, setRenaming] = useState<string | null>(null);
-  const [battles, setBattles] = useState<Battle[] | null>(null);
-  const [battleError, setBattleError] = useState(false);
+  // The active run's battles are the copy History and the Roster share; another run's are read here.
+  const shared = useRunBattles(active ? run.id : null, battleVersion);
+  const [own, setOwn] = useState<Battle[] | null>(null);
+  const [ownError, setOwnError] = useState(false);
   const [battleRetry, setBattleRetry] = useState(0);
+  const battles = active ? (shared.state === "ready" ? shared.battles : null) : own;
+  const battleError = active ? shared.state === "error" : ownError;
+  const retryBattles = () => (active ? shared.retry() : setBattleRetry((n) => n + 1));
   // The run's roster: a guest's numbers count in the totals only once its key is on it (unknown: none counts).
   const [rosterKeys, setRosterKeys] = useState<ReadonlySet<string> | null>(null);
+  // The roster itself, for the deaths the ruleset check looks at.
+  const [units, setUnits] = useState<Unit[] | null>(null);
   const renameError = renaming !== null ? runNameError(renaming, runs, run) : null;
 
   useEffect(() => {
     let cancelled = false;
-    setBattleError(false);
+    setOwnError(false);
+    if (active) return () => { cancelled = true; };
+    setOwn(null);
     api.battles(run.id).then(
-      (loaded) => { if (!cancelled) setBattles(loaded); },
-      () => { if (!cancelled) setBattleError(true); },
+      (loaded) => { if (!cancelled) setOwn(loaded); },
+      () => { if (!cancelled) setOwnError(true); },
     );
     return () => { cancelled = true; };
-  }, [run.id, run.updated_at, battleRetry]);
+  }, [run.id, run.updated_at, battleRetry, active]);
 
   useEffect(() => {
     let cancelled = false;
     setRosterKeys(null);
+    setUnits(null);
     api.units(run.id).then(
-      (units) => { if (!cancelled) setRosterKeys(new Set(units.map((u) => u.key))); },
+      (loaded) => { if (!cancelled) { setRosterKeys(new Set(loaded.map((u) => u.key))); setUnits(loaded); } },
       () => { if (!cancelled) setRosterKeys(new Set()); },
     );
     return () => { cancelled = true; };
@@ -261,8 +292,26 @@ function RunCard({ run, runs, active, onActivate, toasts }: { run: RunSummary; r
     e.preventDefault();
     if (renaming === null || renameError) return;
     try {
-      await api.renameRun(run.id, cleanText(renaming));
+      const oldName = run.name;
+      const newName = cleanText(renaming);
+      await api.renameRun(run.id, newName);
       setRenaming(null);
+      if (newName === oldName) return;
+      // Undo puts the old name back; the server refuses it if another run has taken that name since.
+      toasts.push({
+        kind: "ok",
+        title: `Renamed "${oldName}" to "${newName}"`,
+        ttl: 9000,
+        action: {
+          label: "Undo",
+          run: () => {
+            api.renameRun(run.id, oldName).then(
+              () => toasts.push({ kind: "ok", title: `Put back the name "${oldName}"` }),
+              fail("Couldn't put the old name back"),
+            );
+          },
+        },
+      });
     } catch (err) {
       fail("Couldn't rename the run")(err);
     }
@@ -270,9 +319,28 @@ function RunCard({ run, runs, active, onActivate, toasts }: { run: RunSummary; r
 
   const remove = async () => {
     if (!confirm(`Delete run "${run.name}" and its ${run.unit_count} units?\n\nYou can restore it, with its battles, from Deleted runs on this page.`)) return;
+    const name = run.name;
+    const wasActive = active;
     try {
-      await api.deleteRun(run.id);
-      toasts.push({ kind: "info", title: `Deleted "${run.name}"` });
+      const { entry } = await api.deleteRun(run.id);
+      toasts.push({
+        kind: "info",
+        title: `Deleted "${name}"`,
+        ttl: 9000,
+        action: {
+          label: "Undo",
+          run: () => {
+            api.restoreRun(entry).then(
+              (back) => {
+                // The run that was in use comes back in use, as if it had never gone.
+                if (wasActive) onActivate(back.id);
+                nav.go({ page: "runs", id: back.id });
+              },
+              (err: Error) => toasts.push({ kind: "error", title: `Couldn't bring back "${name}"`, body: err.message }),
+            );
+          },
+        },
+      });
     } catch (err) {
       fail("Couldn't delete the run")(err);
     }
@@ -321,13 +389,14 @@ function RunCard({ run, runs, active, onActivate, toasts }: { run: RunSummary; r
           {renameError && <span className="field-hint error">{renameError}</span>}
         </form>
       ) : null}
-      <RulesetSection run={run} toasts={toasts} />
+      <RunTagsEditor run={run} runs={runs} toasts={toasts} />
+      <RulesetSection run={run} toasts={toasts} battles={battles} units={units} active={active} />
       <section className="block runs-battle-overview">
         <div className="sec-head"><h2>Battles</h2></div>
         {battleError ? (
           <div className="runs-battle-error" role="status">
             <p>Couldn't load this run's battles.</p>
-            <button type="button" className="btn small" onClick={() => setBattleRetry((n) => n + 1)}>Try again</button>
+            <button type="button" className="btn small" onClick={retryBattles}>Try again</button>
           </div>
         ) : battles === null ? (
           <p className="muted">Loading…</p>

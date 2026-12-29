@@ -37,6 +37,7 @@ export const CONCEPT_ICON = {
   // Controls.
   close: "close",
   search: "search",
+  keyboard: "keyboard",
   zoomOut: "zoomOut",
   zoomIn: "zoomIn",
   camera: "camera",
@@ -46,6 +47,7 @@ export const CONCEPT_ICON = {
   edit: "edit",
   delete: "delete",
   done: "done",
+  checklist: "checklist",
   info: "info",
   warning: "warning",
   section: "section",
@@ -54,6 +56,7 @@ export const CONCEPT_ICON = {
   reset: "reset",
   plan: "plan",
   notes: "notes",
+  chronicle: "chronicle",
   drag: "drag",
   // Battle events.
   phase: "phase",

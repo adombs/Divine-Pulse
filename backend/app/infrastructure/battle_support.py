@@ -2,9 +2,7 @@
 
 from __future__ import annotations
 
-import json
 import logging
-from pathlib import Path
 
 from ..gamemem.pairing import enemy_phase_began, pair_fights
 from ..gamemem.threat import threats
@@ -37,11 +35,3 @@ class DefaultBattleSupport:
             log.debug("No threat estimate (combat data missing?)", exc_info=True)
             return {}
         return {slot: (t.attackers, t.max_damage, t.expected, t.death) for slot, t in found.items()}
-
-    @staticmethod
-    def write_pairing_report(directory: Path, name: str, report: dict) -> None:
-        try:
-            directory.mkdir(parents=True, exist_ok=True)
-            (directory / name).write_text(json.dumps(report, indent=1), "utf-8")
-        except OSError:
-            log.exception("Could not save fight-pairing diagnostic report")

@@ -18,6 +18,9 @@ from . import Context
 STATS = ("str", "mag", "dex", "spd", "lck", "def", "res", "mv", "cha")
 SKILLS = ("sword", "lance", "axe", "bow", "brawling", "reason", "faith", "authority", "heavy_armor", "riding", "flying")
 RANKS = ("E", "E+", "D", "D+", "C", "C+", "B", "B+", "A", "A+", "S", "S+")
+# A battalion's Authority rank (fixed_data s11 +0x26) counts whole ranks only: the game's panel art splits it E/D, C/B, A
+# (exe_tables.battalion_sprite_id), and Knights of Seiros (2) need C, Indech Sword Fighters (4) A.
+BATTALION_RANKS = ("E", "D", "C", "B", "A")
 PROFICIENCY = {1: "weak", 2: "normal", 3: "strong"}
 CERT_GENDER = {0: "male", 1: "female", 2: "any"}  # classdata s1 +3
 EFFECT_STAT = {3: "hp", 4: "str", 5: "mag", 6: "dex", 7: "spd", 8: "lck", 9: "def", 10: "res", 11: "mv", 12: "cha"}
@@ -418,6 +421,8 @@ def battalions(rows: list[bytes], text: Text, gambits: Sequence[bytes] = (),
     for n, row in enumerate(rows):
         record = {"id": n, "name": text(BATTALION + n), "description": text(BATTALION_DESCRIPTION + n),
                   "endurance": u16(row, 6), "stats": {key: signed(row[at]) for key, at in offsets.items()}}
+        if row[0x26] < len(BATTALION_RANKS):
+            record["authority"] = BATTALION_RANKS[row[0x26]]
         record["stats_by_level"] = [
             {key: value + row[growth_offsets[key]] * (level - 1) // 10 if key in growth_offsets else value
              for key, value in record["stats"].items()}

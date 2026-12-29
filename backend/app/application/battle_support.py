@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from pathlib import Path
 from typing import Protocol
 
 from ..domain.battle import HistoryStep, StepUnit, TerrainTile
@@ -53,4 +52,3 @@ class BattleSupport(Protocol):
         combat data isn't there."""
         ...
 
-    def write_pairing_report(self, directory: Path, name: str, report: dict) -> None: ...

@@ -1,0 +1,6 @@
+/* The Roster unit card's Class history (ClassHistoryPanel.tsx). */
+.class-history { margin: 0 0 0.4rem; padding: 0; list-style: none; }
+.class-history li { display: flex; flex-wrap: wrap; gap: 0.25rem 0.6rem; align-items: baseline; padding: 0.2rem 0; border-bottom: 1px solid var(--line); }
+.class-history li:last-child { border-bottom: 0; }
+.class-history .ch-class { min-width: 9rem; font-weight: 600; }
+.class-history .ch-span { flex: 1; }

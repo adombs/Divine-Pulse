@@ -1,0 +1,279 @@
+/* Skill icons, coloured by aptitude (see SkillIcon.tsx). The weapon pictures are white shapes, so they fill through a mask. */
+.skill-icon { position: relative; display: inline-flex; width: 1.35em; height: 1.35em; vertical-align: -0.3em; }
+.skill-icon > svg, .skill-icon-mask { width: 100%; height: 100%; }
+/* The aptitude's mark (SkillIcon.tsx), so strengths and weaknesses don't rest on colour alone. */
+.skill-icon-mark {
+  position: absolute; right: -0.28em; bottom: -0.22em; font: 700 0.5em/1 var(--ui); color: inherit;
+  text-shadow: 0 0 2px var(--paper), 0 0 2px var(--paper);
+}
+.skill-icon-mask {
+  background-color: currentColor; mask: center / contain no-repeat; -webkit-mask: center / contain no-repeat;
+}
+
+/* Roster density: compact columns, so the unit card can widen to 30rem; it stays within a share of the row so a larger
+   text size still leaves the table its columns. */
+.roster-page .ref-layout { grid-template-columns: minmax(0, 1fr) minmax(22rem, min(30rem, 36%)); gap: 0.6rem; }
+.roster-page .units th:not(.left) { padding-right: 0.45rem; padding-left: 0; }
+.roster-page .units td.num { padding-right: 1rem; font-size: 1.12rem; }
+.roster-page .units td.ebst-col, .roster-page .units th.ebst-col { padding-left: 0.3rem; }
+.roster-page .units td.ebst-col { font-size: 1.2rem; }
+.roster-page .units td.num > .mark { right: 0.12rem; font-size: 0.66rem; }
+.roster-page .units .name-cell, .roster-page .units th.left { width: var(--name-width); min-width: var(--name-width); max-width: var(--name-width); }
+.roster-page .units th.left { position: sticky; padding-right: 0.8rem; }
+.roster-page .who-text { overflow: hidden; }
+.roster-page .who-name, .roster-page .who-class { overflow: hidden; text-overflow: ellipsis; }
+.name-resize { position: absolute; z-index: 1; top: 0; right: -0.25rem; bottom: 0; width: 0.7rem; cursor: col-resize; touch-action: none; }
+.name-resize::after { content: ""; display: block; width: 2px; height: 100%; margin: 0 auto; background: var(--line); }
+.name-resize:hover::after, .name-resize:focus-visible::after { background: var(--accent); }
+.roster-page .compare-bar { display: flex; flex-wrap: wrap; gap: 0.3rem 1.4rem; margin: 0 0 0.5rem; padding: 0.35rem 0.6rem; }
+.roster-page .toolbar { margin-bottom: 0.4rem; }
+.roster-page .profile { margin: 0.1rem 0 0.3rem; gap: 0.7rem; }
+.roster-page .cv-hero { --cv-face: 6rem; margin: 0.15rem 0 0.35rem; }
+.roster-page .cv-fact { padding: 0.15rem 0; }
+
+/* Roster marks (MarkMenu.tsx): a filled shape in one of five colors beside a unit's name. The colors are mid-tones
+   that hold on the dark rows; on the light selected row a hairline of the row's ink keeps their edge. */
+:root {
+  --mark-red: #e8574b;
+  --mark-gold: #e3a92a;
+  --mark-green: #4cb866;
+  --mark-blue: #4b9cf2;
+  --mark-violet: #a97ff4;
+}
+.mark-red { --mark-c: var(--mark-red); }
+.mark-gold { --mark-c: var(--mark-gold); }
+.mark-green { --mark-c: var(--mark-green); }
+.mark-blue { --mark-c: var(--mark-blue); }
+.mark-violet { --mark-c: var(--mark-violet); }
+/* A unit's marks give way before its name does: in a tight spot they overlap into a stack (each keeps 0.2em of
+   room, the newest drawn on top) instead of cutting the name short. */
+.unit-marks {
+  display: inline-flex; align-items: center; font-size: 0.58em; line-height: 1;
+  flex: 0 100 auto; min-width: calc(1em + (var(--marks, 1) - 1) * 0.2em);
+}
+.unit-mark { display: inline-flex; color: var(--mark-c); flex: 0 1 1.12em; min-width: 0.2em; overflow: visible; }
+.unit-mark:last-child { flex: none; min-width: 1em; width: 1em; }
+.unit-mark .icon { flex: none; width: 1em; height: 1em; }
+/* Where marks overlap, a hairline of the row's own color parts each from the one under it. */
+.units .unit-mark + .unit-mark .icon { filter: drop-shadow(-0.07em 0 0 var(--row)); }
+.units tr:hover .unit-mark + .unit-mark .icon, .units tr.selected .unit-mark + .unit-mark .icon { filter: drop-shadow(-0.07em 0 0 var(--row-hover)); }
+.units tr.selected .unit-mark { filter: drop-shadow(0 0 0.6px var(--sel-ink)) drop-shadow(0 0 0.6px var(--sel-ink)); }
+.roster-page .units .who-name { display: flex; align-items: center; gap: 0.25rem; }
+.roster-page .units .who-label { flex: 0 0.001 auto; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.roster-page .units .who-name .fallen-mark { margin-left: 0; }
+/* The Roster card's Name field: the mark sits just left of the name. */
+.cv-name-marked { display: inline-flex; align-items: center; gap: 0.35rem; min-width: 0; }
+.cv-name-marked .unit-marks { font-size: 0.7em; }
+
+.dropdown-panel:has(> .mark-menu) { width: min(28rem, calc(100vw - 2rem)); max-height: none; overflow: visible; padding: 0.8rem 0.9rem 0.7rem; }
+.mark-menu { display: grid; gap: 0.6rem; }
+.mark-brushes { display: grid; grid-template-columns: auto 1fr; align-items: stretch; gap: 0.35rem 0.8rem; margin: 0; padding: 0; border: 0; }
+.mark-brushes legend { padding: 0; margin-bottom: 0.35rem; font: 600 0.92rem var(--display); color: var(--ink-soft); }
+.mark-grid { display: grid; grid-template-columns: repeat(5, 2rem); gap: 0.25rem; }
+.mark-swatch {
+  display: grid; place-items: center; width: 2rem; height: 2rem; padding: 0; cursor: pointer;
+  font-size: 0.9rem; color: var(--mark-c); background: var(--row); border: 1px solid var(--row-border); border-radius: 2px;
+  transition: background-color 0.15s, border-color 0.15s, transform 0.15s;
+}
+.mark-swatch:hover { background: var(--row-hover); border-color: var(--line); transform: translateY(-1px); }
+.mark-swatch[aria-pressed="true"] {
+  background: var(--sel); border-color: var(--sel-ink);
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.35), inset 0 0 0 1px var(--sel-ink);
+}
+.mark-swatch[aria-pressed="true"] .icon { filter: drop-shadow(0 0 0.6px var(--sel-ink)) drop-shadow(0 0 0.6px var(--sel-ink)); }
+.mark-eraser {
+  align-self: stretch; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.3rem;
+  padding: 0 0.7rem; cursor: pointer; font: 600 0.88rem var(--display); color: var(--ink-soft);
+  background: none; border: 1px dashed var(--line); border-radius: 2px; transition: background-color 0.15s, color 0.15s, border-color 0.15s;
+}
+.mark-eraser .icon { font-size: 1.3rem; }
+.mark-eraser:hover { color: var(--ink); border-color: var(--ink-soft); }
+.mark-eraser[aria-pressed="true"] { background: var(--sel); color: var(--sel-ink); border: 1px solid var(--sel-ink); }
+.mark-hint { margin: 0; font: italic 0.92rem var(--display); color: var(--ink-soft); }
+.mark-units {
+  list-style: none; margin: 0; padding: 0.2rem; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.2rem;
+  max-height: min(19rem, 45vh); overflow-y: auto; overscroll-behavior: contain;
+  border: 1px solid var(--row-border); background: color-mix(in srgb, var(--row) 55%, transparent);
+  scrollbar-width: thin; scrollbar-color: var(--line) transparent;
+}
+.mark-unit {
+  display: flex; align-items: center; gap: 0.45rem; width: 100%; padding: 0.2rem 0.45rem 0.2rem 0.25rem; cursor: pointer;
+  font: 600 1rem var(--display); color: var(--ink); text-align: left;
+  background: var(--row); border: 1px solid transparent; border-radius: 2px; transition: background-color 0.15s, border-color 0.15s;
+}
+.mark-unit:hover { background: var(--row-hover); border-color: var(--row-border); }
+.mark-unit[aria-pressed="true"] { border-color: color-mix(in srgb, var(--accent) 55%, transparent); background: color-mix(in srgb, var(--accent) 10%, var(--row)); }
+.mark-unit-name { flex: 0 0.001 auto; margin-right: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mark-unit .unit-marks { font-size: 0.68rem; }
+.mark-unit.full { cursor: not-allowed; }
+.mark-unit.full:hover { background: var(--row); border-color: transparent; }
+.mark-unit.full .mark-unit-name, .mark-unit.full .portrait { opacity: 0.55; }
+.mark-empty { flex: none; width: 0.5rem; height: 0.5rem; border: 1px dashed var(--line); border-radius: 50%; margin-right: 0.15rem; }
+.mark-foot { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; font-size: 0.92rem; }
+@media (prefers-reduced-motion: reduce) { .mark-swatch:hover { transform: none; } }
+.roster-page .profile-rows dd { overflow: visible; text-overflow: clip; }
+.roster-page .card-pane { padding-left: 0.8rem; }
+.roster-skills { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.35rem; margin-top: 0.55rem; }
+.roster-skill { min-width: 0; }
+.roster-skill .skill-icon { flex: none; }
+.roster-page .profile-rows, .roster-page .profile-rows dd { min-width: 0; }
+.item-list .ref-icons { vertical-align: -0.25em; }
+@media (max-width: 560px) {
+  .roster-skills { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 1150px) {
+  .roster-page .ref-layout { grid-template-columns: minmax(0, 1fr); }
+}
+.with-crest { display: inline-flex; align-items: center; gap: 0.4rem; }
+/* The pennant at text size, wherever an affiliation is named in a list. */
+.crest-sm .crest { width: 1.2rem; height: 1.5rem; padding-bottom: 0.15rem; align-self: center; }
+.crest-sm .crest svg, .crest-sm .crest img { width: 0.85rem; height: 1rem; }
+
+.people-filter-fields { display: grid; gap: 0.6rem; width: min(32rem, calc(100vw - 3rem)); }
+.people-filter-fields .checklist-items label { min-width: 0; }
+.people-filter-fields .with-crest { min-width: 0; white-space: nowrap; }
+@media (max-width: 560px) { .people-filter-fields .checklist-items { grid-template-columns: 1fr !important; } }
+/* The Roster's header: every window, with the less-used ones folded into More when there isn't room. */
+.roster-fold { display: contents; }
+.roster-more { display: none; }
+.roster-more .dropdown-panel { left: auto; right: 0; min-width: 12rem; }
+.roster-more-items { display: grid; gap: 0.3rem; }
+.roster-more-items .btn { justify-content: flex-start; width: 100%; }
+@media (max-width: 1240px) {
+  .roster-fold > .btn { display: none; }
+  .roster-more { display: block; }
+}
+.roster-luck-field .segmented { justify-self: start; }
+.roster-luck-field .muted { margin: 0.3rem 0 0; }
+
+/* Settings: a narrower label column. */
+.settings .field-row { grid-template-columns: 10rem minmax(0, 1fr); gap: 0.8rem; }
+.settings { max-width: 62rem; }
+.settings-page .sub-tabs { flex-wrap: wrap; overflow: visible; }
+.settings .dialog-foot { flex-wrap: wrap; gap: 0.7rem; }
+@media (max-width: 760px) {
+  .settings .field-row { grid-template-columns: minmax(0, 1fr); gap: 0.3rem; }
+  .settings .field-row.stacked .hint, .settings .field-row.stacked .credits, .settings .field-row > .field-hint { grid-column: 1; }
+}
+
+/* Unit form: the stats in two columns. */
+
+/* A run's observed house or route travels with it through the run list. */
+.runs-page .list-row > .crest { width: 1.35rem; height: 1.7rem; flex: none; }
+.startup-error { display: flex; align-items: center; justify-content: space-between; gap: 0.8rem; margin: 0.5rem auto 1rem; padding: 0.65rem 0.8rem; max-width: 54rem; color: var(--danger, #8b1e1e); background: var(--row); border: 1px solid currentColor; }
+
+/* Equipped item mark visibility in the battle popup and roster (EquipMark.tsx). */
+.equip-mark-wrap { display: inline-flex; align-items: center; vertical-align: middle; line-height: 0; overflow: visible; }
+.equip-mark { width: 1.15rem; height: 1.15rem; vertical-align: middle; overflow: visible; }
+
+/* 0.7 character view */
+.card-frame.with-bar, .card-bar { overflow: visible; }
+.card-bar { position: relative; z-index: 2; }
+.bar-btn { overflow: visible; }
+.bar-label { color: var(--ink); font: 600 0.82rem var(--ui); }
+.roster-skills { margin-bottom: 1rem; }
+.aptitude-chip { border-bottom: 2px solid transparent; }
+.aptitude-chip.strong { border-bottom-color: var(--green); }
+.aptitude-chip.weak { border-bottom-color: var(--red); }
+.aptitude-chip.budding, .aptitude-chip.weak_budding { border-bottom-color: var(--accent); }
+.toolbar-count { flex: none; color: var(--ink-soft); font-size: 0.9rem; white-space: nowrap; }
+.equip-mark-wrap { flex: none; height: 1.4em; padding: 0.1em; box-sizing: content-box; }
+.equip-mark { display: block; width: 1.3em; height: 1.3em; object-fit: contain; }
+.inventory-name:has(.equip-mark-wrap) { display: flex; align-items: center; gap: 0.35rem; overflow: visible; }
+.inventory-name:has(.equip-mark-wrap) > .ref-link { min-width: 0; }
+.item-list li > span:has(> .equip-mark-wrap) { display: flex; align-items: center; gap: 0.35rem; }
+
+/* Dead units (Classic mode): greyed, below the living in their own group, with the log's "fell" mark. */
+.units tr.fallen:not(.selected) td, .units tr.fallen:not(.selected) .who-class { color: var(--ink-soft); }
+.units tr.fallen .portrait, .cv-face.fallen .portrait, .cv-face.fallen .cv-sprite { filter: grayscale(1); }
+.units tr.fallen:not(.selected) .portrait { opacity: 0.72; }
+.units tr.fallen-divider th {
+  padding: 0.7rem 0.35rem 0.15rem; text-align: left; font: 700 0.95rem var(--display); color: var(--ink-soft);
+  border-bottom: 1px solid var(--line); cursor: default;
+}
+.units tr.fallen-divider th > span { display: inline-flex; align-items: center; gap: 0.35rem; }
+.fallen-mark { margin-left: 0.35rem; font-size: 0.85rem; color: var(--red); vertical-align: -0.06em; }
+.units tr.selected .fallen-mark, .ref-table tr.selected .in-run.fallen { color: inherit; }
+.in-run.fallen { color: var(--red); }
+.death-status { display: inline-flex; align-items: center; gap: 0.3rem; text-align: left; }
+.death-status > .icon { color: var(--red); flex: none; }
+.death-status.alive > .icon { color: var(--green); }
+.death-status > .muted { margin-left: 0.3rem; }
+
+/* Roster fit: the search shrinks before the toolbar wraps, and a narrower window trims the table's columns instead of
+   clipping the eBST column. */
+.roster-page .master .toolbar .search-box { flex: 1 1 6.5rem; min-width: 0; max-width: 17rem; }
+.roster-page .toolbar .search-box .search { width: 100%; }
+@media (min-width: 1151px) and (max-width: 1360px) {
+  .roster-page .ref-layout { grid-template-columns: minmax(0, 1fr) minmax(19rem, 34%); }
+  .roster-page .units td.num { padding-right: 0.85rem; font-size: 1.05rem; }
+  .roster-page .units td.ebst-col { font-size: 1.1rem; }
+  .roster-page .units .name-cell, .roster-page .units th.left { width: min(var(--name-width), 9rem); min-width: min(var(--name-width), 9rem); max-width: min(var(--name-width), 9rem); }
+}
+
+/* Shorter windows: the unit card trades some air for fitting every stat, so Stats never needs a scroll. */
+@media (min-width: 1151px) and (max-height: 880px) {
+  .roster-page .cv-hero { --cv-face: 5rem; margin: 0 0 0.1rem; }
+  .roster-page .cv-information .cv-info-side.with-face { padding: 0.35rem 0.6rem; }
+  .roster-page .cv-fact { padding: 0.08rem 0; }
+  .roster-page .cv-fact dd { font-size: 1rem; }
+  .roster-page .unit-card .card-pane > .sec-head { margin-top: 0.15rem; }
+  .roster-stat-panel .roster-skills { margin-bottom: 0.25rem; }
+  .roster-stat-panel .roster-skills { margin-top: 0.3rem; }
+  .roster-stat-panel .skill-chip { padding-block: 0.1rem; }
+  .roster-stat-panel .vitals { margin-bottom: 0.1rem; }
+  .roster-stat-panel .vital .stat-row { min-height: 2rem; }
+  .roster-stat-panel .stat-row { padding-block: 0.06rem; }
+  .roster-stat-panel .stat-label { font-size: 1.05rem; }
+  .roster-stat-panel .stat-value { font-size: 1.3rem; }
+  .roster-stat-panel .vital .stat-row { min-height: 1.8rem; }
+  .roster-stat-panel .ebst-setup { margin-top: 0.2rem; padding-top: 0.25rem; gap: 0.1rem; }
+  .roster-stat-panel .segmented button { padding-block: 0.04rem; line-height: 1.15; }
+}
+@media (min-width: 1151px) and (max-height: 790px) {
+  .roster-page .cv-hero { --cv-face: 4.2rem; }
+  .roster-page .cv-information .cv-info-side.with-face { padding-block: 0.25rem; }
+  .roster-stat-panel .roster-skills { gap: 0.2rem; margin-bottom: 0.15rem; }
+  .roster-stat-panel .skill-chip { padding-block: 0; }
+  .roster-stat-panel .vital .stat-row { min-height: 1.6rem; }
+  .roster-stat-panel .stat-value { font-size: 1.2rem; }
+  .roster-stat-panel .stat-row { padding-block: 0.02rem; }
+  .roster-stat-panel .ebst-setup { margin-top: 0.1rem; padding-top: 0.15rem; }
+}
+
+
+/* Two-cursor range (Slider.tsx RangeSlider): a bar with a number box at each end. The bar is as wide as the room
+   between the boxes, so its size never depends on the values. */
+.range2 { --thumb: 8px; --h: 1.9rem; display: grid; grid-template-columns: 3.2rem minmax(0, 1fr) 3.2rem; align-items: center; gap: 0.5rem; width: 100%; }
+.range2-box { width: 100%; min-width: 0; text-align: center; font: 0.9rem var(--nums); font-variant-numeric: tabular-nums; -moz-appearance: textfield; appearance: textfield; }
+.range2-box::-webkit-inner-spin-button, .range2-box::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.range2-bar { position: relative; display: block; height: var(--h); min-width: 0; }
+.range2-track { position: absolute; left: calc(var(--thumb) / 2); right: calc(var(--thumb) / 2); top: 0; bottom: 0; border-radius: 5px; background: var(--row); box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.12); overflow: hidden; pointer-events: none; }
+.range2-fill { position: absolute; top: 0; bottom: 0; left: var(--a); width: calc(var(--b) - var(--a)); background: color-mix(in srgb, var(--accent) 22%, transparent); }
+.range2-bar input[type="range"] { position: absolute; inset: 0; width: 100%; height: var(--h); margin: 0; background: transparent; appearance: none; -webkit-appearance: none; pointer-events: none; }
+.range2-bar input[type="range"]::-webkit-slider-runnable-track { height: var(--h); background: transparent; }
+.range2-bar input[type="range"]::-moz-range-track { height: var(--h); background: transparent; }
+.range2-bar input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; pointer-events: auto; cursor: pointer; width: var(--thumb); height: var(--h); border-radius: 3px; background: var(--accent); border: 1px solid var(--paper); box-shadow: 0 0 0 1px var(--accent), 0 1px 4px rgb(0 0 0 / 0.35); }
+.range2-bar input[type="range"]::-moz-range-thumb { pointer-events: auto; cursor: pointer; box-sizing: border-box; width: var(--thumb); height: var(--h); border-radius: 3px; background: var(--accent); border: 1px solid var(--paper); }
+.range2-bar input[type="range"]:focus-visible { outline: none; }
+.range2-bar input[type="range"]:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Duplicate battles: the header warning and its list. */
+.duplicate-warning { color: var(--amber); border-color: currentColor; display: inline-flex; align-items: center; gap: 0.3rem; font-variant-numeric: tabular-nums; }
+.duplicate-modal { width: min(640px, 100%); }
+.duplicate-group + .duplicate-group { margin-top: 1rem; }
+.duplicate-group h3 { margin: 0 0 0.4rem; font: 700 1rem var(--ui); }
+.duplicate-copy { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; gap: 0.2rem 0.9rem; padding: 0.35rem 0.6rem; background: var(--row); border: 1px solid var(--row-border); cursor: pointer; }
+.duplicate-group [role="radiogroup"] { display: grid; grid-template-columns: auto 1fr auto auto auto; row-gap: 0.25rem; }
+.duplicate-copy.selected { border-color: var(--accent); }
+.duplicate-when { display: inline-flex; align-items: center; gap: 0.5rem; white-space: nowrap; }
+.duplicate-num { text-align: right; font-variant-numeric: tabular-nums; }
+.duplicate-actions { display: flex; align-items: center; justify-content: flex-end; gap: 0.6rem; margin-top: 0.4rem; }
+
+.condensed-slot { display: grid; flex: none; min-height: 0; max-width: 100%; }
+.condensed-slot:first-child { margin-top: 0 !important; }
+.condensed-slot-clip { min-height: 0; overflow: hidden; }
+/* An empty slot keeps a row's height, so the log fills from the bottom. */
+.condensed-row.condensed-blank { visibility: hidden; }
+.condensed-blank-face { display: block; width: 1.9em; height: 1.9em; }
+@media (prefers-reduced-motion: reduce) { .condensed-row { transform: none !important; } }

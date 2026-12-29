@@ -1,0 +1,4 @@
+/* The Roster unit card's Since the last battle (SinceLastBattlePanel.tsx). */
+.since-last-battle { margin: 0 0 0.4rem; padding: 0; list-style: none; }
+.since-last-battle li { padding: 0.2rem 0; border-bottom: 1px solid var(--line); }
+.since-last-battle li:last-child { border-bottom: 0; }

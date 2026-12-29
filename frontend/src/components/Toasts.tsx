@@ -1,5 +1,5 @@
 import { CONCEPT_ICON } from "../icons/concepts";
-import { useMemo, useState } from "react";
+import { createContext, useMemo, useState } from "react";
 import { Icon } from "./Icon";
 
 export interface Toast {
@@ -18,6 +18,9 @@ export interface ToastState {
   push: (t: Omit<Toast, "id">) => void;
   dismiss: (id: number) => void;
 }
+
+/** The app's toasts, for a shared control (such as the Filters panel) that has no `toasts` prop. */
+export const ToastContext = createContext<ToastState | null>(null);
 
 let nextId = 1;
 const LEAVE_MS = 200;

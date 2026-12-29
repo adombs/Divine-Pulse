@@ -58,7 +58,24 @@ export function RunTransfer({ mode, runs, toasts, onClose, kind: initialKind = n
   const importRun = async (payload: unknown, options?: { name?: string; overwrite?: boolean }) => {
     try {
       const imported = await api.importRun(payload, options);
-      toasts.push({ kind: "ok", title: 'Imported "' + imported.name + '"' });
+      // Undo moves a newly created run to Deleted runs, where it can still be restored. An import that overwrote a run
+      // has none: deleting it wouldn't bring back the run it replaced.
+      toasts.push({
+        kind: "ok",
+        title: 'Imported "' + imported.name + '"',
+        ...(options?.overwrite ? {} : {
+          ttl: 9000,
+          action: {
+            label: "Undo",
+            run: () => {
+              api.deleteRun(imported.id).then(
+                () => toasts.push({ kind: "info", title: 'Moved "' + imported.name + '" to Deleted runs' }),
+                (error: Error) => toasts.push({ kind: "error", title: "Couldn't undo the import", body: error.message }),
+              );
+            },
+          },
+        }),
+      });
       onClose();
     } catch (error) {
       if (!(error instanceof ApiError) || error.status !== 409) throw error;
@@ -91,22 +108,58 @@ export function RunTransfer({ mode, runs, toasts, onClose, kind: initialKind = n
         else await saveRules(incoming);
       } else {
         const result = await api.importBattles(runId, payload);
-        toasts.push({ kind: "ok", title: "Imported " + result.added + " battle" + (result.added === 1 ? "" : "s") });
+        const target = runId;
+        const plural = (n: number) => n + " battle" + (n === 1 ? "" : "s");
+        // Undo takes out exactly the battles this import added.
+        toasts.push({
+          kind: "ok",
+          title: "Imported " + plural(result.added),
+          ...(result.ids.length ? {
+            ttl: 9000,
+            action: {
+              label: "Undo",
+              run: () => {
+                api.discardBattles(target, result.ids).then(
+                  (done) => toasts.push({ kind: "ok", title: "Took out " + plural(done.removed) }),
+                  (error: Error) => toasts.push({ kind: "error", title: "Couldn't take the imported battles out", body: error.message }),
+                );
+              },
+            },
+          } : {}),
+        });
         onClose();
       }
     } catch (error) { toasts.push({ kind: "error", title: "Couldn't import " + KIND_LABEL[kind], body: (error as Error).message }); }
     finally { setWorking(false); if (file.current) file.current.value = ""; }
   };
-  const saveRules = async (rules: Rule[]) => {
-    const saved = await api.setRuleset(runId, rules);
-    const run = runs.find((r) => r.id === runId);
-    toasts.push({ kind: "ok", title: `${run ? `"${run.name}" has` : "The run has"} ${saved.rules.length} rule${saved.rules.length === 1 ? "" : "s"}` });
+  // `previous` is the ruleset the import changed: Undo saves it back, rules in their order.
+  const saveRules = async (rules: Rule[], previous?: Rule[]) => {
+    const target = runId;
+    const saved = await api.setRuleset(target, rules);
+    const run = runs.find((r) => r.id === target);
+    const name = run ? `"${run.name}"` : "the run";
+    toasts.push({
+      kind: "ok",
+      title: `${run ? `"${run.name}" has` : "The run has"} ${saved.rules.length} rule${saved.rules.length === 1 ? "" : "s"}`,
+      ...(previous ? {
+        ttl: 9000,
+        action: {
+          label: "Undo",
+          run: () => {
+            api.setRuleset(target, previous).then(
+              () => toasts.push({ kind: "ok", title: `Gave ${name} back its ${previous.length} rule${previous.length === 1 ? "" : "s"}` }),
+              (error: Error) => toasts.push({ kind: "error", title: `Couldn't give ${name} back its rules`, body: error.message }),
+            );
+          },
+        },
+      } : {}),
+    });
     onClose();
   };
   const resolveRules = async (replace: boolean) => {
     if (!pendingRules) return;
     setWorking(true);
-    try { await saveRules(replace ? pendingRules.incoming : mergeRules(pendingRules.current, pendingRules.incoming)); }
+    try { await saveRules(replace ? pendingRules.incoming : mergeRules(pendingRules.current, pendingRules.incoming), pendingRules.current); }
     catch (error) { toasts.push({ kind: "error", title: "Couldn't import ruleset", body: (error as Error).message }); }
     finally { setWorking(false); }
   };

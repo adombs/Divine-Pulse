@@ -21,27 +21,33 @@ from ..application.operations import (
     UnitMissing,
 )
 from .inputs import (
+    BookmarksIn,
     DuplicatesResolveIn,
     EbstIn,
+    EbstRestoreIn,
     GameDumpIn,
     GameNspsIn,
     MarksIn,
+    NewRun,
+    NoteIn,
     PlanIn,
     RestoreIn,
     RulesetIn,
-    NewRun,
     RunName,
+    RunTagsIn,
     SaveSnapshotIn,
     SettingsIn,
 )
-from ..domain.ebst import EbstConfig
+from ..domain.ebst import EbstBackup, EbstConfig
 from ..domain.runs import DeletedRun, RunSummary
 from ..domain.runs import Rule, Run
+from ..domain.storage import StorageReport
+from ..domain.records import BattleSummary
 from ..domain.units import UnitPlan
 from ..domain.battle import Battle
 from pydantic import ValidationError
-from .responses import UnitOut
-from .responses import PlansOut, RulesetOut, RunsOut, battle_out
+from .responses import EbstAppliedOut, UnitOut
+from .responses import DeletedRunOut, PlansOut, RulesetOut, RunsOut, battle_out
 from .runtime import RuntimeView, runtime_for
 
 router = APIRouter(prefix="/api")
@@ -80,6 +86,12 @@ def game_assets_import_nsps(body: GameNspsIn, request: Request) -> dict:
         raise HTTPException(409, str(exc)) from exc
     except (OSError, ValueError) as exc:
         raise HTTPException(400, str(exc)) from exc
+
+
+@router.get("/game-assets/suggestions")
+def game_assets_suggestions(request: Request) -> dict:
+    """prod.keys and NSP files found in the emulators' folders: paths only, never the keys themselves."""
+    return _state(request).game_import.suggestions()
 
 
 @router.post("/game-assets/pick-nsps")
@@ -181,8 +193,8 @@ def rename_run(run_id: str, body: RunName, request: Request) -> None:
 
 
 @router.delete("/runs/{run_id}")
-def delete_run(run_id: str, request: Request) -> None:
-    _call(_state(request).operations.delete_run, run_id)
+def delete_run(run_id: str, request: Request) -> DeletedRunOut:
+    return DeletedRunOut(entry=_call(_state(request).operations.delete_run, run_id))
 
 
 @router.post("/runs/{run_id}/activate")
@@ -196,12 +208,21 @@ def get_run_ebst(run_id: str, request: Request) -> EbstConfig:
 
 
 @router.put("/runs/{run_id}/ebst")
-def set_run_ebst(run_id: str, body: EbstIn, request: Request) -> EbstConfig:
-    return _call(
+def set_run_ebst(run_id: str, body: EbstIn, request: Request) -> EbstAppliedOut:
+    """Apply to all units; ``previous`` is what it replaced, for /ebst/restore."""
+    config, previous = _call(
         _state(request).operations.set_run_ebst,
         run_id,
         body.model_dump(exclude_none=True),
     )
+    return EbstAppliedOut(config=config, previous=previous)
+
+
+@router.put("/runs/{run_id}/ebst/restore")
+def restore_run_ebst(run_id: str, body: EbstRestoreIn, request: Request) -> EbstConfig:
+    """Undo Apply to all units: put back the default and the units' setups it returned as ``previous``."""
+    backup = EbstBackup(default=body.default, units=body.units)
+    return _call(_state(request).operations.restore_run_ebst, run_id, backup)
 
 
 @router.get("/runs/{run_id}/ruleset")
@@ -211,8 +232,14 @@ def get_run_ruleset(run_id: str, request: Request) -> RulesetOut:
 
 @router.put("/runs/{run_id}/ruleset")
 def set_run_ruleset(run_id: str, body: RulesetIn, request: Request) -> RulesetOut:
-    rules = [Rule(name=rule.name, description=rule.description) for rule in body.rules]
+    rules = [Rule(name=rule.name, description=rule.description, check=rule.check) for rule in body.rules]
     return RulesetOut(rules=_call(_state(request).operations.set_ruleset, run_id, rules))
+
+
+@router.put("/runs/{run_id}/tags")
+def set_run_tags(run_id: str, body: RunTagsIn, request: Request) -> RunTagsIn:
+    """Replace the run's tags; the answer is them as kept (trimmed, without repeats)."""
+    return RunTagsIn(tags=_call(_state(request).operations.set_run_tags, run_id, body.tags))
 
 
 @router.get("/runs/{run_id}/units")
@@ -315,6 +342,16 @@ def current_battle(request: Request) -> dict:
     }
 
 
+@router.get("/storage")
+def storage_report(request: Request) -> StorageReport:
+    return _state(request).operations.storage_report()
+
+
+@router.get("/battles/records")
+def battle_records(request: Request) -> list[BattleSummary]:
+    return _state(request).operations.battle_records()
+
+
 @router.get("/runs/{run_id}/battles")
 def run_battles(run_id: str, request: Request) -> list[dict]:
     battles = _call(_state(request).operations.run_battles, run_id)
@@ -350,6 +387,37 @@ def import_run(body: dict, request: Request, name: str | None = None, overwrite:
     return _call(_state(request).operations.import_run, source, battles, import_name, overwrite)
 
 
+@router.get("/backup")
+def backup(request: Request) -> dict:
+    """Settings > Storage > Back up everything: every run with its battles, in one file."""
+    return _state(request).operations.backup()
+
+
+@router.post("/backup/restore")
+def restore_backup(body: dict, request: Request, replace: bool = False) -> dict:
+    """Each run of a backup imported as a run export is; a damaged one is skipped, not fatal."""
+    if body.get("format") != "divine-pulse-backup" or body.get("version") != 1 or not isinstance(body.get("runs"), list):
+        raise HTTPException(422, "Unsupported or invalid backup file.")
+    entries: list[tuple[Run, list[Battle]]] = []
+    skipped: list[dict[str, str]] = []
+    for item in body["runs"]:
+        named = item.get("run") if isinstance(item, dict) else None
+        name = named.get("name") if isinstance(named, dict) and isinstance(named.get("name"), str) else "A run"
+        try:
+            _import_payload(item, "run", {"format", "version", "run", "battles"})
+            source = Run.model_validate(item["run"])
+            RunName(name=source.name)
+            battles = [Battle.model_validate(battle) for battle in item["battles"]]
+            if any(battle.run_id != source.id for battle in battles):
+                raise ValueError("A battle belongs to a different run.")
+        except (HTTPException, ValidationError, TypeError, ValueError, KeyError, AttributeError):
+            skipped.append({"name": name, "why": "it isn't a valid run in this backup"})
+            continue
+        entries.append((source, battles))
+    result = _call(_state(request).operations.restore_backup, entries, replace)
+    return {**result, "skipped": skipped + result["skipped"]}
+
+
 @router.get("/runs/{run_id}/battles/export")
 def export_battles(run_id: str, request: Request) -> dict:
     return _call(_state(request).operations.export_battles, run_id)
@@ -362,7 +430,13 @@ def import_battles(run_id: str, body: dict, request: Request) -> dict:
         battles = [Battle.model_validate(item) for item in body["battles"]]
     except (ValidationError, TypeError, ValueError, KeyError) as exc:
         raise HTTPException(422, f"Invalid battles file: {exc}") from exc
-    return {"added": _call(_state(request).operations.import_battles, run_id, battles)}
+    ids = _call(_state(request).operations.import_battles, run_id, battles)
+    return {"added": len(ids), "ids": ids}
+
+
+@router.post("/runs/{run_id}/battles/discard")
+def discard_battles(run_id: str, body: RestoreIn, request: Request) -> dict:
+    return {"removed": _call(_state(request).operations.discard_battles, run_id, body.ids)}
 
 
 @router.get("/runs/{run_id}/battles/duplicates")
@@ -378,6 +452,17 @@ def resolve_duplicates(run_id: str, body: DuplicatesResolveIn, request: Request)
 @router.post("/runs/{run_id}/battles/restore")
 def restore_battles(run_id: str, body: RestoreIn, request: Request) -> dict:
     return _call(_state(request).operations.restore_battles, run_id, body.ids)
+
+
+@router.put("/runs/{run_id}/battles/{battle_id}/bookmarks")
+def set_bookmarks(run_id: str, battle_id: str, body: BookmarksIn, request: Request) -> dict:
+    saved = _call(_state(request).operations.set_bookmarks, run_id, battle_id, body.bookmarks)
+    return {"bookmarks": [b.model_dump() for b in saved]}
+
+
+@router.put("/runs/{run_id}/battles/{battle_id}/note")
+def set_note(run_id: str, battle_id: str, body: NoteIn, request: Request) -> dict:
+    return {"note": _call(_state(request).operations.set_note, run_id, battle_id, body.note)}
 
 
 @router.delete("/runs/{run_id}/battles/{battle_id}")
@@ -404,6 +489,20 @@ def health() -> dict:
 def about(request: Request) -> dict:
     state = _state(request)
     return state.operations.about(desktop=state.desktop)
+
+
+@router.get("/report")
+def problem_report(request: Request) -> dict:
+    """Settings > About > Copy problem report. Read-only; the app sends it nowhere."""
+    state = _state(request)
+    assets = state.game_import.status()
+    if not assets.get("available"):
+        game_files = "not imported" + (f" ({assets['error']})" if assets.get("error") else "")
+    else:
+        game_files = f"imported, game {assets.get('version') or 'version unknown'}" + (
+            ", needs re-importing" if assets.get("outdated") else ""
+        )
+    return {"text": state.operations.problem_report(game_files)}
 
 
 @router.post("/about/open-data-folder")

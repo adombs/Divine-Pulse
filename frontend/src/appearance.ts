@@ -134,6 +134,11 @@ export interface Appearance {
   panSpeed: number;
   /** How near the view's edge the action may come before the camera pans (a share of the zoom's tiles across). */
   panMargin: number;
+  /** Blue and orange in place of the green and red pairs (better/worse, kept/broken, ally/enemy), for red-green colour
+   * blindness. Exported pictures and videos follow it. */
+  colourBlind: boolean;
+  /** What a start or reload opens: Home, or the run and page last open (resume.ts). */
+  onStart: "home" | "resume";
 }
 
 const KEY = "divine-pulse-appearance";
@@ -155,6 +160,8 @@ export function loadAppearance(): Appearance {
     actionStagger: 0.3,
     panSpeed: 1,
     panMargin: 0.1,
+    colourBlind: false,
+    onStart: "home",
   };
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) ?? "null");
@@ -170,6 +177,8 @@ export function loadAppearance(): Appearance {
       delete (out as Partial<typeof legacy>).groupAttacks;
       out.groupActions = out.groupActions !== false;
       out.staggerActions = out.staggerActions !== false;
+      out.colourBlind = out.colourBlind === true;
+      out.onStart = out.onStart === "resume" ? "resume" : "home";
       const stagger = Number(out.actionStagger);
       out.actionStagger = stagger >= 0 && stagger <= 1 ? stagger : fallback.actionStagger;
       if (!(Number(out.panSpeed) > 0)) out.panSpeed = fallback.panSpeed;
@@ -212,6 +221,9 @@ export function applyAppearance(a: Appearance): void {
   root.style.setProperty("--text", font.text);
   root.style.setProperty("--nums", font.nums);
   root.style.setProperty("--font-scale", String(font.scale * size * BASE_SCALE));
+  // styles/map.css swaps the colour tokens under this attribute.
+  if (a.colourBlind) root.dataset.palette = "colour-blind";
+  else delete root.dataset.palette;
 }
 
 /** Font and text size are saved in the desktop window's profile. */

@@ -167,8 +167,13 @@ export function UnitsTab({ battle, items, selected, onSelect, roster, part2 }: P
     .sort((a, b) => sort.dir * compareValues(value(a, sort.key), value(b, sort.key)) || Number(b.army) - Number(a.army) || a.name.localeCompare(b.name));
   const shown = all.some((r) => r.id === selected) ? selected : (rows[0]?.id ?? all[0].id);
   const clear = () => {
+    const [wasSides, wasStates] = [keptSides, keptStates];
     setSides([]);
     setStates([]);
+    return () => {
+      setSides(wasSides);
+      setStates(wasStates);
+    };
   };
 
   return (

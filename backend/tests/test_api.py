@@ -71,10 +71,18 @@ def test_run_and_battle_export_import_round_trip(client):
 
     battle_file = client.get(f"/api/runs/{source_id}/battles/export").json()
     assert battle_file["format"] == "divine-pulse-battles"
-    assert client.post(f"/api/runs/{new_id}/battles/import", json=battle_file).json() == {"added": 1}
-    assert client.post(f"/api/runs/{source_id}/battles/import", json=battle_file).json() == {"added": 1}
+    assert client.post(f"/api/runs/{new_id}/battles/import", json=battle_file).json()["added"] == 1
+    added = client.post(f"/api/runs/{source_id}/battles/import", json=battle_file).json()
+    assert added["added"] == 1 and len(added["ids"]) == 1
     copied = client.get(f"/api/runs/{source_id}/battles").json()
     assert len({battle["id"] for battle in copied}) == 2
+    assert added["ids"][0] in {battle["id"] for battle in copied} and added["ids"][0] != "battle-one"
+    # Undo takes out exactly the imported battles, and is harmless when repeated.
+    assert client.post(f"/api/runs/{source_id}/battles/discard", json={"ids": added["ids"]}).json() == {"removed": 1}
+    assert [battle["id"] for battle in client.get(f"/api/runs/{source_id}/battles").json()] == ["battle-one"]
+    assert client.post(f"/api/runs/{source_id}/battles/discard", json={"ids": added["ids"]}).json() == {"removed": 0}
+    assert client.post("/api/runs/missing/battles/discard", json={"ids": added["ids"]}).status_code == 404
+    client.post(f"/api/runs/{source_id}/battles/import", json=battle_file)
     replaced = client.post("/api/runs/import?overwrite=true", json=exported)
     assert replaced.status_code == 200 and replaced.json()["id"] == source_id
     assert len(client.get(f"/api/runs/{source_id}/battles").json()) == 1
@@ -192,6 +200,25 @@ def test_deleting_a_run_deletes_its_battles(client):
     assert client.get(f"/api/runs/{run_id}/battles").json() == []
 
 
+def test_undo_a_run_delete_with_the_entry_it_returns(client):
+    """The Runs page's Undo restores the deleted run, battles included, from the entry the delete answered with."""
+    from datetime import datetime, timezone
+
+    from app.battle import Battle
+
+    run_id = make_run(client, "Undo me")
+    client.app_state.battles.add(Battle(id="b1", run_id=run_id, started_at=datetime(2026, 10, 14, tzinfo=timezone.utc)))
+    deleted = client.delete(f"/api/runs/{run_id}")
+    assert deleted.status_code == 200
+    entry = deleted.json()["entry"]
+    assert [r["entry"] for r in client.get("/api/runs/deleted").json()] == [entry]
+    restored = client.post(f"/api/runs/deleted/{entry}/restore")
+    assert restored.status_code == 200
+    assert restored.json()["id"] == run_id
+    assert [b["id"] for b in client.get(f"/api/runs/{run_id}/battles").json()] == ["b1"]
+    assert client.get("/api/runs/deleted").json() == []
+
+
 def test_the_app_shares_the_launchers_settings(tmp_path):
     from app.config import SettingsStore
     from app.main import create_app
@@ -234,14 +261,14 @@ def test_run_ruleset_round_trip(client):
     rules = [
         {"name": "  No   Divine Pulse ", "description": "Mistakes stand."},
         {"name": "Maddening"},
-        {"name": "My own rule", "description": ""},
+        {"name": "My own rule", "description": "", "check": "low-man"},
     ]
     saved = client.put(f"/api/runs/{run_id}/ruleset", json={"rules": rules})
     assert saved.status_code == 200
     expected = [
-        {"name": "No Divine Pulse", "description": "Mistakes stand."},
-        {"name": "Maddening", "description": ""},
-        {"name": "My own rule", "description": ""},
+        {"name": "No Divine Pulse", "description": "Mistakes stand.", "check": None},
+        {"name": "Maddening", "description": "", "check": None},
+        {"name": "My own rule", "description": "", "check": "low-man"},
     ]
     assert saved.json() == {"rules": expected}
     assert client.get(f"/api/runs/{run_id}/ruleset").json() == {"rules": expected}
@@ -250,6 +277,7 @@ def test_run_ruleset_round_trip(client):
     assert [r["name"] for r in client.get(f"/api/runs/{run_id}/ruleset").json()["rules"]] == ["My own rule", "No Divine Pulse"]
     exported = client.get(f"/api/runs/{run_id}/export").json()
     assert [r["name"] for r in exported["run"]["ruleset"]] == ["My own rule", "No Divine Pulse"]
+    assert exported["run"]["ruleset"][0]["check"] == "low-man"
 
 
 def test_run_ruleset_is_validated(client):
@@ -257,6 +285,8 @@ def test_run_ruleset_is_validated(client):
     assert client.put(f"/api/runs/{run_id}/ruleset", json={"rules": [{"name": "   "}]}).status_code == 422
     assert client.put(f"/api/runs/{run_id}/ruleset", json={"rules": [{"name": "x" * 61}]}).status_code == 422
     assert client.put(f"/api/runs/{run_id}/ruleset", json={"rules": [{"name": "A", "extra": 1}]}).status_code == 422
+    assert client.put(f"/api/runs/{run_id}/ruleset", json={"rules": [{"name": "A", "check": "made-up"}]}).status_code == 422
+    assert client.put(f"/api/runs/{run_id}/ruleset", json={"rules": [{"name": "A", "check": "none"}]}).status_code == 200
     assert client.put(f"/api/runs/{run_id}/ruleset", json={"rules": [{"name": f"R{i}"} for i in range(41)]}).status_code == 422
     assert client.put("/api/runs/missing/ruleset", json={"rules": []}).status_code == 404
     assert client.get("/api/runs/missing/ruleset").status_code == 404
@@ -268,6 +298,11 @@ def test_runs_saved_before_rulesets_load_with_none(tmp_path):
     store = RunStore(tmp_path)
     (tmp_path / "old.json").write_text('{"schema_version": 1, "id": "old", "name": "Old"}', encoding="utf-8")
     assert store.get("old").ruleset == []
+    # Rules saved before checks had ids have none, and are checked by their name.
+    (tmp_path / "older.json").write_text(
+        '{"schema_version": 1, "id": "older", "name": "Older", "ruleset": [{"name": "Low man", "description": ""}]}', encoding="utf-8"
+    )
+    assert store.get("older").ruleset[0].check is None
 
 
 def test_frontend_files_served_through_a_symlinked_folder(tmp_path, monkeypatch):
@@ -315,3 +350,26 @@ def test_erase_a_deleted_run(client):
     assert client.get("/api/runs/deleted").json() == []
     assert client.delete(f"/api/runs/deleted/{entry}").status_code == 404
     assert client.post(f"/api/runs/deleted/{entry}/restore").status_code == 404
+
+
+def test_apply_ebst_to_all_units_can_be_undone(client):
+    from app.domain.units import Unit
+
+    run_id = make_run(client, "eBST undo")
+    aster = Unit(name="Aster", ebst_offense="magical", ebst_stats=["dex"])
+    client.app_state.store.put_unit(run_id, "aster", aster)
+    client.app_state.store.put_unit(run_id, "aster", aster)  # a new unit takes the default; now its own
+    applied = client.put(f"/api/runs/{run_id}/ebst", json={"offense": "flex", "multipliers": {"hp": 2}})
+    assert applied.status_code == 200
+    body = applied.json()
+    assert body["config"]["offense"] == "flex"
+    assert body["previous"]["units"]["aster"] == {"offense": "magical", "defense": "auto", "stats": ["dex"], "multipliers": {}}
+
+    restored = client.put(f"/api/runs/{run_id}/ebst/restore", json=body["previous"])
+    assert restored.status_code == 200
+    assert restored.json() == body["previous"]["default"]
+    units = {unit["key"]: unit for unit in client.get(f"/api/runs/{run_id}/units").json()}
+    assert units["aster"]["ebst_effective"] == body["previous"]["units"]["aster"]
+    bad = {**body["previous"], "units": {"aster": {"offense": "sideways"}}}
+    assert client.put(f"/api/runs/{run_id}/ebst/restore", json=bad).status_code == 422
+    assert client.put("/api/runs/missing/ebst/restore", json=body["previous"]).status_code == 404

@@ -567,6 +567,28 @@ class GameMemory:
         grid = self._process.read(base + f.lit_tiles, GRID_BYTES)
         return decode_lit(grid) if grid and len(grid) == GRID_BYTES else None
 
+    def battle_danger(self) -> tuple[bool, frozenset[int]] | None:
+        """The game's own danger zones (gamemem/danger.py): whether its Danger Area is on, and the slots
+        (BattleUnit.slot) of the enemies marked with A. None outside a battle or when not readable. The marks need the
+        battle history's arena (battle_history), to find the records they point at; until then none are read."""
+        from . import danger as d
+        from .battle import RECORD_SIZE, fields
+
+        f = fields()
+        if self._process is None or not self._copies or f.danger_area is None:
+            return None
+        base = self._main + self.GLOBALS[0]
+        flag = self._process.read(base + f.danger_area, 1)
+        if not flag:
+            return None
+        marked: set[int] = set()
+        if f.danger_marks is not None and (window := self._process.read(base + f.danger_marks, d.WINDOW)):
+            for record in d.marked_records(window):
+                host = self._switch_host(record)
+                if host is not None:
+                    marked.add(host // RECORD_SIZE)  # as decode_record numbers it
+        return flag[0] == 1, frozenset(marked)
+
     def battle_terrain(self, units: list) -> tuple[int, tuple[tuple[int, ...], ...]] | None:
         """The battle's map id and terrain IDs (rows from y = 0, gamemem/terrain.py): the map the game says it is
         (globals "map"), checked against where the units stand. None outside a battle or for a map with no grid.

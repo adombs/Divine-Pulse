@@ -8,6 +8,7 @@ import { ReactNode, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { CardBanner } from "./ui";
 import { Icon } from "./Icon";
+import { ErrorBoundary } from "./ErrorBoundary";
 
 const CLOSE_MS = 200;
 // The open windows, newest last.
@@ -104,7 +105,7 @@ export function Modal({
             </button>
           </span>
         </header>
-        <div className="modal-body">{children}</div>
+        <div className="modal-body"><ErrorBoundary scope="window" name={typeof title === "string" ? title : undefined}>{children}</ErrorBoundary></div>
         {footer && <footer className="modal-foot">{footer}</footer>}
       </div>
     </div>,

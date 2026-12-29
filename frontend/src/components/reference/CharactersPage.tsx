@@ -1,6 +1,6 @@
 import { CONCEPT_ICON } from "../../icons/concepts";
 import { gameLanguageLocale } from "../../gameLanguage";
-import { Fragment, useMemo, useState } from "react";
+import { Fragment, useMemo, useState, type ReactNode } from "react";
 import { Icon, IconButton } from "../Icon";
 import { useSpoiler } from "../../spoilers";
 import { isStoryClass } from "../../reference/links";
@@ -9,6 +9,7 @@ import { characterPortraitKey, deadCharacterKeys, runCharacterKeys, unitForChara
 import { onRoster } from "../../roster";
 import { crestLabel, crestName } from "../../reference/crests";
 import { canonical, searchMatches } from "../../fuzzy";
+import { readKeptName, readKeptOne, useKept } from "../../keptChoices";
 import {
   Character,
   GameClass,
@@ -39,6 +40,8 @@ import "./classes.css";
 import "./characters.css";
 import "../character/panels.css";
 import { RankIcon } from "../RankIcon";
+import { nextLearned, unitLearned, type NextLearned } from "../../archiveRun";
+import { tidyAbility } from "../../appearance";
 import {
   FilterChip,
   FilterMenu,
@@ -90,13 +93,15 @@ export function CharacterTable({ data, units, part2 }: { data: ReferenceData } &
     }
   };
   const [filter, setFilter] = useState("");
-  const [withClass, setWithClass] = useState("");
+  // Kept between visits; a class since hidden by the spoiler setting, or gone, shows as none.
+  const [withClass, setWithClass] = useKept("divine-pulse-characters-with-class", readKeptName);
   const selected = nav.route.id ?? null;
   const select = (key: string) => nav.go({ page: "archive", tab: "characters", id: key });
   const { sort, header } = useSort<SortKey>({ key: "house", dir: 1 }, ["name", "house"], { key: "divine-pulse-characters-sort", columns: ["name", "house", ...STAT_KEYS, "total"] });
 
   const availableClasses = data.classes.filter((c) => showStoryClasses || !isStoryClass(c.name));
-  const cls = view === "growths" ? availableClasses.find((c) => c.name === withClass) : undefined;
+  const shownClass = availableClasses.find((c) => c.name === withClass);
+  const cls = view === "growths" ? shownClass : undefined;
   const inRun = useMemo(() => runCharacterKeys(units), [units]);
   const dead = useMemo(() => deadCharacterKeys(units), [units]);
   const value = (c: Character, k: StatKey) => c[view][k] + (cls ? cls.growths[k] : 0);
@@ -133,10 +138,15 @@ export function CharacterTable({ data, units, part2 }: { data: ReferenceData } &
       <div className="toolbar">
         <SearchBox placeholder="Search name, crest, ability" value={filter} onChange={setFilter} />
         <FilterMenu
-          count={peopleCount + Number(!!withClass)}
+          count={peopleCount + Number(!!shownClass)}
           onClear={() => {
-            clearPeople();
+            const was = withClass;
+            const restorePeople = clearPeople();
             setWithClass("");
+            return () => {
+              restorePeople();
+              setWithClass(was);
+            };
           }}
           chips={
             <>
@@ -146,7 +156,7 @@ export function CharacterTable({ data, units, part2 }: { data: ReferenceData } &
           }
         >
           <PeopleFilterFields fields={["affiliation", "run", "status"]} />
-          <ClassGrowthFilter classes={availableClasses} value={availableClasses.some((c) => c.name === withClass) ? withClass : ""} onChange={setWithClass} />
+          <ClassGrowthFilter classes={availableClasses} value={shownClass ? withClass : ""} onChange={setWithClass} />
         </FilterMenu>
         <span className="toolbar-end">
           <Segmented label="Values" value={view} onChange={setView} options={(Object.keys(VIEW_LABEL) as View[]).map((v) => [v, VIEW_LABEL[v]] as const)} />
@@ -232,8 +242,9 @@ function CharacterCard({
   withClass?: GameClass;
 }) {
   const nav = useNav();
-  // Byleth starts as the tracked Byleth's portrait (see the Portrait setting on their roster card).
-  const [bylethGenderChoice, setBylethGender] = useState<"m" | "f" | null>(null);
+  // Byleth starts as the tracked Byleth's portrait (see the Portrait setting on their roster card), until one is
+  // picked here; the pick is kept between visits, as the Supports page keeps its Byleth.
+  const [bylethGenderChoice, setBylethGender] = useKept<"m" | "f" | null>("divine-pulse-characters-byleth", (raw) => readKeptOne<"m" | "f" | null>(raw, ["m", "f"], null));
   const bylethGender = bylethGenderChoice ?? (unit && characterPortraitKey("byleth", [unit]) === "byleth_f" ? "f" : "m");
   const isByleth = c.key === "byleth";
   const portraitKeyName = isByleth ? `byleth_${bylethGender}` : c.key;
@@ -241,6 +252,22 @@ function CharacterCard({
   const classLink = (name: string) => (name && classNames.has(name) ? <ClassLink name={name} /> : name || "—");
   const art = (name: string) => data.combat_arts.find((a) => a.name === name);
   const learnedAbilities = c.abilities.filter((a) => !/^Battalion /.test(a.name));
+  // In the loaded run, as the game was last read: what the unit has learned, marked, and what it learns next.
+  const runUnit = unit && unit.learned_arts !== undefined && !unit.death ? unit : undefined;
+  const has = useMemo(() => runUnit && {
+    art: unitLearned(runUnit, "art"),
+    ability: unitLearned(runUnit, "ability", tidyAbility),
+    spell: unitLearned(runUnit, "spell"),
+  }, [runUnit]);
+  const learnedMark = (learned: boolean | undefined) =>
+    learned && runUnit ? <span className="learned-mark" title={`${runUnit.name} has it`}><span aria-hidden>✓</span><span className="sr-only">Learned</span></span> : null;
+  const nextLine = (next: NextLearned | null, link: (name: string) => ReactNode) =>
+    next && runUnit && (
+      <p className="next-learned">
+        Next for {runUnit.name}: {link(next.name)} at <SkillIcon skill={next.skill} /> {next.rank}
+        <span className="muted"> (now {next.now ?? "no rank"})</span>
+      </p>
+    );
   const battalionAbilities = c.abilities.filter((a) => /^Battalion /.test(a.name));
   const crestText = (list: { name: string; major: boolean }[]) =>
     list.length ? list.map((x) => crestLabel(x.name, x.major)).join(", ") : "None";
@@ -376,6 +403,7 @@ function CharacterCard({
         {learnedAbilities.length > 0 && (
           <>
             <h4 className="sub-title">Skill abilities</h4>
+            {has && nextLine(nextLearned(learnedAbilities, has.ability, runUnit!.skills, tidyAbility), (n) => <AbilityLink name={n} />)}
             <ul className="item-list learned" title="From skill ranks">
               {learnedAbilities.map((a) => (
                 <li key={`a-${a.name}-${a.rank}`} title={data.abilities.find((x) => x.name === a.name)?.description}>
@@ -383,7 +411,7 @@ function CharacterCard({
                     <AbilityIcon name={a.name} />
                     <AbilityLink name={a.name} />
                   </span>
-                  <span className="rank">{rankMark(a)}</span>
+                  <span className="rank">{learnedMark(has?.ability.has(tidyAbility(a.name)))}{rankMark(a)}</span>
                 </li>
               ))}
             </ul>
@@ -418,6 +446,7 @@ function CharacterCard({
           </ul>
         )}
         <h4 className="sub-title">Learned from skill ranks</h4>
+        {has && nextLine(nextLearned(c.arts, has.art, runUnit!.skills), (n) => <ArtLink name={n} />)}
         {c.arts.length > 0 ? (
           <>
             <ul className="item-list learned" title="Learned from skill ranks">
@@ -429,7 +458,7 @@ function CharacterCard({
                       <ArtIcon name={a.name} />
                       <ArtLink name={a.name} />
                     </span>
-                    <span className="rank">{rankMark(a)}</span>
+                    <span className="rank">{learnedMark(has?.art.has(a.name))}{rankMark(a)}</span>
                   </li>
                 );
               })}
@@ -446,6 +475,7 @@ function CharacterCard({
                 <h4 className="sub-title">
                   <SkillIcon skill={school} title={school === "reason" ? "Reason spells" : "Faith spells"} />
                 </h4>
+                {has && nextLine(nextLearned(c.spells[school], has.spell, runUnit!.skills, undefined, school), (n) => <SpellLink name={n} />)}
                 <ul className="item-list">
                   {c.spells[school].map((s) => (
                     <li key={s.name} title={spellSummary(data.magic.find((m) => m.name === s.name))}>
@@ -453,7 +483,7 @@ function CharacterCard({
                         <SpellIcon name={s.name} />
                         <SpellLink name={s.name} />
                       </span>
-                      <span className="rank"><RankIcon rank={s.rank} /></span>
+                      <span className="rank">{learnedMark(has?.spell.has(s.name))}<RankIcon rank={s.rank} /></span>
                     </li>
                   ))}
                   {c.spells[school].length === 0 && <li className="muted">None</li>}

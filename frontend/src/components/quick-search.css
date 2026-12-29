@@ -6,3 +6,5 @@
 .quick-search-results li { display: flex; justify-content: space-between; gap: 1rem; padding: 0.35rem 0.6rem; cursor: pointer; border-radius: 3px; }
 .quick-search-results li[aria-selected="true"] { background: var(--row); box-shadow: inset 0 0 0 1px var(--row-border); }
 .quick-search-results .muted { white-space: nowrap; }
+/* A result's name, with a muted second line under it when it has one (a battle's turns and date). */
+.quick-search-name { display: grid; min-width: 0; }

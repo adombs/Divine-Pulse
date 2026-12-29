@@ -60,7 +60,7 @@ def test_apply_ebst_overwrites_custom_units_and_persists_default(client, unit):
     store.put_unit(run_id, "hilda", Unit(name="Hilda", displayed=SHOWN))
     config = {"offense": "magical", "defense": "flex", "stats": ["mv", "dex", "lck"], "multipliers": {"mag": 2.0, "def_flex": 0.0}}
     response = client.put(f"/api/runs/{run_id}/ebst", json=config)
-    assert response.status_code == 200 and response.json() == config
+    assert response.status_code == 200 and response.json()["config"] == config
     assert all(u["ebst_effective"] == config for u in client.get(f"/api/runs/{run_id}/units").json())
     assert client.get(f"/api/runs/{run_id}/ebst").json() == config
 

@@ -12,6 +12,7 @@ import { Icon, IconName } from "./Icon";
 import { useNav } from "../nav";
 import { IS_MAC, keyLabel } from "../platform";
 import { DuplicateWarning } from "./DuplicateBattles";
+import { ErrorBoundary } from "./ErrorBoundary";
 import { PopupActions, useInPopup } from "./CharacterPopup";
 import { clampShare, shareTone } from "../share";
 
@@ -210,6 +211,8 @@ export function Section({
   children: ReactNode;
 }) {
   const pane = useContext(PaneContext);
+  // A section that fails says so in its own space; the rest of the page keeps working.
+  const guarded = <ErrorBoundary scope="section" name={typeof title === "string" ? title : undefined}>{children}</ErrorBoundary>;
   const collapsible = useInAccordion();
   const d = useDisclosure(typeof title === "string" ? title : undefined, open ?? false);
   const id = typeof title === "string" ? title : "";
@@ -223,7 +226,7 @@ export function Section({
         <SectionHead right={right}>{title}</SectionHead>
         {/* Sections inside a section are laid out as usual. */}
         <PaneContext.Provider value={null}>
-          <NoAccordion>{children}</NoAccordion>
+          <NoAccordion>{guarded}</NoAccordion>
         </PaneContext.Provider>
       </section>
     );
@@ -232,7 +235,7 @@ export function Section({
     return (
       <section className="block">
         <SectionHead right={right}>{title}</SectionHead>
-        {children}
+        {guarded}
       </section>
     );
   }
@@ -249,7 +252,7 @@ export function Section({
         {right && <div className="sec-head-right">{right}</div>}
       </div>
       <Collapse open={d.open}>
-        <div className="block-body">{children}</div>
+        <div className="block-body">{guarded}</div>
       </Collapse>
     </section>
   );

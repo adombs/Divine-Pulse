@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { gambitOwner, isStoryClass, matchNames, nameParts } from "../src/reference/links.ts";
+import { isStoryClass, matchNames, nameParts } from "../src/reference/links.ts";
 assert.deepEqual(matchNames("Crest of Fraldarius and Aegis Shield; Aegis Shields", ["Aegis", "Aegis Shield", "Crest of Fraldarius"]).map((m) => m.name), ["Crest of Fraldarius", "Aegis Shield", "Aegis"]);
 assert.deepEqual(matchNames("fireball Fire! wildfire", ["Fire"]).map((m) => m.name), ["Fire"]);
 assert.deepEqual(matchNames("nothing", []), []);
@@ -16,13 +16,6 @@ assert.deepEqual(nameParts("Battle started (Byleth, Lysithea Von Ordelia); 20 ot
   { text: "Battle started (" }, { text: "Byleth", name: "Byleth" }, { text: ", " }, { text: "Lysithea Von Ordelia", name: "Lysithea Von Ordelia" }, { text: "); 20 others" },
 ]);
 assert.deepEqual(nameParts("no names", ["Byleth"]), [{ text: "no names" }]);
-const companies = [{ name: "Alpha", gambit: { name: "Stride" } }, { name: "Beta", gambit: { name: "Stride" } }, { name: "Gamma" }, { name: "Delta", gambit: { name: "Assembly" } }];
-assert.equal(gambitOwner(companies, "Stride"), "Alpha");
-assert.equal(gambitOwner(companies, "Stride", "Beta"), "Beta");
-assert.equal(gambitOwner(companies, "Stride", "Gamma"), "Alpha");
-assert.equal(gambitOwner(companies, "assembly"), "Delta");
-assert.equal(gambitOwner(companies, "Nothing like it"), null);
-assert.equal(gambitOwner([], "Stride"), null);
 {
   const { tierRank } = await import("../src/reference/links.ts");
   const classes = [

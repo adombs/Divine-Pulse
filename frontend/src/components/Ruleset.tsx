@@ -5,12 +5,18 @@
  */
 import { CONCEPT_ICON } from "../icons/concepts";
 import "./ruleset.css";
-import { useEffect, useRef, useState, type FormEvent } from "react";
-import { api, type RunSummary } from "../api";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { api, type Battle, type RunSummary, type Unit } from "../api";
+import { useNav } from "../nav";
+import { brokenByBattle, checkRules, checkSummary, type BrokeRule, type RuleCheck, type RuleLookup } from "../ruleCheck";
+import { useReference } from "../reference/types";
+import { characterKeyOfUnit } from "../portraits";
+import { houseOfCharacter } from "./AffiliationIcon";
+import { battleName } from "./battle/scenarios";
 import { plural } from "../format";
 import {
-  addRule, hasRule, MAX_RULES, moveRule, removeRule, restoreRule, RULE_DESCRIPTION_LEN, RULE_NAME_LEN, RULE_SUGGESTIONS, ruleError, rulesetColumns,
-  sanitizeRules, updateRule, type Rule,
+  addRule, hasRule, MAX_RULES, moveRule, removeRule, restoreRule, revertRuleEdit, RULE_CHECKS, RULE_DESCRIPTION_LEN, RULE_NAME_LEN, RULE_SUGGESTIONS, ruleCheckId,
+  ruleError, rulesetColumns, sameRule, sanitizeRules, updateRule, type Rule, type RuleCheckId,
 } from "../ruleset";
 import { elementPng, picturePixels, pictureSize } from "../exporting/snapshot";
 import { safeFilename, saveFiles } from "../exporting/save";
@@ -41,8 +47,96 @@ export function RulesetList({ rules, columns, width }: { rules: readonly Rule[];
 export const RULE_COLUMN_W = 420;
 export const RULE_COLUMN_GAP = 28;
 
-/** The Runs page's Ruleset section for one run. */
-export function RulesetSection({ run, toasts }: { run: RunSummary; toasts: ToastState }) {
+/**
+ * What the check of one rule found, under it: kept, or the battles that broke it (opened from here while the run is
+ * active), with what was looked at. Nothing under a rule that isn't checked: the summary in the header counts only
+ * checked rules, and says how to pick a check.
+ */
+function RuleCheckMark({ check, active }: { check: RuleCheck; active: boolean }) {
+  const nav = useNav();
+  if (check.state === "unchecked") return null;
+  if (check.state === "kept") return <span className="ruleset-check kept" title={`Checked: ${check.looked}`}><Icon name={CONCEPT_ICON.done} /> Kept</span>;
+  return (
+    <details className="ruleset-check broken">
+      <summary title={`Checked: ${check.looked}`}><Icon name={CONCEPT_ICON.warning} /> Broken in {plural(check.battles.length, "battle")}</summary>
+      <ul>
+        {check.battles.map((b) => (
+          <li key={b.id}>
+            {active ? (
+              <button type="button" className="link-btn" onClick={() => nav.go({ page: "battle", id: b.id })}>{b.title}</button>
+            ) : <b>{b.title}</b>}
+            : {b.why}
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
+/** The house a route is played with, for the House only check. */
+const ROUTE_HOUSE: Record<string, string> = {
+  "black-eagles": "Black Eagles", cf: "Black Eagles", ss: "Black Eagles",
+  "blue-lions": "Blue Lions", am: "Blue Lions",
+  "golden-deer": "Golden Deer", vw: "Golden Deer",
+};
+
+/**
+ * Each rule checked against a run's battles and roster (ruleCheck.ts), with what the reference data says about classes
+ * and houses; null until all three are loaded. Shared by the Runs page and History, so both judge a run the same way.
+ */
+export function useRuleChecks(rules: readonly Rule[] | null, battles: readonly Battle[] | null, units: readonly Unit[] | null, route: string | null | undefined): RuleCheck[] | null {
+  const ref = useReference();
+  const lookup = useMemo<RuleLookup>(() => {
+    const runHouse = ROUTE_HOUSE[route ?? ""] ?? null;
+    if (!ref) return { runHouse };
+    const types = new Map(ref.classes.map((c) => [c.name.toLowerCase(), c.types] as const));
+    // By the roster unit, so a renamed Byleth is still the Professor; a unit not on the roster isn't judged.
+    const roster = new Map((units ?? []).map((u) => [u.key, u] as const));
+    return {
+      classTypes: (name) => types.get(name.toLowerCase()),
+      houseOf: (u) => {
+        const unit = roster.get(u.key);
+        return unit ? houseOfCharacter(ref, characterKeyOfUnit(unit)) : undefined;
+      },
+      runHouse,
+    };
+  }, [ref, units, route]);
+  return useMemo(
+    () => (rules && battles && units ? checkRules(rules, battles, units, battleName, lookup) : null),
+    [rules, battles, units, lookup],
+  );
+}
+
+/**
+ * The rules each of a run's battles broke, by battle id: the run's ruleset loaded and checked as `useRuleChecks` does.
+ * Null while unknown; a ruleset that can't be loaded marks nothing. Shared by History's cards and the Battle page.
+ */
+export function useRunRuleMarks(runId: string | null, version: number, battles: readonly Battle[] | null, units: readonly Unit[] | null, route: string | null | undefined): Map<string, BrokeRule[]> | null {
+  const [rules, setRules] = useState<Rule[] | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    setRules(null);
+    if (!runId) return () => { cancelled = true; };
+    api.ruleset(runId).then(
+      (r) => { if (!cancelled) setRules(sanitizeRules(r.rules)); },
+      () => { /* no marks */ },
+    );
+    return () => { cancelled = true; };
+  }, [runId, version]);
+  const checks = useRuleChecks(rules, battles, units, route);
+  return useMemo(() => (rules && checks ? brokenByBattle(rules, checks) : null), [rules, checks]);
+}
+
+/** The Runs page's Ruleset section for one run. With its battles and roster, each rule Divine Pulse can see in them is
+ * checked (ruleCheck.ts). */
+export function RulesetSection({ run, toasts, battles = null, units = null, active = false }: {
+  run: RunSummary;
+  toasts: ToastState;
+  battles?: Battle[] | null;
+  units?: Unit[] | null;
+  /** The active run: its battles open from the check's marks. */
+  active?: boolean;
+}) {
   const [rules, setRules] = useState<Rule[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [retry, setRetry] = useState(0);
@@ -52,6 +146,8 @@ export function RulesetSection({ run, toasts }: { run: RunSummary; toasts: Toast
   const [over, setOver] = useState<number | null>(null);
   const [sharing, setSharing] = useState(false);
   const saving = useRef(0);
+  const checks = useRuleChecks(rules, battles, units, run.route);
+  const summary = checks ? checkSummary(checks) : "";
   // The rules as last shown, for an Undo that runs after other changes.
   const latest = useRef<Rule[] | null>(null);
   latest.current = rules;
@@ -141,8 +237,30 @@ export function RulesetSection({ run, toasts }: { run: RunSummary; toasts: Toast
   const saveEdit = (e: FormEvent) => {
     e.preventDefault();
     if (!editing || editError) return;
-    void commit(updateRule(rules, editing.index, editing.rule));
+    const original = rules[editing.index];
+    const next = updateRule(rules, editing.index, editing.rule);
+    const edited = next[editing.index];
     setEditing(null);
+    if (!original || sameRule(edited, original)) return;
+    void commit(next);
+    toasts.push({
+      kind: "ok",
+      title: `Saved "${edited.name}"`,
+      ttl: 9000,
+      action: {
+        label: "Undo",
+        run: () => {
+          const now = latest.current;
+          if (!now) return;
+          const back = revertRuleEdit(now, edited, original);
+          if (back.every((r, i) => r === now[i])) {
+            toasts.push({ kind: "error", title: `Couldn't put "${original.name}" back`, body: "The rule was changed or removed since, or another rule has that name." });
+            return;
+          }
+          void commit(back);
+        },
+      },
+    });
   };
   const drop = (to: number) => {
     if (dragging !== null && dragging !== to) void commit(moveRule(rules, dragging, to));
@@ -156,6 +274,9 @@ export function RulesetSection({ run, toasts }: { run: RunSummary; toasts: Toast
         <h2>Ruleset</h2>
         <div className="sec-head-right">
           {rules.length > 0 && <span className="muted small">{plural(rules.length, "rule")}</span>}
+          {summary && (
+            <span className={`status-chip ${checks?.some((c) => c.state === "broken") ? "bad" : "good"}`} title="Checked against the run's recorded battles. Rules without a check aren't counted: edit one to pick a check under Checked as.">{summary}</span>
+          )}
           <button type="button" className="btn small" onClick={() => setSharing(true)} disabled={!rules.length} title={rules.length ? "Save the ruleset as an image, to share" : "Add a rule first"}>
             <Icon name={CONCEPT_ICON.share} /> Share
           </button>
@@ -192,6 +313,7 @@ export function RulesetSection({ run, toasts }: { run: RunSummary; toasts: Toast
               <span className="ruleset-text">
                 <b>{rule.name}</b>
                 {rule.description && <span>{rule.description}</span>}
+                {checks?.[i] && <RuleCheckMark check={checks[i]} active={active} />}
               </span>
               <span className="ruleset-actions">
                 <IconButton icon={CONCEPT_ICON.up} label={`Move "${rule.name}" up`} onClick={() => void commit(moveRule(rules, i, i - 1))} disabled={i === 0} />
@@ -204,7 +326,7 @@ export function RulesetSection({ run, toasts }: { run: RunSummary; toasts: Toast
         </ol>
       )}
       <form className="ruleset-form ruleset-add" onSubmit={addDraft}>
-        <RuleFields rule={draft} onChange={setDraft} idPrefix="rule-new" placeholder="Your own rule, e.g. No Lance users" />
+        <RuleFields rule={draft} onChange={setDraft} idPrefix="rule-new" placeholder="Your own rule" />
         <div className="ruleset-form-actions">
           <button className="btn small primary" type="submit" disabled={!draft.name.trim() || !!draftError || full}>Add Rule</button>
           {full && <span className="field-hint">A ruleset holds at most {MAX_RULES} rules.</span>}
@@ -263,6 +385,17 @@ function RuleFields({ rule, onChange, autoFocus, idPrefix, placeholder }: { rule
         maxLength={RULE_DESCRIPTION_LEN + 10}
         onChange={(e) => onChange({ ...rule, description: e.target.value })}
       />
+      <label className="ruleset-check-pick" title="Which check judges this rule against the run's recorded battles">
+        <span>Checked as</span>
+        <select
+          id={`${idPrefix}-check`}
+          value={ruleCheckId(rule)}
+          onChange={(e) => onChange({ ...rule, check: e.target.value as RuleCheckId })}
+        >
+          <option value="none">Not checked</option>
+          {RULE_CHECKS.map((c) => <option key={c.id} value={c.id}>{c.rule}</option>)}
+        </select>
+      </label>
     </div>
   );
 }

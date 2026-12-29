@@ -13,3 +13,5 @@
 .run-transfer-plans label { flex-wrap: wrap; column-gap: .5rem; row-gap: 0; }
 .run-transfer-plans label > .muted { margin-left: auto; }
 .run-transfer-plans .run-transfer-all { padding-bottom: .4rem; border-bottom: 1px solid var(--line); font-weight: 600; }
+.run-transfer-modal .run-transfer-source { display: flex; flex-wrap: wrap; gap: .4rem 1.25rem; }
+.run-transfer-modal .run-transfer-source label { display: flex; align-items: center; gap: .4rem; }

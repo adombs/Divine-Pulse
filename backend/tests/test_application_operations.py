@@ -10,7 +10,7 @@ from app.application.operations import (
     RunNameTaken,
 )
 from app.application.ports import MissingRecord
-from app.domain.ebst import EbstConfig
+from app.domain.ebst import EbstBackup, EbstConfig
 from app.domain.runs import Rule, RunSummary
 from app.domain.units import Unit, UnitPlan
 from app.infrastructure.saved_models import Run
@@ -61,16 +61,29 @@ class MemoryRuns:
         run.units[key] = unit
         self.values[run_id] = run
 
-    def set_ebst(self, run_id, config):
+    def set_ebst(self, run_id, config, units=None):
         run = self.get(run_id)
+        backup = EbstBackup(default=run.ebst_default, units={k: u.ebst_config() for k, u in run.units.items()})
         run.ebst_default = config
+        for key, unit in list(run.units.items()):
+            setup = config if units is None else units.get(key)
+            if setup is not None:
+                update = {f"ebst_{field}": value for field, value in setup.model_dump().items()}
+                run.units[key] = Unit.model_validate({**unit.model_dump(), **update})
         self.values[run_id] = run
+        return backup
 
     def set_ruleset(self, run_id, rules):
         run = self.get(run_id)
         run.ruleset = list(rules)
         self.values[run_id] = run
         return list(rules)
+
+    def set_tags(self, run_id, tags):
+        run = self.get(run_id)
+        run.tags = list(tags)
+        self.values[run_id] = run
+        return list(tags)
 
     def set_plan(self, run_id, key, plan):
         run = self.get(run_id)
@@ -190,11 +203,11 @@ def test_partial_ebst_changes_preserve_unmentioned_fields(operations):
         name="Felix", ebst_offense="physical", ebst_defense="magical", ebst_stats=["hp", "dex"]
     )
 
-    result = ops.set_run_ebst(created.id, {"defense": "flex"})
+    result, _ = ops.set_run_ebst(created.id, {"defense": "flex"})
     assert result.model_dump() == {"offense": "physical", "defense": "flex", "stats": ["hp", "dex"], "multipliers": {}}
     unit_result = ops.set_unit_ebst(created.id, "felix", {"stats": ["cha"]})
     assert unit_result.ebst_offense == "physical"
-    assert unit_result.ebst_defense == "magical"
+    assert unit_result.ebst_defense == "flex"  # from Apply to all units above
     assert unit_result.ebst_stats == ["cha"]
     assert events.items[-2:] == [
         ("units_changed", {"run_id": created.id}),
@@ -239,6 +252,8 @@ def test_failed_unit_save_does_not_publish_durable_success(operations):
 
     runs.put_unit = fail_save
     event_count = len(events.items)
+    with pytest.raises(OSError, match="disk full"):
+        ops.set_unit_ebst(created.id, "felix", {"defense": "flex"})
     assert len(events.items) == event_count
 
 
@@ -273,3 +288,20 @@ def test_a_run_saved_before_games_is_three_houses():
     assert Run.model_validate({"id": "old", "name": "Old"}).game == "fe3h"
     with pytest.raises(ValueError):
         Run.model_validate({"id": "x", "name": "X", "game": "fe7"})
+
+
+def test_undoing_apply_to_all_units_gives_each_unit_its_own_ebst_back(operations):
+    ops, runs, _, events = operations
+    created = ops.create_run("Run")
+    runs.values[created.id].ebst_default = EbstConfig(offense="physical")
+    runs.values[created.id].units["felix"] = Unit(name="Felix", ebst_offense="physical", ebst_stats=["dex"])
+    runs.values[created.id].units["mercedes"] = Unit(name="Mercedes", ebst_offense="magical", ebst_multipliers={"mag": 2})
+    before = runs.get(created.id).model_dump()
+
+    _, previous = ops.set_run_ebst(created.id, {"offense": "flex", "stats": ["hp"]})
+    assert runs.get(created.id).units["felix"].ebst_offense == "flex"
+    restored = ops.restore_run_ebst(created.id, previous)
+
+    assert restored == EbstConfig(offense="physical")
+    assert runs.get(created.id).model_dump() == before
+    assert events.items[-1] == ("units_changed", {"run_id": created.id})

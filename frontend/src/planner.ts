@@ -122,6 +122,21 @@ export function targetsForClasses<K extends string>(
   return out;
 }
 
+/**
+ * `targetsForClasses`, with the Authority target also raised to what the planned battalion asks for (its whole rank,
+ * E to A). A battalion whose rank isn't known (imports read before it was kept) changes nothing.
+ */
+export function targetsForPlan<K extends string>(
+  targets: Partial<Record<K | "authority", string>>,
+  classes: readonly { requirements: { skill: K; rank: string }[]; requirement_any: boolean }[],
+  battalion?: { authority?: string } | null,
+): Partial<Record<K | "authority", string>> {
+  const out: Partial<Record<K | "authority", string>> = targetsForClasses<K | "authority">(targets, classes);
+  const needed = battalion?.authority;
+  if (needed && rankIndex(needed) > rankIndex(out.authority)) out.authority = needed;
+  return out;
+}
+
 const LORDS = new Set(["edelgard", "dimitri", "claude"]);
 const STUDENT_HOUSES = new Set(["Black Eagles", "Blue Lions", "Golden Deer", "Ashen Wolves"]);
 

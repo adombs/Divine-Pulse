@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import getpass
 from pathlib import Path
 
 from .. import system
@@ -41,3 +42,24 @@ class SystemAdapter:
     def open_folder(folder: Path) -> None:
         folder.mkdir(parents=True, exist_ok=True)
         system.open_folder(folder)
+
+    @staticmethod
+    def home_folder() -> str:
+        try:
+            return str(Path.home())
+        except RuntimeError:
+            return ""
+
+    @staticmethod
+    def user_name() -> str:
+        try:
+            return getpass.getuser()
+        except (OSError, KeyError, ImportError):
+            return ""
+
+    @staticmethod
+    def text_lines(path: Path) -> list[str]:
+        try:
+            return path.read_text(encoding="utf-8", errors="replace").splitlines()
+        except OSError:
+            return []

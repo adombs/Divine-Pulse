@@ -4,15 +4,18 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import { api, AutoStatus, Battle, type GameAssetsJob } from "./api";
 import { useEvents } from "./useEvents";
 import { useBootstrap } from "./useBootstrap";
+import { LAST_PLACE_KEY, placeToKeep, readLastPlace, resumeRoute } from "./resume";
+import { keepChoice, storedRaw } from "./keptChoices";
 import { useBattleSync } from "./useBattleSync";
 import { Home } from "./components/Home";
 import { Icon } from "./components/Icon";
 import { Sidebar } from "./components/Sidebar";
 import { QuickSearch } from "./components/QuickSearch";
+import { ShortcutSheet, useAppShortcuts } from "./components/Shortcuts";
 import { keyLabel, IS_MAC } from "./platform";
 import "./components/sidebar-motion.css";
 import { DuplicateEvent, refreshDuplicates, restoreDuplicates, setDuplicateRun } from "./duplicateBattles";
-import { Toasts, useToasts } from "./components/Toasts";
+import { ToastContext, Toasts, useToasts } from "./components/Toasts";
 import { RunIcon, runIconUrl } from "./components/ui";
 import { PortraitPhaseContext, useAppearance } from "./appearance";
 import { showPart2 } from "./portraits";
@@ -40,7 +43,7 @@ const HistoryPage = lazy(() => import("./components/HistoryPage").then((module) 
 const ArchivePage = lazy(() => import("./components/reference/ArchivePage").then((module) => ({ default: module.ArchivePage })));
 const SupportsPage = lazy(() => import("./components/reference/SupportsPage").then((module) => ({ default: module.SupportsPage })));
 
-/** How long a unit's row on the Roster flashes after the tracker changes it (tr.flash in styles.css). */
+/** How long a unit's row on the Roster flashes after the tracker changes it (tr.flash in styles/roster.css). */
 const FLASH_MS = 1600;
 
 /** Units whose loss ends the battle in defeat (as CRITICAL in backend/app/domain/battle.py). */
@@ -311,8 +314,31 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // On start: Where I left off. Once startup has read the runs, load the run kept with the last address and reopen it,
+  // unless the app was opened at an address of its own (a battle link). Until that is settled nothing is kept, so the
+  // Home the app opens on can't replace the place to go back to.
+  const resumed = useRef(false);
+  useEffect(() => {
+    if (resumed.current || bootstrap.startup.loading || bootstrap.startup.error) return;
+    resumed.current = true;
+    if (appearance.appearance.onStart !== "resume" || (nav.route.page === "battle" && nav.route.id)) return;
+    const route = resumeRoute(readLastPlace(storedRaw(LAST_PLACE_KEY)), runs.map((r) => r.id), activeRunId);
+    if (!route || !activeRunId) return;
+    void switchRun(activeRunId).then(
+      () => nav.go(route, { replace: true }),
+      () => { /* Couldn't load it: stay on Home, where Load a run still works. */ },
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bootstrap.startup.loading, bootstrap.startup.error]);
+  useEffect(() => {
+    if (!resumed.current || !loaded) return;
+    const place = placeToKeep(nav.route, activeRunId);
+    if (place) keepChoice(LAST_PLACE_KEY, place);
+  }, [activeRunId, loaded, nav.route]);
+
   // Without a loaded run only the reference pages are open; anything else goes back to Home.
   const pages = loaded ? PAGES : PAGES.filter((p) => !RUN_PAGES.has(p.id));
+  const [sheetOpen, setSheetOpen] = useState(false);
   useEffect(() => {
     if (!loaded && RUN_PAGES.has(page) && !(page === "battle" && nav.route.id)) nav.go({ page: "home" }, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -374,6 +400,7 @@ export default function App() {
   }, [activeRunId, battleSync.clearRecording, nav, recording, toasts]);
 
   const battleAvailable = battleActive || recording !== null;
+  useAppShortcuts({ pages: pages.map((p) => p.id).filter((id) => id !== "battle" || battleAvailable), go: setPage, onSheet: () => setSheetOpen(true) });
   const status = connected ? statusText(auto && !loaded ? { ...auto, seeing: null } : auto) : "Tracker disconnected";
   const tracking = connected && auto?.state === "watching";
   const portraitPhase = appearance.appearance.portraits;
@@ -387,6 +414,7 @@ export default function App() {
   if (wasGated.current) return null;
 
   return (
+    <ToastContext.Provider value={toasts}>
     <NavProvider nav={nav}>
     <PeopleFiltersContext.Provider value={peopleFilters}>
     <RunLoadedContext.Provider value={loaded}>
@@ -441,12 +469,16 @@ export default function App() {
         </div>
       </Sidebar>
 
+      <ShortcutSheet open={sheetOpen} onClose={() => setSheetOpen(false)} />
       <QuickSearch
         open={searching}
         onOpen={openSearch}
         onClose={closeSearch}
         pages={pages.filter((p) => p.id !== "battle" || battleAvailable)}
         units={loaded ? roster : []}
+        runs={loaded ? runs : []}
+        runId={loaded ? activeRunId : null}
+        battleVersion={battleVersion}
       />
 
       <main className="sheet">
@@ -463,7 +495,7 @@ export default function App() {
         )}
           <Suspense fallback={null}>
             {(page === "home" || (!loaded && page === "battle" && !!nav.route.id)) && (
-              <Home runs={runs} activeRunId={activeRunId} loaded={loaded} toasts={toasts} onSwitchRun={switchRun} onRunsChanged={loadRuns} />
+              <Home runs={runs} activeRunId={activeRunId} loaded={loaded} battleVersion={battleVersion} toasts={toasts} onSwitchRun={switchRun} onRunsChanged={loadRuns} />
             )}
             {loaded && page === "roster" && (
               <Dashboard
@@ -473,6 +505,7 @@ export default function App() {
                 part2={part2}
                 onGoToRuns={() => setPage("runs")}
                 toasts={toasts}
+                battleVersion={battleVersion}
               />
             )}
             {loaded && page === "battle" && (
@@ -491,6 +524,7 @@ export default function App() {
                 cameraPan={{ speed: appearance.appearance.panSpeed, margin: appearance.appearance.panMargin }}
                 at={recording?.id === nav.route.id ? nav.route.q : null}
                 fell={recording?.id === nav.route.id ? nav.route.fell : null}
+                moment={recording?.id === nav.route.id ? nav.route.moment : null}
                 onDeleteRecording={deleteRecording}
                 route={iconRoute}
                 runName={activeRun?.name}
@@ -503,12 +537,13 @@ export default function App() {
                 version={battleVersion}
                 units={units}
                 part2={part2}
+                route={iconRoute}
                 onOpenRecording={openRecording}
               />
             )}
-            {page === "archive" && <ArchivePage units={units} part2={part2} />}
+            {page === "archive" && <ArchivePage units={units} part2={part2} runId={loaded ? activeRunId : null} battleVersion={battleVersion} />}
             {page === "supports" && <SupportsPage units={units} part2={part2} />}
-            {loaded && page === "runs" && <Runs runs={runs} activeRunId={activeRunId} onActivate={switchRun} toasts={toasts} />}
+            {loaded && page === "runs" && <Runs runs={runs} activeRunId={activeRunId} onActivate={switchRun} toasts={toasts} battleVersion={battleVersion} />}
             {page === "settings" && (
               <SettingsPage
                 appearance={appearance}
@@ -531,5 +566,6 @@ export default function App() {
     </RunLoadedContext.Provider>
     </PeopleFiltersContext.Provider>
     </NavProvider>
+    </ToastContext.Provider>
   );
 }

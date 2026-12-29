@@ -106,3 +106,14 @@
   .rc-col-bar, .rc-gain-track > span { animation: none; }
   .rc-col, .rc-battle { transition: none; }
 }
+
+/* Growth: luck against the growth rates. */
+.rc-luck { display: grid; gap: 0.5rem; }
+.rc-luck-line { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.8rem; }
+.rc-luck-line strong { font: 600 1.25rem var(--display); color: var(--ink); }
+.rc-luck-line span { font: 0.92rem var(--ui); color: var(--ink-soft); }
+.rc-luck-line.lucky strong, .rc-luck-diff.lucky { color: var(--green, var(--ink)); }
+.rc-luck-line.unlucky strong, .rc-luck-diff.unlucky { color: var(--red); }
+.rc-luck-table td { width: auto; font-size: 1.05rem; }
+.rc-luck-table thead th:not(.left) { text-align: right; }
+.rc-luck .rc-note { margin-top: 0; }

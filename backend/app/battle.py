@@ -1,6 +1,5 @@
 """A BattleTracker wired to the bundled game data, and the battle values the tests and tools/demo_battle.py use."""
 
-from pathlib import Path
 
 from .application.battle_tracking import BattleTracker as _BattleTracker
 from .domain.battle import (
@@ -31,5 +30,5 @@ from .infrastructure.battle_support import DefaultBattleSupport
 class BattleTracker(_BattleTracker):
     """Construct the application tracker with the bundled runtime adapters."""
 
-    def __init__(self, check_dir: Path | None = None) -> None:
-        super().__init__(DefaultBattleSupport(), check_dir)
+    def __init__(self) -> None:
+        super().__init__(DefaultBattleSupport())

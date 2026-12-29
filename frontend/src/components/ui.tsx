@@ -131,7 +131,7 @@ function PortraitImg({ url, name, size }: { url: string | null; name: string; si
 }
 
 /**
- * When the detail card sits under the table (narrow windows, see the 1150px breakpoint in styles.css),
+ * When the detail card sits under the table (narrow windows, see the 1150px breakpoint in styles/app-pages.css),
  * bring it into view after picking a row; side by side, it's already visible.
  */
 export function revealCard() {

@@ -3,6 +3,7 @@
  * abilities, equipment, battalion, supports) and notes, all on one page. Every change saves on its own, a moment
  * after the last one. Lists the player fills in can be dragged into any order.
  */
+import { usePageKeys } from "../Shortcuts";
 import "./planner.css";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -10,7 +11,9 @@ import { api, EMPTY_PLAN, PLAN_MAX, type PlanSupportRank, type Unit, type UnitPl
 import { CONCEPT_ICON } from "../../icons/concepts";
 import { useNav } from "../../nav";
 import { planIsEmpty } from "../../planTransfer";
-import { canTakeClass, linkRoute, rankIndex, reaches, targetsForClasses, type ArchiveEntry, type LinkKind } from "../../planner";
+import { putBack, putBackKey } from "../../planUndo";
+import { canTakeClass, linkRoute, rankIndex, reaches, targetsForPlan, type ArchiveEntry, type LinkKind } from "../../planner";
+import { battalionReady, classCandidate, learnedAbilities, learnedArts, skillReached, skillTargets } from "../../planProgress";
 import { characterKeyOfUnit, portraitKey } from "../../portraits";
 import { SKILL_KEYS, SKILL_LABEL, type Aptitude, type Character, type ReferenceData, type SkillKey } from "../../reference/types";
 import { WEAPON_RANKS } from "../../reference/weaponRanks";
@@ -30,6 +33,9 @@ import { NotesEditor } from "./NotesEditor";
 const SAVE_MS = 600;
 type SaveStatus = "idle" | "saving" | "saved" | "error";
 type Update = (change: Partial<UnitPlan>) => void;
+/** After a one-click removal: an Undo toast whose `restore` gives the change that puts the entry back, worked out from
+ * the plan as it is when Undo is pressed (#372). */
+type Removed = (what: string, restore: (plan: UnitPlan) => Partial<UnitPlan>) => void;
 
 export { planIsEmpty };
 
@@ -41,8 +47,9 @@ export function forgetSavedPlans(runId: string) {
 }
 
 /** The roster card's Planner button, and the window it opens. */
-export function PlannerButton({ unit, units, runId, toasts }: { unit: Unit; units: Unit[]; runId: string; toasts: ToastState }) {
+export function PlannerButton({ unit, units, runId, toasts, shortcut = false }: { unit: Unit; units: Unit[]; runId: string; toasts: ToastState; /** p opens it (the Roster's unit card). */ shortcut?: boolean }) {
   const [open, setOpen] = useState(false);
+  usePageKeys({ p: () => setOpen(true) }, shortcut);
   const planned = !planIsEmpty(savedPlans.get(`${runId}:${unit.key}`) ?? unit.plan);
   return (
     <>
@@ -73,7 +80,7 @@ function stubUnit(c: Character): Unit {
 
 /** The Planner window: one plan at a time, the previous and next ones a click away, and a search for anyone else,
  * on the Roster or not. */
-function PlannerWindow({ open, onClose, start, units, runId, toasts }: {
+export function PlannerWindow({ open, onClose, start, units, runId, toasts }: {
   open: boolean; onClose: () => void; start: Unit; units: Unit[]; runId: string; toasts: ToastState;
 }) {
   const { ref, entries } = useArchiveEntries();
@@ -160,6 +167,30 @@ function PlannerWindow({ open, onClose, start, units, runId, toasts }: {
   // Whoever is open now, for an Undo that comes after moving on to someone else.
   const openSubject = useRef(subject);
   openSubject.current = subject;
+  // Reset to current replaces the plan with the unit's kit (notes kept). Undo saves the plan back as it was.
+  const resetPlan = () => {
+    const target = subject;
+    const whose = name;
+    const was = body.current?.reset() ?? null;
+    setConfirm(false);
+    if (!was) return;
+    toasts.push({
+      kind: "ok",
+      title: `Reset ${whose}’s plan`,
+      ttl: 9000,
+      action: {
+        label: "Undo",
+        run: () => {
+          // An edit made since to the reset plan would otherwise land after the plan comes back.
+          if (sameSubject(openSubject.current, target)) body.current?.cancel();
+          saveFor(target, was).then(
+            () => { if (sameSubject(openSubject.current, target)) setGeneration((g) => g + 1); },
+            (error: Error) => toasts.push({ kind: "error", title: `Couldn't bring back ${whose}’s plan`, body: error.message }),
+          );
+        },
+      },
+    });
+  };
   // An empty plan is no plan (the server forgets it). Undo saves the plan back as it was, notes included.
   const deletePlan = async () => {
     const from = body.current;
@@ -249,7 +280,7 @@ function PlannerWindow({ open, onClose, start, units, runId, toasts }: {
         <p>Replace {name}’s plan with what they have now? Notes are kept.</p>
         <div className="planner-confirm-actions">
           <button type="button" className="btn" onClick={() => setConfirm(false)}>Cancel</button>
-          <button type="button" className="btn primary" onClick={() => { body.current?.reset(); setConfirm(false); }}>Reset</button>
+          <button type="button" className="btn primary" onClick={resetPlan}>Reset</button>
         </div>
       </Modal>
       <Modal open={confirmDelete} onClose={() => { if (!deleting) setConfirmDelete(false); }} title="Delete plan?" className="planner-confirm">
@@ -277,9 +308,16 @@ export function currentKit(unit: Unit): UnitPlan {
   };
 }
 
+/** Whether two plans hold the same choices, field by field. */
+function samePlan(a: UnitPlan, b: UnitPlan): boolean {
+  const keys = Object.keys({ ...EMPTY_PLAN, ...a, ...b }) as (keyof UnitPlan)[];
+  return keys.every((k) => JSON.stringify(a[k] ?? null) === JSON.stringify(b[k] ?? null));
+}
+
 /** What the window's own buttons ask of the plan it shows. */
 interface BodyHandle {
-  reset: () => void;
+  /** Replaces the plan with the unit's current kit (notes kept); returns the plan it replaced, or null if nothing changed. */
+  reset: () => UnitPlan | null;
   /** Drops the change waiting to be saved, and returns it. */
   cancel: () => UnitPlan | null;
   queue: (plan: UnitPlan) => void;
@@ -299,12 +337,38 @@ function PlannerBody({ unit, units, onRoster, initial, toasts, onStatus, handle,
     save.queue(next);
     return next;
   }), [save]);
+  // The plan as it is now, and whether this body is still open, for an Undo pressed after switching to someone else.
+  const latest = useRef(plan);
+  latest.current = plan;
+  const open = useRef(true);
+  useEffect(() => () => { open.current = false; }, []);
+  const removed = useCallback<Removed>((what, restore) => {
+    const whose = unit.name;
+    toasts.push({
+      kind: "ok",
+      title: `Removed ${what} from ${whose}’s plan`,
+      ttl: 9000,
+      action: {
+        label: "Undo",
+        run: () => {
+          if (open.current) { update(restore(latest.current)); return; }
+          // Closed since: save the plan it was left with, with the entry back.
+          const next = { ...latest.current, ...restore(latest.current) };
+          latest.current = next;
+          send(next).catch((error: Error) => toasts.push({ kind: "error", title: `Couldn't put ${what} back in ${whose}’s plan`, body: error.message }));
+        },
+      },
+    });
+  }, [toasts, unit.name, update, send]);
   handle.current = {
-    reset: () => setPlan((p) => {
-      const next = { ...currentKit(unit), notes: p.notes };
+    reset: () => {
+      const was = plan;
+      const next = { ...currentKit(unit), notes: was.notes };
+      if (samePlan(was, next)) return null;
+      setPlan(next);
       save.queue(next);
-      return next;
-    }),
+      return was;
+    },
     cancel: save.cancel,
     queue: save.queue,
   };
@@ -317,34 +381,42 @@ function PlannerBody({ unit, units, onRoster, initial, toasts, onStatus, handle,
   const kinds = (...k: LinkKind[]) => k.flatMap((x) => byKind.get(x) ?? []);
   const character = ref?.characters.find((ch) => ch.key === characterKeyOfUnit(unit));
 
-  const learnedArts = new Set([...(unit.combat_arts ?? []), ...(unit.learned_arts ?? [])]);
-  const learnedAbilities = new Set([unit.personal_ability, ...unit.abilities, ...(unit.learned_abilities ?? [])].map(tidyAbility));
+  const artsLearned = learnedArts(unit);
+  const abilitiesLearned = learnedAbilities(unit, tidyAbility);
   const carried = new Set([...(unit.inventory ?? []).map((i) => i.name), ...(unit.accessory ? [unit.accessory] : [])]);
   const suggestArts = useMemo(() => obtainable("arts", unit, plan, ref, character, byKind.get("art") ?? []), [unit, plan, ref, character, byKind]);
+  const authority = battalionReady(unit, plan, ref?.battalions);
   const suggestAbilities = useMemo(() => obtainable("abilities", unit, plan, ref, character, byKind.get("ability") ?? []), [unit, plan, ref, character, byKind]);
 
   return (
     <div className="planner-body">
       <div className="planner-grid">
         <div className="planner-col">
-          <ClassTargets unit={unit} plan={plan} update={update} entries={byKind.get("class") ?? []} data={ref} character={character} />
-          <SkillTargets unit={unit} plan={plan} update={update} data={ref} character={character} />
+          <ClassTargets unit={unit} plan={plan} update={update} removed={removed} entries={byKind.get("class") ?? []} data={ref} character={character} />
+          <SkillTargets unit={unit} plan={plan} update={update} removed={removed} data={ref} character={character} />
         </div>
         <div className="planner-col">
           <EntryList title="Abilities" icon={CONCEPT_ICON.ability} kind="ability" values={plan.abilities} onChange={(abilities) => update({ abilities })} max={PLAN_MAX.abilities}
-            entries={kinds("ability")} suggested={suggestAbilities} add="Empty slot" have={learnedAbilities} haveLabel="Learned" data={ref} />
+            onRemoved={(v, i) => removed(v, (p) => ({ abilities: putBack(p.abilities, v, i) }))}
+            entries={kinds("ability")} suggested={suggestAbilities} add="Empty slot" have={abilitiesLearned} haveLabel="Learned" data={ref} />
           <EntryList title="Battalion" icon={CONCEPT_ICON.battalion} kind="battalion" values={plan.battalion ? [plan.battalion] : []} max={1}
             onChange={([battalion = ""]) => update({ battalion })} entries={kinds("battalion")} add="Empty slot"
+            onRemoved={(v) => removed(v, (p) => (p.battalion ? {} : { battalion: v }))}
             have={new Set(unit.battalion ? [unit.battalion] : [])} haveLabel="Current" data={ref}
-            none={!ref?.battalions?.length ? "Import your game files to choose one." : undefined} />
+            none={!ref?.battalions?.length ? "Import your game files to choose one." : undefined}
+            footer={authority && !authority.met && (
+              <p className="muted plan-battalion-need">Needs Authority {authority.needed}; {unit.name} has {authority.now || "no rank"}</p>
+            )} />
           <MagicByRank unit={unit} plan={plan} data={ref} character={character} />
         </div>
         <div className="planner-col">
           <EntryList title="Equipment" icon={CONCEPT_ICON.equipment} kind="item" values={plan.equipment} onChange={(equipment) => update({ equipment })} max={PLAN_MAX.equipment}
+            onRemoved={(v, i) => removed(v, (p) => ({ equipment: putBack(p.equipment, v, i) }))}
             entries={kinds("weapon", "item", "spell")} add="Empty slot" have={carried} haveLabel="Carried" data={ref} />
           <EntryList title="Combat Arts" icon={CONCEPT_ICON.art} kind="art" values={plan.arts} onChange={(arts) => update({ arts })} max={PLAN_MAX.arts}
-            entries={kinds("art")} suggested={suggestArts} add="Empty slot" have={learnedArts} haveLabel="Learned" data={ref} />
-          <SupportTargets unit={unit} units={units} plan={plan} update={update} entries={byKind.get("unit") ?? []} character={character} />
+            onRemoved={(v, i) => removed(v, (p) => ({ arts: putBack(p.arts, v, i) }))}
+            entries={kinds("art")} suggested={suggestArts} add="Empty slot" have={artsLearned} haveLabel="Learned" data={ref} />
+          <SupportTargets unit={unit} units={units} plan={plan} update={update} removed={removed} entries={byKind.get("unit") ?? []} character={character} />
         </div>
       </div>
       <section className="plan-block plan-notes">
@@ -528,13 +600,15 @@ function SortableList({ ids, onReorder, label, rowClass, render, className }: {
 
 /** A list of entries of one kind, each removable and in the player's order, with a box to add more until `max`. */
 function EntryList({
-  title, icon, kind, values, onChange, entries, suggested, add, have, haveLabel, max, data, none,
+  title, icon, kind, values, onChange, onRemoved, entries, suggested, add, have, haveLabel, max, data, none, footer,
 }: {
   title: string;
   icon: IconName;
   kind: LinkKind;
   values: string[];
   onChange: (v: string[]) => void;
+  /** After Remove, with the entry and where it was (for Undo). */
+  onRemoved?: (v: string, index: number) => void;
   entries: ArchiveEntry[];
   suggested?: { entry: ArchiveEntry; note: string }[];
   add: string;
@@ -543,6 +617,8 @@ function EntryList({
   max?: number;
   data: ReferenceData | null;
   none?: string;
+  /** A line under the list, such as what the entry asks of the unit. */
+  footer?: ReactNode;
 }) {
   const kindOf = (name: string) => entries.find((e) => e.id === name)?.kind ?? kind;
   const full = max !== undefined && values.length >= max;
@@ -561,7 +637,7 @@ function EntryList({
             </span>
             <span className="plan-row-end">
               {have.has(v) && <Have label={haveLabel} />}
-              <Remove name={v} onClick={() => onChange(values.filter((x) => x !== v))} />
+              <Remove name={v} onClick={() => { const at = values.indexOf(v); onChange(values.filter((x) => x !== v)); onRemoved?.(v, at); }} />
             </span>
           </>}
         />
@@ -578,26 +654,21 @@ function EntryList({
       ) : (
         <EntryPicker entries={entries} suggested={suggested} placeholder={add} exclude={values} onPick={(e) => onChange([...values, e.id])} />
       )}
+      {footer}
     </section>
   );
 }
 
-function ClassTargets({ unit, plan, update, entries, data, character }: { unit: Unit; plan: UnitPlan; update: Update; entries: ArchiveEntry[]; data: ReferenceData | null; character: Character | undefined }) {
+function ClassTargets({ unit, plan, update, removed, entries, data, character }: { unit: Unit; plan: UnitPlan; update: Update; removed: Removed; entries: ArchiveEntry[]; data: ReferenceData | null; character: Character | undefined }) {
   const mastered = new Set(unit.mastered_classes ?? []);
   const [identities] = useSpoiler("identities");
   // Opened empty, the list leaves out classes the unit can never take; typing still finds them. While hidden
   // identities are, whose class Death Knight is isn't told either.
   const suggested = useMemo(() => {
-    const who = {
-      key: characterKeyOfUnit(unit),
-      gender: unit.gender || (character && character.gender !== "Either" ? character.gender : ""),
-      house: character?.house,
-      startClass: character?.start_class,
-      has: [unit.class_name, ...(unit.mastered_classes ?? [])],
-    };
+    const who = classCandidate(unit, characterKeyOfUnit(unit), character);
     return entries.filter((e) => {
       const c = data?.classes.find((x) => x.name === e.id);
-      if (e.id === "Death Knight" && !identities && !who.has.includes(e.id)) return false;
+      if (e.id === "Death Knight" && !identities && !who.has?.includes(e.id)) return false;
       return !c || canTakeClass(who, c);
     }).map((entry) => ({ entry, note: "" }));
   }, [unit, character, entries, data, identities]);
@@ -620,7 +691,7 @@ function ClassTargets({ unit, plan, update, entries, data, character }: { unit: 
                 {mastered.has(name) ? <span className="plan-have" title="Mastered"><Icon name={CONCEPT_ICON.mastery} /> Mastered</span> : c && c.requirements.length > 0 && (
                   <span className="plan-reqs" title={c.requirement_any ? "Any one of these" : undefined}>
                     {c.requirements.map((r, i) => {
-                      const met = reaches(unit.skills?.[r.skill]?.rank, r.rank);
+                      const met = skillReached(unit.skills, r.skill, r.rank);
                       return (
                         <span key={r.skill} className={`plan-req${met ? " met" : ""}`} title={`${SKILL_LABEL[r.skill]} ${r.rank}${met ? " (reached)" : ""}`}>
                           {i > 0 && c.requirement_any && <span className="plan-or">or</span>}
@@ -631,7 +702,11 @@ function ClassTargets({ unit, plan, update, entries, data, character }: { unit: 
                   </span>
                 )}
               </span>
-              <Remove name={name} onClick={() => update({ classes: plan.classes.filter((x) => x !== name) })} />
+              <Remove name={name} onClick={() => {
+                const at = plan.classes.indexOf(name);
+                update({ classes: plan.classes.filter((x) => x !== name) });
+                removed(name, (p) => ({ classes: putBack(p.classes, name, at) }));
+              }} />
             </>;
           }}
         />
@@ -641,9 +716,10 @@ function ClassTargets({ unit, plan, update, entries, data, character }: { unit: 
   );
 }
 
-function SkillTargets({ unit, plan, update, data, character }: { unit: Unit; plan: UnitPlan; update: Update; data: ReferenceData | null; character: Character | undefined }) {
+function SkillTargets({ unit, plan, update, removed, data, character }: { unit: Unit; plan: UnitPlan; update: Update; removed: Removed; data: ReferenceData | null; character: Character | undefined }) {
   const classes = plan.classes.map((n) => data?.classes.find((c) => c.name === n)).filter((c): c is NonNullable<typeof c> => !!c);
-  const fromClasses = targetsForClasses<SkillKey>(plan.skills as Partial<Record<SkillKey, string>>, classes);
+  const battalion = plan.battalion ? data?.battalions?.find((b) => b.name === plan.battalion) : undefined;
+  const fromClasses = targetsForPlan<SkillKey>(plan.skills as Partial<Record<SkillKey, string>>, classes, battalion);
   const canFill = SKILL_KEYS.some((k) => fromClasses[k] !== plan.skills[k]);
   // In the player's order (the plan's own), then any the classes added.
   const added = (Object.keys(plan.skills) as SkillKey[]).filter((k) => SKILL_KEYS.includes(k) && plan.skills[k]);
@@ -654,23 +730,23 @@ function SkillTargets({ unit, plan, update, data, character }: { unit: Unit; pla
     update({ skills });
   };
   const reorder = (keys: string[]) => update({ skills: Object.fromEntries(keys.map((k) => [k, plan.skills[k as SkillKey]])) });
-  // A new target starts at what the planned classes need, else one rank above the current one.
+  // A new target starts at what the planned classes and battalion need, else one rank above the current one.
   const firstTarget = (k: SkillKey) => {
     const now = rankIndex(unit.skills?.[k]?.rank);
-    const needed = rankIndex(targetsForClasses<SkillKey>({}, classes)[k]);
+    const needed = rankIndex(targetsForPlan<SkillKey>({}, classes, battalion)[k]);
     return WEAPON_RANKS[Math.min(WEAPON_RANKS.length - 1, needed > now ? needed : now + 1)];
   };
   const aptitudeOf = (k: SkillKey) => {
     const a = character?.skills[k]?.aptitude ?? null;
     return a === "budding" || a === null ? undefined : a;
   };
-  const done = added.filter((k) => reaches(unit.skills?.[k]?.rank, plan.skills[k]!)).length;
+  const done = skillTargets(unit, plan).reached;
   return (
     <section className="plan-block">
       <Head
         icon={CONCEPT_ICON.growth}
         right={canFill && (
-          <button type="button" className="btn small" onClick={() => update({ skills: fromClasses })} title="Add the ranks the planned classes need">
+          <button type="button" className="btn small" onClick={() => update({ skills: fromClasses })} title="Add the ranks the planned classes and battalion need">
             Match classes
           </button>
         )}
@@ -683,7 +759,7 @@ function SkillTargets({ unit, plan, update, data, character }: { unit: Unit; pla
           onReorder={reorder}
           label={(k) => SKILL_LABEL[k as SkillKey]}
           className="plan-skills"
-          rowClass={(k) => (reaches(unit.skills?.[k as SkillKey]?.rank, plan.skills[k as SkillKey]!) ? "met" : "")}
+          rowClass={(k) => (skillReached(unit.skills, k as SkillKey, plan.skills[k as SkillKey]!) ? "met" : "")}
           render={(id) => {
             const k = id as SkillKey;
             const now = unit.skills?.[k]?.rank;
@@ -695,7 +771,12 @@ function SkillTargets({ unit, plan, update, data, character }: { unit: Unit; pla
                 <span className="plan-skill-now"><RankIcon rank={now} title={`Now ${now ?? "unranked"}`} /></span>
                 <Icon name={CONCEPT_ICON.go} className="plan-skill-arrow" />
                 <RankPicker value={plan.skills[k]!} onChange={(r) => setRank(k, r)} label={`${SKILL_LABEL[k]} target rank`} />
-                <Remove name={SKILL_LABEL[k]} onClick={() => setRank(k, null)} />
+                <Remove name={SKILL_LABEL[k]} onClick={() => {
+                  const rank = plan.skills[k]!;
+                  const at = Object.keys(plan.skills).indexOf(k);
+                  setRank(k, null);
+                  removed(`the ${SKILL_LABEL[k]} ${rank} target`, (p) => ({ skills: putBackKey(p.skills, k, rank, at) }));
+                }} />
               </span>
             </>;
           }}
@@ -750,7 +831,7 @@ function SkillAdder({ skills, aptitudeOf, onPick }: { skills: SkillKey[]; aptitu
 const SUPPORT_RANKS: PlanSupportRank[] = ["C", "B", "A", "A+", "S"];
 
 /** Planned support partners, each with the rank to reach (only ranks the pair can have), in the player's order. */
-function SupportTargets({ unit, units, plan, update, entries, character }: { unit: Unit; units: Unit[]; plan: UnitPlan; update: Update; entries: ArchiveEntry[]; character: Character | undefined }) {
+function SupportTargets({ unit, units, plan, update, removed, entries, character }: { unit: Unit; units: Unit[]; plan: UnitPlan; update: Update; removed: Removed; entries: ArchiveEntry[]; character: Character | undefined }) {
   const supports = useSupports();
   const nav = useNav();
   const me = character?.name ?? unit.name;
@@ -792,7 +873,11 @@ function SupportTargets({ unit, units, plan, update, entries, character }: { uni
                     ))}
                   </span>
                 ) : supports && <span className="muted small">No support</span>}
-                <Remove name={nameOf(partner)} onClick={() => set(list.filter((x) => x.partner !== partner))} />
+                <Remove name={nameOf(partner)} onClick={() => {
+                  const at = list.indexOf(s);
+                  set(list.filter((x) => x.partner !== partner));
+                  removed(`${nameOf(partner)} (support)`, (p) => ({ supports: putBack(p.supports ?? [], s, at, (a, b) => a.partner === b.partner) }));
+                }} />
               </span>
             </>;
           }}

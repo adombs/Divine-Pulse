@@ -48,3 +48,11 @@ class EbstConfig(BaseModel):
         # Domain configurations accept only supported keys and keep one canonical order.
         return ordered_others(stats)
 
+
+class EbstBackup(BaseModel):
+    """A run's eBST default and each unit's own setup, as they stood before Apply to all units replaced them."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    default: EbstConfig
+    units: dict[str, EbstConfig] = Field(default_factory=dict)

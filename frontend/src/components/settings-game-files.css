@@ -93,3 +93,8 @@
  .game-files-folder label, .game-files-folder .settings-actions, .game-files-layout .settings-actions .btn { flex-basis:100%; width:100%; }
  .spoiler-setting { padding:.6rem .75rem; }
 }
+/* What the import holds: a compact two-column list, the part's name over what it holds. */
+.game-files-contents { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%, 12.5rem), 1fr)); column-gap:1.25rem; border:0; border-radius:0; margin:.35rem 0 .5rem; }
+.game-files-contents li { padding:.2rem 0; border-bottom:0; align-items:flex-start; gap:.5rem; }
+.game-files-contents strong { font-weight:600; }
+.game-files-contents .hint { font-size:.85em; }

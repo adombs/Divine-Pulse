@@ -132,3 +132,5 @@
   .home-run, .home-stair, .home-tip { transition: none; }
   .home-run:is(:hover, :focus-visible):not(:disabled) { transform: none; }
 }
+/* The run's story progress (RunProgress.tsx), in the card's own type, under the chapter. */
+.home-details .run-progress { margin-top: calc(2 * var(--k)); font: 400 calc(var(--chapter) * 0.82)/1.3 var(--text); color: #cfc8ec; }
