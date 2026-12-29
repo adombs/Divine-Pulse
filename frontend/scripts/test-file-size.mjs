@@ -21,3 +21,9 @@ test("erasing every deleted run names what goes, the space it frees, and that it
   assert.match(one, /^Erase deleted run "Maddening" for good\? This frees about 2 KB\./);
   assert.match(one, /it can no longer be restored/);
 });
+
+test("a backup is named after the day on the player's own clock", async () => {
+  const { localDay } = await import("../src/storageActions.ts");
+  assert.equal(localDay(new Date(2026, 11, 9, 23, 30)), "2026-12-09");
+  assert.equal(localDay(new Date(2026, 0, 1, 0, 5)), "2026-01-01");
+});

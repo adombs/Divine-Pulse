@@ -3,7 +3,7 @@ import { CONCEPT_ICON } from "../../icons/concepts";
 import { useEffect, useRef, useState } from "react";
 import { api, type BackupFile, type StorageReport } from "../../api";
 import { fileSize, plural } from "../../format";
-import { eraseAllDeletedQuestion } from "../../storageActions";
+import { eraseAllDeletedQuestion, localDay } from "../../storageActions";
 import { ToastState } from "../Toasts";
 import { useNav } from "../../nav";
 import { Icon } from "../Icon";
@@ -117,7 +117,7 @@ function BackupGroup({ toasts, size, runCount, onChange }: { toasts: ToastState;
     try {
       if (!native?.save_export) throw new Error("The desktop save dialog is unavailable.");
       const file = await api.backup();
-      const day = new Date().toISOString().slice(0, 10);
+      const day = localDay();
       if (await native.save_export(`Divine Pulse backup ${day}.json`, JSON.stringify(file))) {
         toasts.push({
           kind: file.skipped.length ? "error" : "ok",
