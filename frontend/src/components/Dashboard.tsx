@@ -38,7 +38,7 @@ import { useAffiliationIcon } from "./AffiliationIcon";
 import { DetailCard, EmptyState, MasterDetail, PageHeader, Section, StatusChip } from "./layout";
 import { CharacterHero } from "./character/CharacterHero";
 import { SpriteFace, unitSprite } from "./character/CharacterFace";
-import { BattalionPanel } from "./character/Battalion";
+import { BattalionHistoryButton, BattalionPanel } from "./character/Battalion";
 import { ClassMasteryPanel } from "./character/ClassMastery";
 import { tidyAbility } from "../appearance";
 import { TeamExportButton } from "./TeamExport";
@@ -962,7 +962,7 @@ function UnitCard({ unit, units, runId, mode, lens, part2, toasts, marks, battle
         )}
       </Section>
 
-      <Section title="Battalion" icon={CONCEPT_ICON.battalion} summary={unit.battalion || (unit.battalion === "" ? "No battalion" : "Not read yet")}>
+      <Section title="Battalion" icon={CONCEPT_ICON.battalion} summary={unit.battalion || (unit.battalion === "" ? "No battalion" : "Not read yet")} right={unit.battalion ? <BattalionHistoryButton /> : undefined}>
         <BattalionPanel unit={unit} scope="run" />
       </Section>
 

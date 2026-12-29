@@ -108,12 +108,14 @@
 }
 
 /* Growth: luck against the growth rates. */
-.rc-luck { display: grid; gap: 0.5rem; }
-.rc-luck-line { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.8rem; }
-.rc-luck-line strong { font: 600 1.25rem var(--display); color: var(--ink); }
-.rc-luck-line span { font: 0.92rem var(--ui); color: var(--ink-soft); }
-.rc-luck-line.lucky strong, .rc-luck-diff.lucky { color: var(--green, var(--ink)); }
-.rc-luck-line.unlucky strong, .rc-luck-diff.unlucky { color: var(--red); }
-.rc-luck-table td { width: auto; font-size: 1.05rem; }
-.rc-luck-table thead th:not(.left) { text-align: right; }
-.rc-luck .rc-note { margin-top: 0; }
+.rc-growth .panel-ledger { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.rc-growth .rc-gains.with-luck { row-gap: 0.5rem; padding-block: 0; }
+.rc-gains.with-luck { grid-template-columns: auto minmax(0, 1fr) 3.4rem 3rem; }
+.rc-gains-head { font: 600 0.8rem var(--ui); color: var(--ink-soft); text-align: right; }
+.rc-gain-track { position: relative; }
+/* The tick: the points the growth rates expected. */
+.rc-gain-expected { position: absolute; top: -0.25rem; bottom: -0.25rem; width: 2px; margin-left: -1px; background: var(--ink); }
+.rc-growth .rc-gain-track { overflow: visible; }
+.rc-gain-luck { font: 1.05rem var(--nums); font-variant-numeric: tabular-nums lining-nums; text-align: right; color: var(--ink-soft); }
+:is(.rc-luck, .rc-gain-luck).lucky { color: var(--green, var(--ink)); }
+:is(.rc-luck, .rc-gain-luck).unlucky { color: var(--red); }

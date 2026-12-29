@@ -10,6 +10,12 @@
   background-color: currentColor; mask: center / contain no-repeat; -webkit-mask: center / contain no-repeat;
 }
 
+/* Forced colours drop backgrounds: keep the weapon shapes, and frame what a control or the unit card has picked. */
+@media (forced-colors: active) {
+  .skill-icon-mask { forced-color-adjust: none; background-color: CanvasText; }
+  .segmented button:is([aria-pressed="true"], [aria-checked="true"], .on, .active), .card-bar .bar-btn.active { outline: 2px solid Highlight; outline-offset: -3px; }
+}
+
 /* Roster density: compact columns, so the unit card can widen to 30rem; it stays within a share of the row so a larger
    text size still leaves the table its columns. */
 .roster-page .ref-layout { grid-template-columns: minmax(0, 1fr) minmax(22rem, min(30rem, 36%)); gap: 0.6rem; }
@@ -144,6 +150,8 @@
 .roster-page .unit-card .banner-title { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 @container (max-width: 24rem) { .cv-banner-name .cv-scope { display: none; } }
 @container (max-width: 20rem) { .roster-page .unit-card .banner-title { font-size: 1.15rem; } }
+/* The one-time plans offer stays slim, so the unit card keeps every stat. */
+.roster-page .plans-offer { padding: 0.25rem 0.6rem; margin-bottom: 0.4rem; }
 .roster-chips { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-bottom: 0.4rem; }
 .roster-page .toolbar-end { display: flex; align-items: center; gap: 0.4rem; }
 .columns-menu .dropdown-panel { left: auto; right: 0; min-width: 0; }

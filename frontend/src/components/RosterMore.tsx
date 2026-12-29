@@ -25,7 +25,9 @@ export function RosterMore() {
               type="button"
               className="btn small"
               title={w.title}
-              onClick={() => {
+              onClick={(e) => {
+                // The window gives focus back to More when it closes: this entry is gone by then.
+                e.currentTarget.closest(".dropdown")?.querySelector<HTMLElement>(".dropdown-btn")?.focus();
                 close();
                 openRosterWindow(nav, w.id);
               }}
