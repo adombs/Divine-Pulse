@@ -12,7 +12,7 @@
 .ref-table .rank-cell { text-align: center; }
 /* The card keeps the room its battalion and gambit need to sit side by side; the table takes what it needs of the rest. */
 @media (min-width: 1151px) {
-  .archive-battalions .ref-layout, .archive-gambits .ref-layout { grid-template-columns: minmax(0, max-content) minmax(min(42rem, 48.5%), 1fr); }
+  .archive-battalions .ref-layout, .archive-gambits .ref-layout { grid-template-columns: minmax(0, max-content) minmax(min(42rem, 47%), 1fr); }
   .archive-characters .ref-layout { grid-template-columns: minmax(0, max-content) minmax(min(19.4rem, 27%), 1fr); }
   .archive-battalions .master .toolbar .search-box, .archive-gambits .master .toolbar .search-box { flex: 1 1 9rem; min-width: 0; max-width: 17.5rem; }
   :is(.archive-battalions, .archive-gambits) .master .toolbar .search { width: 100%; }
