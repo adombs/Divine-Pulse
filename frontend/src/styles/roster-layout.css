@@ -133,16 +133,27 @@
 .people-filter-fields .checklist-items label { min-width: 0; }
 .people-filter-fields .with-crest { min-width: 0; white-space: nowrap; }
 @media (max-width: 560px) { .people-filter-fields .checklist-items { grid-template-columns: 1fr !important; } }
-/* The Roster's header: every window, with the less-used ones folded into More when there isn't room. */
+/* The Roster's header: three windows and More, which opens the rest; their own buttons stay hidden. */
 .roster-fold { display: contents; }
-.roster-more { display: none; }
+.roster-fold > .btn { display: none; }
 .roster-more .dropdown-panel { left: auto; right: 0; min-width: 12rem; }
 .roster-more-items { display: grid; gap: 0.3rem; }
 .roster-more-items .btn { justify-content: flex-start; width: 100%; }
-@media (max-width: 1240px) {
-  .roster-fold > .btn { display: none; }
-  .roster-more { display: block; }
-}
+/* A narrow card's banner keeps the name and its buttons; "This Run" gives way. */
+.roster-page .unit-card { container-type: inline-size; }
+.roster-page .unit-card .banner-title { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+@container (max-width: 24rem) { .cv-banner-name .cv-scope { display: none; } }
+@container (max-width: 20rem) { .roster-page .unit-card .banner-title { font-size: 1.15rem; } }
+.roster-chips { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-bottom: 0.4rem; }
+.roster-page .toolbar-end { display: flex; align-items: center; gap: 0.4rem; }
+.columns-menu .dropdown-panel { left: auto; right: 0; min-width: 0; }
+.columns-menu .dropdown-btn { width: 2.2rem; height: 2.2rem; }
+/* The last section's name opens leftwards, so a long one stays inside the window. */
+.roster-page .card-bar .bar-btn:last-child .bar-label { left: auto; right: 0; transform: translateY(0.2rem); }
+.roster-page .card-bar .bar-btn:last-child:is(:hover, :focus-visible) .bar-label { transform: none; }
+/* With Luck beside every other column, each gives up a little so the table still fits its place. */
+.roster-page .units.every-column td.num { padding-right: 0.7rem; }
+.roster-page .units.every-column th:not(.left) { padding-right: 0.15rem; }
 .roster-luck-field .segmented { justify-self: start; }
 .roster-luck-field .muted { margin: 0.3rem 0 0; }
 
@@ -200,13 +211,25 @@
 .death-status.alive > .icon { color: var(--green); }
 .death-status > .muted { margin-left: 0.3rem; }
 
+@media (min-width: 1151px) and (max-width: 1220px) {
+  .roster-page .master .toolbar .search-box { flex-basis: 4.5rem; }
+  .roster-page .toolbar .segmented button { padding-inline: 0.5rem; }
+}
+
 /* Roster fit: the search shrinks before the toolbar wraps, and a narrower window trims the table's columns instead of
    clipping the eBST column. */
 .roster-page .master .toolbar .search-box { flex: 1 1 6.5rem; min-width: 0; max-width: 17rem; }
 .roster-page .toolbar .search-box .search { width: 100%; }
 @media (min-width: 1151px) and (max-width: 1360px) {
   .roster-page .ref-layout { grid-template-columns: minmax(0, 1fr) minmax(19rem, 34%); }
-  .roster-page .units td.num { padding-right: 0.85rem; font-size: 1.05rem; }
+  .roster-page .units td.num, .roster-page .units.every-column td.num { padding-right: 0.45rem; font-size: 1.05rem; }
+  .roster-page .units th:not(.left) { padding-right: 0.35rem; }
+  .roster-page .units.base-values td.num { padding-right: 0.75rem; }
+  /* Only the sorted column keeps room for the arrow. */
+  .roster-page .units .sort-arrow:empty { display: none; }
+  .roster-page .toolbar { gap: 0.4rem; }
+  .roster-page .toolbar-count { display: none; }
+  .roster-page .toolbar .dropdown-btn:not(.icon-only) { padding-inline: 0.6rem; }
   .roster-page .units td.ebst-col { font-size: 1.1rem; }
   .roster-page .units .name-cell, .roster-page .units th.left { width: min(var(--name-width), 9rem); min-width: min(var(--name-width), 9rem); max-width: min(var(--name-width), 9rem); }
 }

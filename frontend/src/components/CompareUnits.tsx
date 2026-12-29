@@ -47,7 +47,7 @@ export function CompareUnitsButton(props: Props) {
   return (
     <>
       <button type="button" className="btn small compare-units-open" onClick={() => setOpen(true)} disabled={!enough} title={enough ? "Two to four units side by side" : "Needs two units on the Roster"}>
-        <Icon name={CONCEPT_ICON.characters} /> Compare units
+        <Icon name={CONCEPT_ICON.compare} /> Compare units
       </button>
       {shown && enough && <CompareUnitsWindow {...props} onClose={() => setOpen(false)} />}
     </>
@@ -62,7 +62,7 @@ export function CompareFromCardButton({ unitKey, name, enough }: { unitKey: stri
   const nav = useNav();
   return (
     <IconButton
-      icon={CONCEPT_ICON.characters}
+      icon={CONCEPT_ICON.compare}
       label={enough ? `Compare ${name} with the next unit` : "Compare units needs two units on the Roster"}
       disabled={!enough}
       className="card-compare"
@@ -123,7 +123,7 @@ export function CompareUnitsWindow({ units, runId, current, part2, valuesOf, ebs
       open
       onClose={onClose}
       title="Compare units"
-      icon={<Icon name={CONCEPT_ICON.characters} />}
+      icon={<Icon name={CONCEPT_ICON.compare} />}
       wide
       className="compare-units"
       actions={
