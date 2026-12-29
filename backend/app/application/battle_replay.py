@@ -20,6 +20,7 @@ from ..domain.battle import (
     ArmySample,
     StepUnit,
     RALLY_ABILITIES,
+    SUPPORT_SPELLS,
     PHASES,
     HistoryStep,
     used_in_step,
@@ -32,6 +33,11 @@ from ..domain.battle import (
 )
 from ..domain.units import byleth_look
 from .battle_support import BattleSupport
+
+
+# The monsters' class IDs (data/classes.json of an import), the only units with several HP bars: Black Beast to King of
+# Wings, Umbral Beast and Guardian Golem.
+MONSTER_CLASSES = frozenset({*range(60, 84), 88, 92})
 
 
 def note_extent(battle: Battle, positions) -> None:
@@ -106,6 +112,11 @@ class _ReplayPass:
         u.spent += spent
         u.damage += damage
 
+    def has_bars(self, uid: str) -> bool:
+        """Whether a unit can have several HP bars: a monster, or one of the others whose class wasn't read."""
+        stats = None if uid.startswith("a:") else self.battle.enemy_stats.get(int(uid[2:]))
+        return not uid.startswith("a:") and (stats is None or stats.class_id is None or stats.class_id in MONSTER_CLASSES)
+
     @staticmethod
     def source(step: HistoryStep, uid: str) -> str | None:
         """Who caused a change to this unit in a step: the other side of the action."""
@@ -148,19 +159,27 @@ class _ReplayPass:
         hurt = {uid: -d for uid, (d, _) in changes.items() if d < 0}
         gain = {uid: d for uid, (d, _) in changes.items() if d > 0}
         a, target = step.actor, step.target
-        # An attack on a monster with several HP bars refills its HP when a bar breaks: that's damage (the bar's
-        # remaining HP, at least), never a heal by the attacker. Nobody heals across sides.
-        bar_broken = (
+        # Nobody heals across sides (a green unit's staff on yours aside): a target with more HP after an attack is a
+        # monster whose HP bar broke and refilled, which is damage (the bar's remaining HP, at least), or a unit that
+        # got HP back as it hit back (Nosferatu, the Crest of Flames), for more than the attack took.
+        attacked = (
             target is not None
             and target in gain
             and not step.phase_start
             and a is not None
             and a.startswith("a:") != target.startswith("a:")
-            and self.support.support_spell(step) is None  # a green unit's staff on yours is still a heal
+            and not (step.action == STEP_SPELL and step.spell in SUPPORT_SPELLS)
         )
+        bar_broken = attacked and self.has_bars(target)
+        recovered = 0
         if bar_broken:
             hurt[target] = changes[target][1].hp
             del gain[target]
+        elif attacked:
+            dealt = step.item // 100  # the attacker's damage, as the game keeps it (gamemem.history.ITEM)
+            recovered = gain[target] = gain[target] + dealt
+            if dealt:
+                hurt[target] = dealt
         self.map_steps.append(MapStep(step=i, turn=step.turn, phase=step.phase, actor=a, target=target, units=placed))
         note_extent(self.battle, ((x, y) for x, y, _ in placed.values()))
 
@@ -168,13 +187,13 @@ class _ReplayPass:
             self.count_usage(step, before, hurt)
         for uid, n in gain.items():
             self.bump(self.healed, uid, n)
-            if a is not None and uid != a and not step.phase_start:
+            if a is not None and uid != a and not step.phase_start and not (recovered and uid == target):
                 self.bump(self.given, a, n)
         for uid, n in hurt.items():
             self.bump(self.taken, uid, n)
             if (source := self.source(step, uid)) is not None:
                 self.bump(self.dealt, source, n)
-        self.describe(i, step, at, before, hurt, gain, bar_broken)
+        self.describe(i, step, at, before, hurt, gain, bar_broken, recovered)
         for uid, (_, prev) in changes.items():
             if state[uid].hp > 0 or prev.hp <= 0:
                 continue
@@ -220,8 +239,9 @@ class _ReplayPass:
         hurt: dict[str, int],
         gain: dict[str, int],
         bar_broken: bool,
+        recovered: int,
     ) -> None:
-        """The step's line in the log."""
+        """The step's line in the log. `recovered`: the HP the unit attacked got back as it hit back."""
         add, name, key, aim = self.add, self.name, self.key, self.aim
         a, target = step.actor, step.target
         # The spell the actor cast, whatever it did with it (an attack, a heal): the one whose uses it spent (yours),
@@ -334,6 +354,7 @@ class _ReplayPass:
         # HP back was healed, not attacked.
         elif target is not None and (
             target in hurt
+            or recovered
             or (
                 (step.action in (STEP_ATTACK, STEP_DEFEAT) or step.art is not None)
                 and target not in gain
@@ -346,7 +367,9 @@ class _ReplayPass:
             if bar_broken:
                 text = f"{name(a)}'s {used or 'attack'} broke one of {name(target)}'s HP bars."
             if a in hurt:
-                text += f" {name(target)} hit back for {hurt[a]}."
+                text += f" {name(target)} hit back for {hurt[a]}{f' and recovered {recovered} HP' if recovered else ''}."
+            elif recovered:
+                text += f" {name(target)} recovered {recovered} HP."
             add(
                 at,
                 step.turn,
