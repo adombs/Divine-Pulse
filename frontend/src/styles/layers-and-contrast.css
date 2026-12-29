@@ -49,6 +49,8 @@
   .tl-item.hovered .tl-node, .tl-node:focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
   .map-piece:focus-visible { outline: 2px solid Highlight; }
   .map-piece.pickable:hover .map-hit, .map-piece:focus-visible .map-hit { stroke: Highlight; stroke-width: 2.5px; }
+  /* The picked choice of a switch is a fill the theme drops: frame it. */
+  .segmented button.on { outline: 2px solid Highlight; outline-offset: -2px; }
   /* The danger zone and the heat map mean something only by their fills: keep them, in the theme's own colours. */
   .map-heat, .map-danger { forced-color-adjust: none; }
   .map-heat rect { fill: Highlight; }
