@@ -1,11 +1,21 @@
 /* A recorded battle's note (BattleNote.tsx), and where else it shows: History's cards and the Chronicle. */
-.battle-note { margin: 0.1rem 0 0.4rem; display: flex; align-items: flex-start; gap: 0.4rem; max-width: 60rem; }
-.battle-note.empty { margin: 0 0 0.3rem; font-size: 0.85rem; }
-.battle-note.empty .link-btn { display: inline-flex; align-items: center; gap: 0.3rem; color: var(--ink-soft); }
-.battle-note-text { white-space: pre-line; font-style: italic; color: var(--ink); overflow-wrap: anywhere; }
-.battle-note-edit { flex: none; }
-.battle-note.editing { display: grid; gap: 0.35rem; }
-.battle-note.editing textarea { width: 100%; min-height: 3.2rem; resize: vertical; font: inherit; }
-.battle-note-actions { display: flex; align-items: center; gap: 0.4rem; }
+/* On the battle's status line: it takes the room left, and only ever one line. */
+.battle-note { flex: 0 1 auto; display: inline-flex; align-items: center; gap: 0.3rem; min-width: 1.5rem; padding: 0.1rem 0.25rem; border: 0; border-radius: 3px; background: none; color: var(--ink); font: italic 0.95rem var(--text); cursor: pointer; overflow: hidden; }
+.battle-note.empty { color: var(--ink-soft); font: 0.88rem var(--ui); }
+.battle-note:hover, .battle-note:focus-visible { color: var(--accent); }
+.battle-note > .icon { flex: none; font-size: 1.05rem; }
+.battle-note-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.modal.battle-note-window { width: min(34rem, 100%); }
+.battle-note-window textarea { display: block; padding: 0.5rem 0.65rem; background: var(--row); color: var(--ink); border: 1px solid var(--row-border); border-radius: 3px; width: 100%; min-height: 7rem; resize: vertical; font: inherit; }
+.battle-note-window .modal-foot { display: flex; padding: 0 1.1rem 0.9rem; align-items: center; justify-content: flex-end; gap: 0.5rem; }
+.battle-note-window .modal-foot > .muted { margin-right: auto; font-variant-numeric: tabular-nums; }
+@media (min-width: 701px) {
+  .battle-page > .page-header > .page-status { min-width: 0; }
+  .battle-page .battle-meta { display: flex; flex-wrap: nowrap; min-width: 0; white-space: nowrap; }
+  .battle-page .battle-meta > * { flex: none; }
+  .battle-page .battle-meta > .status-chip:not(:first-child) { flex: 0 1 auto; display: block; min-width: 3rem; overflow: hidden; text-overflow: ellipsis; }
+  .battle-page .battle-meta > .battle-place { flex: 0 20 auto; min-width: 4rem; overflow: hidden; text-overflow: ellipsis; }
+  .battle-page .battle-meta > .battle-note { flex: 0 2000 auto; }
+}
 .chronicle-note { margin: 0.25rem 0 0; font-size: 0.9rem; }
 .bc-note { margin: 0; font-size: 0.8rem; font-style: italic; color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

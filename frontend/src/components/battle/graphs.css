@@ -64,7 +64,7 @@
 .battle-page .ms-chart-table-switch:hover { color: var(--ink); background: var(--row-hover); }
 .battle-page .ms-chart-table-switch[aria-pressed="true"] { color: var(--ink); border-color: var(--accent); }
 .battle-page .ms-chart.as-table .ms-chart-body { overflow: auto; }
-.battle-page .chart-table { width: 100%; border-collapse: collapse; font: 0.8rem var(--ui); color: var(--ink); }
+.battle-page .chart-table { width: 100%; max-width: 34rem; border-collapse: collapse; font: 0.8rem var(--ui); color: var(--ink); }
 .battle-page .chart-table th, .battle-page .chart-table td { padding: 0.15rem 0.4rem; text-align: left; border-bottom: 1px solid var(--line); }
 .battle-page .chart-table thead th { position: sticky; top: 0; background: var(--paper); color: var(--ink-soft); font-weight: 600; }
 .battle-page .chart-table tbody th { font-weight: 400; }
