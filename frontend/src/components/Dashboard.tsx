@@ -962,7 +962,7 @@ function UnitCard({ unit, units, runId, mode, lens, part2, toasts, marks, battle
         )}
       </Section>
 
-      <Section title="Battalion" icon={CONCEPT_ICON.battalion} summary={unit.battalion || (unit.battalion === "" ? "No battalion" : "Not read yet")} right={unit.battalion ? <BattalionHistoryButton /> : undefined}>
+      <Section title="Battalion" icon={CONCEPT_ICON.battalion} summary={unit.battalion || (unit.battalion === "" ? "No battalion" : "Not read yet")} right={unit.battalion ? <BattalionHistoryButton battles={battles} /> : undefined}>
         <BattalionPanel unit={unit} scope="run" />
       </Section>
 
