@@ -66,6 +66,9 @@ interface Context {
   lookup: RuleLookup;
 }
 
+/** The DLC's extra auxiliary battles, by scenario; the DLC's other battles are Cindered Shadows' chapters (battle/scenarios.ts). */
+const isExtraAuxiliary = (b: Battle) => b.scenario != null && b.scenario >= 81 && b.scenario <= 85;
+
 /** What a check found, or null when it can't check this run (the data it needs isn't there). */
 type Check = (rule: Rule, ctx: Context) => { looked: string; battles: BrokenIn[] } | null;
 
@@ -121,7 +124,7 @@ const CHECKS: Record<Exclude<RuleCheckId, "none">, Check> = {
     (n) => `the kind of ${count(n, "battle")}`,
     (b, ctx) => {
       const kind = ctx.describe(b).kind;
-      return kind === "auxiliary" ? "an auxiliary battle" : kind === "quest" ? "a quest battle" : null;
+      return kind === "auxiliary" ? "an auxiliary battle" : kind === "quest" ? "a quest battle" : kind === "dlc" && isExtraAuxiliary(b) ? "a DLC auxiliary battle" : null;
     },
   ),
   "battalions": perBattle(
@@ -235,6 +238,8 @@ export const canCheck = (rule: Pick<Rule, "name" | "check">): boolean => ruleChe
 
 /** Each rule checked against the run's battles (in the order given) and its roster (for deaths). */
 export function checkRules(rules: readonly Rule[], battles: readonly Battle[], units: readonly Unit[], describe: DescribeBattle, lookup: RuleLookup = {}): RuleCheck[] {
+  // Without a battle there is nothing to have kept a rule in.
+  if (!battles.length) return rules.map(() => ({ state: "unchecked" }));
   const ctx: Context = { battles: [...battles].sort((a, b) => a.started_at.localeCompare(b.started_at)), units: [...units], describe, lookup };
   return rules.map((rule) => {
     const id = ruleCheckId(rule);
@@ -245,13 +250,13 @@ export function checkRules(rules: readonly Rule[], battles: readonly Battle[], u
   });
 }
 
-/** The ruleset's verdict in a few words: "All 3 checked rules kept", "2 rules broken", or "" with nothing checked. */
+/** The ruleset's verdict in a few words: "3 checked rules kept", "2 rules broken", or "" with nothing checked. */
 export function checkSummary(checks: readonly RuleCheck[]): string {
   const broken = checks.filter((c) => c.state === "broken").length;
   const checked = checks.filter((c) => c.state !== "unchecked").length;
   if (broken) return `${count(broken, "rule")} broken`;
   if (!checked) return "";
-  return checked === 1 ? "The checked rule is kept" : `All ${checked} checked rules kept`;
+  return `${count(checked, "checked rule")} kept`;
 }
 
 /** A rule a battle broke, and what broke it there. */

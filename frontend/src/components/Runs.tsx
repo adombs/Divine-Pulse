@@ -97,7 +97,7 @@ export function Runs({ runs, activeRunId, onActivate, toasts, battleVersion }: P
       <PageHeader
         title="Runs"
         status={active && <span>Active: {active.name}</span>}
-        actions={runs.length >= 2 && <button type="button" className="btn small" onClick={() => setComparing(true)}>Compare runs</button>}
+        actions={runs.length >= 2 && <button type="button" className="btn small" onClick={() => setComparing(true)}><Icon name={CONCEPT_ICON.runs} /> Compare runs</button>}
       />
       {comparing && <CompareRuns runs={runs} initial={current?.id ?? null} onClose={() => setComparing(false)} />}
       <MasterDetail
@@ -141,8 +141,7 @@ export function Runs({ runs, activeRunId, onActivate, toasts, battleVersion }: P
           <EmptyState title="No runs yet">Name your playthrough above to create it.</EmptyState>
         ) : (
           <>
-          <TagFilter runs={runs} value={tag} onChange={(t) => setTag(t ?? "")} />
-          {shown.length === 0 && <p className="muted">No run has the tag {tag}.</p>}
+            <TagFilter runs={runs} value={tag} onChange={(t) => setTag(t ?? "")} />
             <RowList>
               {shown.map((r) => (
                 <ListRow
@@ -150,13 +149,12 @@ export function Runs({ runs, activeRunId, onActivate, toasts, battleVersion }: P
                   selected={r.id === current?.id}
                   onClick={() => nav.go({ page: "runs", id: r.id })}
                   lead={<span className="runs-list-lead"><RunIcon route={r.route} />{r.id === activeRunId && <StatusChip tone="good">Active</StatusChip>}</span>}
-                  title={r.name}
+                  title={<><span>{r.name}</span><RunProgressLine run={r} /></>}
                   facts={
                     <>
                       <span>{plural(r.unit_count, "unit")}</span>
                       <span>updated {new Date(r.updated_at).toLocaleDateString()}</span>
-                      <RunProgressLine run={r} />
-                      <TagChips tags={r.tags} />
+                      <TagChips tags={r.tags} max={3} />
                     </>
                   }
                 />
@@ -364,6 +362,7 @@ function RunCard({ run, runs, active, onActivate, toasts, battleVersion }: { run
         rows={[
           ["Status", active ? <StatusChip tone="good">Active</StatusChip> : "Not active"],
           ["Units", run.unit_count],
+          ["Tags", <RunTagsEditor key="t" run={run} runs={runs} toasts={toasts} />],
           ["Updated", <span key="u" title={`Created ${new Date(run.created_at).toLocaleString()}`}>{new Date(run.updated_at).toLocaleString()}</span>],
           ["File", <code key="file">{run.id}.json</code>],
         ]}
@@ -389,7 +388,6 @@ function RunCard({ run, runs, active, onActivate, toasts, battleVersion }: { run
           {renameError && <span className="field-hint error">{renameError}</span>}
         </form>
       ) : null}
-      <RunTagsEditor run={run} runs={runs} toasts={toasts} />
       <RulesetSection run={run} toasts={toasts} battles={battles} units={units} active={active} />
       <section className="block runs-battle-overview">
         <div className="sec-head"><h2>Battles</h2></div>
