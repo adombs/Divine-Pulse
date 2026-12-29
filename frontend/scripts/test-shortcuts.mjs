@@ -56,8 +56,8 @@ test("the sheet lists every page key and names the platform's keys", () => {
   const mac = shortcutSheet(true);
   const anywhere = pc[0].lines.map((l) => l.what);
   for (const page of ["Roster", "Battle", "History", "Archive", "Supports", "Runs"]) assert.ok(anywhere.includes(`Go to ${page}`));
-  assert.deepEqual(pc[0].lines.find((l) => l.what.startsWith("Search characters")).keys, [["Ctrl", "K"]]);
-  assert.deepEqual(mac[0].lines.find((l) => l.what.startsWith("Search characters")).keys, [["⌘", "K"]]);
+  assert.deepEqual(pc[0].lines.find((l) => l.what === "Search everything").keys, [["Ctrl", "K"]]);
+  assert.deepEqual(mac[0].lines.find((l) => l.what === "Search everything").keys, [["⌘", "K"]]);
   assert.deepEqual(pc.map((g) => g.title), ["Anywhere", "Roster", "History", "Battle replay"]);
 });
 
