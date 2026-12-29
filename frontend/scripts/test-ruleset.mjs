@@ -4,6 +4,7 @@ import {
   addRule, ALL_SUGGESTIONS, cleanRuleText, fitScale, hasRule, MAX_RULES, mergeRules, moveRule, readRulesetFile, rulesetFile, removeRule, restoreRule, revertRuleEdit, RULE_DESCRIPTION_LEN, RULE_NAME_LEN,
   RULE_CHECKS, RULE_SUGGESTIONS, ruleCheckId, ruleError, rulesetColumns, rulesetPageMs, RULES_PAGE_MAX_MS, RULES_PAGE_MIN_MS, sameRule, sanitizeRules, updateRule,
 } from "../src/ruleset.ts";
+import { createRuleSaves } from "../src/ruleSaves.ts";
 
 const r = (name, description = "") => ({ name, description });
 
@@ -154,4 +155,59 @@ test("a picked check is kept through saving, files and undo; unknown ones are dr
   const edited = updateRule(rules, 0, { ...own, check: "none" });
   assert.equal(edited[0].check, "none");
   assert.deepEqual(revertRuleEdit(edited, { ...own, check: "none" }, own), rules);
+});
+
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+/** A ruleset being saved: `calls` are the saves on their way, `shown` every list put on the page. */
+function saves(start) {
+  const calls = [], shown = [], failures = [];
+  const store = createRuleSaves((rules) => new Promise((resolve, reject) => calls.push({ rules, resolve: () => resolve(rules), reject })), (rules) => shown.push(rules), (e) => failures.push(e.message));
+  store.reading()(start);
+  return { calls, shown, failures, store };
+}
+const add = (store, name) => store.commit(addRule(store.current(), r(name)));
+
+test("rules added faster than they are saved are all kept, and the page never goes back to a shorter list", async () => {
+  const { calls, shown, store } = saves([]);
+  add(store, "A");
+  add(store, "B");
+  assert.equal(calls.length, 1, "one save at a time");
+  calls[0].resolve();
+  await settle();
+  add(store, "C");
+  assert.deepEqual(shown.map((rules) => rules.length), [0, 1, 2, 3]);
+  calls[1].resolve();
+  await settle();
+  calls[2].resolve();
+  await settle();
+  assert.deepEqual(calls.at(-1).rules, [r("A"), r("B"), r("C")]);
+  assert.deepEqual(store.current(), [r("A"), r("B"), r("C")]);
+});
+
+test("a save that fails goes back to what is saved, unless a newer one is waiting", async () => {
+  const { calls, failures, store } = saves([r("Kept")]);
+  add(store, "A");
+  add(store, "B");
+  calls[0].reject(new Error("offline"));
+  await settle();
+  assert.deepEqual(failures, []);
+  assert.equal(store.current().length, 3);
+  calls[1].reject(new Error("offline"));
+  await settle();
+  assert.deepEqual(failures, ["offline"]);
+  assert.deepEqual(store.current(), [r("Kept")]);
+});
+
+test("rules read before a change don't undo it", async () => {
+  const { calls, store } = saves([r("Kept")]);
+  const answer = store.reading();
+  add(store, "A");
+  answer([r("Kept")]);
+  assert.equal(store.current().length, 2);
+  calls[0].resolve();
+  await settle();
+  answer([r("Kept")]);
+  assert.equal(store.current().length, 2);
+  store.reading()([r("From elsewhere")]);
+  assert.deepEqual(store.current(), [r("From elsewhere")]);
 });
