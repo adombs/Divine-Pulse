@@ -8,17 +8,17 @@
  * modifiers follow from the experience and the import. Anything missing shows "—" with the reason, never a made-up
  * value.
  */
-import { useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { CONCEPT_ICON } from "../../icons/concepts";
 import { battalionLevel, battalionReference } from "../../reference/battalions";
-import type { BattleUnit, Unit } from "../../api";
+import type { Battle, BattleUnit, Unit } from "../../api";
 import { BATTALION_STAT_KEYS, BATTALION_STAT_LABEL, useReference } from "../../reference/types";
 import type { Battalion, BattalionStatKey, Gambit, GambitArea } from "../../reference/types";
 import { GameImage, useGameImageUrl } from "../GameImage";
 import { Icon } from "../Icon";
 import { BattalionLink, GambitLink } from "../Links";
 import { useNav } from "../../nav";
-import { showBattalionsSection } from "../battle/battalionHistory";
+import { battalionHistory, showBattalionsSection } from "../battle/battalionHistory";
 import "./character.css";
 import "./battalion.css";
 
@@ -288,9 +288,12 @@ export function GambitAreaMap({ area, name }: { area?: GambitArea; name?: string
   );
 }
 
-/** Beside the Roster card's Battalion heading: every battalion the run used, battle by battle, on History. */
-export function BattalionHistoryButton() {
+/** Beside the Roster card's Battalion heading: every battalion the run used, battle by battle, on History. Not there
+ * until one has been in a recorded battle: History has no Battalions section to open before that. */
+export function BattalionHistoryButton({ battles }: { battles: Battle[] | null }) {
   const nav = useNav();
+  const used = useMemo(() => !!battles && battalionHistory(battles).length > 0, [battles]);
+  if (!used) return null;
   return (
     <button type="button" className="btn small" title="Every battalion the run used, battle by battle" onClick={() => { nav.go({ page: "history", tab: "stats" }); showBattalionsSection(); }}>
       <Icon name={CONCEPT_ICON.history} /> Over the run

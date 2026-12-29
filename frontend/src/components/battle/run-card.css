@@ -109,7 +109,7 @@
 
 /* Growth: luck against the growth rates. */
 .rc-growth .panel-ledger { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.rc-growth .rc-gains.with-luck { row-gap: 0.5rem; padding-block: 0; }
+.rc-growth .rc-gains.with-luck { row-gap: 0.12rem; padding-block: 0; }
 .rc-gains.with-luck { grid-template-columns: auto minmax(0, 1fr) 3.4rem 3rem; }
 .rc-gains-head { font: 600 0.8rem var(--ui); color: var(--ink-soft); text-align: right; }
 .rc-gain-track { position: relative; }
@@ -119,3 +119,4 @@
 .rc-gain-luck { font: 1.05rem var(--nums); font-variant-numeric: tabular-nums lining-nums; text-align: right; color: var(--ink-soft); }
 :is(.rc-luck, .rc-gain-luck).lucky { color: var(--green, var(--ink)); }
 :is(.rc-luck, .rc-gain-luck).unlucky { color: var(--red); }
+.rc-growth:has(.with-luck) { gap: 0.5rem; }
