@@ -61,3 +61,9 @@ test("picks are kept per run, only classes that still exist, no repeats, at most
   assert.deepEqual(togglePick(["a", "b", "c", "d"], "e"), ["a", "b", "c", "d"]);
   assert.deepEqual(togglePick(["a", "b"], "a"), ["b"]);
 });
+
+test("no change that is still the best of its row reads as 0, not a starred dot", () => {
+  const row = rowOf(compareClasses([cls("Archer"), cls("Brigand", { growths: stats({ res: -5 }) })]), "growths-res");
+  assert.deepEqual(row.best, [true, false]);
+  assert.deepEqual(row.cells.map((c) => c.text), ["0", "-5%"]);
+});

@@ -809,13 +809,29 @@
 .class-run-list { display: grid; grid-template-columns: max-content 1fr; gap: 0.3rem 0.9rem; margin: 0; }
 .class-run-list dt { color: var(--ink-soft); }
 .class-run-list dd { margin: 0; }
+.class-run-short b { margin-right: 0.3rem; font: 600 1rem var(--display); }
 .class-run-short { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.15rem; }
 
 /* Compare classes (CompareClasses.tsx): the table's tick column, and the panel's text rows. */
-.ref-table .class-compare-col { width: 2rem; padding-left: 0.5rem; padding-right: 0; text-align: center; }
+.ref-table .class-compare-col { width: 1.5rem; padding-left: 0.35rem; padding-right: 0; text-align: center; }
 .ref-table .class-compare-col input { width: 1rem; height: 1rem; accent-color: var(--accent); cursor: pointer; }
 .ref-table .class-compare-col input:disabled { cursor: not-allowed; opacity: 0.4; }
 .ref-table .class-compare-col .sr-only,
 .compare-classes .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 .compare-classes .compare-classes-text { font: 0.88rem var(--ui); line-height: 1.35; vertical-align: top; }
 .compare-classes .compare-units-who .muted { display: block; }
+/* The names stay in view while the figures scroll under them. */
+.compare-classes thead th { position: sticky; top: -0.9rem; z-index: 2; background: var(--paper); }
+.compare-classes .table-wrap { overflow: visible; }
+.compare-classes .compare-units-face { align-items: center; }
+/* The tick column and Compare take their room from the list, not from the card, whose growth bars need theirs. */
+@media (min-width: 1151px) {
+  .archive-classes .ref-layout { grid-template-columns: minmax(0, max-content) minmax(min(25.2rem, 34.5%), 1fr); }
+  .archive-classes .master .toolbar .search-box { flex: 1 1 9rem; min-width: 0; max-width: 17.5rem; }
+  .archive-classes .master .toolbar .search { width: 100%; }
+  .archive-classes .units td.num, .archive-classes .units th:not(.left) { padding-right: 0.2rem; }
+  .archive-classes .units td.num { font-size: 1.06rem; }
+  .archive-classes .units td.bst-col { padding-right: 0.5rem; }
+  .archive-classes .units td.num, .archive-classes .units th:not(.left) { padding-left: 0.1rem; }
+  .archive-classes .class-lead { gap: 0.3rem; }
+}
