@@ -107,7 +107,7 @@
 - The Outlook chart under More stats has Table too: the outlook and each side's HP at the start, at each turn and at the end. Screen readers hear where the outlook started and ended, its lowest point, and how each side's HP went, on the Overview's chart as well.
 - History's Battalions tab has **By Battle** too: each battalion's endurance battle by battle, with who led it, and each battle opens from there. Screen readers hear each endurance chart as a sentence, and the Log's Tree view as a summary of its timelines: the one that stands and each one a Divine Pulse undid.
 - Quitting on Windows no longer ends in a crash now and then: the app sometimes finished quitting and then stopped with an error as it closed, which the uninstaller saw as a failed exit.
-- Undo still works after you leave a page and come back to it, and never undoes newer changes to a run's rules. The keyboard reaches messages above open windows, and a message stays while you point at it.
+- Undo still works after you leave a page and come back to it, and never undoes newer changes to a run's rules. Undo of a deleted run no longer makes an old run the last one played, and no longer switches runs when you've loaded another since. The keyboard reaches messages above open windows, and a message stays while you point at it.
 - The Roster's windows share one look: the same tables, headings and unit cells, with less text.
 - The Battle page keeps its map and log at full size: a note, the replay's jumps, the Heatmap and Copy as text sit on the rows that were already there.
 - Export Team's run statistics show each combat figure under its own heading.

@@ -25,12 +25,14 @@ interface Props {
   runs: RunSummary[];
   activeRunId: string | null;
   onActivate: (id: string) => void;
+  /** The run that was in use when it was deleted (`deleted`, its ID then) is back as `id`. */
+  onReuse: (id: string, deleted: string) => void;
   toasts: ToastState;
   /** Changes when the active run's battles change, to read them again. */
   battleVersion: number;
 }
 
-export function Runs({ runs, activeRunId, onActivate, toasts, battleVersion }: Props) {
+export function Runs({ runs, activeRunId, onActivate, onReuse, toasts, battleVersion }: Props) {
   const nav = useNav();
   const [name, setName] = useState("");
   const [copyFrom, setCopyFrom] = useState("");
@@ -101,7 +103,7 @@ export function Runs({ runs, activeRunId, onActivate, toasts, battleVersion }: P
       />
       {comparing && <CompareRuns runs={runs} initial={current?.id ?? null} onClose={() => setComparing(false)} />}
       <MasterDetail
-        detail={current && <RunCard key={current.id} run={current} runs={runs} active={current.id === activeRunId} onActivate={onActivate} toasts={toasts} battleVersion={battleVersion} />}
+        detail={current && <RunCard key={current.id} run={current} runs={runs} active={current.id === activeRunId} onActivate={onActivate} onReuse={onReuse} toasts={toasts} battleVersion={battleVersion} />}
       >
         <form className="new-run" onSubmit={create}>
           <label htmlFor="new-run-name">New run name</label>
@@ -252,7 +254,7 @@ This can't be undone: it can no longer be restored.`)) return;
 }
 
 /** The selected run: its facts, its battles, and what can be done with it. */
-function RunCard({ run, runs, active, onActivate, toasts, battleVersion }: { run: RunSummary; runs: RunSummary[]; active: boolean; onActivate: (id: string) => void; toasts: ToastState; battleVersion: number }) {
+function RunCard({ run, runs, active, onActivate, onReuse, toasts, battleVersion }: { run: RunSummary; runs: RunSummary[]; active: boolean; onActivate: (id: string) => void; onReuse: Props["onReuse"]; toasts: ToastState; battleVersion: number }) {
   const nav = useNav();
   const [renaming, setRenaming] = useState<string | null>(null);
   // The active run's battles are the copy History and the Roster share; another run's are read here.
@@ -340,7 +342,7 @@ function RunCard({ run, runs, active, onActivate, toasts, battleVersion }: { run
             api.restoreRun(entry).then(
               (back) => {
                 // The run that was in use comes back in use, as if it had never gone.
-                if (wasActive) onActivate(back.id);
+                if (wasActive) onReuse(back.id, run.id);
                 nav.go({ page: "runs", id: back.id });
               },
               (err: Error) => toasts.push({ kind: "error", title: `Couldn't bring back "${name}"`, body: err.message }),

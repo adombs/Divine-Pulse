@@ -317,7 +317,7 @@ class RunStore:
                 self.battles.restore_run(entry, run_id)
             self._route_evidence.pop(run_id, None)
             run = Run.model_validate({**run.model_dump(), "id": run_id, "name": name})
-            self._save(run)
+            self._save(run, touch=False)  # coming back isn't playing it
             kept.unlink()
             if self.battles:
                 self.battles.forget_deleted(entry)
