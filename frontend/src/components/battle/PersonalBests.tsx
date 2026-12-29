@@ -9,7 +9,7 @@ import { CONCEPT_ICON } from "../../icons/concepts";
 import "./personal-bests.css";
 import { useEffect, useMemo, useState } from "react";
 import { api, type Battle, type BattleSummary, type RunSummary } from "../../api";
-import { clearStanding, personalBests, runBests, type PersonalBest, type RunBest } from "../../battleRecords";
+import { clearStanding, hasRepeats, personalBests, runBests, type PersonalBest, type RunBest } from "../../battleRecords";
 import { nextChapterClears } from "../../nextChapter";
 import { readKeptName, readKeptOne, useKept } from "../../keptChoices";
 import { runsWithTag, tagsInUse } from "../../runTags";
@@ -102,7 +102,8 @@ export function PersonalBestsSection({ version, runId }: { version: unknown; run
   const mine = useMemo<RunBest[]>(() => (records && runId ? runBests(records, runId) : []), [records, runId]);
   const next = useMemo(() => (run && records ? nextChapterClears(run, records, missionChapter) : null), [run, records]);
   const [all, setAll] = useState(false);
-  if (!bests.length && !next) return null;
+  // Asked of every run: a kept tag that leaves nothing must not take its own menu away.
+  if (!records || (!hasRepeats(records) && !next)) return null;
   const list: readonly (PersonalBest | RunBest)[] = scope === "run" ? mine : bests;
   // A long list would push Records and Characters far down the page: the first few, then Show all.
   const shown = all ? list : list.slice(0, BESTS_SHOWN);
@@ -168,7 +169,7 @@ export function PersonalBestsSection({ version, runId }: { version: unknown; run
           </table>
         </div>
       ) : (
-        <p className="muted small">{scope === "run" ? "None of this run's battles has been cleared more than once yet." : "No battle has been cleared more than once yet."}</p>
+        <p className="muted small">{scope === "run" ? "None of this run's battles has been cleared more than once yet." : tag ? `The runs tagged ${tag} haven't cleared any battle more than once yet.` : "No battle has been cleared more than once yet."}</p>
       )}
       {list.length > BESTS_SHOWN && (
         <button type="button" className="btn small personal-bests-more" onClick={() => setAll((a) => !a)} aria-expanded={all}>

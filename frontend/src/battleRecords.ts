@@ -36,6 +36,9 @@ export function personalBests(records: readonly BattleSummary[]): PersonalBest[]
   })).sort((a, b) => a.latest.scenario - b.latest.scenario || a.key.localeCompare(b.key));
 }
 
+/** Whether any battle was cleared more than once, in any run: only then is there a best to show. */
+export const hasRepeats = (records: readonly BattleSummary[]): boolean => new Set(records.map(recordKey)).size < records.length;
+
 export interface ClearStanding {
   /** The best of the other clears, or null when this is the first. */
   bestTurns: BattleSummary | null;

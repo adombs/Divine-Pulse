@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { clearStanding, personalBests, recordKey, runBests } from "../src/battleRecords.ts";
+import { clearStanding, hasRepeats, personalBests, recordKey, runBests } from "../src/battleRecords.ts";
 import { nextChapterClears } from "../src/nextChapter.ts";
 
 let n = 0;
@@ -20,6 +20,13 @@ test("each battle's fewest turns and fastest clear, over every run", () => {
   assert.equal(three.runs, 2);
   assert.equal(three.latest.battle_id, "b4");
   assert.equal(five.clears, 1);
+});
+
+test("there is a best to show once any battle was cleared twice", () => {
+  n = 0;
+  assert.equal(hasRepeats([]), false);
+  assert.equal(hasRepeats([clear("a", 3, 8, 900), clear("b", 4, 6, 1200), clear("a", 60, 5, 500, { quest: 95 }), clear("a", 60, 4, 400)]), false);
+  assert.equal(hasRepeats([clear("a", 3, 8, 900), clear("b", 3, 6, 1200)]), true);
 });
 
 test("quest battles on the same map are their own battle", () => {
