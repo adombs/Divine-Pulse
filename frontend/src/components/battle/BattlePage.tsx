@@ -257,6 +257,7 @@ export function BattleView(p: ViewProps) {
               <PersonalBestChip battle={battle} />
               {name.place && <span className="battle-place">{name.place}</span>}
               {recording && <span className="battle-date">{new Date(battle.started_at).toLocaleString()}</span>}
+              {recording && <BattleNote battle={battle} />}
             </span>
           }
           actions={
@@ -279,7 +280,6 @@ export function BattleView(p: ViewProps) {
           tab={view}
           onTab={chooseView}
         />
-        {recording && <BattleNote battle={battle} />}
         <div key={view} className={`battle-body view-${view} view-enter`}>
           <ErrorBoundary scope="section" name={tabs.find((t) => t.id === view)?.label}>
             {view === "overview" && <OverviewTab battle={battle} items={items} seconds={seconds} fell={fell} moment={moment} />}

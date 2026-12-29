@@ -69,7 +69,9 @@
 /* Map controls remain one compact row so the map keeps its height. */
 /* Speed, camera and zoom sit on three columns with the same gap between each: speed and zoom share the space left by
  * the camera equally, and each value takes only the room its text needs, so no empty box widens one gap. */
-.battle-page .map-pane-head .map-tools { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; column-gap: 1rem; margin: 0; width: 100%; }
+.battle-page .map-pane-head .map-tools { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; column-gap: 1rem; margin: 0; flex: 1 1 0; min-width: 0; }
+.battle-page .map-pane-head { flex-wrap: nowrap; }
+.battle-page .map-pane-head .heat-toggle { flex: none; width: 1.9rem; height: 1.6rem; }
 .battle-page .map-pane-head .map-tools > .step-slider { min-width: 0; }
 .battle-page .map-pane-head .map-tools > .camera-mode { flex: none; grid-column: 2; }
 .battle-page .map-pane-head .map-tools .replay-speed-value { min-width: 0; }
