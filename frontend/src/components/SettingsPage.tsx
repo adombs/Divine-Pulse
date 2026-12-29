@@ -50,7 +50,7 @@ const readerName = (id: Settings["memory_reader"], name: string) => (id === "ryu
 /** The Settings section last viewed, opened when the link names none. */
 const SETTINGS_TAB_KEY = "divine-pulse-settings-tab";
 const SECTION_ICON: Record<SettingsTab, IconName> = {
-  general: CONCEPT_ICON.settings, saves: CONCEPT_ICON.archive, "game-files": CONCEPT_ICON.item, storage: CONCEPT_ICON.archive,
+  general: CONCEPT_ICON.settings, saves: CONCEPT_ICON.archive, "game-files": CONCEPT_ICON.item, storage: CONCEPT_ICON.storage,
   ebst: CONCEPT_ICON.statUp, spoilers: CONCEPT_ICON.hide, "battle-replay": CONCEPT_ICON.play, appearance: CONCEPT_ICON.edit,
   about: CONCEPT_ICON.info,
 };

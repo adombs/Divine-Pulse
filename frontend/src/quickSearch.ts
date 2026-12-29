@@ -45,8 +45,8 @@ export function searchEntries({ pages, units, data, storyClasses, battles = [], 
     ...pages.map((p) => ({ kind: "Page", name: p.label, route: { page: p.id } })),
     ...units.map((u) => ({ kind: "Roster", name: u.name, also: u.full_name ?? undefined, route: { page: "roster" as const, id: u.key } })),
     ...(units.length ? ROSTER_WINDOWS.map((w) => ({ kind: "Roster window", name: w.label, route: { page: "roster" as const, tab: w.id } })) : []),
-    // Found by what they hold too: "text size" finds Appearance.
-    ...(open.has("settings") ? SETTINGS_SECTIONS.map((s) => ({ kind: "Settings", name: s.label, also: s.blurb, route: { page: "settings" as const, tab: s.id } })) : []),
+    // Found by the settings they hold too: "text size" finds Appearance.
+    ...(open.has("settings") ? SETTINGS_SECTIONS.map((s) => ({ kind: "Settings", name: s.label, also: `${s.blurb} ${s.holds}`, detail: s.blurb, route: { page: "settings" as const, tab: s.id } })) : []),
     ...(open.has("runs") ? runs.map((r) => ({ kind: "Run", name: r.name, route: { page: "runs" as const, id: r.id } })) : []),
   ];
   // Last, so a tie goes to the rest: every chapter's name starts with "Chapter".

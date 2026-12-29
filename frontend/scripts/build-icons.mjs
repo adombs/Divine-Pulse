@@ -24,6 +24,7 @@ const ICONS = {
   archive: ["books"],
   supports: ["hand-heart"],
   runs: ["flag-banner"],
+  storage: ["hard-drive"],
   settings: ["gear-six"],
   // Moving around: one step, all the way, back
   prev: ["caret-left"],

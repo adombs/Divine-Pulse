@@ -20,6 +20,7 @@ export const CONCEPT_ICON = {
   archive: "archive",
   supports: "supports",
   runs: "runs",
+  storage: "storage",
   settings: "settings",
   // Navigation.
   prev: "prev",
