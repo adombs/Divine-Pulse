@@ -43,5 +43,3 @@ export function SpoilerSection({ toasts }: { toasts: ToastState }) {
     </Group>
   );
 }
-
-/** A multiplier of 0 or more; what's typed is kept until the box is left, and only a usable number is taken. */

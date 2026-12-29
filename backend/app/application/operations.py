@@ -569,7 +569,7 @@ class BackendOperations:
             "Platform": self.system.platform,
             "Game setting": settings.memory_reader,
             "Tracker": auto.get("state"),
-            "Tracker message": auto.get("message") or None,
+            "Tracker message": auto.get("message") or "none",
             "Game files": game_files,
             "Active run": "yes" if settings.active_run_id else "no",
         }

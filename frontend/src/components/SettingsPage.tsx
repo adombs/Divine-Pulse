@@ -15,6 +15,7 @@ import { AppearanceState } from "../appearance";
 import { useNav } from "../nav";
 import { keepChoice, readKeptOne, storedRaw } from "../keptChoices";
 import { IS_LINUX, IS_MAC, PLATFORM, type Platform } from "../platform";
+import { ErrorBoundary } from "./ErrorBoundary";
 import { PageHeader } from "./layout";
 import { Icon, IconName } from "./Icon";
 import { MemoryCheck } from "./MemoryCheck";
@@ -139,9 +140,14 @@ export function SettingsPage({ toasts, onSaved, appearance }: SettingsProps) {
   };
 
   if (!settings) {
-    return loadError
-      ? <div className="startup-error" role="alert"><span>Couldn't read the settings: {loadError}</span><button type="button" className="btn" onClick={() => setLoadAttempt((n) => n + 1)}>Retry</button></div>
-      : <p className="muted">Loading…</p>;
+    return (
+      <section className="settings-page">
+        <PageHeader title="Settings" />
+        {loadError
+          ? <p className="notice" role="alert">Couldn't read the settings: {loadError} <button type="button" className="btn small" onClick={() => setLoadAttempt((n) => n + 1)}>Try again</button></p>
+          : <p className="muted">Loading…</p>}
+      </section>
+    );
   }
 
   const changed: Partial<Record<SettingsTab, boolean>> = {
@@ -215,6 +221,7 @@ export function SettingsPage({ toasts, onSaved, appearance }: SettingsProps) {
               <p>{current.blurb}</p>
             </header>
             <div key={tab} className="settings-body">
+              <ErrorBoundary scope="section" name={current.label}>
               {tab === "game-files" && <GameFilesSection desktop={desktop} heading={false} />}
               {tab === "general" && (
                 <>
@@ -269,6 +276,7 @@ export function SettingsPage({ toasts, onSaved, appearance }: SettingsProps) {
               {tab === "battle-replay" && <BattleReplaySection state={appearance} />}
               {tab === "storage" && <StorageSection toasts={toasts} onSaves={() => setTab("saves")} />}
               {tab === "about" && <AboutSection toasts={toasts} />}
+              </ErrorBoundary>
             </div>
           </div>
           {dirty && (
@@ -286,6 +294,3 @@ export function SettingsPage({ toasts, onSaved, appearance }: SettingsProps) {
     </section>
   );
 }
-
-/** A save file's name as the game's menus would say it: "slot00" is Slot 1, "suspend" the suspend save. FE3H Recomp
- * keeps each profile's saves in a folder of their own ("save_0/slot00"). */
