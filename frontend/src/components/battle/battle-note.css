@@ -17,5 +17,7 @@
   .battle-page .battle-meta > .battle-place { flex: 0 20 auto; min-width: 4rem; overflow: hidden; text-overflow: ellipsis; }
   .battle-page .battle-meta > .battle-note { flex: 0 2000 auto; }
 }
+/* No room for "Add a note": its icon alone (the button keeps its name), not a cut word. */
+@media (max-width: 1250px) { .battle-note.empty .battle-note-text { display: none; } }
 .chronicle-note { margin: 0.25rem 0 0; font-size: 0.9rem; }
 .bc-note { margin: 0; font-size: 0.8rem; font-style: italic; color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
