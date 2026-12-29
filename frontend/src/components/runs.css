@@ -16,7 +16,10 @@
 .runs-page .list-row > .list-row-facts { grid-column: 2; font-size: 0.95rem; display: flex; gap: 0.2rem 0.8rem; }
 .runs-page .list-row .run-progress { flex: none; flex-direction: column; align-items: stretch; gap: 0.25rem; font: 500 0.88rem/1.2 var(--ui); }
 .runs-page .list-row .run-progress-bar { width: 100%; }
-.runs-page .list-row .run-tags { flex-basis: 100%; }
+/* One line of tags a row: long ones are cut (their title has the rest) instead of making the row taller. */
+.runs-page .list-row .run-tags { flex: 0 0 100%; flex-wrap: nowrap; min-width: 0; }
+.runs-page .list-row .run-tag { display: block; flex: 0 1 auto; min-width: 3rem; max-width: 7.5rem; overflow: hidden; text-overflow: ellipsis; }
+.runs-page .list-row .run-tag-rest { flex: none; min-width: 0; }
 .runs-page .list-row .status-chip { font-size: 0.7rem; letter-spacing: 0; }
 
 .runs-page .unit-card .name-banner { height: auto; min-height: 3.2rem; padding-block: 0.45rem; gap: 0.7rem; }

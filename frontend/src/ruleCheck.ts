@@ -238,6 +238,8 @@ export const canCheck = (rule: Pick<Rule, "name" | "check">): boolean => ruleChe
 
 /** Each rule checked against the run's battles (in the order given) and its roster (for deaths). */
 export function checkRules(rules: readonly Rule[], battles: readonly Battle[], units: readonly Unit[], describe: DescribeBattle, lookup: RuleLookup = {}): RuleCheck[] {
+  // Without a battle there is nothing to have kept a rule in.
+  if (!battles.length) return rules.map(() => ({ state: "unchecked" }));
   const ctx: Context = { battles: [...battles].sort((a, b) => a.started_at.localeCompare(b.started_at)), units: [...units], describe, lookup };
   return rules.map((rule) => {
     const id = ruleCheckId(rule);

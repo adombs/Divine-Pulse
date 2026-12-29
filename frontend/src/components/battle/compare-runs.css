@@ -18,3 +18,4 @@
 .compare-top { display: inline-grid; gap: 0.1rem; margin: 0; padding: 0; list-style: none; font: 1rem var(--ui); text-align: left; }
 .compare-top li { display: flex; justify-content: space-between; gap: 1.2rem; }
 .compare-top b { font: 600 1rem var(--nums); }
+.compare-runs-failed { display: inline-flex; gap: 0.5rem; }

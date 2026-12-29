@@ -1,6 +1,6 @@
 /** The Compare runs window on the Runs page: two to four runs side by side, chapter by chapter. A top unit's name opens
  * their character in the Archive (the run may not be the one open, so not the Roster). */
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { api, type Battle, type RunSummary } from "../../api";
 import { clock, plural } from "../../format";
 import { CONCEPT_ICON } from "../../icons/concepts";
@@ -9,7 +9,7 @@ import { CharNameLink } from "../Links";
 import { Modal } from "../Modal";
 import { countedBattles } from "./rosterRule";
 import { runsWithTag, tagsInUse } from "../../runTags";
-import { FIGURES, MAX_COMPARED, compareRuns, firstPicks, type Figures } from "./runComparison";
+import { FIGURES, MAX_COMPARED, compareRuns, firstPicks, type Comparison, type Figures } from "./runComparison";
 import "./run-stats.css";
 import "./compare-runs.css";
 
@@ -29,29 +29,36 @@ export function CompareRuns({ runs, initial, onClose }: Props) {
   // A run's data is loaded once per version of it; picking it again is instant.
   const versionOf = (id: string) => `${id}@${runs.find((r) => r.id === id)?.updated_at}`;
 
+  // Each version is asked for once: what comes back is kept by version, so picking more runs meanwhile loses nothing.
+  const asked = useRef(new Set<string>());
   useEffect(() => {
-    let cancelled = false;
     for (const id of picked) {
       const version = versionOf(id);
-      if (loaded[version] && loaded[version] !== "error") continue;
-      if (loaded[version] === "error" && !retry) continue;
+      if (asked.current.has(version)) continue;
+      asked.current.add(version);
       Promise.all([api.battles(id), api.units(id)]).then(
-        ([battles, units]) => { if (!cancelled) setLoaded((now) => ({ ...now, [version]: { battles: countedBattles(battles, new Set(units.map((u) => u.key))) } })); },
-        () => { if (!cancelled) setLoaded((now) => ({ ...now, [version]: "error" })); },
+        ([battles, units]) => setLoaded((now) => ({ ...now, [version]: { battles: countedBattles(battles, new Set(units.map((u) => u.key))) } })),
+        () => {
+          asked.current.delete(version);
+          setLoaded((now) => ({ ...now, [version]: "error" }));
+        },
       );
     }
-    return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [picked, retry]);
+  }, [picked, retry, runs]);
 
   const toggle = (id: string) => setPicked((now) => now.includes(id) ? now.filter((p) => p !== id) : now.length < MAX_COMPARED ? [...now, id] : now);
   const chosen = picked.map((id) => runs.find((r) => r.id === id)).filter((r): r is RunSummary => !!r);
   const states = chosen.map((r) => loaded[versionOf(r.id)]);
-  const failed = states.some((s) => s === "error");
+  const failed = chosen.filter((_, i) => states[i] === "error");
   const ready = chosen.length > 0 && states.every((s) => s && s !== "error");
   const comparison = useMemo(() => ready ? compareRuns(chosen.map((r, i) => ({ id: r.id, name: r.name, battles: (states[i] as { battles: Battle[] }).battles }))) : null,
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [ready, picked, loaded]);
+  // While a run just added is read, the table keeps showing the others instead of the window jumping.
+  const last = useRef<{ runs: RunSummary[]; comparison: Comparison } | null>(null);
+  if (comparison) last.current = { runs: chosen, comparison };
+  const table = comparison ? { runs: chosen, comparison } : last.current;
   const retryFailed = () => { setLoaded((now) => Object.fromEntries(Object.entries(now).filter(([, v]) => v !== "error"))); setRetry((n) => n + 1); };
 
   const others = (tag ? runsWithTag(runs, tag) : runs).filter((r) => !picked.includes(r.id));
@@ -70,11 +77,12 @@ export function CompareRuns({ runs, initial, onClose }: Props) {
           {others.map((r) => <option key={r.id} value={r.id}>{r.name} ({plural(r.battle_count, "battle")})</option>)}
         </select></label>
     </span>}>
-    {failed ? <div className="run-stats-state" role="alert"><Icon name={CONCEPT_ICON.warning} /><h3>A run's battles could not be loaded</h3>
-      <button type="button" className="btn" onClick={retryFailed}>Try again</button></div>
+    {failed.length ? <div className="run-stats-state" role="alert"><Icon name={CONCEPT_ICON.warning} /><h3>Couldn't load the battles of {failed.map((r) => r.name).join(", ")}</h3>
+      <span className="compare-runs-failed"><button type="button" className="btn primary" onClick={retryFailed}>Try again</button>
+        <button type="button" className="btn" onClick={() => setPicked(picked.filter((id) => !failed.some((r) => r.id === id)))}>Leave out</button></span></div>
       : !chosen.length ? <div className="run-stats-state" role="status"><Icon name={CONCEPT_ICON.runs} /><h3>Add runs to compare</h3></div>
-      : !comparison ? <div className="run-stats-loading" role="status" aria-busy="true"><span>Loading runs…</span></div>
-      : <Result runs={chosen} comparison={comparison} onRemove={toggle} />}
+      : !table ? <div className="run-stats-loading" role="status" aria-busy="true"><span>Loading runs…</span></div>
+      : <Result runs={table.runs} comparison={table.comparison} onRemove={toggle} />}
   </Modal>;
 }
 

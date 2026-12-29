@@ -208,3 +208,7 @@ test("every class a player can take has a line or is listed as none", async () =
   for (const name of playable) assert.ok((name in CLASS_LINES) !== NO_LINE.has(name), `${name}: exactly one of a line or none`);
   for (const name of Object.keys(CLASS_LINES)) assert.ok(!NO_LINE.has(name), name);
 });
+
+test("a run without battles has kept nothing yet", () => {
+  assert.deepEqual(checkRules([r("No Divine Pulse"), r("Low man")], [], [], describe), [{ state: "unchecked" }, { state: "unchecked" }]);
+});

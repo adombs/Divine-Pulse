@@ -14,8 +14,8 @@ export function TagChips({ tags, max = MAX_TAGS }: { tags?: readonly string[]; m
   const rest = tags.slice(max);
   return (
     <span className="run-tags" aria-label={`Tags: ${tags.join(", ")}`}>
-      {tags.slice(0, max).map((t) => <span key={t} className="run-tag">{t}</span>)}
-      {rest.length > 0 && <span className="run-tag" title={rest.join(", ")}>+{rest.length}</span>}
+      {tags.slice(0, max).map((t) => <span key={t} className="run-tag" title={t}>{t}</span>)}
+      {rest.length > 0 && <span className="run-tag run-tag-rest" title={rest.join(", ")}>+{rest.length}</span>}
     </span>
   );
 }

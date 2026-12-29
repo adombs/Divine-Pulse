@@ -47,11 +47,11 @@
 .home-pulse { position: relative; display: flex; align-items: center; }
 .home-byline { position: absolute; top: 100%; left: var(--by-indent); margin-top: calc(7 * var(--k)); font: 700 var(--by)/1.35 var(--display); letter-spacing: calc(var(--by) * 0.2); color: #c8a65c; white-space: nowrap; }
 
-.home-steps { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; gap: var(--row-gap); padding: calc(24 * var(--k)) var(--gutter) calc(30 * var(--k)); }
+.home-steps { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; gap: var(--row-gap); padding: calc(24 * var(--k)) var(--gutter) calc(12 * var(--k)); }
 
 .home-run {
   display: flex; align-items: center; gap: calc(16 * var(--k)); position: relative;
-  width: var(--col); min-height: var(--row-h); padding: 0 var(--row-pad); text-align: left; color: #f1ede5; cursor: pointer;
+  width: var(--col); min-height: var(--row-h); padding: calc(9 * var(--k)) var(--row-pad); text-align: left; color: #f1ede5; cursor: pointer;
   background: #37305a; border: 1px solid #4a4170; border-top: 2px solid #c8a65c; border-radius: 2px;
   box-shadow: 0 calc(14 * var(--k)) 0 calc(-2 * var(--k)) #141024;
   transition: transform 0.15s, box-shadow 0.15s;
@@ -77,7 +77,7 @@
 .home-facts b { font-weight: inherit; color: inherit; }
 
 /* The run's best unit occupies the right edge when the run has one. */
-.home-best { flex: none; display: flex; align-items: center; justify-content: center; align-self: stretch; width: var(--sprite); }
+.home-best { flex: none; margin-block: calc(-9 * var(--k)); display: flex; align-items: center; justify-content: center; align-self: stretch; width: var(--sprite); }
 .home-best > :is(svg, img) { display: block; height: calc(var(--row-h) * 0.76); width: auto; max-width: 100%; object-fit: contain; }
 .home-best > svg { width: 100%; overflow: visible; }
 
