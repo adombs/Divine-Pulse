@@ -12,6 +12,7 @@ import { armory, entryTotal, GROUP_LABEL, type ArmoryFilter } from "../armory";
 import { readLimits, type BeforeBattleLimits } from "../beforeBattle";
 import { readKeptOne, useKept } from "../keptChoices";
 import { useReference } from "../reference/types";
+import { useGameFeatures } from "../gameContext";
 import { plural } from "../format";
 import { Icon } from "./Icon";
 import { ItemLink } from "./Links";
@@ -50,8 +51,11 @@ export function ArmoryWindow({ units, onOpen, onClose }: Props & { onClose: () =
   const ref = useReference();
   const [limits] = useKept<BeforeBattleLimits>(LIMITS_KEY, (raw) => readLimits(raw ? parse(raw) : null));
   // The filter is kept between visits, like the other windows' choices.
-  const [filter, setFilter] = useKept<ArmoryFilter>("divine-pulse-armory-filter", (raw) => readKeptOne<ArmoryFilter>(raw, ["all", "low", "below-rank"], "all"));
-  const ranks = useMemo(() => new Map((ref?.items ?? []).filter((i) => i.rank).map((i) => [i.name, i.rank!] as const)), [ref]);
+  const [kept, setFilter] = useKept<ArmoryFilter>("divine-pulse-armory-filter", (raw) => readKeptOne<ArmoryFilter>(raw, ["all", "low", "below-rank"], "all"));
+  // Weapon ranks come from the game's reference; without it there is none to be too low.
+  const { reference } = useGameFeatures();
+  const filter = !reference && kept === "below-rank" ? "all" : kept;
+  const ranks = useMemo(() => new Map((reference ? ref?.items ?? [] : []).filter((i) => i.rank).map((i) => [i.name, i.rank!] as const)), [ref, reference]);
   const sections = useMemo(() => armory(units, (name) => ranks.get(name), limits.usesAtMost, filter), [units, ranks, limits.usesAtMost, filter]);
   const read = units.some((u) => u.inventory);
   const count = sections.reduce((n, s) => n + s.entries.length, 0);
@@ -64,8 +68,8 @@ export function ArmoryWindow({ units, onOpen, onClose }: Props & { onClose: () =
           onChange={setFilter}
           options={[
             ["all", "Everything"],
-            ["low", "Low on uses", `${limits.usesAtMost} uses or fewer left (set in Before battle)`],
-            ["below-rank", "Rank too low", "Carried by someone whose skill rank is below what it needs"],
+            ["low", "Low on uses", `${limits.usesAtMost} uses or fewer left${reference ? " (set in Before battle)" : ""}`],
+            ...(reference ? [["below-rank", "Rank too low", "Carried by someone whose skill rank is below what it needs"] as const] : []),
           ]}
         />
         <span className="armory-note">What each unit carried when the game was last read. The convoy isn't read.</span>

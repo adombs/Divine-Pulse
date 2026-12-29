@@ -9,8 +9,9 @@ from typing import Literal
 
 Console = Literal["switch", "3ds"]
 CONSOLE_NAMES: dict[str, str] = {"switch": "Nintendo Switch", "3ds": "Nintendo 3DS"}
-# How far each game is supported: "full" (roster, battles, everything), "detect" (found running, nothing read yet).
-Support = Literal["full", "detect"]
+# How far each game is supported: "full" (roster, battles, everything), "roster" (the roster is read live; battles
+# not yet), "detect" (found running, nothing read yet).
+Support = Literal["full", "roster", "detect"]
 # A game's id, as runs record it; GAMES below lists each one.
 GameId = Literal["fe3h", "fea"]
 
@@ -29,7 +30,7 @@ GAMES: tuple[Game, ...] = (
     Game("fe3h", "Fire Emblem: Three Houses", "switch", "full",
          ("fire emblem three houses", "fire emblem trois maisons", "fire emblem tres casas", "fire emblem tre case",
           "風花雪月", "风花雪月")),
-    Game("fea", "Fire Emblem Awakening", "3ds", "detect",
+    Game("fea", "Fire Emblem Awakening", "3ds", "roster",
          ("fire emblem awakening", "ファイアーエムブレム 覚醒", "fire emblem 覚醒")),
 )
 GAMES_BY_ID: dict[str, Game] = {g.id: g for g in GAMES}

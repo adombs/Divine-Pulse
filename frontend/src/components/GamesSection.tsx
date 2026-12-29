@@ -5,7 +5,7 @@
  */
 import { useEffect, useState } from "react";
 import { api, GamesOverview } from "../api";
-import { addPath, describeRunning } from "../gamesView";
+import { addPath, describeRunning, SUPPORT_TEXT } from "../gamesView";
 import { PLATFORM } from "../platform";
 
 /** How often the running programs are looked at again while the section is open. */
@@ -110,7 +110,7 @@ export function GamesSection({ id, paths, setPaths }: { id: string; paths: strin
             <div key={g.id} className="set-row">
               <div className="set-text">
                 <span className="set-label">{g.name}</span>
-                <span className="set-hint">{g.console_name} · {g.support === "full" ? "Roster, battles and everything else" : "Found when running; reading it is coming in 2.0"}</span>
+                <span className="set-hint">{g.console_name} · {SUPPORT_TEXT[g.support].listed}</span>
               </div>
             </div>
           ))}

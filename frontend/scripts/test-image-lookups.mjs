@@ -154,6 +154,7 @@ test("portrait variants, repeated IDs, and generic class aliases use imported pa
     const gameLanguage = () => 'ENG_U';
     const objectIcon = () => null, OBJECT_NAMES = new Set();
     const bundledPortrait = (file) => 'portrait-key:' + file;
+    const featuresOf = () => ({ reference: true });
   `);
   await portraits.loadPortraitIndex();
   assert.equal(portraits.faceUrl({ character: 2, classId: 80 }, false), "portrait-key:hegemon_edelgard.png");
@@ -178,6 +179,7 @@ test("Byleth's recorded hair follows Auto and yields to explicit portrait phases
     const gameLanguage = () => 'ENG_U';
     const objectIcon = () => null, OBJECT_NAMES = new Set();
     const bundledPortrait = (file) => 'portrait-key:' + file;
+    const featuresOf = () => ({ reference: true });
   `);
   await portraits.loadPortraitIndex();
   for (const [character, gender, key] of [[0, "Male", "byleth_m"], [1, "Female", "byleth_f"]]) {

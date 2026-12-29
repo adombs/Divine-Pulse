@@ -4,6 +4,7 @@
 
 - Each run records the game it is a playthrough of; runs from before 2.0 are Three Houses. A new run copies another's plans only when both are the same game.
 - The Roster and Export Team show only what a run's game has: eBST and its Compare as switch, and battalions, are for Three Houses runs.
+- Fire Emblem Awakening: a run for it keeps its Roster up to date from Citra, Azahar, Lime3DS and the other forks, with stats, class, skills and items. Names come from the game itself, so no game files are needed. Battles, supports and pair-up aren't read yet.
 - Settings → Games and emulators shows the emulators running now and the Fire Emblem game open in each: Three Houses on Eden, Astris, Ryubing or FE3H Recomp, and Fire Emblem Awakening on Citra or its forks (Azahar, Lime3DS, Mandarine, Borked3DS). Add an emulator by its program file when it has a name Divine Pulse doesn't know. Reading Awakening itself comes later in 2.0.
 - When one part of a page fails, only that part says so: a section, a battle's tab or a window shows Try again and Copy details (the version and the error, for a bug report) in its own space, and the rest of the page keeps working.
 - Export Team opens for every run again: a run with a fallen unit could replace the page with "Something went wrong".

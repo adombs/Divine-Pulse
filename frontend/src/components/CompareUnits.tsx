@@ -22,6 +22,7 @@ import { BattlesReadError } from "./BattlesReadError";
 import { ClassLink, UnitLink } from "./Links";
 import { Modal } from "./Modal";
 import { Portrait } from "./ui";
+import { useGameFeatures } from "../gameContext";
 
 interface Props {
   /** The Roster's units in its order (the window lists them in that order). */
@@ -91,6 +92,7 @@ export function CompareUnitsWindow({ units, runId, current, part2, valuesOf, ebs
   const battles = read.state === "ready" ? read.battles : null;
   const lookup = useGrowthLookup();
   const ref = useReference();
+  const game = useGameFeatures();
   const ran = useMemo(() => (battles ? new Map(characterStats(battles).map((c) => [c.key, c] as const)) : null), [battles]);
 
   const picked = picks.map((k) => units.find((u) => u.key === k)).filter((u): u is Unit => !!u);
@@ -98,8 +100,8 @@ export function CompareUnitsWindow({ units, runId, current, part2, valuesOf, ebs
     const compared: ComparedUnit[] = picked.map((u) => {
       // By the roster's character key first, so a renamed Byleth still has the Professor's growths.
       const key = characterKeyOfUnit(u);
-      const character = (key ? ref?.characters.find((c) => c.key === key) : undefined) ?? lookup.character(u.full_name || u.name) ?? lookup.character(u.name);
-      const cls = u.class_name ? lookup.classNamed(u.class_name) : null;
+      const character = !game.reference ? null : (key ? ref?.characters.find((c) => c.key === key) : undefined) ?? lookup.character(u.full_name || u.name) ?? lookup.character(u.name);
+      const cls = game.reference && u.class_name ? lookup.classNamed(u.class_name) : null;
       const own = ran?.get(u.key);
       return {
         key: u.key,
@@ -112,8 +114,8 @@ export function CompareUnitsWindow({ units, runId, current, part2, valuesOf, ebs
         run: ran ? { score: u.score ?? 0, battles: own?.battles ?? 0, defeats: own ? own.defeats : 0, damage_dealt: own ? own.damage_dealt : 0, damage_taken: own ? own.damage_taken : 0 } : null,
       };
     });
-    return compareUnits(compared, fmtEbst);
-  }, [picked, lookup, ref, ran, valuesOf, ebstOf, fmtEbst]);
+    return compareUnits(compared, fmtEbst, game);
+  }, [picked, lookup, ref, ran, valuesOf, ebstOf, fmtEbst, game]);
 
   const others = units.filter((u) => !picks.includes(u.key));
   const full = picks.length >= MAX_COMPARED;

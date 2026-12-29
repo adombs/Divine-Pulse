@@ -4,6 +4,7 @@ import { loadGameJson, loadGameText } from "../gameAssets";
 import { gameLanguage } from "../gameLanguage";
 import { GameImage, MissingGameAsset } from "../components/GameImage";
 import { artWeapon } from "./gameData";
+import { useGameFeatures } from "../gameContext";
 
 type Manifest = {
   abilities: Record<string, string>;
@@ -157,11 +158,13 @@ export function RefIcon({ src, className = "" }: { src: string | null; className
 
 /** An ability's icon, or nothing. */
 export function AbilityIcon({ name }: { name: string }) {
+  if (!useGameFeatures().reference) return null;
   return <Group icons={[[abilityIconUrl(name), ""]]} />;
 }
 
 /** An item's icon (weapon, shield, ring, staff, gem, consumable, key), or nothing. */
 export function ItemIcon({ name }: { name: string }) {
+  if (!useGameFeatures().reference) return null;
   return <Group icons={[[itemIconUrl(name), ""]]} />;
 }
 

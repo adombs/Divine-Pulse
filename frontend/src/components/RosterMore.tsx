@@ -4,6 +4,7 @@ import type { RosterWindow } from "../rosterWindows";
 import { openRosterWindow } from "../useRosterWindow";
 import { Dropdown } from "./common";
 import { Icon, type IconName } from "./Icon";
+import { useGameFeatures } from "../gameContext";
 
 /** The Roster windows that fold into More when the header is narrow, in the header's order. */
 export const FOLDED_WINDOWS: readonly { id: RosterWindow; label: string; icon: IconName; title: string }[] = [
@@ -15,11 +16,12 @@ export const FOLDED_WINDOWS: readonly { id: RosterWindow; label: string; icon: I
 /** More, in a narrow window: the less-used Roster windows, whose own buttons the header hides then (styles/roster-layout.css). */
 export function RosterMore() {
   const nav = useNav();
+  const { rosterWindows } = useGameFeatures();
   return (
     <Dropdown label="More" small className="roster-more">
       {(close) => (
         <div className="roster-more-items" role="group" aria-label="More windows">
-          {FOLDED_WINDOWS.map((w) => (
+          {FOLDED_WINDOWS.filter((w) => rosterWindows.includes(w.id)).map((w) => (
             <button
               key={w.id}
               type="button"

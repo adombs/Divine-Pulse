@@ -30,11 +30,9 @@ first if it doesn't follow the naming rules.
 
 ## Triage
 
-New issues arrive labelled `needs triage`. For each one:
-
-1. Replace `needs triage` with an `area:` label, and `needs reproduction` if it can't be acted on yet.
-2. Add `priority: high` if it breaks tracking, loses data, or affects most players.
-3. Mark small, self-contained ones `good first issue`.
+Labels are only for the maintenance loop: `proposal`, `approved`, `blocked`, `needs game test`, `paused` and `agent-loop`
+([what each means](agent-loop.md)). Nothing else needs one. Take first whatever breaks tracking, loses data, or affects
+most players.
 
 ## Branch and tag rules
 
