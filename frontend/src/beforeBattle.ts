@@ -1,18 +1,18 @@
 /**
  * The Roster's Before battle check: what to sort out before deploying, unit by unit. Weapons and items about to run
  * out, no healing item carried, a weapon the unit's skill rank is still too low for, a battalion low on endurance, and a
- * planned class whose exam is in reach; and, for the army as a whole, nobody able to heal. It reads the
+ * planned class whose exam it can take now (what a class still needs is the Team plan's); and, for the army as a whole, nobody able to heal. It reads the
  * roster as the game was last read, and each unit's level from the last battle it was in (the roster doesn't keep
  * one). Units that fell, and units no longer in the army, are left out. Nothing here touches the page, so it is tested
  * on its own (scripts/test-before-battle.mjs).
  */
 import type { Unit } from "./api";
-import { belowRank, SKILL_OF } from "./armory.ts";
-import { teamPlanRow } from "./planProgress.ts";
+import { belowRank, lowOnUses, SKILL_OF } from "./armory.ts";
+import { examNow, teamPlanRow } from "./planProgress.ts";
 import type { Character, GameClass } from "./reference/types";
 
 /**
- * The limits the player can change: a weapon or item at or under this many uses, a battalion at or under this share,
+ * The limits the player can change: a weapon at or under this many uses, a battalion at or under this share,
  * whether to check weapon ranks and the army's healing, and whether to say what changed since the last battle.
  */
 export interface BeforeBattleLimits {
@@ -35,7 +35,7 @@ export const HEALING_ITEMS = ["Vulnerary", "Concoction", "Elixir"] as const;
 /** The spells that restore HP. */
 export const HEALING_SPELLS = ["Heal", "Recover", "Physic", "Fortify"] as const;
 
-export type CheckKind = "uses" | "healing" | "rank" | "battalion" | "exam" | "exam-level" | "level" | "since";
+export type CheckKind = "uses" | "healing" | "rank" | "battalion" | "exam" | "since";
 
 export interface CheckLine {
   kind: CheckKind;
@@ -59,6 +59,8 @@ export interface BeforeBattleLookup {
   levelOf: (u: Unit) => number | undefined;
   /** The rank a weapon needs, by name (the reference's items), or undefined when it isn't known. */
   rankOf?: (name: string) => string | undefined;
+  /** An item's full uses by name (the reference's), or undefined: the game doesn't keep them with it. */
+  fullOf?: (name: string) => number | undefined;
   /** What changed for the unit since the last battle started, as one line, or null (sinceLastBattle.ts). */
   sinceOf?: (u: Unit) => string | null;
 }
@@ -72,20 +74,23 @@ const skillName = (skill: string) => skill.split("_").map((w) => w[0].toUpperCas
 /** Whether a unit is one to deploy: alive and in the army. */
 const deployable = (u: Unit) => !u.death && u.in_army !== false && u.on_roster !== false;
 
-const usesLine = (u: Unit, limits: BeforeBattleLimits): CheckLine[] =>
+const usesLine = (u: Unit, limits: BeforeBattleLimits, fullOf: BeforeBattleLookup["fullOf"]): CheckLine[] =>
   // Spells come back after every battle, and equipment has no uses.
-  (u.inventory ?? [])
-    .filter((i) => (i.kind === "weapon" || i.kind === "item") && i.full !== null && i.full > 0 && i.uses < i.full && i.uses <= limits.usesAtMost)
-    .map((i) => ({ kind: "uses" as const, text: i.uses === 0 ? `${i.name} is used up` : `${i.name}: ${i.uses} of ${i.full} uses left` }));
+  (u.inventory ?? []).flatMap((i) => {
+    const full = i.full ?? (i.kind === "item" ? fullOf?.(i.name) : null);
+    return lowOnUses(i, full, limits.usesAtMost)
+      ? [{ kind: "uses" as const, text: i.uses === 0 ? `${i.name} is used up` : `${i.name}: ${i.uses} of ${full} uses left` }]
+      : [];
+  });
 
-/** "Steel Sword needs rank D in Sword; Raphael has E+", for each weapon the unit's rank is still below. */
+/** "Steel Sword needs Sword D (now E+)", for each weapon the unit's rank is still below. */
 const rankLines = (u: Unit, rankOf: (name: string) => string | undefined): CheckLine[] =>
   (u.inventory ?? []).flatMap((i) => {
     const need = i.kind === "weapon" ? rankOf(i.name) : undefined;
     if (!need || !belowRank(u, i.weapon, need)) return [];
     const skill = SKILL_OF[i.weapon!];
     const has = u.skills?.[skill]?.rank;
-    return [{ kind: "rank" as const, text: `${i.name} needs rank ${need} in ${skillName(skill)}; ${u.name} has ${has}` }];
+    return [{ kind: "rank" as const, text: `${i.name} needs ${skillName(skill)} ${need} (now ${has})` }];
   });
 
 /**
@@ -99,7 +104,7 @@ export function armyHealingLine(units: readonly Unit[], limits: BeforeBattleLimi
   const items = new Set<string>(HEALING_ITEMS);
   const spells = new Set<string>(HEALING_SPELLS);
   const canHeal = army.some((u) => u.inventory!.some((i) => (i.kind === "spell" ? spells.has(i.name) : items.has(i.name) && i.uses > 0)));
-  return canHeal ? null : { kind: "healing", text: "The army has no healing: no Vulnerary, Concoction or Elixir with uses left, and no Heal, Recover, Physic or Fortify" };
+  return canHeal ? null : { kind: "healing", text: "Nobody carries a healing item or knows a healing spell" };
 }
 
 /**
@@ -114,10 +119,10 @@ export function withoutArmyHealing(checks: readonly UnitChecks[]): UnitChecks[] 
 export function beforeBattleChecks(units: readonly Unit[], lookup: BeforeBattleLookup, limits: BeforeBattleLimits = DEFAULT_LIMITS): UnitChecks[] {
   const healing = new Set<string>(HEALING_ITEMS);
   return units.filter(deployable).flatMap((u) => {
-    const lines: CheckLine[] = [...usesLine(u, limits)];
+    const lines: CheckLine[] = [...usesLine(u, limits, lookup.fullOf)];
 
     // An inventory that was never read says nothing; one that was, with no healing item in it, does.
-    if (u.inventory && !u.inventory.some((i) => healing.has(i.name) && i.uses > 0)) lines.push({ kind: "healing", text: "No healing item (Vulnerary, Concoction or Elixir)" });
+    if (u.inventory && !u.inventory.some((i) => healing.has(i.name) && i.uses > 0)) lines.push({ kind: "healing", text: "No healing item" });
 
     if (limits.ranks && lookup.rankOf) lines.push(...rankLines(u, lookup.rankOf));
 
@@ -129,19 +134,7 @@ export function beforeBattleChecks(units: readonly Unit[], lookup: BeforeBattleL
 
     if (u.plan) {
       const row = teamPlanRow(u, u.plan, lookup.characterKey(u), lookup.character(u), lookup.classes, lookup.tidy);
-      if (row.nextClass && row.cls && row.possible) {
-        const level = lookup.levelOf(u);
-        const needLevel = row.cls.level ?? 0;
-        const levelOk = level === undefined || level >= needLevel;
-        if (row.needs.ready && levelOk) {
-          lines.push({ kind: "exam", text: `Can take the ${row.nextClass} exam` });
-        } else if (row.needs.ready) {
-          lines.push({ kind: "exam-level", text: `Skill ranks ready for ${row.nextClass}; level ${level} of ${needLevel}` });
-        } else if (level !== undefined && needLevel > 0 && level >= needLevel) {
-          const missing = row.needs.missing.map((m) => `${skillName(m.skill)} ${m.rank}`);
-          lines.push({ kind: "level", text: `Level for ${row.nextClass} reached; still needs ${row.cls.requirement_any ? missing.join(" or ") : missing.join(", ")}` });
-        }
-      }
+      if (row.nextClass && examNow(row, lookup.levelOf(u)) === "yes") lines.push({ kind: "exam", text: `Can take the ${row.nextClass} exam` });
     }
     const since = limits.since ? lookup.sinceOf?.(u) : null;
     if (since) lines.push({ kind: "since", text: since });

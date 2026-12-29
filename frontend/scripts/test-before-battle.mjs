@@ -17,15 +17,19 @@ const lookup = (extra = {}) => ({
 const linesOf = (checks, key) => checks.find((c) => c.unit.key === key)?.lines.map((l) => `${l.kind}: ${l.text}`) ?? [];
 
 test("weapons and items about to run out; spells and full ones aren't", () => {
-  const u = unit("a", { inventory: [item("Iron Sword", 4, 40), item("Steel Sword", 30, 40), item("Fire", 1, 5, "spell"), item("Training Axe", 0, 50), vulnerary, item("Concoction", 2, 3, "item")] });
-  assert.deepEqual(linesOf(beforeBattleChecks([u], lookup()), "a"), ["uses: Iron Sword: 4 of 40 uses left", "uses: Training Axe is used up", "uses: Concoction: 2 of 3 uses left"]);
+  const u = unit("a", { inventory: [item("Iron Sword", 4, 40), item("Steel Sword", 30, 40), item("Fire", 1, 5, "spell"), item("Training Axe", 0, 50), vulnerary, item("Concoction", 1, 3, "item")] });
+  assert.deepEqual(linesOf(beforeBattleChecks([u], lookup()), "a"), ["uses: Iron Sword: 4 of 40 uses left", "uses: Training Axe is used up", "uses: Concoction: 1 of 3 uses left"]);
   // The player's limit.
-  assert.deepEqual(linesOf(beforeBattleChecks([u], lookup(), { ...DEFAULT_LIMITS, usesAtMost: 1 }), "a"), ["uses: Training Axe is used up"]);
+  assert.deepEqual(linesOf(beforeBattleChecks([u], lookup(), { ...DEFAULT_LIMITS, usesAtMost: 1 }), "a"), ["uses: Training Axe is used up", "uses: Concoction: 1 of 3 uses left"]);
+  // The game keeps no full count with an item: the reference's says when it is on its last use.
+  const last = unit("b", { inventory: [item("Vulnerary", 1, null, "item")] });
+  assert.deepEqual(beforeBattleChecks([last], lookup()), []);
+  assert.deepEqual(linesOf(beforeBattleChecks([last], lookup({ fullOf: () => 3 })), "b"), ["uses: Vulnerary: 1 of 3 uses left"]);
 });
 
 test("no healing item, only when the inventory was read", () => {
-  assert.deepEqual(linesOf(beforeBattleChecks([unit("a", { inventory: [item("Iron Sword", 40, 40)] })], lookup()), "a"), ["healing: No healing item (Vulnerary, Concoction or Elixir)"]);
-  assert.deepEqual(linesOf(beforeBattleChecks([unit("a", { inventory: [item("Vulnerary", 0, 3, "item")] })], lookup()), "a"), ["uses: Vulnerary is used up", "healing: No healing item (Vulnerary, Concoction or Elixir)"]);
+  assert.deepEqual(linesOf(beforeBattleChecks([unit("a", { inventory: [item("Iron Sword", 40, 40)] })], lookup()), "a"), ["healing: No healing item"]);
+  assert.deepEqual(linesOf(beforeBattleChecks([unit("a", { inventory: [item("Vulnerary", 0, 3, "item")] })], lookup()), "a"), ["uses: Vulnerary is used up", "healing: No healing item"]);
   assert.deepEqual(beforeBattleChecks([unit("a", { inventory: undefined })], lookup()), []);
 });
 
@@ -41,17 +45,17 @@ test("a battalion low on endurance, against its full endurance", () => {
   assert.deepEqual(beforeBattleChecks([low], lookup({ battalionEndurance: () => undefined })), []);
 });
 
-test("a planned class: exam ready, ranks ready but level short, or level reached with ranks missing", () => {
+test("a planned class: said once the exam can be taken, and only then", () => {
   const ready = unit("a", { plan: plan(["Mercenary"]), skills: { sword: { rank: "C", exp: 0 } } });
   const young = unit("b", { plan: plan(["Mercenary"]), skills: { sword: { rank: "C+", exp: 0 } } });
   const ranks = unit("c", { plan: plan(["Fighter"]), skills: { axe: { rank: "E", exp: 0 } } });
   const levels = { a: 12, b: 8, c: 6 };
   const checks = beforeBattleChecks([ready, young, ranks], lookup({ levelOf: (u) => levels[u.key] }));
   assert.deepEqual(linesOf(checks, "a"), ["exam: Can take the Mercenary exam"]);
-  assert.deepEqual(linesOf(checks, "b"), ["exam-level: Skill ranks ready for Mercenary; level 8 of 10"]);
-  assert.deepEqual(linesOf(checks, "c"), ["level: Level for Fighter reached; still needs Axe D or Bow D"]);
-  // Without a recorded level, ranks are enough to say so.
-  assert.deepEqual(linesOf(beforeBattleChecks([young], lookup()), "b"), ["exam: Can take the Mercenary exam"]);
+  // Level or ranks short: nothing to do before this battle (the Team plan says what is missing).
+  assert.deepEqual(checks.map((c) => c.unit.key), ["a"]);
+  // Without a recorded level (or while the battles are being read) nothing is claimed.
+  assert.deepEqual(beforeBattleChecks([ready], lookup()), []);
   // A class already mastered isn't waiting.
   assert.deepEqual(beforeBattleChecks([unit("d", { plan: plan(["Mercenary"]), mastered_classes: ["Mercenary"], skills: { sword: { rank: "C", exp: 0 } } })], lookup()), []);
 });
@@ -77,8 +81,8 @@ test("a weapon the unit's skill rank is still below, only when the rank it needs
     skills: { sword: { rank: "E+", exp: 0 }, axe: { rank: "C", exp: 0 }, brawling: { rank: "E", exp: 0 } },
   });
   assert.deepEqual(linesOf(beforeBattleChecks([u], lookup({ rankOf })), "raphael"), [
-    "rank: Steel Sword needs rank D in Sword; Raphael has E+",
-    "rank: Iron Gauntlets needs rank D in Brawling; Raphael has E",
+    "rank: Steel Sword needs Sword D (now E+)",
+    "rank: Iron Gauntlets needs Brawling D (now E)",
   ]);
   // Without the reference's ranks, or with the check off, nothing is said.
   assert.deepEqual(beforeBattleChecks([u], lookup()), []);
@@ -89,7 +93,7 @@ test("the army line when nobody can heal", () => {
   const sword = { inventory: [weapon("Iron Sword", "sword")] };
   const line = armyHealingLine([unit("a", sword), unit("b", sword)]);
   assert.equal(line?.kind, "healing");
-  assert.match(line.text, /^The army has no healing/);
+  assert.match(line.text, /^Nobody carries a healing item/);
   // A healing item with uses left, or a healing spell, is enough.
   assert.equal(armyHealingLine([unit("a", sword), unit("b")]), null);
   assert.equal(armyHealingLine([unit("a", sword), unit("b", { inventory: [item("Heal", 3, 3, "spell")] })]), null);
