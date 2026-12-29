@@ -124,16 +124,6 @@ test("a live battle excludes its stale history copy and large histories retain c
   assert.equal(activeStats.no_pulse, 0);
 });
 
-test("the copied summary says who fell, who left and who was an adjutant", () => {
-  const units = [unit("up", { hp: 9 }), unit("down", { hp: 0 }), unit("gone", { on_map: false, hp: 5 }), unit("aide", { on_map: false, hp: 5, adjutant_of: "up" })].map((u) => ({ ...u, name: u.key }));
-  const lines = battleSummary(battle({ units, trend: [], army_hp: null, army_max_hp: null }), 90).split("\n");
-  const end = (name) => lines.find((l) => l.startsWith(`- ${name} `)).split(" · ").at(-1);
-  assert.match(end("up"), /tiles$/);
-  assert.equal(end("down"), "fell");
-  assert.equal(end("gone"), "left the battle");
-  assert.equal(end("aide"), "adjutant");
-});
-
 // Every award uses the same real battle selector as More Stats, including timeline thresholds and tie rules.
 function decoratedBattle(overrides = {}) {
   const kill = (step, actor, target) => ({ t: step, step, turn: 1, phase: 0, kind: "defeat", text: "Synthetic defeat",
@@ -249,4 +239,14 @@ test("Export Team leaves out units that died unless the fallen are included", as
   assert.deepEqual(keys(pickRows(slots, byKey, new Set(), 3, true)), [["a", "b", "c"], ["d"]]);
   assert.deepEqual(keys(pickRows(slots, byKey, new Set(), 3, false)), [["a", "c"]]);
   assert.deepEqual(keys(pickRows(slots, byKey, new Set(["a"]), 3, true)), [["b", "c"], ["d"]]);
+});
+
+test("the copied summary says who fell, who left and who was an adjutant", () => {
+  const units = [unit("up", { hp: 9 }), unit("down", { hp: 0 }), unit("gone", { on_map: false, hp: 5 }), unit("aide", { on_map: false, hp: 5, adjutant_of: "up" })].map((u) => ({ ...u, name: u.key }));
+  const lines = battleSummary(battle({ units, trend: [], army_hp: null, army_max_hp: null }), 90).split("\n");
+  const end = (name) => lines.find((l) => l.startsWith(`- ${name} `)).split(" · ").at(-1);
+  assert.match(end("up"), /tiles$/);
+  assert.equal(end("down"), "fell");
+  assert.equal(end("gone"), "left the battle");
+  assert.equal(end("aide"), "adjutant");
 });
