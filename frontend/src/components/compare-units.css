@@ -6,6 +6,8 @@
 .compare-units-who { display: flex; align-items: center; justify-content: space-between; gap: 0.3rem; font-weight: 400; color: var(--ink); }
 .compare-units-who .who { min-width: 0; }
 .compare-units-who :is(.who-text, .who-name, .who-class) { overflow: hidden; text-overflow: ellipsis; }
+/* A long class name takes a second line in a narrow column (largest text size). */
+.compare-units-who .who-class { white-space: normal; }
 /* Figures sit close, line by line: many rows, one number each. */
 .compare-units-table tbody :is(th[scope="row"], td) { height: 1.9rem; padding-block: 0; border-width: 0 0 1px; border-bottom: 1px solid var(--row-border); background: none; }
 .compare-units-table tbody th[scope="row"] { padding-left: 0.4rem; font-size: 1rem; }

@@ -107,7 +107,7 @@ function BeforeBattleWindow({ units, runId, part2, battleVersion, onClose }: Pro
           <LimitBox label="Weapons at" unit="uses" value={limits.usesAtMost} max={99} onChange={(usesAtMost) => set({ usesAtMost })} />
           <LimitBox label="Battalions at" unit="% endurance" value={limits.endurancePercent} max={100} onChange={(endurancePercent) => set({ endurancePercent })} />
           {toggle("Weapon ranks", limits.ranks, (ranks) => set({ ranks }))}
-          {toggle("Army healing", limits.armyHealing, (armyHealing) => set({ armyHealing }))}
+          {toggle("Healing", limits.armyHealing, (armyHealing) => set({ armyHealing }))}
           {toggle("Since the last battle", limits.since, (since) => set({ since }))}
         </>
       }

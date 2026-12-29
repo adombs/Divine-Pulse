@@ -13,7 +13,7 @@ import type { Character, GameClass } from "./reference/types";
 
 /**
  * The limits the player can change: a weapon at or under this many uses, a battalion at or under this share,
- * whether to check weapon ranks and the army's healing, and whether to say what changed since the last battle.
+ * whether to check weapon ranks and healing, and whether to say what changed since the last battle.
  */
 export interface BeforeBattleLimits {
   usesAtMost: number;
@@ -21,7 +21,7 @@ export interface BeforeBattleLimits {
   endurancePercent: number;
   /** Flag weapons a unit's skill rank is below. */
   ranks: boolean;
-  /** Say when nobody in the army can heal. */
+  /** Say who carries no healing item, or once when nobody in the army can heal. */
   armyHealing: boolean;
   /** A line per unit on what changed since the last battle started: not a thing to sort out, so it isn't counted. */
   since: boolean;
@@ -122,7 +122,7 @@ export function beforeBattleChecks(units: readonly Unit[], lookup: BeforeBattleL
     const lines: CheckLine[] = [...usesLine(u, limits, lookup.fullOf)];
 
     // An inventory that was never read says nothing; one that was, with no healing item in it, does.
-    if (u.inventory && !u.inventory.some((i) => healing.has(i.name) && i.uses > 0)) lines.push({ kind: "healing", text: "No healing item" });
+    if (limits.armyHealing && u.inventory && !u.inventory.some((i) => healing.has(i.name) && i.uses > 0)) lines.push({ kind: "healing", text: "No healing item" });
 
     if (limits.ranks && lookup.rankOf) lines.push(...rankLines(u, lookup.rankOf));
 

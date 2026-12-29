@@ -5,7 +5,7 @@
  *
  * A character is "recruitable" unless the route rules them out (filters.ts `routesOf`), and while the run has a house but
  * no Part II route yet, one some of its routes rule out "depends on route". The one deadline checked is the game's
- * plainest: a student of another house can only be recruited in Part I, so once the run has fought a Part II chapter,
+ * plainest: a student of another house can only be recruited in Part I, so once the run has fought its last chapter,
  * one who never joined is "too late". Faculty, the church, the Ashen Wolves and characters tied to a route keep their
  * route status, since some of them join later on their own.
  */
@@ -116,7 +116,7 @@ export function recruitment(
 
   const chapters = done.map(chapterOf).filter((c): c is number => c !== undefined);
   const chapter = chapters.length ? Math.max(...chapters) : null;
-  const pastPartOne = chapter !== null && chapter > LAST_PART_ONE_CHAPTER;
+  const pastPartOne = chapter !== null && chapter >= LAST_PART_ONE_CHAPTER;
 
   const house = route ? HOUSE_OF_ROUTE[route] : null;
   const left = routesLeft(route);

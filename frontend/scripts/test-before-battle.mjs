@@ -119,3 +119,12 @@ test("Since the last battle is a line of its own, only while switched on", () =>
   assert.deepEqual(linesOf(beforeBattleChecks([u], lookup({ sinceOf })), "a"), ["since: Since the last battle: Sword C → C+"]);
   assert.deepEqual(beforeBattleChecks([u], lookup({ sinceOf }), { ...DEFAULT_LIMITS, since: false }), []);
 });
+
+test("healing switched off says nothing about it: not once for the army, and not under every unit instead", () => {
+  const off = { ...DEFAULT_LIMITS, armyHealing: false };
+  const units = [unit("a", { inventory: [] }), unit("b", { inventory: [] })];
+  const kinds = (limits) => beforeBattleChecks(units, lookup(), limits).flatMap((c) => c.lines.map((l) => l.kind));
+  assert.deepEqual(kinds(DEFAULT_LIMITS), ["healing", "healing"]);
+  assert.deepEqual(kinds(off), []);
+  assert.equal(armyHealingLine(units, off), null);
+});

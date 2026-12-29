@@ -97,6 +97,10 @@ test("past Part I, a student of another house who never joined is too late; rout
   assert.equal(labels(after.r).ashe, "Too late");
   assert.equal(labels(after.r).seteth, "Recruitable");
 
+  // Chapter 12 itself ends Part I: once it is fought, "Until Chapter 12" would be wrong.
+  const ended = status([...partOne, battle("b2", 2, [bu("claude")], { chapter: 12 })], "golden-deer");
+  assert.equal(labels(ended.r).ashe, "Too late");
+
   // Without chapters (a paralogue only, or none read), nothing is too late.
   const unknown = status([battle("p", 1, [bu("claude")])], "vw");
   assert.equal(unknown.s.ashe, "recruitable");
