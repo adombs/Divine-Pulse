@@ -324,7 +324,7 @@ function BattleCard({
             {deployed.slice(0, FACES).map((u) => {
               const unit = roster.get(u.key);
               return (
-                <span key={u.key} className={`bc-face ${u.on_map ? "" : "gone"}`} title={u.on_map ? u.name : `${u.name} (fell)`}>
+                <span key={u.key} className={`bc-face ${isLost(u) ? "gone" : ""}`} title={isLost(u) ? `${u.name} (fell)` : u.name}>
                   {unit ? <Portrait unit={unit} part2={part2} size={22} />
                     : u.character != null ? <FacePortrait face={{ character: u.character, female: u.female, classId: u.class_id, name: u.name }} name={u.name} part2={part2} size={22} />
                     : <span className="bc-initial">{u.name[0]}</span>}

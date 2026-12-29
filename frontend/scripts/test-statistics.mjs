@@ -6,7 +6,7 @@ import { runLedgerTests } from "./test-run-stats-ledger.mjs";
 // Load the real public modules through the project's TS resolver, including their real dependencies.
 const vite = await createServer({ configFile: false, optimizeDeps: { noDiscovery: true, entries: [] }, server: { middlewareMode: true }, appType: "custom" });
 after(() => vite.close());
-const { armyId, armyTotals, battleUnitStats, tally, timeline } = await vite.ssrLoadModule("/src/components/battle/model.ts");
+const { armyId, armyTotals, battleSummary, battleUnitStats, tally, timeline } = await vite.ssrLoadModule("/src/components/battle/model.ts");
 const { AWARDS, battleAwards, moreStats } = await vite.ssrLoadModule("/src/components/battle/moreStats.ts");
 const { characterStats, finishedAwardBattles, runAwards, runStats, runBattles } = await vite.ssrLoadModule("/src/components/battle/stats.ts");
 
@@ -122,6 +122,16 @@ test("a live battle excludes its stale history copy and large histories retain c
   const activeStats = runStats([active], characterStats([active]));
   assert.equal(activeStats.flawless, 0, "a live battle is not a finished flawless result");
   assert.equal(activeStats.no_pulse, 0);
+});
+
+test("the copied summary says who fell, who left and who was an adjutant", () => {
+  const units = [unit("up", { hp: 9 }), unit("down", { hp: 0 }), unit("gone", { on_map: false, hp: 5 }), unit("aide", { on_map: false, hp: 5, adjutant_of: "up" })].map((u) => ({ ...u, name: u.key }));
+  const lines = battleSummary(battle({ units, trend: [], army_hp: null, army_max_hp: null }), 90).split("\n");
+  const end = (name) => lines.find((l) => l.startsWith(`- ${name} `)).split(" · ").at(-1);
+  assert.match(end("up"), /tiles$/);
+  assert.equal(end("down"), "fell");
+  assert.equal(end("gone"), "left the battle");
+  assert.equal(end("aide"), "adjutant");
 });
 
 // Every award uses the same real battle selector as More Stats, including timeline thresholds and tie rules.
