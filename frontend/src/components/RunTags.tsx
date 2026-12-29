@@ -3,23 +3,28 @@
 import { FormEvent, useState } from "react";
 import { api, type RunSummary } from "../api";
 import { MAX_TAGS, TAG_LEN, cleanTags, tagError, tagSuggestions, tagsInUse } from "../runTags";
+import { CONCEPT_ICON } from "../icons/concepts";
+import { Icon } from "./Icon";
 import type { ToastState } from "./Toasts";
 import "./run-tags.css";
 
-/** A run's tags as small chips, or nothing when it has none. */
-export function TagChips({ tags }: { tags?: readonly string[] }) {
+/** A run's tags as small chips, or nothing when it has none. Past `max`, the rest are a "+2" naming them on hover. */
+export function TagChips({ tags, max = MAX_TAGS }: { tags?: readonly string[]; max?: number }) {
   if (!tags?.length) return null;
+  const rest = tags.slice(max);
   return (
     <span className="run-tags" aria-label={`Tags: ${tags.join(", ")}`}>
-      {tags.map((t) => <span key={t} className="run-tag">{t}</span>)}
+      {tags.slice(0, max).map((t) => <span key={t} className="run-tag">{t}</span>)}
+      {rest.length > 0 && <span className="run-tag" title={rest.join(", ")}>+{rest.length}</span>}
     </span>
   );
 }
 
-/** The Tags section of a run's card: its chips, each with a remove button, and a field to add one. */
+/** The Tags fact of a run's card: its chips, each with a remove button, and a small button that opens a field to add one. */
 export function RunTagsEditor({ run, runs, toasts }: { run: RunSummary; runs: RunSummary[]; toasts: ToastState }) {
   const tags = run.tags ?? [];
   const [draft, setDraft] = useState("");
+  const [adding, setAdding] = useState(false);
   const [saving, setSaving] = useState(false);
   const error = draft.trim() ? tagError(draft, tags) : null;
   const listId = `run-tag-options-${run.id}`;
@@ -58,36 +63,44 @@ export function RunTagsEditor({ run, runs, toasts }: { run: RunSummary; runs: Ru
   };
 
   return (
-    <section className="block run-tags-editor">
-      <div className="sec-head"><h2>Tags</h2></div>
-      {tags.length > 0 ? (
-        <ul className="run-tags" aria-label="This run's tags">
-          {tags.map((t) => (
-            <li key={t} className="run-tag">
-              {t}
-              <button
-                type="button"
-                className="run-tag-remove"
-                aria-label={`Remove tag ${t}`}
-                title="Remove"
-                disabled={saving}
-                onClick={() => save(tags.filter((x) => x !== t), { title: `Removed the tag "${t}"`, previous: tags })}
-              >
-                ×
-              </button>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="muted small">No tags yet. Tags such as Maddening or Ironman let you find this run with the Tag filter.</p>
-      )}
-      {tags.length < MAX_TAGS && (
-        <form className="run-tags-add" onSubmit={add}>
+    <div className="run-tags-editor">
+      <ul className="run-tags" aria-label="This run's tags">
+        {tags.map((t) => (
+          <li key={t} className="run-tag">
+            {t}
+            <button
+              type="button"
+              className="run-tag-remove"
+              aria-label={`Remove tag ${t}`}
+              title="Remove"
+              disabled={saving}
+              onClick={() => save(tags.filter((x) => x !== t), { title: `Removed the tag "${t}"`, previous: tags })}
+            >
+              <Icon name={CONCEPT_ICON.close} />
+            </button>
+          </li>
+        ))}
+        {tags.length < MAX_TAGS && !adding && (
+          <li>
+            <button type="button" className="run-tag run-tag-add" onClick={() => setAdding(true)}>
+              <Icon name={CONCEPT_ICON.add} /> Add tag
+            </button>
+          </li>
+        )}
+      </ul>
+      {tags.length < MAX_TAGS && adding && (
+        <form
+          className="run-tags-add"
+          onSubmit={add}
+          onKeyDown={(e) => { if (e.key === "Escape") { setDraft(""); setAdding(false); } }}
+          onBlur={(e) => { if (!draft.trim() && !e.currentTarget.contains(e.relatedTarget)) setAdding(false); }}
+        >
           <input
+            autoFocus
             value={draft}
             list={listId}
             maxLength={TAG_LEN + 10}
-            placeholder="Add a tag"
+            placeholder="Maddening, Ironman…"
             aria-label="New tag"
             aria-invalid={!!error}
             className={error ? "invalid" : ""}
@@ -100,7 +113,7 @@ export function RunTagsEditor({ run, runs, toasts }: { run: RunSummary; runs: Ru
           {error && <span className="field-hint error" role="status">{error}</span>}
         </form>
       )}
-    </section>
+    </div>
   );
 }
 

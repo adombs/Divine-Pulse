@@ -28,10 +28,10 @@ test("No Divine Pulse: the battles where time was turned back", () => {
   assert.equal(checkRules([r("No Divine Pulse")], [battle("a", 1)], [], describe)[0].state, "kept");
 });
 
-test("No auxiliary battles: auxiliary and quest battles break it, others don't", () => {
-  const battles = [battle("a", 1, { kindForTest: "paralogue" }), battle("b", 2, { kindForTest: "auxiliary" }), battle("c", 3, { kindForTest: "quest" }), battle("d", 4, { kindForTest: "dlc" }), battle("e", 5, { kindForTest: null })];
+test("No auxiliary battles: auxiliary, quest and the DLC's extra auxiliary battles break it, others don't", () => {
+  const battles = [battle("a", 1, { kindForTest: "paralogue" }), battle("b", 2, { kindForTest: "auxiliary" }), battle("c", 3, { kindForTest: "quest" }), battle("d", 4, { kindForTest: "dlc", scenario: 88 }), battle("e", 5, { kindForTest: null }), battle("f", 6, { kindForTest: "dlc", scenario: 82 })];
   const [check] = checkRules([r("No auxiliary battles")], battles, [], describe);
-  assert.deepEqual(check.battles.map((b) => b.id), ["b", "c"]);
+  assert.deepEqual(check.battles.map((b) => b.id), ["b", "c", "f"]);
 });
 
 test("No battalions: only a recorded battalion on a deployed army unit counts", () => {
@@ -129,8 +129,8 @@ test("Byleth solo: anyone else deployed, house leaders, adjutants and guests asi
 
 test("the summary counts broken rules, else the checked ones kept", () => {
   assert.equal(checkSummary([{ state: "unchecked" }]), "");
-  assert.equal(checkSummary([{ state: "kept", looked: "" }, { state: "unchecked" }]), "The checked rule is kept");
-  assert.equal(checkSummary([{ state: "kept", looked: "" }, { state: "kept", looked: "" }]), "All 2 checked rules kept");
+  assert.equal(checkSummary([{ state: "kept", looked: "" }, { state: "unchecked" }]), "1 checked rule kept");
+  assert.equal(checkSummary([{ state: "kept", looked: "" }, { state: "kept", looked: "" }]), "2 checked rules kept");
   assert.equal(checkSummary([{ state: "broken", looked: "", battles: [] }, { state: "kept", looked: "" }]), "1 rule broken");
 });
 
