@@ -92,5 +92,3 @@ export function AppearanceSection({ state }: { state: AppearanceState }) {
     </>
   );
 }
-
-/** Settings > Battle Replay: how units look in battle and on the map, how a replay plays, then the map's overlays. */

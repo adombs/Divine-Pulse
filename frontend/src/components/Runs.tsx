@@ -1,6 +1,6 @@
 import { CONCEPT_ICON } from "../icons/concepts";
 import { RunProgressLine } from "./RunProgress";
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { api, Battle, DeletedRun, RunSummary, Unit } from "../api";
 import { useRunBattles } from "../runBattles";
 import { ToastState } from "./Toasts";
@@ -214,9 +214,18 @@ This can't be undone: it can no longer be restored.`)) return;
     }
   };
 
+  // Settings > Storage > See them (#/runs/deleted) opens the list and brings it into view.
+  const fold = useRef<HTMLDetailsElement>(null);
+  const asked = nav.route.tab === "deleted" && deleted.length > 0;
+  useEffect(() => {
+    if (!asked || !fold.current) return;
+    fold.current.open = true;
+    fold.current.scrollIntoView({ block: "nearest" });
+  }, [asked]);
+
   if (deleted.length === 0) return null;
   return (
-    <details className="runs-deleted">
+    <details className="runs-deleted" ref={fold}>
       <summary>Deleted runs ({deleted.length})</summary>
       <ul>
         {deleted.map((r) => (

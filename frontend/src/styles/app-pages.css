@@ -64,8 +64,8 @@ code { font: 0.85em var(--text); background: var(--row); border: 1px solid var(-
 }
 .auto-status.seeing { color: #fff; }
 .dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
-.dot.online { background: #79d18f; box-shadow: 0 0 6px #79d18f; }
-.dot.offline { background: #d9705f; }
+.dot.online { background: var(--green); box-shadow: 0 0 6px var(--green); }
+.dot.offline { background: var(--red); }
 
 /* Toasts */
 
