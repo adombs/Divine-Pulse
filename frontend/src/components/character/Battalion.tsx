@@ -291,7 +291,7 @@ export function GambitAreaMap({ area, name }: { area?: GambitArea; name?: string
 export function BattalionHistoryButton() {
   const nav = useNav();
   return (
-    <button type="button" className="btn small" title="Every battalion the run used, battle by battle" onClick={() => { nav.go({ page: "history", tab: "stats" }); showBattalionsSection(); }}>
+    <button type="button" className="btn small" title="Every battalion the run used, battle by battle" onClick={() => nav.go({ page: "history", tab: "battalions" })}>
       <Icon name={CONCEPT_ICON.history} /> Over the run
     </button>
   );
