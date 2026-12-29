@@ -826,7 +826,7 @@
 .compare-classes .compare-units-face { align-items: center; }
 /* The tick column and Compare take their room from the list, not from the card, whose growth bars need theirs. */
 @media (min-width: 1151px) {
-  .archive-classes .ref-layout { grid-template-columns: minmax(0, max-content) minmax(25.2rem, 1fr); }
+  .archive-classes .ref-layout { grid-template-columns: minmax(0, max-content) minmax(min(25.2rem, 34.5%), 1fr); }
   .archive-classes .master .toolbar .search-box { flex: 1 1 9rem; min-width: 0; max-width: 17.5rem; }
   .archive-classes .master .toolbar .search { width: 100%; }
   .archive-classes .units td.num, .archive-classes .units th:not(.left) { padding-right: 0.2rem; }

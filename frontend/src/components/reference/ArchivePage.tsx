@@ -26,7 +26,7 @@ import { BATTALION_RANKS, authorityOrder, canLead, withinAuthority, type Battali
 import { readKeptOne, useKept } from "../../keptChoices";
 import { StepSlider } from "../Slider";
 import { GambitTable } from "./GambitsTab";
-import { gambitsOf } from "../../reference/gambits";
+import { gambitsOf, isPlayable } from "../../reference/gambits";
 import "./archive.css";
 
 type Tab = "characters" | "crests" | "battalions" | "gambits" | ClassesTab;
@@ -52,7 +52,7 @@ export function ArchivePage({ units, part2, runId, battleVersion }: Props) {
   const counts: Record<Tab, number | undefined> = {
     characters: data?.characters.length,
     crests: data?.crests.length,
-    battalions: data ? data.battalions?.length ?? 0 : undefined,
+    battalions: data ? (data.battalions ?? []).filter(isPlayable).length : undefined,
     gambits: data ? gambitsOf(data.battalions ?? []).length : undefined,
     ...classesTabCounts(data, showStoryClasses),
   };
@@ -98,7 +98,7 @@ function BattalionTable({ data, units }: { data: ReferenceData; units: Unit[] })
     (raw) => readKeptOne<BattalionRank | null>(raw, BATTALION_RANKS, null), fresh);
   const { sort, header } = useSort<BattalionSort>({ key: "id", dir: 1 }, ["id", "name", "authority"],
     { key: "divine-pulse-archive-battalions-sort", columns: BATTALION_SORT });
-  const list = data.battalions ?? [];
+  const list = useMemo(() => (data.battalions ?? []).filter(isPlayable), [data.battalions]);
   // Imports read before the rank was kept have none: the column, filter and Can lead line stay hidden until a reprocess.
   const hasAuthority = list.some((b) => b.authority);
   const limit = hasAuthority ? maximumRank : null;
@@ -117,7 +117,8 @@ function BattalionTable({ data, units }: { data: ReferenceData; units: Unit[] })
       </div>
     );
   }
-  const current = rows.find((b) => b.name === nav.route.id) ?? rows[0];
+  // A battalion opened from a link shows even when a kept filter leaves it out of the list.
+  const current = list.find((b) => b.name === nav.route.id) ?? rows[0];
   const select = (name: string) => nav.go({ page: "archive", tab: "battalions", id: name });
   const toolbar = (
     <div className="toolbar">
@@ -138,7 +139,7 @@ function BattalionTable({ data, units }: { data: ReferenceData; units: Unit[] })
       <span className="muted small">{rows.length} battalions</span>
     </div>
   );
-  if (!current) return <>{toolbar}<NoMatches what="battalions" onReset={() => { setFilter(""); setMaximumRank(null); }} /></>;
+  if (!rows.length) return <>{toolbar}<NoMatches what="battalions" onReset={() => { setFilter(""); setMaximumRank(null); }} /></>;
   const able = canLead(units, current.authority);
   const ledBy = leaders.get(current.name);
   return (

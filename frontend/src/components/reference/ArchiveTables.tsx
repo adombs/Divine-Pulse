@@ -140,7 +140,7 @@ export function ArtsTable({ data, units, initial }: { data: ReferenceData; units
               const who = learners.get(a.name) ?? [];
               return (
                 <Fragment key={id}>
-              <tr className={`expandable ${isOpen ? "open" : ""}`} onClick={() => setOpen(isOpen ? null : id)} aria-expanded={isOpen}>
+              <tr className={`expandable ${isOpen ? "open" : ""}`} tabIndex={0} onClick={() => setOpen(isOpen ? null : id)} aria-expanded={isOpen} onKeyDown={(event) => { if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); setOpen(isOpen ? null : id); } }}>
                 <td className="left name-cell">
                   <ArtIcon name={a.name} weapon={false} />
                   {a.name}
@@ -162,7 +162,7 @@ export function ArtsTable({ data, units, initial }: { data: ReferenceData; units
               {isOpen && (
                 <tr className="expand-row">
                   <td colSpan={9 + Number(runRead)}>
-                    <span className="expand-label">Learned by</span>
+                    {(who.length > 0 || !learned.has(a.name)) && <span className="expand-label">Learned by</span>}
                     {who.length ? (
                       <span className="chip-list">
                         {who.map((l) => (
@@ -180,7 +180,7 @@ export function ArtsTable({ data, units, initial }: { data: ReferenceData; units
                           </span>
                         ))}
                       </span>
-                    ) : (
+                    ) : !learned.has(a.name) && (
                       <span className="muted">No unit or class learns it by rank.</span>
                     )}
                     {learned.has(a.name) && <div className="archive-run-line"><span className="expand-label">This run</span><RunNames who={learned.get(a.name)!} /></div>}

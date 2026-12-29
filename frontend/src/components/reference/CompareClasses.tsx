@@ -9,12 +9,13 @@ import "../compare-units.css";
 import { Fragment, useMemo, type ReactNode } from "react";
 import type { Unit } from "../../api";
 import { classTakers, lastLevels } from "../../classTakers";
-import { compareClasses, MAX_COMPARED, MIN_COMPARED, togglePick } from "../../classComparison";
+import { compareClasses, MAX_COMPARED, togglePick } from "../../classComparison";
 import { characterKeyOfUnit } from "../../portraits";
 import { useRunBattles } from "../../runBattles";
 import { GameClass, ReferenceData, SKILL_LABEL } from "../../reference/types";
 import { Icon, IconButton } from "../Icon";
 import { AbilityLink, ArtLink, ClassLink, UnitLink } from "../Links";
+import { EmptyState } from "../layout";
 import { Modal } from "../Modal";
 import { useSprites } from "../battle/mapIcons";
 import { ClassSprite } from "./ClassCard";
@@ -88,8 +89,8 @@ export function CompareClassesWindow({ picks, setPicks, classes, data, units, ru
         </label>
       }
     >
-      {picked.length < MIN_COMPARED && <p className="muted" role="status">Add {picked.length ? "another class" : "two classes"} to compare: tick them in the Classes table, or choose here.</p>}
-      <div className="table-wrap">
+      {!picked.length && <EmptyState title="Add two classes to compare">Choose one above, or tick it in the Classes table.</EmptyState>}
+      {picked.length > 0 && <div className="table-wrap">
         <table className="compare-units-table" style={{ ["--compared" as string]: picked.length }}>
           <thead>
             <tr>
@@ -176,7 +177,7 @@ export function CompareClassesWindow({ picks, setPicks, classes, data, units, ru
             )}
           </tbody>
         </table>
-      </div>
+      </div>}
     </Modal>
   );
 }

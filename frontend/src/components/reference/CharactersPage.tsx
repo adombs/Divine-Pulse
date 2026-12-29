@@ -150,7 +150,7 @@ export function CharacterTable({ data, units, part2 }: { data: ReferenceData } &
           }}
           chips={
             <>
-              {cls && <FilterChip onClear={() => setWithClass("")}><span className="filter-label"><TierIcon tier={cls.tier} size={18} decorative />Growths as a {cls.name}</span></FilterChip>}
+              {cls && <FilterChip onClear={() => setWithClass("")}><span className="filter-label"><TierIcon tier={cls.tier} size={18} decorative />Growths as {cls.name}</span></FilterChip>}
               <PeopleFilterChips fields={["affiliation", "run", "status"]} />
             </>
           }
@@ -253,7 +253,7 @@ function CharacterCard({
   const art = (name: string) => data.combat_arts.find((a) => a.name === name);
   const learnedAbilities = c.abilities.filter((a) => !/^Battalion /.test(a.name));
   // In the loaded run, as the game was last read: what the unit has learned, marked, and what it learns next.
-  const runUnit = unit && unit.learned_arts !== undefined && !unit.death ? unit : undefined;
+  const runUnit = unit && unit.learned_arts !== undefined && !unit.death && onRoster(unit) ? unit : undefined;
   const has = useMemo(() => runUnit && {
     art: unitLearned(runUnit, "art"),
     ability: unitLearned(runUnit, "ability", tidyAbility),
@@ -527,9 +527,10 @@ export function CrestTable({ data, units, part2 }: { data: ReferenceData } & Pro
     return (!people.affiliations.length && !people.runOnly && !people.status.length || matching.length > 0) && searchMatches(filter, crest.name, crest.effect, ...matching.map((ch) => ch.name));
   });
   const selected = nav.route.id ?? filtered[0]?.name;
-  const current = filtered.find((c) => c.name === selected) ?? filtered[0];
+  // A crest opened from a link shows even when a kept filter leaves it out of the list.
+  const current = data.crests.find((c) => c.name === selected) ?? filtered[0];
   const select = (name: string) => nav.go({ page: "archive", tab: "crests", id: name });
-  if (!current) return <><div className="toolbar"><SearchBox placeholder="Search crest or bearer" value={filter} onChange={setFilter} /><FilterMenu count={peopleCount} onClear={clearPeople} chips={<PeopleFilterChips fields={["affiliation", "run", "status"]} />}><PeopleFilterFields fields={["affiliation", "run", "status"]} /></FilterMenu></div><NoMatches what="crests" onReset={() => { setFilter(""); clearPeople(); }} /></>;
+  if (!filtered.length) return <><div className="toolbar"><SearchBox placeholder="Search crest, effect or bearer" value={filter} onChange={setFilter} /><FilterMenu count={peopleCount} onClear={clearPeople} chips={<PeopleFilterChips fields={["affiliation", "run", "status"]} />}><PeopleFilterFields fields={["affiliation", "run", "status"]} /></FilterMenu></div><NoMatches what="crests" onReset={() => { setFilter(""); clearPeople(); }} /></>;
   const bearerGroup = (title: string, names: string[]) => {
     const people = names.map((n) => data.characters.find((c) => c.name === n)).filter((c): c is Character => !!c);
     if (!people.length) return null;

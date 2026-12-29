@@ -168,6 +168,8 @@ function ClassRunTakers({ c, data, units, runId, battleVersion }: { c: GameClass
   const inClass = takers.has.filter((h) => !h.mastered);
   const mastered = takers.has.filter((h) => h.mastered);
   const none = !takers.ready.length && !takers.short.length && !takers.has.length;
+  // Dancer, Noble, Commoner: no exam to be ready for.
+  if (none && !c.level && !c.requirements.length) return null;
   return (
     <div className="class-run">
       <h3 className="class-subhead">This run</h3>

@@ -58,7 +58,7 @@ export function GambitTable({ data, units }: { data: ReferenceData; units: Unit[
       </div>
     );
   }
-  const current = rows.find((e) => e.key === nav.route.id) ?? rows[0];
+  const current = list.find((e) => e.key === nav.route.id) ?? rows[0];
   const select = (key: string) => nav.go({ page: "archive", tab: "gambits", id: key });
   const toolbar = (
     <div className="toolbar">
@@ -66,7 +66,7 @@ export function GambitTable({ data, units }: { data: ReferenceData; units: Unit[
       <span className="muted small">{rows.length} gambits</span>
     </div>
   );
-  if (!current) return <>{toolbar}<NoMatches what="gambits" onReset={() => setFilter("")} /></>;
+  if (!rows.length) return <>{toolbar}<NoMatches what="gambits" onReset={() => setFilter("")} /></>;
   const hasAuthority = current.battalions.some((b) => b.authority);
   // The ones the run leads come first; without any, no column for them.
   const led = (name: string) => Number(leaders.has(name));
