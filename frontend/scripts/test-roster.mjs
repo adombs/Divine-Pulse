@@ -77,4 +77,7 @@ test("the Roster's hidden columns: known ones once, never all of them", () => {
   assert.deepEqual(readHiddenColumns("not json", cols), []);
   assert.deepEqual(readHiddenColumns(JSON.stringify({ mv: true }), cols), []);
   assert.deepEqual(readHiddenColumns(null, cols), []);
+  // Luck starts hidden, and stays shown once the player has shown it.
+  for (const raw of [null, "nope", JSON.stringify(cols)]) assert.deepEqual(readHiddenColumns(raw, cols, ["cha"]), ["cha"]);
+  assert.deepEqual(readHiddenColumns("[]", cols, ["cha"]), []);
 });
