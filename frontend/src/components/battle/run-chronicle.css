@@ -21,3 +21,4 @@
 .chronicle-sheet.as-picture .ref-link { color: inherit; text-decoration: none; }
 .chronicle-run { margin: 0 0 0.2rem; font: 600 1.35rem var(--display); color: var(--ink); }
 .chronicle-save { display: inline-flex; align-items: center; gap: 0.5rem; }
+.chronicle-date { margin-left: auto; color: var(--ink-soft); font: 0.88rem var(--nums); }

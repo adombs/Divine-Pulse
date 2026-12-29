@@ -150,7 +150,7 @@ export function BattleCards({ history, live, roster, part2, broke = null, onOpen
         {live && <BattleCard battle={live} live roster={roster} part2={part2} onOpenRecording={onOpenRecording} />}
         {latest.map((b) => card(b))}
       </ul>
-      <Modal open={open} onClose={close} title="All Battles" wide>
+      <Modal open={open} onClose={close} title="All Battles" icon={<Icon name={CONCEPT_ICON.log} />} wide className="all-battles">
         <div className="toolbar">
           <span className="battle-count">{plural(matches.length, "Battle")}</span>
           <SearchBox value={query} onChange={setQuery} placeholder="Search battles, places, units" />

@@ -18,7 +18,6 @@ import { GameImage, useGameImageUrl } from "../GameImage";
 import { Icon } from "../Icon";
 import { BattalionLink, GambitLink } from "../Links";
 import { useNav } from "../../nav";
-import { showBattalionsSection } from "../battle/battalionHistory";
 import "./character.css";
 import "./battalion.css";
 
@@ -170,7 +169,7 @@ export function BattalionPanel({ unit, name: given, scope }: { unit?: BattalionS
         <p className="bp-desc">{entry?.description || <span className="muted">{NOT_IMPORTED}</span>}</p>
         {scope === "run" && (
           <button type="button" className="link-btn bp-history-link" title="Every battalion the run used, battle by battle, on History"
-            onClick={() => { nav.go({ page: "history", tab: "stats" }); showBattalionsSection(); }}>
+            onClick={() => nav.go({ page: "history", tab: "battalions" })}>
             <Icon name={CONCEPT_ICON.history} /> Over the run
           </button>
         )}

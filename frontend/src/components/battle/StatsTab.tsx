@@ -1,5 +1,5 @@
 /**
- * The History page's body: the run in numbers, its battles (passed in), standout records, and each character over
+ * The History page's Overview: the run in numbers, its battles (passed in), standout records, and each character over
  * every battle they were in.
  */
 import { ReactNode, useMemo } from "react";
@@ -22,24 +22,17 @@ import { Carousel } from "./Carousel";
 import { battleName } from "./scenarios";
 import { Num } from "./parts";
 import { RunCharacterCard } from "./RunCharacterCard";
-import { BattalionsSection } from "./BattalionsSection";
 import { SpriteFace, unitSprite } from "../character/CharacterFace";
 import { CharacterStats, characterStats, leader, RunStats, runStats, timelines } from "./stats";
 import { Icon } from "../Icon";
 import { CONCEPT_ICON } from "../../icons/concepts";
 import { deathText } from "../../deaths";
-import { PersonalBestsSection } from "./PersonalBests";
-import { LogSearchSection } from "./LogSearch";
-import { BookmarksSection } from "./Bookmarks";
-import { AchievementsSection } from "./AchievementsSection";
 
 type Col = "name" | "battles" | "fights" | "defeats" | "dealt" | "taken" | "healing" | "level_ups" | "left";
 const COLUMNS: Col[] = ["name", "battles", "fights", "defeats", "dealt", "taken", "healing", "level_ups", "left"];
 
 interface Props {
   history: Battle[] | null;
-  /** The run on screen, for Personal bests' This run. */
-  runId?: string | null;
   roster: Unit[];
   part2: boolean;
   /** The character open in the popup (unit key; in the URL, so Back returns to it). */
@@ -52,7 +45,7 @@ interface Props {
   onStats: () => void;
 }
 
-export function StatsTab({ history, runId = null, roster, part2, selected, onSelect, onOpen, battlesSection, onStats }: Props) {
+export function StatsTab({ history, roster, part2, selected, onSelect, onOpen, battlesSection, onStats }: Props) {
   const battles = useMemo(() => history ?? [], [history]);
   const items = useMemo(() => timelines(battles), [battles]);
   const characters = useMemo(() => characterStats(battles, items), [battles, items]);
@@ -163,10 +156,6 @@ export function StatsTab({ history, runId = null, roster, part2, selected, onSel
       {missing && <p className="notice">{missing} hasn't been in a recorded battle this run yet.</p>}
       <RunSummary run={run} battles={battles} roster={roster} onOpen={onOpen} />
       {battlesSection}
-      <BookmarksSection battles={battles} />
-      <LogSearchSection battles={battles} />
-      <PersonalBestsSection version={history} runId={runId} />
-      <AchievementsSection battles={battles} units={roster} onOpen={(id) => onOpen(id)} />
       <Records run={run} characters={characters} onOpen={onOpen} roster={portraitOf}
         part2={part2}
         onCharacter={onSelect}
@@ -179,7 +168,6 @@ export function StatsTab({ history, runId = null, roster, part2, selected, onSel
           </MasterDetail>
         </Section>
       </div>
-      <BattalionsSection battles={battles} onOpen={(id) => onOpen(id)} />
       <CharacterPopup open={!!current} onClose={() => nav.go({ page: "history", tab: "stats" }, { replace: true })} context="stats" title={current ? <CharLink charKey={shownUnit ? characterKeyOfUnit(shownUnit) : null} title="Base stats, growths and skills">{shownUnit?.full_name || current.name}</CharLink> : ""} icon={popupIcon}>
         {current && (() => {
           const unit = portraitOf.get(current.key);
