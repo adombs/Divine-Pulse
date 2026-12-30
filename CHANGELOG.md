@@ -48,6 +48,7 @@
 - Importing a ruleset into a run that already has rules shows Undo, which gives the run back the rules it had.
 - Show all spoilers and Hide all spoilers in Settings → Spoilers show Undo, which puts back the choice you had made for each category.
 - The Saves restored dialog in Settings → Game Saves has Undo restore, which puts your saves back as they were just before the restore.
+- Game save backups of two emulators no longer mix: with an installed and a portable Ryujinx, restoring one's snapshot could overwrite the other's saves. Each save folder now has its own snapshots.
 - Importing battles into a run shows Undo, which takes exactly the imported battles back out of its history.
 - Importing unit plans into a run shows Undo, which gives each character back the plan they had before, or none.
 - Settings → About has Copy problem report: one block of text for a bug report (the version, the computer, what the tracker found, the game files, and the log's latest warnings and errors), shown in a window to read before Copy. Your home folder and user name are hidden, and nothing is sent anywhere.
