@@ -6,7 +6,7 @@ const part = (id, present, detail = null) => ({ id, name: { thunder: "Thunder mu
 
 test("a current, full import lists its parts with their counts and no reprocess line", () => {
   const result = importContents({ outdated: false, contents: [part("music", true, "20 themes"), part("thunder", true)] });
-  assert.deepEqual(result.rows.map((row) => row.note), ["20 themes", "Included"]);
+  assert.deepEqual(result.rows.map((row) => row.note), ["20 themes", ""]);
   assert.deepEqual(result.adds, []);
 });
 

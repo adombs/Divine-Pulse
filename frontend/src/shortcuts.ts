@@ -65,8 +65,9 @@ export function createSequence(ms = SEQUENCE_MS) {
       }
       return null;
     },
-    get pending() {
-      return since !== null;
+    /** Whether g was pressed and still waits for its letter. */
+    waiting(now: number) {
+      return since !== null && now - since <= ms;
     },
   };
 }
@@ -99,8 +100,8 @@ export function shortcutSheet(mac: boolean): ShortcutGroup[] {
       lines: [
         { keys: [["?"]], what: "Show this list" },
         ...Object.entries(GO_KEYS).map(([key, page]) => ({ keys: [["g"], [key]], what: `Go to ${PAGE_NAME[page]}` })),
-        { keys: [[command, "K"]], what: "Search characters, classes and more" },
-        { keys: [["/"]], what: "Search on this page, where it has a search box" },
+        { keys: [[command, "K"]], what: "Search everything" },
+        { keys: [["/"]], what: "Search this page" },
         { keys: [["Esc"]], what: "Clear the search box, or close a window" },
         { keys: mac ? [["⌘", "["]] : [["Alt", "←"]], what: "Back to where you were" },
       ],

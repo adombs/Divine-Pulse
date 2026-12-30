@@ -5,14 +5,14 @@ import { openRosterWindow } from "../useRosterWindow";
 import { Dropdown } from "./common";
 import { Icon, type IconName } from "./Icon";
 
-/** The Roster windows that fold into More when the header is narrow, in the header's order. */
+/** The Roster windows opened from More. */
 export const FOLDED_WINDOWS: readonly { id: RosterWindow; label: string; icon: IconName; title: string }[] = [
   { id: "recruitment", label: "Recruitment", icon: CONCEPT_ICON.joined, title: "Who joined the army, and who could still join" },
   { id: "armory", label: "Armory", icon: CONCEPT_ICON.weapon, title: "Every weapon and item the army carries" },
   { id: "export-team", label: "Export Team", icon: CONCEPT_ICON.share, title: "Save images of the team's loadouts and run statistics, to share" },
 ];
 
-/** More, in a narrow window: the less-used Roster windows, whose own buttons the header hides then (styles.css). */
+/** More: the Roster windows without a header button of their own (styles/roster-layout.css hides those). */
 export function RosterMore() {
   const nav = useNav();
   return (
@@ -25,7 +25,9 @@ export function RosterMore() {
               type="button"
               className="btn small"
               title={w.title}
-              onClick={() => {
+              onClick={(e) => {
+                // The window gives focus back to More when it closes: this entry is gone by then.
+                e.currentTarget.closest(".dropdown")?.querySelector<HTMLElement>(".dropdown-btn")?.focus();
                 close();
                 openRosterWindow(nav, w.id);
               }}

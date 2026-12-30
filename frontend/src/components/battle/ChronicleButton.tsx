@@ -22,7 +22,7 @@ const ICON: Record<Happening["kind"], IconName> = {
   army: CONCEPT_ICON.start,
   joined: CONCEPT_ICON.joined,
   class: CONCEPT_ICON.classes,
-  mastered: CONCEPT_ICON.mastery,
+  mastered: CONCEPT_ICON.star,
   milestone: CONCEPT_ICON.levelUp,
   fell: CONCEPT_ICON.dead,
 };
@@ -134,7 +134,7 @@ function ChronicleWindow({ battles, units, onOpen, onClose }: Props & { battles:
     <Modal
       open
       onClose={() => { if (saving !== "working") onClose(); }}
-      title="Run chronicle"
+      title="Chronicle"
       icon={<Icon name={CONCEPT_ICON.chronicle} />}
       wide
       className="run-chronicle"
@@ -164,6 +164,7 @@ function ChronicleWindow({ battles, units, onOpen, onClose }: Props & { battles:
                   <span className="chronicle-number" aria-hidden>{i + 1}</span>
                   <button type="button" className="link-btn chronicle-title" onClick={() => onOpen(e.battle)} title="Open this battle's recording">{e.title}</button>
                   <BattleKindChip battle={e.battle} />
+                  <time className="chronicle-date" dateTime={e.battle.started_at}>{new Date(e.battle.started_at).toLocaleDateString()}</time>
                 </header>
                 <p className="chronicle-facts"><BattleFacts battle={e.battle} /></p>
                 {e.battle.note && <p className="battle-note-text chronicle-note">{e.battle.note}</p>}
@@ -172,7 +173,6 @@ function ChronicleWindow({ battles, units, onOpen, onClose }: Props & { battles:
             </li>
           ))}
         </ol>
-        <p className="muted small">Class changes and masteries made at the monastery show at the next battle that records them.</p>
       </div>
     </Modal>
   );

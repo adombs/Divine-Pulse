@@ -221,7 +221,7 @@ export function applyAppearance(a: Appearance): void {
   root.style.setProperty("--text", font.text);
   root.style.setProperty("--nums", font.nums);
   root.style.setProperty("--font-scale", String(font.scale * size * BASE_SCALE));
-  // styles.css swaps the colour tokens under this attribute.
+  // styles/map.css swaps the colour tokens under this attribute.
   if (a.colourBlind) root.dataset.palette = "colour-blind";
   else delete root.dataset.palette;
 }

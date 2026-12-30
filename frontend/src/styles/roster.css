@@ -1,0 +1,191 @@
+/* Roster */
+
+/* The table takes exactly the width its columns need, so none of them is cut off and nothing scrolls sideways;
+   the card gets the rest of the row (at least 340px). Too narrow for both and the table scrolls inside its own
+   column, never the page. */
+.roster-layout { display: grid; grid-template-columns: minmax(0, max-content) minmax(300px, 1fr); gap: 0.9rem; align-items: start; }
+/* Let the tables scroll inside their column instead of stretching the page. */
+.roster-layout > * { min-width: 0; }
+.table-wrap { overflow-x: auto; scrollbar-gutter: stable; }
+table.units { width: 100%; border-collapse: separate; border-spacing: 0 4px; font-variant-numeric: tabular-nums lining-nums; }
+.units th {
+  font: 700 1rem var(--display); color: var(--ink-soft); text-align: right;
+  padding: 0.2rem 0.3rem 0.35rem; border-bottom: 1px solid var(--line); white-space: nowrap; user-select: none;
+}
+.units th.sortable { cursor: pointer; }
+.units th.sortable:hover { color: var(--ink); }
+.units th.sorted { color: var(--accent); }
+.units td {
+  padding: 0.38rem 0.3rem; text-align: right; white-space: nowrap;
+  background: var(--row); border-top: 1px solid var(--row-border); border-bottom: 1px solid var(--row-border);
+}
+.units td:first-child { border-left: 1px solid var(--row-border); }
+.units td:last-child { border-right: 1px solid var(--row-border); }
+.units .left { text-align: left; }
+.units tbody tr { cursor: pointer; }
+.units tbody tr:not(.selected):hover td { background: var(--row-hover); }
+.units tbody tr:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.units tr.selected td { background: var(--sel); color: var(--sel-ink); border-color: var(--sel-border); }
+.units tr.selected .mark.bonus, .units tr.selected .boosted { color: var(--blue-on-sel); }
+.units .name-cell { font: 700 1.18rem var(--display); padding: 0.25rem 0.6rem 0.25rem 0.35rem; }
+/* A wide table's name column stays in place while the numbers scroll sideways, with a soft edge once they have
+   (tableScroll.ts sets scrolled-x). Rows are opaque, so the column covers what passes under it. */
+.table-wrap > table.units > tbody > tr > td:first-child { position: sticky; left: 0; z-index: 1; }
+.table-wrap > table.units > thead > tr > th:first-child { position: sticky; left: 0; z-index: 3; background: var(--paper); }
+.table-wrap.scrolled-x > table.units > tbody > tr > td:first-child,
+.table-wrap.scrolled-x > table.units > thead > tr > th:first-child { box-shadow: 7px 0 8px -6px rgb(0 0 0 / 0.6); }
+.who { display: flex; align-items: center; gap: 0.55rem; }
+.who-text { display: grid; line-height: 1.1; min-width: 0; }
+.who-name { white-space: nowrap; }
+.who-class { font: 500 0.82rem var(--text); color: var(--ink-soft); white-space: nowrap; }
+.units tr.selected .who-class { color: inherit; opacity: 0.75; }
+/* Every number gets the same reserved slot on its right for a "+2" / "?" tag, so digits
+   line up down a column whether or not that row has a tag. */
+/* Room on the right of a number for its mark (a level-up's "+1"), and no more: every stat column pays for it,
+   so the table stays narrow enough to show all of them. */
+.units th:not(.left) { padding-right: 1rem; }
+.units td.num { font: 1.2rem var(--nums); font-variant-numeric: tabular-nums lining-nums; position: relative; padding-right: 1rem; }
+.units td.num > .mark { position: absolute; right: 0.2rem; top: 0.45rem; margin: 0; }
+.units .bst-col { padding-left: 0.7rem; }
+.units td.bst-col { font-size: 1.3rem; }
+.units .boosted { color: var(--blue); }
+@keyframes flash { from { box-shadow: inset 0 0 0 999px rgb(185 165 239 / 0.55); } to { box-shadow: inset 0 0 0 999px transparent; } }
+tr.flash td { animation: flash 1.6s ease-out; }
+
+/* Unit card (right column) */
+
+.unit-card { position: sticky; top: 0; display: grid; gap: 0.2rem; padding-left: 0.9rem; border-left: 1px solid var(--line); }
+.unit-card .name-banner { margin-bottom: 0.2rem; }
+/* Profile: big round portrait + Name / Class / Gender rows, like the game's Personal Information. */
+.profile { display: grid; grid-template-columns: auto 1fr; gap: 0.9rem; align-items: center; margin: 0.3rem 0 0.5rem; }
+.profile-portrait {
+  display: grid; place-items: center; padding: 4px; border-radius: 50%;
+  background: radial-gradient(circle, var(--paper) 60%, var(--bar-bg));
+  box-shadow: 0 0 0 1px var(--line), 0 0 0 5px var(--paper), 0 0 0 6px var(--line);
+}
+.profile-portrait .portrait { border: 0; }
+.profile-rows { display: grid; grid-template-columns: auto 1fr; margin: 0; }
+.profile-rows dt, .profile-rows dd { margin: 0; padding: 0.22rem 0; border-bottom: 1px solid var(--line); }
+.profile-rows dt { font: 600 1rem var(--display); color: var(--ink-soft); padding-right: 0.8rem; }
+.profile-rows dd { font: 600 1.08rem var(--display); text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vitals { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 0.6rem; }
+.vital.hp .stat-row { background: var(--sel); color: var(--sel-ink); padding: 0.2rem 0.6rem; border: 2px solid var(--sel-border); outline: 1px solid var(--sel); }
+.vital.hp .mark.bonus { color: var(--blue-on-sel); }
+.stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1.2rem; }
+.stat-row {
+  display: grid; grid-template-columns: 3.5rem 1fr auto; align-items: center; gap: 0.6rem;
+  padding: 0.3rem 0; border-bottom: 1px solid var(--line);
+}
+.vital .stat-row { grid-template-columns: 3.5rem 1fr; }
+.stat-label { font: 600 1.12rem var(--display); }
+.stat-bar { height: 9px; background: var(--bar-bg); }
+.stat-bar > span { display: block; height: 100%; background: var(--bar); }
+.stat-value {
+  position: relative; justify-self: end; min-width: 2.4ch; padding-right: 1.6rem;
+  font: 1.6rem/1 var(--nums); text-align: right; font-variant-numeric: tabular-nums lining-nums;
+}
+.stat-value > .mark { position: absolute; right: 0; top: -0.05rem; margin: 0; }
+.stat-value.boosted { color: var(--blue); }
+.bst-chip {
+  font: 1.1rem/1 var(--nums); padding: 0.28rem 0.6rem;
+  background: var(--sel); color: var(--sel-ink); border: 1px solid var(--sel-border);
+}
+.item-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.item-list li {
+  display: flex; justify-content: space-between; align-items: center; gap: 0.5rem;
+  padding: 0.3rem 0.7rem; background: var(--row); border: 1px solid var(--row-border); font: 500 1.05rem var(--display);
+}
+.item-list li.personal { border-color: var(--accent); }
+.item-list li.accessory { font-style: italic; color: var(--ink-soft); }
+.item-list .mark { vertical-align: baseline; font-size: 0.82rem; line-height: 1; }
+.card-actions { display: flex; gap: 0.5rem; margin-top: 0.9rem; }
+
+/* eBST */
+
+.units .ebst-col { padding-left: 0.7rem; }
+.units td.ebst-col { font-size: 1.3rem; color: var(--accent); }
+.units tr.selected td.ebst-col { color: var(--sel-ink); }
+/* Run score: a quiet number after eBST. */
+.units td.score-col { font-size: 1rem; color: var(--ink-soft); padding-left: 0.7rem; }
+.units tr.selected td.score-col { color: var(--sel-ink); }
+.units tr.selected td.excluded { color: color-mix(in srgb, var(--sel-ink) 35%, transparent); }
+/* Stats a unit leaves out of its eBST are dimmed in its row (text only, so the row stays solid). */
+.units td.excluded { color: color-mix(in srgb, currentColor 35%, transparent); }
+.units td.excluded > .mark { opacity: 0.4; }
+
+/* The stat label doubles as the eBST toggle: a small diamond, filled when counted. */
+.stat-toggle {
+  display: inline-flex; align-items: center; gap: 0.4rem; padding: 0; border: 0; background: none;
+  color: inherit; cursor: pointer; text-align: left; font: inherit;
+}
+.stat-toggle::before {
+  content: ""; flex: none; width: 0.5rem; height: 0.5rem; transform: rotate(45deg);
+  /* Turned 45°, the square's corners reach about 2.5px past its box: room for them, so the left tip isn't cut off. */
+  margin-inline: 3px;
+  border: 1.5px solid var(--accent); background: transparent; transition: background 0.12s;
+}
+.stat-toggle[aria-pressed="true"]::before,
+.stat-toggle[data-on="true"]::before { background: var(--accent); }
+/* Str/Mag/Def/Res: set by the Offense/Defense types, so the marker isn't clickable. */
+.stat-toggle.fixed { cursor: help; }
+.stat-toggle.fixed::before { border-style: dotted; }
+.stat-toggle.fixed:hover { color: inherit; }
+.stat-toggle:hover { color: var(--accent); }
+.vital.hp .stat-toggle::before { border-color: currentColor; }
+.vital.hp .stat-toggle[aria-pressed="true"]::before { background: currentColor; }
+.stat-row.excluded .stat-label,
+.stat-row.excluded .stat-value,
+.stat-row.excluded .stat-bar { opacity: 0.4; }
+.stat-row.excluded .stat-toggle:hover { opacity: 1; }
+
+.ebst-setup { display: grid; gap: 0.4rem; margin: 0.3rem 0 0.4rem; }
+.ebst-setup .hint { margin: 0.1rem 0 0; font-size: 0.9rem; }
+
+/* "Compare all units as": temporary, display-only offense/defense types for every unit. */
+.units th.comparing { color: var(--accent); text-decoration: underline dotted; text-underline-offset: 3px; }
+.compare-note {
+  font-size: 0.95rem; margin: 0.1rem 0 0.4rem; padding: 0.35rem 0.6rem;
+  border-left: 1px solid var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+
+/* Portraits */
+
+.portrait {
+  flex: none; display: block; border-radius: 50%; object-fit: cover;
+  background: var(--face-wash);
+  border: 1px solid var(--row-border); box-shadow: 0 1px 2px rgb(0 0 0 / 0.15);
+}
+.portrait.placeholder {
+  display: grid; place-items: center; font-family: var(--display); font-weight: 700;
+  color: var(--banner-2); background: radial-gradient(circle at 50% 40%, var(--crest-bg), #d9d3c6);
+}
+.units tr.selected .portrait { border-color: var(--sel-border); }
+
+/* Compare bar + offense/defense buttons */
+
+.compare-bar {
+  display: grid; gap: 0.5rem; margin: 0 0 0.7rem; padding: 0.55rem 0.75rem;
+  background: var(--row); border: 1px solid var(--row-border);
+}
+.compare-bar.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 6%, var(--row)); }
+
+.type-buttons { display: flex; align-items: center; gap: 0.6rem; }
+.type-label { font: 600 1rem var(--display); color: var(--ink-soft); min-width: 4.2rem; }
+.type-buttons .segmented button { padding: 0.25rem 0.75rem; font-size: 0.98rem; }
+.type-buttons .segmented button.on { background: var(--sel); color: var(--sel-ink); }
+.unit-card .type-buttons .segmented { flex: 1; display: grid; grid-template-columns: repeat(4, 1fr); }
+.unit-card .type-buttons .segmented button { padding: 0.25rem 0.3rem; }
+
+.dialog-foot { display: flex; justify-content: flex-end; align-items: center; gap: 0.75rem; }
+
+/* Update log */
+
+.scan-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.scan { padding: 0.6rem 0.8rem; border-left-width: 4px; }
+.scan.ok { border-left-color: var(--green); }
+.scan.warning { border-left-color: var(--amber); }
+.scan.rejected, .scan.error { border-left-color: var(--red); }
+.scan-top { display: flex; gap: 0.45rem; align-items: center; flex-wrap: wrap; font: 0.88rem var(--ui); color: var(--ink-soft); }
+.scan-msg { font: 600 1.2rem var(--display); margin-top: 0.25rem; }
+.warnings { margin: 0.2rem 0 0; padding-left: 1.1rem; color: var(--amber); }
+.scan-actions { display: flex; gap: 0.45rem; margin-top: 0.45rem; }

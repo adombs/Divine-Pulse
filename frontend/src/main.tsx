@@ -3,7 +3,7 @@ import { createRoot } from "react-dom/client";
 import App from "./App";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { applyAppearance, loadAppearance } from "./appearance";
-import "./styles.css";
+import "./styles/index.css";
 import { blockFileNavigation } from "./fileDrop";
 import { markSidewaysScroll } from "./tableScroll";
 
