@@ -82,7 +82,7 @@ export function FailedNotice({ scope, name, error, componentStack, onRetry }: {
   };
   return (
     <div className={`notice failed-notice failed-${scope}`} role="alert">
-      <span>Something went wrong in {failedPlace(scope, name)}.{scope === "page" ? "" : " The rest of the page still works."}</span>
+      <span>Something went wrong {scope === "page" ? "on" : "in"} {failedPlace(scope, name)}.{scope === "page" ? "" : " The rest of the page still works."}</span>
       <span className="failed-actions">
         <button type="button" className="btn small" onClick={onRetry}>Try again</button>
         <button type="button" className="btn small" onClick={() => void copy()}>

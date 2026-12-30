@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readKeptList, readKeptName, readKeptOne, readKeptSort } from "../src/keptChoices.ts";
+import { readKeptList, readKeptName, readKeptOne, readKeptSort, tellKept, watchKept } from "../src/keptChoices.ts";
 import { openingTab } from "../src/battleTab.ts";
 
 const WEAPONS = ["Sword", "Lance", "Axe"];
@@ -49,4 +49,15 @@ test("a kept name reads back as text, and anything else as none", () => {
   assert.equal(readKeptName(null), "");
   assert.equal(readKeptName("not json"), "");
   assert.equal(readKeptName(JSON.stringify(3)), "");
+});
+
+test("a choice reaches whatever shows it now, such as the page opened again before an Undo", () => {
+  const left = [], now = [], other = [];
+  const leave = watchKept("filters", (v) => left.push(v));
+  watchKept("filters", (v) => now.push(v));
+  watchKept("sort", (v) => other.push(v));
+  leave();
+  tellKept("filters", ["Sword"]);
+  tellKept("nothing-shows-this", 1);
+  assert.deepEqual([left, now, other], [[], [["Sword"]], []]);
 });

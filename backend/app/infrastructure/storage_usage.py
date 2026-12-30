@@ -11,17 +11,41 @@ from ..domain.storage import RunStorage, StoragePart, StorageReport
 from .paths import GAME_ASSETS_DIR
 
 
+def _folder_size(folder: Path) -> tuple[int, int]:
+    """Everything under a folder. A listing already carries each file's size on Windows, so an import's thousands of
+    files are measured in a moment; a file that goes away meanwhile is left out, not the rest of the folder."""
+    total = files = 0
+    waiting: list[str | Path] = [folder]
+    while waiting:
+        try:
+            with os.scandir(waiting.pop()) as entries:
+                for entry in entries:
+                    try:
+                        if entry.is_dir(follow_symlinks=False):
+                            waiting.append(entry.path)
+                        elif entry.is_file():
+                            total += entry.stat().st_size
+                            files += 1
+                    except OSError:
+                        continue
+        except OSError:
+            continue
+    return total, files
+
+
 def _size(paths: list[Path]) -> tuple[int, int]:
-    """Bytes and files in these files and folders. One that is gone or can't be read is left out, never the rest."""
     total = files = 0
     for path in paths:
-        found = [path] if os.path.isfile(path) else (Path(folder, name) for folder, _, names in os.walk(path) for name in names)
-        for file in found:
-            try:
-                total += file.stat().st_size
-            except OSError:
-                continue
-            files += 1
+        try:
+            if path.is_file():
+                total += path.stat().st_size
+                files += 1
+            elif path.is_dir():
+                size, count = _folder_size(path)
+                total += size
+                files += count
+        except OSError:
+            continue
     return total, files
 
 

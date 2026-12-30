@@ -1,16 +1,25 @@
-/* History's Battalions section (BattalionsSection.tsx). */
+/* History's Battalions tab (BattalionsSection.tsx). */
 .battalions-table td, .battalions-table th { vertical-align: middle; }
-.battalion-chart { display: block; margin: 0 auto; overflow: visible; }
-.battalion-chart rect { fill: var(--accent); cursor: pointer; }
-.battalion-chart rect.replenished { fill: var(--green); }
-.battalion-chart rect.unknown { fill: var(--ink-soft); opacity: 0.5; }
-.battalion-chart rect:hover { opacity: 0.75; }
-.battalion-cap { font-size: 0.8rem; color: var(--green); }
+.battalions-table tbody tr { cursor: default; }
+.battalions-table td.left, .battalions-table th.left { padding-left: 0.7rem; }
+.battalions-table td.num { padding-right: 0.7rem; }
+.battalions-table th:not(.left) { padding-right: 0.7rem; }
+.battalions-table .battalion-over { width: 40%; padding-left: 1.6rem; }
+.battalion-name { font: 700 1.05rem var(--display); }
+.battalion-chart { display: block; }
+.battalion-chart g { cursor: pointer; }
+.battalion-chart rect { fill: var(--accent); }
+.battalion-chart rect.all { fill: color-mix(in srgb, var(--ink-soft) 18%, transparent); }
+.battalion-chart rect.low { fill: var(--amber); }
+.battalion-chart g:hover { opacity: 0.75; }
+.battalion-cap { margin-right: 0.4rem; font-size: 0.85rem; color: var(--green); }
 .battalion-low { color: var(--amber); font-weight: 700; }
-.battalions-low { margin: 0 0 0.5rem; }
-.battalions-table-switch { padding: 0.05rem 0.45rem; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--ink-soft); font: 0.75rem var(--ui); cursor: pointer; }
-.battalions-table-switch:hover { color: var(--ink); background: var(--row-hover); }
-.battalions-table-switch[aria-pressed="true"] { color: var(--ink); border-color: var(--accent); }
-.battalion-points { margin: 0; padding: 0; list-style: none; font-size: 0.85rem; }
-.battalion-points li { display: flex; gap: 0.5rem; align-items: baseline; }
-.battalion-points .num { font-variant-numeric: tabular-nums; }
+.battalion-tag { margin-right: 0.5rem; padding: 0.05rem 0.45rem; border: 1px solid currentColor; border-radius: 999px; font: 600 0.72rem var(--ui); }
+.battalion-date { margin-left: 0.6rem; font-size: 0.85rem; color: var(--ink-soft); }
+.units th.battalion-col { width: 6.5rem; min-width: 5.5rem; max-width: 6.5rem; white-space: normal; line-height: 1.15; vertical-align: bottom; }
+@media (forced-colors: active) {
+  .battalion-chart { forced-color-adjust: none; }
+  .battalion-chart rect { fill: CanvasText; }
+  .battalion-chart rect.all { fill: Canvas; stroke: GrayText; }
+  .battalion-chart rect.low { fill: Highlight; }
+}
