@@ -1,8 +1,9 @@
 /**
- * The battle map's layers, chosen in the map's own legend (Layers): the recorded battle's heatmap with its options, and
- * the danger zones. The choices are kept between battles. When the legend isn't over the map (Settings took the counts
- * off it), the same controls sit under the units list instead.
+ * The battle map's layers: the recorded battle's heatmap, switched on with the map's tools with its options under the
+ * units list, and the danger zones, chosen in the map's own legend (Layers), or under the units list when Settings took
+ * the legend off the map. Both choices are kept between battles.
  */
+import "./map-layers.css";
 import { useMemo, useState } from "react";
 import type { Battle } from "../../api";
 import { readKeptOne, useKept } from "../../keptChoices";
@@ -34,31 +35,22 @@ export function legendOnMap(): boolean {
   return CORNERS.some((c) => stacks[c].includes("counts"));
 }
 
-/** The Layers section: the heatmap's switch and, while it's on, its options; the danger zones. */
-export function MapLayerControls({ battle, layers, live }: { battle: Battle; layers: MapLayers; live: boolean }) {
-  const { canHeat, heatOn, setHeatOn, heat, heatOptions, setHeatOptions, dangerMode, setDangerMode } = layers;
+/** The heatmap's options, under the units while it is on. */
+export function HeatmapOptions({ battle, layers }: { battle: Battle; layers: MapLayers }) {
+  const { heat, heatOptions, setHeatOptions } = layers;
+  return heat && <HeatmapBar battle={battle} options={heatOptions} onChange={setHeatOptions} heat={heat} />;
+}
+
+/** Which danger zones the map shades: the game's own or every enemy's; in a replay, none or every enemy's. */
+export function DangerZoneControl({ battle, layers, live }: { battle: Battle; layers: MapLayers; live: boolean }) {
   if (!hasMap(battle)) return null;
-  const dangerOptions: readonly (readonly [DangerMode, string, string])[] = live
+  const options: readonly (readonly [DangerMode, string, string])[] = live
     ? [["game", "As in game", "What the game shows: its Danger Area (ZR) and the enemies you marked (A)"], ["always", "Always", "Every enemy's range, whatever the game shows"]]
     : [["game", "Off", "No danger zones in the replay"], ["always", "Every enemy", "Every enemy's range at each step of the replay"]];
   return (
-    <div className="map-layers" role="group" aria-label="Map layers">
-      {canHeat && (
-        <div className="map-layers-row">
-          <button type="button" className={`chip heat-toggle${heatOn ? " active" : ""}`} aria-pressed={heatOn} onClick={() => setHeatOn(!heatOn)} title="Shade the tiles where the battle happened">
-            Heatmap
-          </button>
-        </div>
-      )}
-      {heat && (
-        <div className="heat-row">
-          <HeatmapBar battle={battle} options={heatOptions} onChange={setHeatOptions} heat={heat} />
-        </div>
-      )}
-      <div className="map-layers-row">
-        <span className="map-layers-label">Danger zone</span>
-        <Segmented size="mini" label="Danger zone" value={dangerMode} options={dangerOptions} onChange={setDangerMode} />
-      </div>
+    <div className="map-layers">
+      <span className="map-layers-label">Danger zone</span>
+      <Segmented size="mini" label="Danger zone" value={layers.dangerMode} options={options} onChange={layers.setDangerMode} />
     </div>
   );
 }

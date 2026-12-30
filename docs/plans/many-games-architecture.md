@@ -100,6 +100,33 @@ infrastructure. Two more rules there keep the per-game layer from leaking back o
 The frontend gets the same check as a script beside its other tests: no `"fe3h"` outside `games.ts`, `api.ts` and the
 Three Houses reference pages.
 
+## Step 1 on `release/1.6.0`
+
+The inventory above was measured on `release/2.0.0`, which doesn't have 1.6.0's work yet. On `release/1.6.0`, #537's
+first step (#545) moved battle samples out of the scanner, so `polling.py` is 742 lines and
+`infrastructure/battle_scanning.py` holds the other 369. That changes step 1's shape: three infrastructure modules now
+reach into `gamemem.fe3h`, not one.
+
+| Module | Names it imports from `gamemem.fe3h` | What it does with them | Becomes |
+|---|---|---|---|
+| `polling.py` | `GameMemory`, `GameMemoryError`, `Snapshot`, `ROSTER_SIZE`, `decode_roster`, `decode_dead`, `decode_player_name`, `decode_player_birthday`, `save_fingerprint` | Opens the game, takes a snapshot each tick, checks the roster's length, decodes units, the dead and the player, fingerprints the save | `GameReader.snapshot()`, plus `units()`, `dead()`, `player()` and `save_fingerprint()` on what it returns; the length check moves inside the reader |
+| `battle_scanning.py` | `Snapshot`, `decode_roster`, `decode_player_name`, `EQUIPPED_WEAPON` | Builds a battle sample: who is on the map, whose weapon is equipped | The same snapshot methods; "equipped" becomes a field the reader fills, so the item-slot constant stays in Three Houses' module |
+| `runtime_services.py` | `GameMemory`, `GameMemoryError`, `decode_roster` | Settings' "test the connection": opens the game and counts units | `GameModule.reader(...)` and `len(snapshot.units())`; the error type becomes one game-free `GameReadError` |
+
+So the protocol's first cut is small: one `snapshot()` that raises a game-free error, and five reads on the snapshot.
+Everything else these modules use (`gamemem.units`, `gamemem.battle`, `gamemem.recorder`) is already Three Houses'
+reader code and moves behind the same object.
+
+What this means for the order:
+
+- Step 1 is easier on 1.6.0 than the table above says: `polling.py` is a third smaller, and the battle half already
+  sits in its own module with four game names.
+- #537's later steps (battle filing and the roster's save handling out of `polling.py`) and step 1 touch the same
+  lines. Doing them in either order works, but not at once; if the maintainer keeps #537, finish it first, since each
+  split leaves fewer places for the boundary to cut.
+- `release/2.0.0` should take 1.6.0 in before step 1 starts there, or step 1 would be written against the older,
+  larger file.
+
 ## Steps
 
 Each a small, behaviour-preserving pull request; Three Houses players see no change until a new game ships. Sizes are
@@ -107,7 +134,7 @@ from the inventory above.
 
 | Step | Change | Size |
 |---|---|---|
-| 1 | `GameModule` protocol, with Three Houses' existing code behind it; `polling.py` stops importing `gamemem.fe3h`; the first boundary rule | Medium-large: `polling.py` is the largest backend file |
+| 1 | `GameModule` protocol, with Three Houses' existing code behind it; `polling.py`, `battle_scanning.py` and `runtime_services.py` stop importing `gamemem.fe3h` ([on 1.6.0](#step-1-on-release160)); the first boundary rule | Medium: smaller since #545 |
 | 2 | Capabilities sent with the run; `GAME_FEATURES` reads them; the remaining pages (unit card, battle popups, Archive) check them | Small backend, medium frontend |
 | 3 | `ConsoleMemory` and `EmulatorLocator`; Eden, Ryujinx and Recomp become Switch locators (`gamemem/emulators.py`, `ryujinx.py`, `recomp.py`: under 300 lines together). `ConsoleMemory` takes a socket backend as well as a process scan, since GBA's best ways in are mGBA's scripting and RetroArch's network commands ([GBA](gba.md#how-a-gba-emulator-fits-todays-reader)) | Medium |
 | 4 | Stat keys per game in Roster, Export Team and charts; with them the skill or weapon-rank keys and the rank list (`reference/types.ts` `SKILL_KEYS`, `reference/weaponRanks.ts`), which GBA, DS and the Tellius games all need ([GBA](gba.md#per-game-unit-shape), [DS](ds.md#per-game-unit-shape)) | Medium |

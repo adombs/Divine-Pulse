@@ -1,0 +1,135 @@
+/* ---- Progressive disclosure: page tabs, card tabs, folds, dropdown filters, expandable rows ---- */
+
+/* Sub-pages: an underlined strip under the section header, the active tab marked like the game's menus. */
+.sub-tabs {
+  display: flex; gap: 0.15rem; margin: -0.35rem 0 1rem; border-bottom: 1px solid var(--line);
+  overflow-x: auto; scrollbar-width: none;
+}
+.sub-tabs button {
+  position: relative; flex: none; white-space: nowrap; cursor: pointer;
+  border: 0; background: none; padding: 0.4rem 0.85rem 0.5rem 1.15rem;
+  font: 600 1.05rem var(--display); color: var(--ink-soft);
+}
+.sub-tabs button::before {
+  content: ""; position: absolute; left: 0.35rem; top: 50%; width: 0.4rem; height: 0.4rem;
+  transform: translateY(-50%) rotate(45deg); border: 1px solid currentColor; opacity: 0.45;
+}
+.sub-tabs button:hover { color: var(--ink); }
+.sub-tabs button.on { color: var(--ink); }
+.sub-tabs button.on::before { background: var(--accent); border-color: var(--accent); opacity: 1; }
+.sub-tabs button.on::after { content: ""; position: absolute; left: 0.3rem; right: 0.3rem; bottom: -1px; height: 3px; background: var(--accent); }
+.sub-tabs.small { margin: 0.6rem 0 0.7rem; }
+.sub-tabs.small button { font-size: 0.98rem; padding: 0.3rem 0.6rem 0.4rem 0.95rem; }
+.sub-tabs.small button::before { left: 0.25rem; width: 0.34rem; height: 0.34rem; }
+
+/* One subheading style everywhere inside pages and cards: small caps, quieter than the content. */
+.sub-title {
+  margin: 0.9rem 0 0.35rem; font: 700 0.8rem var(--ui); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft);
+}
+.sub-title:first-child { margin-top: 0.2rem; }
+.card-link { margin: 0.9rem 0 0; font-size: 0.98rem; }
+
+/* Dropdown filters */
+.dropdown { position: relative; }
+.dropdown-btn { display: inline-flex; align-items: center; gap: 0.4rem; }
+.dropdown-btn.active { border-color: var(--accent); color: var(--accent); }
+.dropdown-badge {
+  display: inline-grid; place-items: center; min-width: 1.15rem; height: 1.15rem; padding: 0 0.25rem; border-radius: 99px;
+  font: 700 0.72rem var(--ui); background: var(--accent); color: #fff;
+}
+.caret { font-size: 0.7rem; opacity: 0.7; }
+.dropdown-panel {
+  position: absolute; z-index: 20; top: calc(100% + 4px); left: 0; min-width: 250px; display: grid; gap: 0.6rem;
+  padding: 0.75rem 0.85rem; background: var(--paper); border: 1px solid var(--row-border); box-shadow: 0 10px 28px rgb(0 0 0 / 0.25);
+}
+.field { display: grid; gap: 0.2rem; }
+.field > span:first-child { font: 600 0.92rem var(--display); color: var(--ink-soft); }
+.field select { width: 100%; }
+.filter-chip {
+  display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.12rem 0.2rem 0.12rem 0.6rem;
+  font: 600 0.9rem var(--display); color: var(--accent); border: 1px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+}
+.filter-chip button { border: 0; background: none; color: inherit; cursor: pointer; font-size: 1rem; line-height: 1; padding: 0 0.25rem; }
+.filter-chip button:hover { color: var(--ink); }
+.filter-label { display: inline-flex; align-items: center; gap: 0.35rem; }
+.filter-label > .icon, .filter-label .skill-icon { flex-shrink: 0; }
+.class-growth-filter summary { cursor: pointer; padding: 0.3rem 0.5rem; border: 1px solid var(--line); background: var(--row); }
+.class-growth-choices { max-height: 18rem; overflow-y: auto; margin-top: 0.4rem; }
+.class-growth-choices .checklist-items label { white-space: normal; }
+.checklist.weapon-rank-filter { min-width: 24rem; }
+.weapon-rank-filter .step-slider { display: flex; }
+.weapon-rank-filter .step-slider .notched { width: 100%; flex: 1; }
+.weapon-rank-filter .checklist-clear:disabled { opacity: 0.55; cursor: default; }
+.rank-threshold { display: block; color: var(--accent); font-weight: 600; }
+.toolbar-end { margin-left: auto; }
+.seg-count { margin-left: 0.35rem; font: 700 0.72rem var(--ui); opacity: 0.75; }
+
+/* Expandable rows */
+.ref-table tr.expandable { cursor: pointer; }
+.ref-table td.chevron { width: 1.6rem; text-align: center; color: var(--ink-soft); font-size: 0.8rem; padding-right: 0.4rem; }
+.ref-table tr.expandable.open td { border-bottom-color: transparent; background: var(--row-hover); }
+.ref-table tr.expand-row td {
+  text-align: left; white-space: normal; padding: 0.45rem 0.8rem 0.65rem 2.6rem; background: var(--row-hover);
+  border-top: 0; font: 1rem var(--text);
+}
+.expand-label { font: 700 0.78rem var(--ui); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); margin-right: 0.6rem; }
+.timeline { list-style: none; display: flex; flex-wrap: wrap; gap: 0.3rem 1.2rem; margin: 0 0 0.4rem; padding: 0; }
+
+/* A small "how does this work" note that stays folded until asked for. */
+.hint-fold { font-size: 0.92rem; color: var(--ink-soft); }
+.hint-fold > summary { cursor: pointer; width: fit-content; list-style: none; text-decoration: underline dotted; text-underline-offset: 3px; }
+.hint-fold > summary::-webkit-details-marker { display: none; }
+.hint-fold > summary:hover { color: var(--ink); }
+.hint-fold p { margin: 0.3rem 0 0; }
+
+/* Hover explanations */
+.tip-anchor { cursor: help; }
+th.sortable .tip-anchor { cursor: pointer; text-decoration: underline dotted color-mix(in srgb, currentColor 45%, transparent); text-underline-offset: 3px; }
+.stat-label .tip-anchor { text-decoration: underline dotted color-mix(in srgb, currentColor 40%, transparent); text-underline-offset: 3px; }
+.tip {
+  position: fixed; z-index: 100; transform: translate(-50%, -100%); max-width: 300px; pointer-events: none;
+  display: grid; gap: 0.2rem; padding: 0.5rem 0.7rem; text-align: left;
+  font: 400 0.92rem/1.35 var(--text); color: #f4f0fa; background: rgb(28 22 40 / 0.96);
+  border: 1px solid rgb(201 184 255 / 0.35); box-shadow: 0 8px 24px rgb(0 0 0 / 0.35);
+}
+.tip.below { transform: translate(-50%, 0); }
+.tip b { font: 700 0.98rem var(--display); color: #fff; }
+.tip .tip-extra { color: #cfc4e6; font-size: 0.86rem; }
+
+/* Multi-select filter lists */
+.checklist { border: 0; margin: 0; padding: 0; min-width: 0; }
+.checklist legend { display: flex; align-items: center; gap: 0.5rem; width: 100%; padding: 0 0 0.25rem; font: 600 0.92rem var(--display); color: var(--ink-soft); }
+.checklist-clear { margin-left: auto; border: 0; background: none; color: var(--accent); cursor: pointer; font: 600 0.82rem var(--ui); padding: 0; }
+.checklist-items { display: grid; gap: 2px 0.6rem; }
+.checklist-items label { display: flex; align-items: center; gap: 0.4rem; padding: 0.15rem 0.3rem; cursor: pointer; font: 500 0.95rem var(--display); white-space: nowrap; }
+.checklist-items label:hover { background: var(--row-hover); }
+.checklist-items label.on { color: var(--accent); font-weight: 600; }
+.checklist-items input { accent-color: var(--accent); margin: 0; }
+.dropdown-panel { min-width: 300px; max-height: 70vh; overflow: auto; }
+.who-filters { margin: 0.2rem 0 0.4rem; }
+.ref-table tr.match td { background: color-mix(in srgb, var(--accent) 10%, var(--row)); }
+
+/* Back */
+.page-back { white-space: nowrap; }
+
+/* Search box with a clear button */
+.search-box { position: relative; display: inline-flex; align-items: center; }
+.search-box .search { padding-right: 1.8rem; }
+.search-box input[type="search"]::-webkit-search-cancel-button { display: none; }
+.search-clear {
+  position: absolute; right: 0.3rem; border: 0; background: none; cursor: pointer; color: var(--ink-soft);
+  font-size: 1.15rem; line-height: 1; padding: 0 0.25rem;
+}
+.search-clear:hover { color: var(--ink); }
+.link-btn { border: 0; background: none; padding: 0; cursor: pointer; font: inherit; }
+.no-matches { margin: 0.6rem 0; }
+
+/* Form validation */
+input.invalid, select.invalid { border-color: var(--red); box-shadow: 0 0 0 1px var(--red); }
+.field-hint { font: 500 0.88rem var(--text); }
+.field-hint.error { color: var(--red); }
+.field-row > .field-hint { grid-column: 2; }
+@media (max-width: 760px) { .field-row > .field-hint { grid-column: 1; } }
+
+code.path { word-break: break-all; font-size: 0.9rem; }

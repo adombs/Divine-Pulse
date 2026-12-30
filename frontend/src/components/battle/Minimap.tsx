@@ -30,7 +30,7 @@ import { Action, allActions, Board, boardNow, EMPTY_MINIMAP_INDEX, describe, des
 import { ActionBadge, MapLook, miniBadge, miniImage, objectIcon, SpriteIndex, spriteLayers, TileMarkGlyph, UnitSprite, useSprites, WEAPON_LABEL, WeaponGlyph } from "./mapIcons";
 import { ICON, LOW_HP } from "./model";
 import { TEAM_LABEL } from "./marks";
-import { Icon } from "../Icon";
+import { Icon, IconButton } from "../Icon";
 import { ALL_ANNOTATIONS, type Annotation, CORNERS, cornerStacks, loadBattleOverlaySettings, overlaySizeStyle } from "../../exporting/videoLog";
 import { NotchedRange } from "../Slider";
 import { BattleNavContext, useBattleNav } from "./parts";
@@ -40,7 +40,7 @@ import { CondensedLog } from "./CondensedLog";
 import { RewindIndicator } from "./RewindIndicator";
 import { heatCount } from "./HeatmapBar";
 import { dangerCells, dangerLayer, type DangerLayer } from "./dangerZone";
-import { MapLayerControls, type MapLayers } from "./MapLayers";
+import { DangerZoneControl, type MapLayers } from "./MapLayers";
 import { type Heat, heatLevel, type HeatMetric } from "./heatmap";
 import { clampShare, shareTone } from "../../share";
 
@@ -514,7 +514,7 @@ const HEAD = 0.24;
 const HEAD_W = 0.14;
 
 /**
- * A soft line between two tile centres in its group's tone (`--tone`, styles.css .map-tone), faint where it sets out
+ * A soft line between two tile centres in its group's tone (`--tone`, styles/map.css .map-tone), faint where it sets out
  * and full at its rounded arrowhead, over a light shadow so it reads on any ground. It stops short of what's at either
  * end (`gap`, tiles: about a token's radius, or the badge it starts from) so its head stays visible. In tiles, so it
  * scales with the units at every zoom.
@@ -825,7 +825,7 @@ function MapLegend({ replay, board, layers }: { replay?: boolean; board?: Board;
   const walls = board?.pieces.some((p) => p.object);
   return (
     <div className="map-legends">
-      {/* The map's layers first, so their switches show without scrolling the legend. */}
+      {/* The map's layers first, so the choice shows without scrolling the legend. */}
       {layers && (
         <>
           <p className="sub-title">Layers</p>
@@ -955,6 +955,7 @@ export function OverviewMap({ battle, replay, layers }: { battle: Battle; replay
       {hasMap(battle) && (
         <div className="map-pane-head">
           <CameraTools camera={camera} />
+          {layers.canHeat && <IconButton icon={CONCEPT_ICON.heatmap} label="Heatmap: shade the tiles where the battle happened" pressed={layers.heatOn} primary={layers.heatOn} onClick={() => layers.setHeatOn(!layers.heatOn)} className="heat-toggle" />}
         </div>
       )}
       <div className="map-frame fill">
@@ -987,7 +988,7 @@ export function OverviewMap({ battle, replay, layers }: { battle: Battle; replay
             {stacks[corner].map((item) => item === "condensed" ?
               <CondensedLog key={item} entries={replay.condensed} fade={replay.condensedFade} lines={layout.condensedLines} size={layout.condensedSize} /> :
               item === "counter" ? <ReplayBanner key={item} replay={replay} size={layout.counterSize} showTurn={layout.counterTurn} showPhase={layout.counterPhase} showStep={layout.counterStep} className="in-corner" /> :
-              <div key={item} className="map-overlay-key" style={overlaySizeStyle(layout.countsSize)}><MapKey board={board} replay={replay.steps.length > 0} place="overview" includeZero={layout.countsZero} layers={<MapLayerControls battle={battle} layers={layers} live={live} />} /></div>)}
+              <div key={item} className="map-overlay-key" style={overlaySizeStyle(layout.countsSize)}><MapKey board={board} replay={replay.steps.length > 0} place="overview" includeZero={layout.countsZero} layers={<DangerZoneControl battle={battle} layers={layers} live={live} />} /></div>)}
           </div>
         ))}
       </div>

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { armory, belowRank, entryTotal } from "../src/armory.ts";
+import { armory, belowRank, carrierCount, entryTotal } from "../src/armory.ts";
 import { carriersByName, carriersText, carrierUses, leadersByBattalion } from "../src/archiveRun.ts";
 
 const item = (name, kind, uses, full, weapon = null, extra = {}) => ({ id: 1, name, kind, uses, full, weapon, ...extra });
@@ -24,12 +24,12 @@ test("everything the living army carries, grouped by kind, with who carries it",
   // Glenn fell: his sword isn't counted. Fewest uses first.
   assert.deepEqual(swords[0].carriers.map((c) => c.unit.key), ["felix", "ashe"]);
   assert.equal(swords[0].carriers[0].equipped, true);
-  assert.equal(entryTotal(swords[0]), "×2 · 61 of 80 uses");
+  assert.equal(entryTotal(swords[0]), "61 / 80");
   assert.equal(swords[1].rank, "C");
   // Spells are learned, not carried.
   assert.ok(!sections.some((s) => s.entries.some((e) => e.name === "Fire")));
   const items = sections.find((s) => s.group === "item").entries;
-  assert.equal(entryTotal(items[0]), "3 uses");
+  assert.equal(entryTotal(items[0]), "3");
   const equipment = sections.find((s) => s.group === "equipment").entries;
   assert.equal(entryTotal(equipment[0]), "");
 });
@@ -44,8 +44,17 @@ test("low uses and ranks too low to wield", () => {
 
   const low = armory(units, rankOf, 5, "low");
   assert.deepEqual(low.flatMap((s) => s.entries.map((e) => `${e.name}:${e.carriers.map((c) => c.unit.key)}`)), ["Killing Edge:felix", "Steel Lance:dedue"]);
+  assert.equal(carrierCount(low), 2);
   const below = armory(units, rankOf, 5, "below-rank");
   assert.deepEqual(below.flatMap((s) => s.entries.map((e) => `${e.name}:${e.carriers.map((c) => c.unit.key)}`)), ["Killing Edge:ashe"]);
+});
+
+test("an item is low on its last use, once its full uses are known (the game keeps none with it)", () => {
+  const bag = [unit("a", [item("Vulnerary", "item", 1, null)]), unit("b", [item("Vulnerary", "item", 2, null)])];
+  assert.deepEqual(armory(bag, rankOf, 5, "low"), []);
+  const low = armory(bag, rankOf, 5, "low", () => 3);
+  assert.deepEqual(low[0].entries[0].carriers.map((c) => [c.unit.key, c.uses, c.full]), [["a", 1, 3]]);
+  assert.equal(entryTotal(armory(bag, rankOf, 5, "all", () => 3)[0].entries[0]), "3 / 6");
 });
 
 test("unknown ranks are never too low", () => {

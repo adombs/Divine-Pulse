@@ -1,6 +1,15 @@
-/* Personal bests across runs (PersonalBests.tsx). */
-.personal-bests-note { margin: 0 0 0.4rem; }
-.personal-best-link { color: var(--link-ink); text-decoration: underline; font-variant-numeric: tabular-nums; }
-.personal-bests-more { margin-top: 0.4rem; }
-.personal-bests-target { display: flex; align-items: baseline; gap: 0.35rem; margin: 0 0 0.5rem; }
-.personal-best-record { display: inline-flex; align-items: center; gap: 0.2rem; margin-left: 0.4rem; color: var(--green); font-size: 0.85em; font-weight: 600; }
+/* History's Personal Bests tab (PersonalBests.tsx). */
+.personal-best-link { font-variant-numeric: tabular-nums lining-nums; }
+.personal-bests-target {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.7rem; margin: 0 0 0.6rem; padding: 0.55rem 0.8rem;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 9%, var(--row)), var(--row) 60%); border: 1px solid var(--row-border); border-radius: 6px;
+}
+.personal-bests-target > .icon { align-self: center; color: var(--accent); }
+.personal-bests-target > b { font: 700 1.05rem var(--display); }
+.personal-bests-table td.left, .personal-bests-table th.left { padding-left: 0.7rem; }
+.personal-bests-table td.num, .personal-bests-table th:last-child { padding-right: 0.9rem; }
+.personal-bests-table tbody tr { cursor: default; }
+.personal-best-name { font: 700 1.05rem var(--display); }
+.personal-best { display: grid; line-height: 1.25; justify-items: start; }
+.personal-best-note { font-size: 0.85rem; color: var(--ink-soft); }
+.personal-best-record { margin-left: 0.6rem; padding: 0.05rem 0.45rem; border: 1px solid currentColor; border-radius: 999px; color: var(--green); font: 600 0.72rem var(--ui); vertical-align: 0.1em; }

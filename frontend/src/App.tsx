@@ -4,6 +4,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import { api, AutoStatus, Battle, type GameAssetsJob } from "./api";
 import { useEvents } from "./useEvents";
 import { useBootstrap } from "./useBootstrap";
+import { toHash } from "./routes";
 import { LAST_PLACE_KEY, placeToKeep, readLastPlace, resumeRoute } from "./resume";
 import { keepChoice, storedRaw } from "./keptChoices";
 import { useBattleSync } from "./useBattleSync";
@@ -43,7 +44,7 @@ const HistoryPage = lazy(() => import("./components/HistoryPage").then((module) 
 const ArchivePage = lazy(() => import("./components/reference/ArchivePage").then((module) => ({ default: module.ArchivePage })));
 const SupportsPage = lazy(() => import("./components/reference/SupportsPage").then((module) => ({ default: module.SupportsPage })));
 
-/** How long a unit's row on the Roster flashes after the tracker changes it (tr.flash in styles.css). */
+/** How long a unit's row on the Roster flashes after the tracker changes it (tr.flash in styles/roster.css). */
 const FLASH_MS = 1600;
 
 /** Units whose loss ends the battle in defeat (as CRITICAL in backend/app/domain/battle.py). */
@@ -130,7 +131,8 @@ export default function App() {
   }, [assetsAvailable, goNav]);
   const routeId = nav.route.id;
   const page = nav.route.page;
-  const setPage = (p: Page) => nav.go({ page: p });
+  // Settings names its section in the address, so its button does nothing while it is open.
+  const setPage = (p: Page) => { if (p !== "settings" || page !== "settings") nav.go({ page: p }); };
   const bootstrap = useBootstrap();
   const { runs, activeRunId, loaded, units, auto } = bootstrap;
   const { loadRuns, loadUnits, loadAuto, retryStartup } = bootstrap;
@@ -315,14 +317,15 @@ export default function App() {
   }, []);
 
   // On start: Where I left off. Once startup has read the runs, load the run kept with the last address and reopen it,
-  // unless the app was opened at an address of its own (a battle link). Until that is settled nothing is kept, so the
+  // unless the app was opened at an address of its own (a link to another battle than the one last open). Until that is settled nothing is kept, so the
   // Home the app opens on can't replace the place to go back to.
   const resumed = useRef(false);
   useEffect(() => {
     if (resumed.current || bootstrap.startup.loading || bootstrap.startup.error) return;
     resumed.current = true;
-    if (appearance.appearance.onStart !== "resume" || (nav.route.page === "battle" && nav.route.id)) return;
-    const route = resumeRoute(readLastPlace(storedRaw(LAST_PLACE_KEY)), runs.map((r) => r.id), activeRunId);
+    const place = readLastPlace(storedRaw(LAST_PLACE_KEY));
+    if (appearance.appearance.onStart !== "resume" || (nav.route.page === "battle" && nav.route.id && toHash(nav.route) !== place?.hash)) return;
+    const route = resumeRoute(place, runs.map((r) => r.id), activeRunId);
     if (!route || !activeRunId) return;
     void switchRun(activeRunId).then(
       () => nav.go(route, { replace: true }),
@@ -365,6 +368,12 @@ export default function App() {
     await bootstrap.switchRun(id);
     battleSync.setRun(id);
     await loadBattle();
+  };
+  // Undo of deleting the run in use puts it back in use, unless another run was loaded since: that one stays.
+  const inUse = useRef<string | null>(null);
+  inUse.current = loaded ? activeRunId : null;
+  const reuseRun = (id: string, deleted: string) => {
+    if (!inUse.current || inUse.current === deleted) void switchRun(id);
   };
 
   const openRecording = useCallback((selected: Battle, at?: string) => {
@@ -495,7 +504,7 @@ export default function App() {
         )}
           <Suspense fallback={null}>
             {(page === "home" || (!loaded && page === "battle" && !!nav.route.id)) && (
-              <Home runs={runs} activeRunId={activeRunId} loaded={loaded} battleVersion={battleVersion} toasts={toasts} onSwitchRun={switchRun} onRunsChanged={loadRuns} />
+              <Home runs={runs} ready={bootstrap.runsRead} activeRunId={activeRunId} loaded={loaded} battleVersion={battleVersion} toasts={toasts} onSwitchRun={switchRun} onRunsChanged={loadRuns} />
             )}
             {loaded && page === "roster" && (
               <Dashboard
@@ -543,7 +552,7 @@ export default function App() {
             )}
             {page === "archive" && <ArchivePage units={units} part2={part2} runId={loaded ? activeRunId : null} battleVersion={battleVersion} />}
             {page === "supports" && <SupportsPage units={units} part2={part2} />}
-            {loaded && page === "runs" && <Runs runs={runs} activeRunId={activeRunId} onActivate={switchRun} toasts={toasts} battleVersion={battleVersion} />}
+            {loaded && page === "runs" && <Runs runs={runs} activeRunId={activeRunId} onActivate={switchRun} onReuse={reuseRun} toasts={toasts} battleVersion={battleVersion} />}
             {page === "settings" && (
               <SettingsPage
                 appearance={appearance}

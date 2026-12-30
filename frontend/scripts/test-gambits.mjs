@@ -43,3 +43,8 @@ test("the list is worked out once per import", () => {
   const list = [battalion("Alpha", stride)];
   assert.equal(gambitsOf(list), gambitsOf(list));
 });
+
+test("the game's unused battalions are left out", () => {
+  const list = [battalion("Spare", stride, { description: "-", endurance: 0 }), battalion("Character exclusive spare 6", stride, { description: "Character exclusive spare 6" }), battalion("Alpha", stride)];
+  assert.deepEqual(gambitsFrom(list).map((e) => e.battalions.map((b) => b.name)), [["Alpha"]]);
+});
