@@ -16,6 +16,7 @@
 - Home shows **Since you last played** as one line under the menu: the battles, falls and level-ups of your last session. It opens a window with the battles, who levelled up, joined, changed class or mastered one, and a way into History. It can be hidden until your next session.
 - The Runs page is quieter and tighter: a rule says Kept or Broken at the end of its row, with the battles that broke it behind it, and tags sit among a run's facts. Compare runs is one table that opens with two runs, where you add or remove runs.
 - Importing game files from NSP files starts filled in from the emulator you already use: prod.keys from Eden's or Ryujinx's folder, and Three Houses' base game, update and DLC from the game folders it lists, with a note saying where they came from. Only the file paths are read; check them, or clear them and choose your own.
+- Importing from NSP files finds the game in Eden's game folders whose path has a character such as & , or ' in it.
 - Settings → Game files says what your import holds: characters and classes, items and battalions, portraits, icons, map art, gifts and meals, music, its Thunder versions and text languages, each with a tick and a count. An import from an older version names what Reprocess would add ("Reprocess adds: Map art, Thunder music") instead of only asking to reprocess.
 - Apply to all units in Settings → eBST shows Undo, which gives every unit back its own eBST setup and the playthrough its previous default.
 - A recorded battle opens on the tab you last chose there: Overview, Units or More Stats.
