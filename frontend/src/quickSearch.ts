@@ -4,7 +4,7 @@ import { isStoryClass } from "./reference/links.ts";
 import { gambitsOf } from "./reference/gambits.ts";
 import type { ReferenceData } from "./reference/types";
 import { toHash, type Route } from "./routes.ts";
-import { ROSTER_WINDOWS } from "./rosterWindows.ts";
+import { rosterWindows } from "./rosterWindows.ts";
 import { settingsSections } from "./settingsSections.ts";
 
 export interface SearchEntry {
@@ -52,7 +52,7 @@ export function searchEntries({ pages, units, data, storyClasses, battles = [], 
   const entries: SearchEntry[] = [
     ...pages.map((p) => ({ kind: "Page", name: p.label, route: { page: p.id } })),
     ...units.map((u) => ({ kind: "Roster", name: u.name, also: u.full_name ?? undefined, route: { page: "roster" as const, id: u.key } })),
-    ...(units.length ? ROSTER_WINDOWS.map((w) => ({ kind: "Roster window", name: w.label, route: { page: "roster" as const, tab: w.id } })) : []),
+    ...(units.length ? rosterWindows().map((w) => ({ kind: "Roster window", name: w.label, route: { page: "roster" as const, tab: w.id } })) : []),
     // Found by the settings they hold too: "text size" finds Appearance.
     ...(open.has("settings") ? settingsSections().map((s) => ({ kind: "Settings", name: s.label, words: `${s.blurb} ${s.holds}`, detail: s.blurb, route: { page: "settings" as const, tab: s.id } })) : []),
     ...(open.has("runs") ? runs.map((r) => ({ kind: "Run", name: r.name, route: { page: "runs" as const, id: r.id } })) : []),

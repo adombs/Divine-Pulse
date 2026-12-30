@@ -74,11 +74,11 @@ export function BookmarksSection({ battles }: { battles: readonly Battle[] }) {
                     <span className="moment-text muted">This moment is no longer in the battle's log.</span>
                   </span>
                 )}
-                {isCompanion() ? bookmark.label && <span className="muted">{bookmark.label}</span> : <>
+                {isCompanion() ? bookmark.label && <span className="bookmark-label-text">{bookmark.label}</span> : <>
                   <input key={bookmark.label} type="text" className="bookmark-label" maxLength={LABEL_MAX} defaultValue={bookmark.label}
-                  placeholder="Add a label" aria-label={`Label for this bookmark in ${battleName(battle).title}`}
-                  onBlur={(e) => { if (e.target.value.trim() !== bookmark.label) save(battle, relabel(battle.bookmarks ?? [], bookmark.key, e.target.value)); }}
-                  onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} />
+                    placeholder="Add a label" aria-label={`Label for this bookmark in ${battleName(battle).title}`}
+                    onBlur={(e) => { if (e.target.value.trim() !== bookmark.label) save(battle, relabel(battle.bookmarks ?? [], bookmark.key, e.target.value)); }}
+                    onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} />
                   <button type="button" className="icon-btn" title="Remove the bookmark" aria-label="Remove the bookmark" onClick={() => remove(battle, bookmark)}>
                     <Icon name={CONCEPT_ICON.delete} />
                   </button>

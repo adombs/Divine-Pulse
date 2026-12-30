@@ -6,6 +6,7 @@ import { useState, useSyncExternalStore, type FormEvent, type ReactNode } from "
 import { api } from "../api";
 import { companionToken, isCompanion, onCompanionTokenChange, setCompanionToken } from "../companion";
 import "./companion.css";
+import "./phone-windows.css";
 
 /** The app on the PC; on a phone, the app once paired and the pairing page until then. */
 export function CompanionGate({ children }: { children: ReactNode }) {

@@ -1,6 +1,6 @@
 import { CONCEPT_ICON } from "../icons/concepts";
 import { useNav } from "../nav";
-import type { RosterWindow } from "../rosterWindows";
+import { rosterWindows, type RosterWindow } from "../rosterWindows";
 import { openRosterWindow } from "../useRosterWindow";
 import { Dropdown } from "./common";
 import { Icon, type IconName } from "./Icon";
@@ -15,11 +15,12 @@ export const FOLDED_WINDOWS: readonly { id: RosterWindow; label: string; icon: I
 /** More: the Roster windows without a header button of their own (styles/roster-layout.css hides those). */
 export function RosterMore() {
   const nav = useNav();
+  const here = new Set(rosterWindows().map((w) => w.id));
   return (
     <Dropdown label="More" small className="roster-more">
       {(close) => (
         <div className="roster-more-items" role="group" aria-label="More windows">
-          {FOLDED_WINDOWS.map((w) => (
+          {FOLDED_WINDOWS.filter((w) => here.has(w.id)).map((w) => (
             <button
               key={w.id}
               type="button"

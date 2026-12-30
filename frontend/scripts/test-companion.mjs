@@ -35,10 +35,10 @@ test("Home on a phone shows the run open on the PC, and nothing to load or start
     const { NavProvider } = await server.ssrLoadModule("/src/nav.tsx");
     const { Home } = await server.ssrLoadModule("/src/components/Home.tsx");
     const nav = { route: { page: "home" }, go() {}, back() {}, canBack: false };
-    const render = (hostname, activeRunId, list = runs) => {
+    const render = (hostname, activeRunId, list = runs, ready = true) => {
       globalThis.location = { hostname };
       try {
-        return renderToStaticMarkup(h(NavProvider, { nav }, h(Home, { ready: true, runs: list, activeRunId, loaded: true, battleVersion: 0, toasts: { push() {} }, onSwitchRun: async () => {}, onRunsChanged() {} })));
+        return renderToStaticMarkup(h(NavProvider, { nav }, h(Home, { runs: list, ready, activeRunId, loaded: true, battleVersion: 0, toasts: { push() {} }, onSwitchRun: async () => {}, onRunsChanged() {} })));
       } finally { delete globalThis.location; }
     };
     const phone = render("192.168.1.50", "active");
@@ -57,6 +57,8 @@ test("Home on a phone shows the run open on the PC, and nothing to load or start
     const none = render("192.168.1.50", null, []);
     assert.match(none, /Load a run on the PC/);
     assert.doesNotMatch(none, /new-run-name|START A NEW RUN/);
+    // Not said before the runs have been read.
+    assert.doesNotMatch(render("192.168.1.50", null, [], false), /Load a run on the PC/);
     const pc = render("127.0.0.1", "active");
     assert.match(pc, /Run new/);
     assert.match(pc, /LOAD A RUN/);

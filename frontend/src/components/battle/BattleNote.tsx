@@ -43,9 +43,8 @@ export function BattleNote({ battle }: { battle: Battle }) {
     ).finally(() => setBusy(false));
   };
 
-  // A paired phone reads the note; only the PC writes it.
-  if (isCompanion()) return note ? <p className="battle-note read"><Icon name={CONCEPT_ICON.notes} /><span className="battle-note-text">{note}</span></p> : null;
-
+  // A phone shows the whole note where it stands: it is written on the PC.
+  if (isCompanion()) return note ? <span className="battle-note read"><Icon name={CONCEPT_ICON.notes} /><span className="battle-note-text">{note}</span></span> : null;
   return (
     <>
       <button type="button" className={`battle-note${note ? "" : " empty"}`} onClick={() => setDraft(note ?? "")} title={note ?? undefined} aria-label={note ? `Edit the note: ${note}` : "Add a note"}>

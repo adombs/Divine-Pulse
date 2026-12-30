@@ -6,8 +6,8 @@
 import { CONCEPT_ICON } from "../../icons/concepts";
 import { useContext, useEffect, useMemo, useState } from "react";
 import type { Battle, RunRoute, Unit } from "../../api";
-import { useRunBattles } from "../../runBattles";
 import { isCompanion } from "../../companion";
+import { useRunBattles } from "../../runBattles";
 import { ErrorBoundary } from "../ErrorBoundary";
 import { PageHeader, StatusChip, Tab } from "../layout";
 import { useNav } from "../../nav";

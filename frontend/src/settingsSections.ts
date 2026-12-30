@@ -5,7 +5,7 @@ export type SettingsTab = "game-files" | "general" | "saves" | "ebst" | "spoiler
 
 /** `holds`: the names of the settings inside, and other words for them, which quick search finds the section by. */
 export const SETTINGS_SECTIONS: readonly { id: SettingsTab; label: string; blurb: string; holds: string }[] = [
-  { id: "general", label: "General", blurb: "Game connection and window", holds: "read the game from eden ryujinx ryubing astris recomp launch with game maximum raw recordings repeated battles duplicates check for updates full screen fullscreen windowed" },
+  { id: "general", label: "General", blurb: "Game connection and window", holds: "read the game from eden ryujinx ryubing astris recomp launch with game maximum raw recordings repeated battles duplicates phone companion tablet pair wi-fi check for updates full screen fullscreen windowed" },
   { id: "saves", label: "Game Saves", blurb: "Snapshots of your saves, to restore", holds: "save folder back up saves backup automatic snapshots" },
   { id: "game-files", label: "Game files", blurb: "Import from your own game", holds: "nsp dump folder prod keys reprocess dlc languages" },
   { id: "storage", label: "Storage", blurb: "Disk space and backups", holds: "back up everything restore from a backup file size deleted runs" },
