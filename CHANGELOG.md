@@ -39,6 +39,7 @@
 - History has **Achievements**: goals a run reaches on its own as you play (a chapter with no one falling, one without Divine Pulse, a unit with five defeats in a battle, five battles in a row without a fall, a hundred foes, a full army, a first mastery, levels 20 and 30, and more), each with the battle that earned it, which opens it, and how far the open ones have got.
 - History's Battalions tab lists each battalion the run used, who led it, its level (and when it's at or near the top), the endurance it has left, and a small chart of its endurance battle by battle. Battalions low on endurance come first. A bar opens that battle.
 - A unit's Battalion panel on the Roster has Over the run, which opens History's Battalions tab.
+- History's Battalions tab shows each battalion's endurance as it is now, so one replenished since its last battle is no longer marked Low.
 - Settings opens on the section you last viewed. A link to a section, such as one from a game-file alert, still opens that section.
 - Settings → Appearance → On start can be Where I left off: a restart or reload loads the run you had open and reopens its page, with the unit, tab or Roster window. If that run is gone or another run became active, Home opens as before, which stays the default.
 - The Roster's Fallen group has See how they fell: every unit the run lost, in the order they fell, with the battle, turn and who struck the blow, their class and level then, and the battles they fought before. Replay opens the battle at the fall.
