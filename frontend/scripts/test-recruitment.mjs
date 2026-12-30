@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { deadlineNote, joinedLine, recruitment, statusLabel } from "../src/recruitment.ts";
+import { openFirst, recruitment, statusLabel } from "../src/recruitment.ts";
 
 const unit = (key) => ({ key, name: key[0].toUpperCase() + key.slice(1) });
 const bu = (key, extra = {}) => ({ key, name: key, level: 5, class_name: "Fighter", ...extra });
@@ -26,10 +26,8 @@ test("who joined, in the order they first fought for the army", () => {
   const r = recruitment([unit("lorenz"), unit("ashe"), unit("petra"), unit("edelgard")], battles, [], "black-eagles", charKey, name);
   assert.deepEqual(r.joined.map((e) => e.unit.key), ["edelgard", "petra", "ashe", "lorenz"]);
   assert.equal(r.joined[2].where, "Battle b2");
-  assert.equal(joinedLine(r.joined[2]), "First fought in Battle b2");
   // A guest or a battle still on doesn't count as joining.
   assert.equal(r.joined[3].battle, null);
-  assert.equal(joinedLine(r.joined[3]), "Not in a recorded battle yet");
   assert.deepEqual(r.houses, []);
 });
 
@@ -47,7 +45,7 @@ test("who is left, by house: a house's run marks what depends on the route", () 
   assert.equal(status.seteth, "depends"); // never on Crimson Flower
   assert.equal(status.dimitri, "lost");
   assert.equal(status.ashe, "recruitable");
-  assert.equal(statusLabel("depends"), "Depends on route");
+  assert.equal(statusLabel({ status: "depends", deadline: false }), "Depends on route");
 });
 
 test("a Part II route settles it", () => {
@@ -79,13 +77,15 @@ test("past Part I, a student of another house who never joined is too late; rout
 
   const before = status(partOne, "golden-deer");
   assert.equal(before.s.ashe, "recruitable");
-  assert.equal(before.r.chapter, 11);
-  assert.equal(before.r.partOneLeft, 1);
-  assert.match(deadlineNote(before.r), /until the end of Part I \(Chapter 12\); the run's furthest battle is in Chapter 11\.$/);
+  // The deadline is said only for the students it holds for.
+  const labels = (r) => Object.fromEntries(r.houses.flatMap((h) => h.people.map((p) => [p.key, statusLabel(p)])));
+  assert.equal(labels(before.r).ashe, "Until Chapter 12");
+  assert.equal(labels(before.r).seteth, "Recruitable");
+  assert.equal(labels(before.r).lorenz, "Your house");
+  // Those who can still join come first in their house.
+  assert.deepEqual(openFirst(before.r.houses.find((h) => h.house === "Blue Lions").people).map((p) => p.key), ["ashe", "ingrid", "dimitri"]);
 
   const after = status(partTwo, "vw");
-  assert.equal(after.r.chapter, 13);
-  assert.equal(after.r.partOneLeft, null);
   assert.equal(after.s.ashe, "too-late");
   assert.equal(after.s.petra, "too-late");
   assert.equal(after.s.ingrid, "too-late");
@@ -94,15 +94,25 @@ test("past Part I, a student of another house who never joined is too late; rout
   assert.equal(after.s.seteth, "recruitable"); // the church keeps its route status
   assert.equal(after.s.manuela, "recruitable");
   assert.equal(after.s.yuri, "recruitable"); // the Ashen Wolves too
-  assert.equal(statusLabel("too-late"), "Too late");
-  assert.match(deadlineNote(after.r), /^Part I is over/);
+  assert.equal(labels(after.r).ashe, "Too late");
+  assert.equal(labels(after.r).seteth, "Recruitable");
 
-  // The prologue is named as such.
-  assert.match(deadlineNote(status([battle("p0", 1, [bu("claude")], { chapter: 0 })], "golden-deer").r), /furthest battle is the prologue\.$/);
+  // Chapter 12 itself ends Part I: once it is fought, "Until Chapter 12" would be wrong.
+  const ended = status([...partOne, battle("b2", 2, [bu("claude")], { chapter: 12 })], "golden-deer");
+  assert.equal(labels(ended.r).ashe, "Too late");
 
   // Without chapters (a paralogue only, or none read), nothing is too late.
   const unknown = status([battle("p", 1, [bu("claude")])], "vw");
-  assert.equal(unknown.r.chapter, null);
   assert.equal(unknown.s.ashe, "recruitable");
-  assert.equal(deadlineNote(unknown.r), "Students of other houses can be recruited until the end of Part I (Chapter 12).");
+});
+
+test("Hilda never joins on Crimson Flower, Dedue only on Azure Moon, and Jeralt isn't a recruit", () => {
+  const people = [ch("hilda", "Golden Deer"), ch("dedue", "Blue Lions"), ch("jeralt", "Knights of Seiros")];
+  const statuses = (route, battles = [], chapter) => Object.fromEntries(recruitment([], battles, people, route, charKey, name, () => chapter)
+    .houses.flatMap((h) => h.people.map((p) => [p.key, p.status])));
+  assert.deepEqual(statuses("cf"), { hilda: "lost", dedue: "lost" });
+  assert.deepEqual(statuses("black-eagles"), { hilda: "depends", dedue: "lost" });
+  assert.deepEqual(statuses("am"), { hilda: "recruitable", dedue: "own-house" });
+  assert.deepEqual(statuses("vw"), { hilda: "own-house", dedue: "lost" });
+  assert.equal(statuses("am", [battle("b", 1, [])], 13).hilda, "too-late");
 });

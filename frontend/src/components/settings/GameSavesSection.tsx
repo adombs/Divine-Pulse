@@ -276,7 +276,7 @@ export function GameSavesSection({ toasts, id, limit, setLimit, invalid, folder,
           </Row>
         )}
       </Group>
-      <Modal open={restoring !== null} onClose={closeRestore} title={restored ? "Saves restored" : "Restore saves?"} className="snap-confirm">
+      <Modal open={restoring !== null} onClose={closeRestore} title={restored?.undone ? "Restore undone" : restored ? "Saves restored" : "Restore saves?"} className="snap-confirm">
         {restoring && !restored && (
           <>
             <dl className="snap-compare">
@@ -349,9 +349,3 @@ export function GameSavesSection({ toasts, id, limit, setLimit, invalid, folder,
     </>
   );
 }
-
-/** Version and the data folder, so it's easy to back up, move to another PC, or find the log. Also shown in a window
- * from the game files gate, so its groups don't depend on the Settings page around them. */
-/** Settings > Storage: how much disk space each part of the data folder and each run uses, with a way to free the
- * parts that can be freed: Deleted runs are erased here after a question; game save backups go to Game Saves, where
- * how many are kept is set and single snapshots are deleted. */

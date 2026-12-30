@@ -86,5 +86,21 @@ export function battleFacts(b: DigestBattle): string {
   return parts.join(", ");
 }
 
+const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+/** The session in a line: "2 battles · 14 level-ups · 1 fall · Leonie joined". */
+export function digestSummary(d: SessionDigest): string {
+  const levels = d.levels.reduce((n, l) => n + l.to - l.from, 0);
+  const falls = d.battles.reduce((n, b) => n + b.falls, 0);
+  return [
+    count(d.battles.length, "battle"),
+    levels && count(levels, "level-up"),
+    falls && count(falls, "fall"),
+    d.joined.length && (d.joined.length === 1 ? `${d.joined[0]} joined` : `${d.joined.length} joined`),
+    d.classes.length && count(d.classes.length, "class change"),
+    d.mastered.length && count(d.mastered.reduce((n, m) => n + m.classes.length, 0), "class mastered", "classes mastered"),
+  ].filter(Boolean).join(" · ");
+}
+
 /** Where Dismiss keeps the session it hid. */
 export const DIGEST_DISMISSED_KEY = "divine-pulse-digest-dismissed";
