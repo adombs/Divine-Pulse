@@ -34,7 +34,6 @@ import {
   ProgressLine,
   RankBadge,
   RankTimeline,
-  ReadyToggle,
   WikiCredit,
   inRun,
   passesPeople,
@@ -145,9 +144,12 @@ export function Pairings({ data, people, part2, units, routeOk, filters, setFilt
             />
           </>
         )}
-        <FilterControls filters={filters} setFilters={setFilters} />
-        {/* The waiting conversations are a list: from the matrix, the button opens it. */}
-        <ReadyToggle count={readyCount} on={onlyReady} onChange={(on) => { setReadyOnly(on); if (on) setView("list"); }} />
+        {/* The waiting conversations are a list: from the matrix, the switch opens it. */}
+        <FilterControls
+          filters={filters}
+          setFilters={setFilters}
+          ready={progress ? { on: onlyReady, any: readyCount > 0, set: (on) => { setReadyOnly(on); if (on) setView("list"); } } : undefined}
+        />
         <SpoilerSwitch />
       </div>
       {view === "list" ? (

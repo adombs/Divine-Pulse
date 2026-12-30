@@ -21,10 +21,6 @@
   font: 700 0.85rem var(--ui);
   white-space: nowrap;
 }
-.sup-ready-only.on {
-  color: var(--amber);
-  border-color: var(--amber);
-}
 .sup-progress-line {
   display: grid;
   gap: 0.3rem;
