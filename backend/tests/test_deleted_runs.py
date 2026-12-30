@@ -35,6 +35,19 @@ def test_restore_brings_back_the_run_and_its_battles(tmp_path):
     assert runs.deleted() == []
 
 
+def test_restore_keeps_when_the_run_was_last_played(tmp_path):
+    runs, battles = _stores(tmp_path)
+    old = runs.create("Older Route")
+    newer = runs.create("Newer Route")
+    before = [(r.id, r.updated_at) for r in runs.list()]
+    entry = _delete(runs, battles, old.id)
+
+    runs.restore_deleted(entry)
+
+    assert before[0][0] == newer.id
+    assert [(r.id, r.updated_at) for r in runs.list()] == before
+
+
 def test_restore_never_replaces_a_run_with_the_same_name(tmp_path):
     runs, battles = _stores(tmp_path)
     first = runs.create("Test Route")

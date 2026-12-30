@@ -9,14 +9,16 @@ import "../compare-units.css";
 import { Fragment, useMemo, type ReactNode } from "react";
 import type { Unit } from "../../api";
 import { classTakers, lastLevels } from "../../classTakers";
-import { compareClasses, MAX_COMPARED, MIN_COMPARED, togglePick } from "../../classComparison";
+import { compareClasses, MAX_COMPARED, togglePick } from "../../classComparison";
 import { characterKeyOfUnit } from "../../portraits";
 import { useRunBattles } from "../../runBattles";
 import { GameClass, ReferenceData, SKILL_LABEL } from "../../reference/types";
 import { Icon, IconButton } from "../Icon";
 import { AbilityLink, ArtLink, ClassLink, UnitLink } from "../Links";
+import { EmptyState } from "../layout";
 import { Modal } from "../Modal";
-import { TierIcon } from "./TierIcon";
+import { useSprites } from "../battle/mapIcons";
+import { ClassSprite } from "./ClassCard";
 
 interface Props {
   /** The picked classes' names, in the order picked. */
@@ -59,6 +61,7 @@ export function CompareClassesWindow({ picks, setPicks, classes, data, units, ru
         : null,
     [runId, units, pickedKey, data.characters, levels],
   );
+  const sprites = useSprites();
   const others = classes.filter((c) => !picks.includes(c.name));
   const full = picks.length >= MAX_COMPARED;
   const cols = picked.length + 1;
@@ -68,7 +71,7 @@ export function CompareClassesWindow({ picks, setPicks, classes, data, units, ru
       open
       onClose={onClose}
       title="Compare classes"
-      icon={<Icon name={CONCEPT_ICON.classes} />}
+      icon={<Icon name={CONCEPT_ICON.compare} />}
       wide
       className="compare-units compare-classes"
       actions={
@@ -86,8 +89,8 @@ export function CompareClassesWindow({ picks, setPicks, classes, data, units, ru
         </label>
       }
     >
-      {picked.length < MIN_COMPARED && <p className="muted" role="status">Add {picked.length ? "another class" : "two classes"} to compare: tick them in the Classes table, or choose here.</p>}
-      <div className="table-wrap">
+      {!picked.length && <EmptyState title="Add two classes to compare">Choose one above, or tick it in the Classes table.</EmptyState>}
+      {picked.length > 0 && <div className="table-wrap">
         <table className="compare-units-table" style={{ ["--compared" as string]: picked.length }}>
           <thead>
             <tr>
@@ -95,7 +98,7 @@ export function CompareClassesWindow({ picks, setPicks, classes, data, units, ru
               {picked.map((c) => (
                 <th key={c.name} scope="col" className="compare-units-who">
                   <div className="compare-units-face">
-                    <TierIcon tier={c.tier} size={32} />
+                    <ClassSprite c={c} index={sprites} units={units} data={data} size={44} />
                     <IconButton icon={CONCEPT_ICON.close} label={`Stop comparing ${c.name}`} onClick={() => setPicks(togglePick(picks, c.name))} />
                   </div>
                   <b><ClassLink name={c.name} /></b>
@@ -145,12 +148,17 @@ export function CompareClassesWindow({ picks, setPicks, classes, data, units, ru
                 </td>
               ))}
             </tr>
-            {takers && (
+            {takers && read.state === "loading" && (
+              <tr className="compare-units-section">
+                <th colSpan={cols} scope="rowgroup">This run<span className="muted small"> · reading the run's battles…</span></th>
+              </tr>
+            )}
+            {takers && read.state !== "loading" && (
               <>
                 <tr className="compare-units-section">
                   <th colSpan={cols} scope="rowgroup">
                     This run
-                    {read.state === "loading" && <span className="muted small"> · reading the run's battles…</span>}
+                    {read.state === "error" && <span className="muted small"> · levels couldn't be read, so only skill ranks are checked</span>}
                   </th>
                 </tr>
                 <tr>
@@ -169,7 +177,7 @@ export function CompareClassesWindow({ picks, setPicks, classes, data, units, ru
             )}
           </tbody>
         </table>
-      </div>
+      </div>}
     </Modal>
   );
 }

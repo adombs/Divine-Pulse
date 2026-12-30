@@ -42,14 +42,15 @@ test("Current run only keeps the run's units, unless the page ignores it", () =>
 });
 
 test("routes keep anyone who can be fielded on one of the chosen routes", () => {
-  assert.deepEqual(shown({ routes: ["cf"] }), ["hilda", "edelgard"]);
+  assert.deepEqual(shown({ routes: ["cf"] }), ["edelgard"]);
   assert.deepEqual(shown({ routes: ["am"] }), ["hilda", "seteth", "dimitri"]);
   assert.deepEqual(shown({ routes: ["cf", "am"] }), ["hilda", "edelgard", "seteth", "dimitri"]);
 });
 
 test("filters combine: a person must pass every one that is set", () => {
-  assert.deepEqual(shown({ routes: ["cf"], affiliations: ["Golden Deer", "Blue Lions"] }), ["hilda"]);
+  assert.deepEqual(shown({ routes: ["cf"], affiliations: ["Golden Deer", "Blue Lions"] }), []);
   assert.deepEqual(shown({ routes: ["am"], runOnly: true }), ["hilda"]);
+  assert.deepEqual(shown({ routes: ["am"], affiliations: ["Golden Deer"] }), ["hilda"]);
   assert.deepEqual(shown({ affiliations: ["Blue Lions"], status: ["alive"] }), []);
 });
 
@@ -61,13 +62,15 @@ test("route rules: house leaders, Hubert, Jeritza, Gilbert and Rhea stay on one 
 
 test("route rules: the church four are on every route but Crimson Flower; everyone else on all four", () => {
   for (const key of ["seteth", "flayn", "catherine", "cyril"]) assert.deepEqual(routesOf(key), ["ss", "am", "vw"], key);
-  for (const key of ["hilda", "byleth", "lysithea", "someone-new"]) assert.deepEqual(routesOf(key), ["cf", "ss", "am", "vw"], key);
+  for (const key of ["raphael", "byleth", "lysithea", "someone-new"]) assert.deepEqual(routesOf(key), ["cf", "ss", "am", "vw"], key);
   assert.deepEqual([...ROUTE_IDS], ["cf", "ss", "am", "vw"]);
 });
 
 test("route rules give everyone else a fresh list, so a caller can't change it for others", () => {
-  routesOf("hilda").pop();
-  assert.equal(routesOf("hilda").length, 4);
+  assert.deepEqual(routesOf("hilda"), ["ss", "am", "vw"]);
+  assert.deepEqual(routesOf("dedue"), ["am"]);
+  routesOf("raphael").pop();
+  assert.equal(routesOf("raphael").length, 4);
   assert.equal(ROUTE_IDS.length, 4);
 });
 
