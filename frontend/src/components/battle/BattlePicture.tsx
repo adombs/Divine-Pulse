@@ -1,5 +1,5 @@
 /**
- * Save a finished battle's result as a picture (the battle page's header, beside Copy Summary): a 1200×675 card with
+ * Save a finished battle's result as a picture (the battle page's header, beside Copy Summary, and its card in History): a 1200×675 card with
  * the map as the battle ended, its name, turns, time and kills, who fell, the MVP and a few awards, and the run's name,
  * ready to post after a hard chapter. The window previews the card as it will be saved; Save picture… goes through the
  * desktop app's save dialog as the Chronicle's picture does, and Copy picture puts it on the clipboard where the
@@ -13,7 +13,7 @@ import { elementPng } from "../../exporting/snapshot";
 import { safeFilename, saveFiles } from "../../exporting/save";
 import { Icon } from "../Icon";
 import { Modal } from "../Modal";
-import { closeUp } from "./BattleCards";
+import { closeUp } from "./closeUp";
 import { boardNow, hasMap } from "./map";
 import { isLost } from "./marks";
 import { Minimap } from "./Minimap";
@@ -47,7 +47,7 @@ export function BattlePictureButton(props: Props) {
   );
 }
 
-function BattlePictureWindow({ battle, items, seconds, runName, part2, onClose }: Props & { onClose: () => void }) {
+export function BattlePictureWindow({ battle, items, seconds, runName, part2, onClose }: Props & { onClose: () => void }) {
   const facts = useMemo(() => {
     const who = people(battle);
     const awards: PictureAward[] = battleAwards(battle, items).flatMap((a) => {
