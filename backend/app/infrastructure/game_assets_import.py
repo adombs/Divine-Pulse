@@ -13,6 +13,7 @@ from ..gamefiles.extract import Context, FAMILIES, run
 from ..gamefiles.output import Output
 from ..system import platform
 from .game_assets import game_assets
+from .game_assets_contents import check_parts
 from .nsp_workspace import extraction_workspace, validate_destination
 
 
@@ -276,7 +277,7 @@ class GameAssetsImport:
     def verify(self) -> dict:
         report = verify.check(game_assets().root, require_complete=True)
         return {"ok": report.ok, "checked": report.checked, "errors": report.errors[:200],
-                "warnings": report.warnings[:200]}
+                "warnings": report.warnings[:200], "parts": check_parts(report.errors, report.warnings)}
 
     def suggestions(self) -> dict:
         """Where prod.keys and the game's NSP files probably are, from the emulators' folders (paths only)."""

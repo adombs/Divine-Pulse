@@ -168,3 +168,65 @@ def test_appledouble_twins_are_not_recordings(tmp_path):
     rec.record(capture(0), 0)
     (tmp_path / f"._{rec.path.name}").write_bytes(b"\0\5\x16\7")
     assert find_recordings(tmp_path) == [rec.path]
+
+
+def test_a_folder_that_cannot_be_written_skips_the_battle_and_says_so_once(tmp_path, caplog):
+    folder = tmp_path / "battle-recordings"
+    folder.write_text("a file where the folder should be")
+    rec = BattleRecorder(folder)
+    for _ in range(5):  # the scanner asks again on every read while nothing is being recorded
+        rec.start("a")
+        assert not rec.recording and not rec.record(capture(0), 0)
+    assert len([r for r in caplog.records if r.levelname == "ERROR"]) == 1
+    folder.unlink()
+    rec.start("b")  # the next battle tries again
+    assert rec.recording and rec.record(capture(0), 0)
+
+
+def test_a_frame_that_could_not_be_written_whole_leaves_a_readable_recording(tmp_path, monkeypatch):
+    rec = BattleRecorder(tmp_path)
+    rec.start("a")
+    path = rec.path
+    assert rec.record(capture(0), 0)
+    opened = type(path).open
+
+    class Full:
+        """A file on a disk that fills up halfway through the write."""
+
+        def __init__(self, file):
+            self.file = file
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_):
+            self.file.close()
+
+        def write(self, data):
+            self.file.write(data[: len(data) // 2])
+            self.file.flush()
+            raise OSError(28, "No space left on device")
+
+    with monkeypatch.context() as patched:
+        patched.setattr(type(path), "open", lambda self, mode="r", *a, **k: Full(opened(self, mode, *a, **k)))
+        assert not rec.record(capture(1), 1)
+    assert not rec.recording
+    rec.start("a")
+    assert not rec.recording  # not again in this battle
+    assert [f.t for f in read_recording(path)] == [0]
+
+
+def test_a_recording_that_vanishes_while_pruning_is_no_error(tmp_path, monkeypatch):
+    rec = BattleRecorder(tmp_path, keep=1)
+    gone = tmp_path / "gone.dprec"
+    gone.write_bytes(b"x")
+    stat = type(gone).stat
+
+    def vanished(self, **kwargs):
+        if self.name == gone.name:
+            raise FileNotFoundError(self)
+        return stat(self, **kwargs)
+
+    monkeypatch.setattr(type(gone), "stat", vanished)
+    rec.start("a")
+    assert rec.recording and find_recordings(tmp_path) == [rec.path]
