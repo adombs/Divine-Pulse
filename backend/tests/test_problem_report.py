@@ -43,6 +43,23 @@ def test_home_folders_and_user_names_are_taken_out():
     assert redact("C:\\Users\\Ada", "", "") == "C:\\Users\\Ada"
 
 
+def test_every_way_a_path_is_written_is_taken_out():
+    home, user = "C:\\Users\\Ada Lovelace", "Ada Lovelace"
+    for path in (
+        "C:\\Users\\Ada Lovelace\\dump", "c:/users/ada lovelace/dump", "C:\\\\Users\\\\Ada Lovelace\\\\dump",
+        "C:\\Users\\ADALOV~1\\dump", "C:/Users/adalov~2/dump", "C:\\Users\\AD3F2A~1\\dump", "file:///C:/Users/Ada%20Lovelace/dump",
+    ):
+        out = redact(f"No such file: '{path}'", home, user).lower()
+        assert "ada" not in out and "ad3f" not in out and "~" in out and "dump" in out, path
+    # The folder itself, before a quote or the end of a sentence.
+    assert redact("in 'C:\\Users\\Ada'. Or C:\\Users\\Ada.", "C:\\Users\\Ada", "Ada") == "in '~'. Or ~."
+    assert redact("'D:\\\\Backup\\\\ada'", "C:\\Users\\Ada", "ada") == "'D:\\\\Backup\\\\<user>'"
+    # Another account whose name starts the same isn't half hidden.
+    assert redact("C:\\Users\\Adam\\dump", "C:\\Users\\Ada", "Ada") == "C:\\Users\\Adam\\dump"
+    # A home folder named after an older account name.
+    assert redact("E:\\Users\\Ada.PC\\x and C:\\Users\\ada.pc", "C:\\Users\\Ada.PC", "Countess") == "E:\\Users\\<user>\\x and ~"
+
+
 def test_the_report_lists_facts_then_problems():
     text = report_text({"Version": "1.6.0", "Tracker": None}, [], "/home/ada", "ada")
     assert text.splitlines()[:4] == ["Divine Pulse problem report", "", "Version: 1.6.0", "Tracker: unknown"]

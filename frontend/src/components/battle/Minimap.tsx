@@ -30,7 +30,7 @@ import { Action, allActions, Board, boardNow, EMPTY_MINIMAP_INDEX, describe, des
 import { ActionBadge, MapLook, miniBadge, miniImage, objectIcon, SpriteIndex, spriteLayers, TileMarkGlyph, UnitSprite, useSprites, WEAPON_LABEL, WeaponGlyph } from "./mapIcons";
 import { ICON, type Item, LOW_HP } from "./model";
 import { TEAM_LABEL } from "./marks";
-import { Icon } from "../Icon";
+import { Icon, IconButton } from "../Icon";
 import { ALL_ANNOTATIONS, type Annotation, CORNERS, cornerStacks, loadBattleOverlaySettings, overlaySizeStyle } from "../../exporting/videoLog";
 import { NotchedRange } from "../Slider";
 import { BattleNavContext, useBattleNav } from "./parts";
@@ -930,8 +930,8 @@ export function MapSection({ battle, id }: { battle: Battle; id: string }) {
 
 /** The Overview's map: as big as the space it has, with the same replay as the Map tab along its side, following the
  * game's cursor live (or the action in a replay); picking a unit opens the Map tab at it. */
-/** The recorded battle's heatmap and its switch. The Overview keeps it, so the switch sits under the units list rather
- * than over the map. (The danger zones have no switch here: the map shows what the game shows, battle.danger_area and
+/** The recorded battle's heatmap and its switch. The switch is with the map's tools, the options
+ * under the units list, so the map keeps its size. (The danger zones have no switch here: the map shows what the game shows, battle.danger_area and
  * battle.danger_marked.) */
 export type MapLayers = ReturnType<typeof useMapLayers>;
 
@@ -944,24 +944,10 @@ export function useMapLayers(battle: Battle, items: Item[]) {
   return { heatOn, setHeatOn, heatOptions, setHeatOptions, canHeat, heat };
 }
 
-/** The heatmap's switch and, while it's on, its options. Nothing for a battle that can't have one (a live one). */
-export function MapLayerControls({ battle, layers }: { battle: Battle; layers: MapLayers }) {
-  const { canHeat, heatOn, setHeatOn, heat, heatOptions, setHeatOptions } = layers;
-  if (!canHeat) return null;
-  return (
-    <div className="map-layers">
-      <div className="map-layers-row">
-        <button type="button" className={`chip heat-toggle${heatOn ? " active" : ""}`} aria-pressed={heatOn} onClick={() => setHeatOn(!heatOn)} title="Shade the tiles where the battle happened">
-          Heatmap
-        </button>
-      </div>
-      {heat && (
-        <div className="heat-row">
-          <HeatmapBar battle={battle} options={heatOptions} onChange={setHeatOptions} heat={heat} />
-        </div>
-      )}
-    </div>
-  );
+/** The heatmap's options, under the units while it is on. */
+export function HeatmapOptions({ battle, layers }: { battle: Battle; layers: MapLayers }) {
+  const { heat, heatOptions, setHeatOptions } = layers;
+  return heat && <HeatmapBar battle={battle} options={heatOptions} onChange={setHeatOptions} heat={heat} />;
 }
 
 export function OverviewMap({ battle, replay, layers }: { battle: Battle; replay: Replay; layers: MapLayers }) {
@@ -985,6 +971,7 @@ export function OverviewMap({ battle, replay, layers }: { battle: Battle; replay
       {hasMap(battle) && (
         <div className="map-pane-head">
           <CameraTools camera={camera} />
+          {layers.canHeat && <IconButton icon={CONCEPT_ICON.heatmap} label="Heatmap: shade the tiles where the battle happened" pressed={layers.heatOn} primary={layers.heatOn} onClick={() => layers.setHeatOn(!layers.heatOn)} className="heat-toggle" />}
         </div>
       )}
       <div className="map-frame fill">
