@@ -45,7 +45,7 @@ export function useSort<K extends string>(initial: Sort<K>, textKeys: K[] = [], 
       <span className="sort-arrow">{sort.key === key && <Icon name={sort.dir === 1 ? CONCEPT_ICON.up : CONCEPT_ICON.down} />}</span>
     </th>
   );
-  return { sort, header };
+  return { sort, setSort, header };
 }
 
 export function compareValues(a: number | string, b: number | string): number {
@@ -120,6 +120,7 @@ export function Dropdown({
   children,
   small,
   icon,
+  iconOnly,
   className,
 }: {
   label: string;
@@ -127,6 +128,8 @@ export function Dropdown({
   children: ReactNode | ((close: () => void) => ReactNode);
   small?: boolean;
   icon?: ReactNode;
+  /** Shows just `icon`; the label is its tooltip and accessible name. */
+  iconOnly?: boolean;
   className?: string;
 }) {
   const [open, setOpen] = useState(false);
@@ -145,11 +148,11 @@ export function Dropdown({
   }, [open]);
   return (
     <div className={className ? `dropdown ${className}` : "dropdown"} ref={ref}>
-      <button type="button" className={`btn${small ? " small" : ""} dropdown-btn ${badge ? "active" : ""}`} aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+      <button type="button" className={`btn${small ? " small" : ""} dropdown-btn ${iconOnly ? "icon-only " : ""}${badge ? "active" : ""}`} aria-expanded={open} aria-label={iconOnly ? label : undefined} title={iconOnly ? label : undefined} onClick={() => setOpen((o) => !o)}>
         {icon}
-        {label}
+        {!iconOnly && label}
         {badge ? <span className="dropdown-badge">{badge}</span> : null}
-        <Icon name={CONCEPT_ICON.down} className="caret" />
+        {!iconOnly && <Icon name={CONCEPT_ICON.down} className="caret" />}
       </button>
       {open && <div className="dropdown-panel pop-in">{typeof children === "function" ? children(() => setOpen(false)) : children}</div>}
     </div>

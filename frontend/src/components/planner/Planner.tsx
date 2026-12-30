@@ -46,6 +46,11 @@ export function forgetSavedPlans(runId: string) {
   for (const key of [...savedPlans.keys()]) if (key.startsWith(`${runId}:`)) savedPlans.delete(key);
 }
 
+/** The Planner windows on the page. An Undo that comes after the Roster was left and opened again reaches the one there now. */
+const windows = new Set<(runId: string, target: Subject, plan: UnitPlan | null) => void>();
+/** Before a plan is put back (`plan` null): drop the edit still waiting to be saved to it. After: show it. */
+const tellWindows = (runId: string, target: Subject, plan: UnitPlan | null) => windows.forEach((tell) => tell(runId, target, plan));
+
 /** The roster card's Planner button, and the window it opens. */
 export function PlannerButton({ unit, units, runId, toasts, shortcut = false }: { unit: Unit; units: Unit[]; runId: string; toasts: ToastState; /** p opens it (the Roster's unit card). */ shortcut?: boolean }) {
   const [open, setOpen] = useState(false);
@@ -167,6 +172,18 @@ export function PlannerWindow({ open, onClose, start, units, runId, toasts }: {
   // Whoever is open now, for an Undo that comes after moving on to someone else.
   const openSubject = useRef(subject);
   openSubject.current = subject;
+  useEffect(() => {
+    const tell = (run: string, target: Subject, plan: UnitPlan | null) => {
+      if (run !== runId) return;
+      const here = sameSubject(openSubject.current, target);
+      if (!plan) { if (here) body.current?.cancel(); return; }
+      sentPlans.current.set(`${target.kind}:${target.key}`, plan);
+      if (target.kind === "character") setOffRoster((p) => ({ ...p, [target.key]: plan }));
+      if (here) setGeneration((g) => g + 1);
+    };
+    windows.add(tell);
+    return () => { windows.delete(tell); };
+  }, [runId]);
   // Reset to current replaces the plan with the unit's kit (notes kept). Undo saves the plan back as it was.
   const resetPlan = () => {
     const target = subject;
@@ -182,9 +199,9 @@ export function PlannerWindow({ open, onClose, start, units, runId, toasts }: {
         label: "Undo",
         run: () => {
           // An edit made since to the reset plan would otherwise land after the plan comes back.
-          if (sameSubject(openSubject.current, target)) body.current?.cancel();
+          tellWindows(runId, target, null);
           saveFor(target, was).then(
-            () => { if (sameSubject(openSubject.current, target)) setGeneration((g) => g + 1); },
+            () => tellWindows(runId, target, was),
             (error: Error) => toasts.push({ kind: "error", title: `Couldn't bring back ${whose}’s plan`, body: error.message }),
           );
         },
@@ -211,11 +228,10 @@ export function PlannerWindow({ open, onClose, start, units, runId, toasts }: {
           action: {
             label: "Undo",
             run: () => {
-              const open = sameSubject(openSubject.current, target);
               // An edit made since to the new, empty plan would otherwise land after the plan comes back.
-              if (open) body.current?.cancel();
+              tellWindows(runId, target, null);
               saveFor(target, was).then(
-                () => { if (sameSubject(openSubject.current, target)) setGeneration((g) => g + 1); },
+                () => tellWindows(runId, target, was),
                 (error: Error) => toasts.push({ kind: "error", title: `Couldn't bring back ${whose}’s plan`, body: error.message }),
               );
             },

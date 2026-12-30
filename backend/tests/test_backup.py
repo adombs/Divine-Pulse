@@ -5,6 +5,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.domain.battle import Battle
+from app.domain.units import Death, Unit
 from app.main import create_app
 
 
@@ -83,3 +84,29 @@ def test_a_long_name_stays_within_the_limit_when_restored_beside_itself(client):
     result = client.post("/api/backup/restore", json=client.get("/api/backup").json()).json()
     added = result["added"][0]["name"]
     assert len(added) <= 60 and added.endswith(" (restored)")
+
+
+def test_a_run_that_cannot_be_written_does_not_hide_the_others(client, monkeypatch):
+    make_run(client, "Azure Moon")
+    make_run(client, "Verdant Wind")
+    backup = client.get("/api/backup").json()
+    save = client.app_state.store.save
+
+    def full(run):
+        if run.name.startswith("Azure"):
+            raise OSError("disk full")
+        save(run)
+
+    monkeypatch.setattr(client.app_state.store, "save", full)
+    result = client.post("/api/backup/restore", json=backup).json()
+    assert [r["name"] for r in result["skipped"]] == ["Azure Moon"]
+    assert [r["name"] for r in result["added"]] == ["Verdant Wind (restored)"]
+
+
+def test_a_restored_dead_unit_still_links_to_the_battle_where_it_fell(client):
+    azure = make_run(client, "Azure Moon", battles=2)
+    client.app_state.store.apply_units(azure, {"dedue": Unit(name="Dedue", death=Death(battle_id=f"{azure}-1", turn=3))})
+    added = client.post("/api/backup/restore", json=client.get("/api/backup").json()).json()["added"][0]["id"]
+    death = client.app_state.store.get(added).units["dedue"].death
+    fell_in = next(b for b in client.app_state.battles.list(added) if b.id == death.battle_id)
+    assert fell_in.started_at.hour == 1 and death.turn == 3

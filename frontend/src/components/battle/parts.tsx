@@ -6,7 +6,7 @@ import type { Battle, BattleEvent, BattleUnit, Outlook, TrendPoint, Usage, Value
 import type { EbstConfig } from "../../ebst";
 import type { CameraPan } from "./camera";
 import { type FaceLook, type MapLook, spriteLayers, UnitSprite, useSprites } from "./mapIcons";
-import { followsAfterScroll } from "./logFollow";
+import { followsAfterScroll, futureRows } from "./logFollow";
 import { armySprite, isObject, spriteOf } from "./map";
 import { clock, plural } from "../../format";
 import { AffiliationIcon } from "../AffiliationIcon";
@@ -469,16 +469,17 @@ export function ItemList({
   // The chronology (chronicle.ts) is by replay beat, and a row is undone once the replay is at or past the Divine Pulse
   // that turned it back; any other list is by position in the game's history.
   const first = (i: Item) => (i.beat !== undefined ? i.beats?.[0] ?? i.beat : i.steps?.[0] ?? i.step);
+  const future = futureRows(shown.map(first), current);
   const isCurrent = (i: Item) => current != null && (i.beat !== undefined ? i.beat === current || !!i.beats?.includes(current) : i.step === current || !!i.steps?.includes(current));
   const isUndone = (i: Item) => (i.beat === undefined ? i.branch > 0 : i.undoneBy != null && (current == null || (i.undoneAt != null && current >= i.undoneAt)));
   return (
     <ol className="log-list" ref={list}>
-      {shown.map((i) => (
+      {shown.map((i, n) => (
         <ItemRow
           key={i.key}
           item={i}
           current={isCurrent(i)}
-          future={current != null && first(i) != null && first(i)! > current}
+          future={future[n]}
           undone={isUndone(i)}
           onSelect={onSelect}
           bookmarked={bookmarks?.has(i.key)}

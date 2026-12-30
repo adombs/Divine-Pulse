@@ -5,9 +5,10 @@ import { createSequence, isFree, isTyping, shortcutSheet, stepIndex, GO_KEYS } f
 test("g then a letter goes to a page, only soon after", () => {
   const s = createSequence(1500);
   assert.deepEqual(s.press("g", 0), { kind: "pending" });
-  assert.equal(s.pending, true);
+  assert.equal(s.waiting(10), true);
+  assert.equal(s.waiting(60_000), false);  // long after g, a page's own key works again
   assert.deepEqual(s.press("r", 500), { kind: "go", page: "roster" });
-  assert.equal(s.pending, false);
+  assert.equal(s.waiting(200), false);
   // Too late: the letter alone does nothing.
   s.press("g", 1000);
   assert.equal(s.press("h", 3000), null);
@@ -55,8 +56,8 @@ test("the sheet lists every page key and names the platform's keys", () => {
   const mac = shortcutSheet(true);
   const anywhere = pc[0].lines.map((l) => l.what);
   for (const page of ["Roster", "Battle", "History", "Archive", "Supports", "Runs"]) assert.ok(anywhere.includes(`Go to ${page}`));
-  assert.deepEqual(pc[0].lines.find((l) => l.what.startsWith("Search characters")).keys, [["Ctrl", "K"]]);
-  assert.deepEqual(mac[0].lines.find((l) => l.what.startsWith("Search characters")).keys, [["⌘", "K"]]);
+  assert.deepEqual(pc[0].lines.find((l) => l.what === "Search everything").keys, [["Ctrl", "K"]]);
+  assert.deepEqual(mac[0].lines.find((l) => l.what === "Search everything").keys, [["⌘", "K"]]);
   assert.deepEqual(pc.map((g) => g.title), ["Anywhere", "Roster", "History", "Battle replay"]);
 });
 

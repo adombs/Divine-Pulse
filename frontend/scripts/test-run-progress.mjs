@@ -26,8 +26,8 @@ test("the prologue, and Part I before the route is chosen", () => {
   assert.equal(progressText(runProgress({ scenario: 0 }, "vw")), "Prologue · 22 chapters");
   const eagles = runProgress({ scenario: 4 }, "black-eagles");
   assert.deepEqual(eagles, { chapter: 4, of: 22, routeKnown: false, done: false });
-  assert.equal(progressText(eagles), "Chapter 4 · route not chosen yet");
-  assert.equal(progressText(runProgress({ scenario: 2 }, null)), "Chapter 2 · route not chosen yet");
+  assert.equal(progressText(eagles), "Chapter 4");
+  assert.equal(progressText(runProgress({ scenario: 2 }, null)), "Chapter 2");
 });
 
 test("a finished run, and battles that aren't story chapters", () => {

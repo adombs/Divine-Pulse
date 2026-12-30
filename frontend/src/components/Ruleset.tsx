@@ -8,7 +8,7 @@ import "./ruleset.css";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { api, type Battle, type RunSummary, type Unit } from "../api";
 import { useNav } from "../nav";
-import { brokenByBattle, checkRules, checkSummary, type BrokeRule, type RuleCheck, type RuleLookup } from "../ruleCheck";
+import { brokenByBattle, checkRules, checkSummary, type BrokeRule, type BrokenIn, type RuleCheck, type RuleLookup } from "../ruleCheck";
 import { useReference } from "../reference/types";
 import { characterKeyOfUnit } from "../portraits";
 import { houseOfCharacter } from "./AffiliationIcon";
@@ -47,29 +47,32 @@ export function RulesetList({ rules, columns, width }: { rules: readonly Rule[];
 export const RULE_COLUMN_W = 420;
 export const RULE_COLUMN_GAP = 28;
 
-/**
- * What the check of one rule found, under it: kept, or the battles that broke it (opened from here while the run is
- * active), with what was looked at. Nothing under a rule that isn't checked: the summary in the header counts only
- * checked rules, and says how to pick a check.
- */
-function RuleCheckMark({ check, active }: { check: RuleCheck; active: boolean }) {
-  const nav = useNav();
+/** What the check of one rule found, at the end of its row: kept, or how many battles broke it, opening their list. Nothing for a rule that isn't checked. */
+function RuleCheckMark({ check, open, onToggle, listId }: { check: RuleCheck; open: boolean; onToggle: () => void; listId: string }) {
   if (check.state === "unchecked") return null;
   if (check.state === "kept") return <span className="ruleset-check kept" title={`Checked: ${check.looked}`}><Icon name={CONCEPT_ICON.done} /> Kept</span>;
   return (
-    <details className="ruleset-check broken">
-      <summary title={`Checked: ${check.looked}`}><Icon name={CONCEPT_ICON.warning} /> Broken in {plural(check.battles.length, "battle")}</summary>
-      <ul>
-        {check.battles.map((b) => (
-          <li key={b.id}>
-            {active ? (
-              <button type="button" className="link-btn" onClick={() => nav.go({ page: "battle", id: b.id })}>{b.title}</button>
-            ) : <b>{b.title}</b>}
-            : {b.why}
-          </li>
-        ))}
-      </ul>
-    </details>
+    <button type="button" className={`ruleset-check broken${open ? " open" : ""}`} title={`Checked: ${check.looked}`} aria-expanded={open} aria-controls={listId} onClick={onToggle}>
+      <Icon name={CONCEPT_ICON.warning} /> Broken in {plural(check.battles.length, "battle")} <Icon name={CONCEPT_ICON.down} />
+    </button>
+  );
+}
+
+/** The battles that broke a rule and what broke it there, under its row; they open from here while the run is active. */
+function BrokenBattles({ battles, dates, active, id }: { battles: BrokenIn[]; dates: ReadonlyMap<string, string>; active: boolean; id: string }) {
+  const nav = useNav();
+  return (
+    <ul className="ruleset-broken" id={id}>
+      {battles.map((b) => (
+        <li key={b.id}>
+          {active ? (
+            <button type="button" className="link-btn" onClick={() => nav.go({ page: "battle", id: b.id })}>{b.title}</button>
+          ) : <b>{b.title}</b>}
+          <time>{dates.has(b.id) ? new Date(dates.get(b.id)!).toLocaleDateString() : "—"}</time>
+          <span>{b.why}</span>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -145,12 +148,17 @@ export function RulesetSection({ run, toasts, battles = null, units = null, acti
   const [dragging, setDragging] = useState<number | null>(null);
   const [over, setOver] = useState<number | null>(null);
   const [sharing, setSharing] = useState(false);
+  /** The broken rule whose battles are listed, by name. */
+  const [listed, setListed] = useState<string | null>(null);
   const saving = useRef(0);
   const checks = useRuleChecks(rules, battles, units, run.route);
   const summary = checks ? checkSummary(checks) : "";
+  const dates = useMemo(() => new Map((battles ?? []).map((b) => [b.id, b.started_at] as const)), [battles]);
   // The rules as last shown, for an Undo that runs after other changes.
   const latest = useRef<Rule[] | null>(null);
   latest.current = rules;
+  const here = useRef(true);
+  useEffect(() => { here.current = true; return () => { here.current = false; }; }, []);
 
   useEffect(() => {
     let live = true;
@@ -162,8 +170,8 @@ export function RulesetSection({ run, toasts, battles = null, units = null, acti
     return () => { live = false; };
   }, [run.id, run.updated_at, retry]);
 
-  /** Show the change at once, save it, and go back if it couldn't be saved. */
-  const commit = async (next: Rule[]) => {
+  /** Show the change at once, save it, and go back if it couldn't be saved. Returns whether it was. */
+  const commit = async (next: Rule[]): Promise<boolean> => {
     const before = latest.current;
     latest.current = next;
     setRules(next);
@@ -172,13 +180,23 @@ export function RulesetSection({ run, toasts, battles = null, units = null, acti
       const saved = await api.setRuleset(run.id, next);
       latest.current = sanitizeRules(saved.rules);
       setRules(latest.current);
+      return true;
     } catch (err) {
       latest.current = before;
       setRules(before);
       toasts.push({ kind: "error", title: "Couldn't save the ruleset", body: (err as Error).message });
+      return false;
     } finally {
       saving.current--;
     }
+  };
+  /** For an Undo: the rules as they are now. Once this section was left they may have changed, so they are read again. */
+  const undoWith = (undo: (now: Rule[]) => void) => {
+    if (here.current) { if (latest.current) undo(latest.current); return; }
+    api.ruleset(run.id).then(
+      (r) => undo(sanitizeRules(r.rules)),
+      (err: Error) => toasts.push({ kind: "error", title: "Couldn't undo", body: err.message }),
+    );
   };
 
   if (failed) {
@@ -212,29 +230,27 @@ export function RulesetSection({ run, toasts, battles = null, units = null, acti
     setDraft({ name: "", description: "" });
   };
   /** Remove a rule at once, with an Undo that puts it back where it was. */
-  const remove = (index: number) => {
+  const remove = async (index: number) => {
     const rule = rules[index];
-    void commit(removeRule(rules, index));
+    if (!(await commit(removeRule(rules, index)))) return;
     toasts.push({
       kind: "info",
       title: `Removed "${rule.name}"`,
       ttl: 9000,
       action: {
         label: "Undo",
-        run: () => {
-          const now = latest.current;
-          if (!now) return;
+        run: () => undoWith((now) => {
           const back = restoreRule(now, index, rule);
           if (back.length === now.length) {
             toasts.push({ kind: "error", title: `Couldn't put "${rule.name}" back`, body: now.length >= MAX_RULES ? `The ruleset already has ${MAX_RULES} rules.` : "The ruleset already has that rule." });
             return;
           }
           void commit(back);
-        },
+        }),
       },
     });
   };
-  const saveEdit = (e: FormEvent) => {
+  const saveEdit = async (e: FormEvent) => {
     e.preventDefault();
     if (!editing || editError) return;
     const original = rules[editing.index];
@@ -242,23 +258,21 @@ export function RulesetSection({ run, toasts, battles = null, units = null, acti
     const edited = next[editing.index];
     setEditing(null);
     if (!original || sameRule(edited, original)) return;
-    void commit(next);
+    if (!(await commit(next))) return;
     toasts.push({
       kind: "ok",
       title: `Saved "${edited.name}"`,
       ttl: 9000,
       action: {
         label: "Undo",
-        run: () => {
-          const now = latest.current;
-          if (!now) return;
+        run: () => undoWith((now) => {
           const back = revertRuleEdit(now, edited, original);
           if (back.every((r, i) => r === now[i])) {
             toasts.push({ kind: "error", title: `Couldn't put "${original.name}" back`, body: "The rule was changed or removed since, or another rule has that name." });
             return;
           }
           void commit(back);
-        },
+        }),
       },
     });
   };
@@ -273,7 +287,7 @@ export function RulesetSection({ run, toasts, battles = null, units = null, acti
       <div className="sec-head">
         <h2>Ruleset</h2>
         <div className="sec-head-right">
-          {rules.length > 0 && <span className="muted small">{plural(rules.length, "rule")}</span>}
+          {rules.length > 0 && !summary && <span className="muted small">{plural(rules.length, "rule")}</span>}
           {summary && (
             <span className={`status-chip ${checks?.some((c) => c.state === "broken") ? "bad" : "good"}`} title="Checked against the run's recorded battles. Rules without a check aren't counted: edit one to pick a check under Checked as.">{summary}</span>
           )}
@@ -313,14 +327,15 @@ export function RulesetSection({ run, toasts, battles = null, units = null, acti
               <span className="ruleset-text">
                 <b>{rule.name}</b>
                 {rule.description && <span>{rule.description}</span>}
-                {checks?.[i] && <RuleCheckMark check={checks[i]} active={active} />}
               </span>
+              {checks?.[i] && <RuleCheckMark check={checks[i]} open={listed === rule.name} onToggle={() => setListed(listed === rule.name ? null : rule.name)} listId={`rule-broken-${i}`} />}
               <span className="ruleset-actions">
                 <IconButton icon={CONCEPT_ICON.up} label={`Move "${rule.name}" up`} onClick={() => void commit(moveRule(rules, i, i - 1))} disabled={i === 0} />
                 <IconButton icon={CONCEPT_ICON.down} label={`Move "${rule.name}" down`} onClick={() => void commit(moveRule(rules, i, i + 1))} disabled={i === rules.length - 1} />
                 <IconButton icon={CONCEPT_ICON.edit} label={`Edit "${rule.name}"`} onClick={() => setEditing({ index: i, rule })} />
-                <IconButton icon={CONCEPT_ICON.delete} label={`Remove "${rule.name}"`} onClick={() => remove(i)} className="danger" />
+                <IconButton icon={CONCEPT_ICON.delete} label={`Remove "${rule.name}"`} onClick={() => void remove(i)} className="danger" />
               </span>
+              {listed === rule.name && checks?.[i]?.state === "broken" && <BrokenBattles battles={checks[i].battles} dates={dates} active={active} id={`rule-broken-${i}`} />}
             </li>
           ))}
         </ol>

@@ -8,6 +8,8 @@ import { isCompanion, runIsOpen } from "./companion";
 
 export function useBootstrap() {
   const [runs, setRuns] = useState<RunSummary[]>([]);
+  /** Whether the runs have been read once; an empty list before that doesn't mean there are none. */
+  const [runsRead, setRunsRead] = useState(false);
   const [activeRunId, setActiveRunId] = useState<string | null>(null);
   const [loadedRunId, setLoadedRunId] = useState<string | null>(null);
   const [units, setUnits] = useState<Unit[]>([]);
@@ -24,6 +26,7 @@ export function useBootstrap() {
     const result = await api.runs();
     if (!isCurrent()) return;
     setRuns(result.runs);
+    setRunsRead(true);
     setActiveRunId(result.active_run_id);
   }, []);
   const loadAuto = useCallback(async () => setAuto(await api.auto()), []);
@@ -38,6 +41,7 @@ export function useBootstrap() {
       ]);
       return () => {
         setRuns(runData.runs);
+        setRunsRead(true);
         setActiveRunId(runData.active_run_id);
         setSettings(settingsData);
         setAuto(autoData);
@@ -68,7 +72,7 @@ export function useBootstrap() {
   const acceptAuto = useCallback((value: AutoStatus) => setAuto(value), []);
 
   return {
-    runs, activeRunId, loaded, units, settings, auto, startup,
+    runs, runsRead, activeRunId, loaded, units, settings, auto, startup,
     retryStartup, switchRun, loadRuns, loadUnits, loadAuto,
     acceptAuto, setSettings,
   };
