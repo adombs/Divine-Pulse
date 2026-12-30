@@ -1,8 +1,8 @@
 /**
  * Routes a character can be fielded on in Part II (Characters page key). From the recruitment notes: the
- * house leaders (and Hubert) stay with their own route; Jeritza only joins in Crimson Flower; Gilbert joins in
+ * house leaders (and Hubert and Dedue) stay with their own route; Jeritza only joins in Crimson Flower; Gilbert joins in
  * Azure Moon; Seteth, Flayn, Catherine and Cyril side with the church, so never on Crimson Flower; Rhea is only
- * an ally on Silver Snow. Everyone else can be recruited onto any route. Pure, for the People filters (filters.ts)
+ * an ally on Silver Snow; Hilda never joins on Crimson Flower. Everyone else can be recruited onto any route. Pure, for the People filters (filters.ts)
  * and the Roster's Recruitment window (recruitment.ts).
  */
 import type { RouteId } from "./reference/supports";
@@ -15,11 +15,12 @@ const ONLY_ON: Record<string, RouteId[]> = {
   hubert: ["cf"],
   jeritza: ["cf"],
   dimitri: ["am"],
+  dedue: ["am"],
   gilbert: ["am"],
   claude: ["vw"],
   rhea: ["ss"],
 };
-const NEVER_ON: Record<string, RouteId[]> = { seteth: ["cf"], flayn: ["cf"], catherine: ["cf"], cyril: ["cf"] };
+const NEVER_ON: Record<string, RouteId[]> = { seteth: ["cf"], flayn: ["cf"], catherine: ["cf"], cyril: ["cf"], hilda: ["cf"] };
 
 export function routesOf(key: string): RouteId[] {
   if (ONLY_ON[key]) return ONLY_ON[key];

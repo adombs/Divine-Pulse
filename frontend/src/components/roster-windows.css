@@ -1,0 +1,29 @@
+/* The Roster's windows as one family (rosterWindowParts.tsx): the Roster's row cards, with the headings kept in view
+   while the window scrolls. */
+.window-table thead th { position: sticky; top: 0; z-index: 2; background: var(--paper); }
+/* The window's body has its padding above the headings only until it scrolls. */
+.modal-body:has(> .window-table) { padding-top: 0.5rem; }
+.window-table th, .window-table td { padding-inline: 0.7rem; }
+.window-table th:not(.left) { padding-right: 0.7rem; }
+.window-table td { height: 2.9rem; padding-block: 0.25rem; vertical-align: middle; font-size: 1rem; }
+.window-table td.wrap { white-space: normal; }
+.window-table td.num { padding-right: 0.7rem; font-size: 1.05rem; }
+.window-table td:first-child { padding-left: 0.4rem; }
+.window-table tbody tr { cursor: default; }
+.window-table tbody tr:not(.opens):hover td { background: var(--row); }
+.window-table tr.opens { cursor: pointer; }
+.window-table tr.fallen .portrait, .fallen-table .portrait { filter: grayscale(1); }
+.window-table .who-name { font: 700 1.1rem var(--display); }
+.window-table .who-class { font-size: 0.86rem; }
+.window-table .who-class .ref-link:not(:hover, :focus-visible) { color: inherit; }
+.window-table .quiet { color: var(--ink-soft); }
+.window-table .good { color: var(--green); }
+.window-table .warn { color: var(--amber); }
+.window-table .bad { color: var(--red); }
+/* A group's heading: no card, just its name over a line. */
+.window-table .window-group th { padding: 0.75rem 0.4rem 0.2rem; text-align: left; font: 700 0.95rem var(--display); letter-spacing: 0.04em; color: var(--ink-soft); }
+.window-table thead + tbody > .window-group:first-child th { padding-top: 0.3rem; }
+.window-empty { margin: 1.5rem 0; text-align: center; font-size: 1.1rem; color: var(--ink-soft); }
+/* A window's choices along its bottom, as in the Planner. */
+.before-battle .modal-foot { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1.4rem; min-height: 2.6rem; padding: 0.35rem 1.3rem; border-top: 1px solid var(--line); }
+.window-table .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
