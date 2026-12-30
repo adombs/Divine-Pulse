@@ -39,8 +39,8 @@ export function BattlePictureButton(props: Props) {
   const blocker = pictureBlocker(props.battle);
   return (
     <>
-      <button type="button" className="btn small" onClick={() => setOpen(true)} disabled={!!blocker} title={blocker ?? "Save the battle's result as a picture to post"}>
-        <Icon name={CONCEPT_ICON.camera} /> Picture
+      <button type="button" className="btn small battle-picture-open" onClick={() => setOpen(true)} disabled={!!blocker} aria-label="Picture" title={blocker ?? "Save the battle's result as a picture to post"}>
+        <Icon name={CONCEPT_ICON.camera} /> <span>Picture</span>
       </button>
       {open && <BattlePictureWindow {...props} onClose={() => setOpen(false)} />}
     </>

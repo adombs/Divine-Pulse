@@ -1,0 +1,295 @@
+/* Divine Pulse: styled after the in-game character Status page.
+   Parchment sheet over a dark wood room, purple name banner, diamond tabs,
+   grey "⚙ Section" header bars, and lavender stat bars.
+
+   Fonts come from appearance.ts: --display (titles, names, labels, buttons),
+   --text (running text and UI labels), --nums (stat numbers) and --font-scale. */
+
+:root {
+  /* One shade per army for every team marker (log dots, number chips, map legend, faces); the sprites keep theirs. */
+  --team-player: var(--blue);
+  --team-enemy: var(--red);
+  --team-ally: var(--green);
+  --team-third: #d4a017;
+  --link-ink: #fff;
+  --link-hover: #b9a5ef;
+}
+:root {
+  --room-1: #0c0a11;
+  --room-2: #1c1726;
+  --room-grain: rgb(255 255 255 / 0.025);
+  --room-ink: #e6dff2;
+  --paper: #1e1b26;
+  --paper-2: #24202e;
+  --ink: #ece6d8;
+  --ink-soft: #b2aa9c;
+  --line: #3d374b;
+  --head-1: #544c6a;
+  --head-2: #433c55;
+  --head-ink: #f6f2ff;
+  --row: #28242f;
+  --row-border: #3e384c;
+  --row-hover: #302b3b;
+  --sel: #dcd6c8;
+  --sel-ink: #1d1a24;
+  --sel-border: #f1ece0;
+  --banner-1: #2b2342;
+  --banner-2: #4a3c6c;
+  --accent: #a48cf0;
+  --accent-2: #c9b8ff;
+  --crest-bg: #e6e0d2;
+  --bar-bg: #363042;
+  --bar: #9682e0;
+  --blue: #74b4ff;
+  --blue-on-sel: #1a5bb8;
+  --amber: #e9ad55;
+  --amber-bg: #3a2f1f;
+  --green: #86c994;
+  --red: #ec8579;
+  --shadow: 0 18px 40px rgb(0 0 0 / 0.6);
+  /* Behind portraits: a light wash, so the face stands out; the team shows in the ring. */
+  --face-wash: color-mix(in srgb, var(--ink) 13%, transparent);
+  --face-wash-blue: color-mix(in srgb, var(--blue) 22%, transparent);
+  --display: "EB Garamond", Garamond, Georgia, serif;
+  --text: var(--display);
+  --nums: var(--text);
+  --ui: var(--text);
+  --font-scale: 1;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+
+html { font-size: calc(16px * var(--font-scale)); }
+
+body {
+  margin: 0;
+  color: var(--ink);
+  font: 1.06rem/1.45 var(--text);
+  background-color: var(--room-1);
+  background-image:
+    repeating-linear-gradient(90deg, var(--room-grain) 0 2px, transparent 2px 9px, var(--room-grain) 9px 10px, transparent 10px 140px),
+    linear-gradient(180deg, var(--room-2), var(--room-1) 70%);
+  background-attachment: fixed;
+}
+
+h2, h3 { margin: 0; font-weight: 600; }
+p { margin: 0.25rem 0; }
+b, strong { font-weight: 700; }
+.muted { color: var(--ink-soft); }
+.small { font-size: 0.9rem; }
+.hint { color: var(--ink-soft); font-size: 1rem; margin: 0 0 0.75rem; }
+
+/* App shell: header and footer stay put, the parchment sheet scrolls (like the game's menu). */
+
+.app {
+  max-width: 1760px; margin: 0 auto; padding: 0.6rem 1.25rem 0 0.8rem;
+  height: 100vh; height: 100dvh;
+  display: grid; grid-template-rows: minmax(0, 1fr); grid-template-columns: auto minmax(0, 1fr); gap: 0.6rem 1rem;
+}
+.app > .sheet { margin-bottom: 0.8rem; }
+
+.name-banner {
+  position: relative; display: flex; align-items: center; gap: 1rem;
+  height: 64px; min-width: 340px; max-width: 100%; padding: 0 3.5rem 0 0.75rem;
+  background:
+    repeating-linear-gradient(45deg, rgb(255 255 255 / 0.05) 0 1px, transparent 1px 14px),
+    repeating-linear-gradient(-45deg, rgb(255 255 255 / 0.05) 0 1px, transparent 1px 14px),
+    linear-gradient(90deg, var(--banner-1), var(--banner-2) 70%, var(--banner-1));
+  clip-path: polygon(0 0, 100% 0, calc(100% - 30px) 100%, 0 100%);
+  border-bottom: 2px solid rgb(255 255 255 / 0.12);
+}
+.banner-title {
+  font: 600 2rem/1.1 var(--display); color: #fbf8f1; letter-spacing: 0.01em;
+  text-shadow: 0 2px 4px rgb(0 0 0 / 0.55); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0;
+}
+.crest {
+  flex: none; display: grid; place-items: center; align-self: flex-start;
+  width: 50px; height: 64px; padding-bottom: 8px;
+  background: linear-gradient(180deg, var(--crest-bg), #d9d3c6);
+  color: var(--banner-2);
+  clip-path: polygon(0 0, 100% 0, 100% 84%, 50% 100%, 0 84%);
+}
+.crest-mark { display: block; width: 30px; height: 36px; background: currentColor; mask: url("/brand/divine-pulse-mark.png") center / contain no-repeat; }
+/* A house banner is its own pennant: no cream backing or clip, the picture fills the box. */
+.crest.house { background: none; clip-path: none; padding: 0; filter: none; border: 0; box-shadow: none; }
+.ref-table tr.selected .house-cell .crest.house { box-shadow: none; }
+.crest.house img { width: 100%; height: 100%; object-fit: contain; object-position: top; display: block; }
+.name-banner.small { height: 46px; min-width: 0; padding-right: 2.5rem; }
+.name-banner.small .banner-title { font-size: 1.5rem; }
+.name-banner.small .crest { width: 36px; height: 46px; padding-bottom: 6px; }
+.name-banner.small .crest-mark { width: 22px; height: 26px; }
+.name-banner.small .crest.house { padding: 0; }
+
+
+/* Sidebar: the run's banner, the pages as a column of diamonds and the tracker status.
+   At rest it is a narrow rail of diamonds with the status dot. */
+.sidebar {
+  grid-row: 1 / -1; display: flex; flex-direction: column; gap: 0.6rem; min-height: 0; width: 11.5rem;
+  transition: width 0.2s ease;
+}
+.side-banner {
+  display: flex; align-items: center; gap: 0.6rem; min-height: 56px; padding-right: 0.8rem; overflow: hidden;
+  background:
+    repeating-linear-gradient(45deg, rgb(255 255 255 / 0.05) 0 1px, transparent 1px 14px),
+    linear-gradient(90deg, var(--banner-1), var(--banner-2));
+  border-bottom: 2px solid rgb(255 255 255 / 0.12);
+}
+.side-banner .crest { width: 40px; height: 56px; padding-bottom: 6px; }
+.side-banner .crest-mark { width: 24px; height: 28px; }
+.side-banner .banner-title { font-size: 1.15rem; white-space: normal; line-height: 1.15; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.side-tabs { display: flex; flex-direction: column; gap: 0.4rem; flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: none; }
+.side-tab {
+  display: flex; align-items: center; gap: 0.75rem; padding: 0.35rem 0.5rem; border: 0; border-radius: 3px; background: none;
+  color: #f1ecf8; font: 600 1.12rem var(--display); text-align: left; cursor: pointer; text-shadow: 0 1px 3px rgb(0 0 0 / 0.8); white-space: nowrap;
+}
+.side-tab:hover { background: rgb(255 255 255 / 0.07); }
+.side-tab:disabled, .side-tab.disabled { color: rgb(241 236 248 / 0.38); cursor: not-allowed; text-shadow: none; }
+.side-tab:disabled:hover { background: none; }
+.side-tab:disabled .side-diamond { color: rgb(241 236 248 / 0.32); }
+.side-tab.active { background: linear-gradient(90deg, rgb(110 80 190 / 0.55), transparent); color: #fff; }
+.side-diamond {
+  flex: none; display: grid; place-items: center; width: 1.9rem; height: 1.9rem; position: relative; isolation: isolate;
+  color: rgb(241 236 248 / 0.8);
+}
+.side-diamond::before {
+  content: ""; position: absolute; z-index: -1; inset: 0.15rem; transform: rotate(45deg);
+  background: rgb(22 18 30 / 0.6); border: 1px solid rgb(255 255 255 / 0.18);
+}
+.side-tab.active .side-diamond { color: #fff; }
+.side-tab.active .side-diamond::before {
+  inset: 0.05rem; background: radial-gradient(circle, #8b6ad6, #4b3388 75%); border: 2px solid var(--accent-2);
+  box-shadow: 0 0 0 2px rgb(60 40 110 / 0.85), 0 0 10px rgb(160 125 240 / 0.7);
+}
+.side-tab .live-dot { margin-left: auto; }
+.side-foot { display: flex; align-items: center; gap: 0.4rem; padding-bottom: 0.8rem; }
+.side-foot .auto-status { flex: 1 1 auto; font-size: 0.92rem; line-height: 1.2; }
+.side-foot .status-text { min-width: 0; overflow-wrap: anywhere; }
+/* At rest the sidebar is a rail of diamonds with the status dot; pointing at it (or tabbing into it) slides the labels
+   out over the page, and leaving folds it back. The page never moves. */
+@media (min-width: 761px) {
+  .app.nav-collapsed { grid-template-columns: 3rem minmax(0, 1fr); }
+  .nav-collapsed .sidebar { position: relative; z-index: 40; width: 3rem; overflow: hidden; transition: width 0.2s ease, box-shadow 0.2s; }
+  .nav-collapsed .sidebar:is(:hover, :has(:focus-visible)) {
+    width: 11.5rem; background: var(--room-1);
+    box-shadow: 8px 0 24px rgb(0 0 0 / 0.45);
+  }
+  .nav-collapsed .side-tabs, .nav-collapsed .side-banner, .nav-collapsed .side-foot { width: 11.5rem; flex-shrink: 0; }
+  .nav-collapsed .side-tab { position: relative; justify-content: flex-start; padding: 0.35rem 0.55rem; }
+  .nav-collapsed .side-banner { padding-left: 0.25rem; }
+  .nav-collapsed .side-banner .crest { flex: 0 0 2.5rem; }
+  .nav-collapsed .side-foot { flex-direction: column; align-items: stretch; }
+  .nav-collapsed .side-foot .auto-status { display: flex; align-items: center; gap: 0.75rem; padding-left: 1.2rem; min-height: 1.9rem; }
+  .nav-collapsed .side-foot .auto-status > :first-child { flex-shrink: 0; }
+  .nav-collapsed .side-tab .live-dot { position: absolute; top: 0.2rem; left: 2.35rem; margin: 0; }
+  .nav-collapsed .sidebar :is(.side-label, .side-banner .banner-title, .status-text) { opacity: 0; visibility: hidden; transition: opacity 0.15s ease; }
+  .nav-collapsed .sidebar:is(:hover, :has(:focus-visible)) :is(.side-label, .side-banner .banner-title, .status-text) { opacity: 1; visibility: visible; }
+}
+@media (prefers-reduced-motion: reduce) { .nav-collapsed .sidebar { transition: none; } }
+
+/* The parchment sheet */
+
+.sheet {
+  position: relative; min-height: 0; overflow: auto; overscroll-behavior: contain;
+  padding: 1.1rem 1.3rem 1.3rem;
+  border-radius: 2px;
+  background: radial-gradient(ellipse at 20% 0%, rgb(140 110 220 / 0.07), transparent 60%), var(--paper);
+  /* Outer drop shadow + the thin inner frame line of the game's panels. */
+  box-shadow: var(--shadow), inset 0 0 0 7px var(--paper), inset 0 0 0 8px var(--line);
+  scrollbar-width: thin; scrollbar-color: var(--row-border) transparent;
+}
+
+
+/* Section header bar: "⚙ Stats" */
+
+.sec-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  margin: 0 0 0.7rem; padding: 0.24rem 0.5rem 0.24rem 0.55rem; min-height: 2.2rem;
+  background:
+    repeating-linear-gradient(45deg, rgb(255 255 255 / 0.08) 0 1px, transparent 1px 9px),
+    linear-gradient(90deg, var(--head-1), var(--head-2) 60%, transparent 100%);
+}
+* + .sec-head { margin-top: 1.4rem; }
+.sec-head h2 {
+  display: flex; align-items: center; gap: 0.45rem;
+  font: 600 1.2rem var(--display); color: var(--head-ink); letter-spacing: 0.015em;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.6);
+}
+.page-icon { width: 1.3rem; height: 1.3rem; color: #fff; filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / 0.6)); }
+.sec-head-right { display: flex; align-items: center; gap: 0.5rem; }
+
+/* Controls */
+
+input, select { font: 0.95rem var(--ui); color: var(--ink); }
+input:not([type]), input[type="search"], input[type="number"], input[inputmode], select {
+  padding: 0.4rem 0.6rem; border: 1px solid var(--row-border); border-radius: 2px; background: var(--row);
+}
+input::placeholder { color: var(--ink-soft); opacity: 0.85; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.search { width: 220px; }
+
+.btn {
+  font: 600 1.02rem var(--display); cursor: pointer; letter-spacing: 0.01em;
+  padding: 0.3rem 1rem; border-radius: 2px;
+  border: 1px solid var(--row-border); background: var(--row); color: var(--ink);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35);
+}
+.btn:hover:not(:disabled) { background: var(--sel); color: var(--sel-ink); border-color: var(--sel-border); }
+.btn:disabled { opacity: 0.55; cursor: default; }
+.btn.primary { background: linear-gradient(180deg, var(--banner-2), var(--banner-1)); color: #fbf8f1; border-color: #6b55a8; }
+.btn.primary:hover:not(:disabled) { background: #6b4fb3; color: #fff; }
+.btn.danger { color: var(--red); }
+.btn.danger:hover { background: var(--red); color: #fff; border-color: var(--red); }
+.btn.small { padding: 0.15rem 0.65rem; font-size: 0.95rem; }
+.icon-btn {
+  background: none; border: 0; cursor: pointer; font-size: 1.5rem; line-height: 1;
+  padding: 0.2rem 0.5rem; color: var(--ink-soft);
+}
+.icon-btn:hover { color: var(--ink); }
+
+.toolbar { display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; margin-bottom: 0.6rem; }
+.segmented { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--row-border); background: var(--row); }
+.segmented button {
+  font: 600 1rem var(--display); border: 0; background: transparent; color: var(--ink-soft);
+  padding: 0.3rem 0.85rem; cursor: pointer;
+}
+.segmented button:hover { color: var(--ink); }
+.segmented button.on { background: var(--sel); color: var(--sel-ink); }
+
+.chip {
+  font: 700 0.7rem var(--ui); letter-spacing: 0.04em; text-transform: uppercase;
+  padding: 0.1rem 0.5rem; border: 1px solid var(--row-border); background: var(--row); color: var(--ink-soft);
+}
+.chip.ok { color: var(--green); border-color: currentColor; }
+.chip.warning { color: var(--amber); border-color: currentColor; }
+.chip.rejected, .chip.error { color: var(--red); border-color: currentColor; }
+.chip.active { color: var(--accent); border-color: currentColor; }
+
+.badge {
+  display: inline-grid; place-items: center; width: 1.1rem; height: 1.1rem; margin-left: 0.45rem;
+  border-radius: 50%; font: 700 0.72rem var(--ui); vertical-align: middle; background: var(--amber); color: #fff;
+}
+.mark { font: 700 0.74rem/1 var(--ui); margin-left: 0.18rem; vertical-align: super; }
+.mark.bonus { color: var(--blue); }
+.mark.unknown { color: var(--amber); }
+.notice {
+  font-size: 1rem; color: var(--amber); background: var(--amber-bg);
+  border-left: 1px solid var(--amber); padding: 0.45rem 0.7rem; margin: 0.8rem 0;
+}
+/* A part of the page that failed (ErrorBoundary): the message, then Try again and Copy details. */
+.failed-notice { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.75rem; }
+.failed-actions { display: inline-flex; flex-wrap: wrap; gap: 0.4rem; }
+.form-error { color: var(--red); font-size: 1rem; }
+.ok-text { color: var(--green); }
+.memory-check { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.75rem; }
+.battle-filter { display: inline-flex; align-items: center; }
+.empty-state { padding: 1.5rem 0.5rem; display: grid; gap: 0.75rem; justify-items: start; font-size: 1.1rem; }
+
+/* Item rows (lists) */
+
+.item {
+  background: var(--row); border: 1px solid var(--row-border);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.4);
+}
+.item.selected { background: var(--sel); color: var(--sel-ink); border-color: var(--sel-border); }
+.item.selected .muted { color: inherit; opacity: 0.8; }

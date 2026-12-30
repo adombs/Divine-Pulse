@@ -1,0 +1,175 @@
+/* What a unit carries (battle/UnitPopup.tsx). */
+.inventory { list-style: none; margin: 0 0 0.5rem; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: 0.25rem 0.8rem; }
+.inventory-item { display: flex; align-items: center; gap: 0.45rem; padding: 0.2rem 0.4rem; background: var(--row); border: 1px solid var(--row-border); }
+.inventory-icon { display: inline-flex; color: var(--ink-soft); }
+.inventory-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.inventory-uses { font: 0.92rem var(--nums); font-variant-numeric: tabular-nums lining-nums; }
+.inventory-item.low .inventory-uses { color: var(--amber); }
+.inventory-item.empty { opacity: 0.6; }
+.inventory-item.empty .inventory-uses { color: var(--red); }
+.equip-mark { display: inline-block; width: 1rem; height: 1rem; object-fit: contain; vertical-align: middle; }
+.modal .timelines { max-height: none; height: calc(100dvh - 15rem); }
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes fade-out { to { opacity: 0; } }
+@keyframes rise-in { from { opacity: 0; transform: translateY(18px) scale(0.97); } }
+@keyframes sink-out { to { opacity: 0; transform: translateY(12px) scale(0.98); } }
+
+/* Sliders (components/Slider.tsx): one notched bar under all of them. */
+.notched-fill { position: absolute; inset: 0 auto 0 0; width: var(--at, 0%); background: color-mix(in srgb, var(--accent) 22%, transparent); }
+/* No easing on the fill: the thumb is placed straight from the value, so the fill must be too, or it trails behind
+   (playback, clicks on the bar and keys all move the thumb at once). */
+.notched input::-webkit-slider-thumb { transition: transform 0.15s ease; }
+.notched input:hover::-webkit-slider-thumb, .notched input:active::-webkit-slider-thumb { transform: scale(1.15); }
+.step-slider { display: inline-flex; align-items: center; gap: 0.3rem; }
+.step-slider > .field-label { margin-right: 0.2rem; }
+.step-slider .notched { width: 9.5rem; }
+.text-size-value { margin-left: 0.4rem; }
+/* The replay's timeline: as tall as its buttons, squared off with rounded corners, a bar for a thumb. */
+.notched.timeline { --thumb: 8px; --h: 1.9rem; height: var(--h); }
+.notched.timeline .notched-track { height: var(--h); border-radius: 5px; background: var(--row); box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.12); }
+.notched.timeline .notch { top: 30%; bottom: 30%; opacity: 0.7; }
+.notched.timeline .notch.major { top: 12%; bottom: 12%; opacity: 1; }
+.notched.timeline input { height: var(--h); }
+.notched.timeline input::-webkit-slider-runnable-track { height: var(--h); }
+.notched.timeline input::-moz-range-track { height: var(--h); }
+.notched.timeline input::-webkit-slider-thumb { width: var(--thumb); height: var(--h); border-radius: 3px; border: 1px solid var(--paper); box-shadow: 0 0 0 1px var(--accent), 0 1px 4px rgb(0 0 0 / 0.35); }
+.notched.timeline input::-moz-range-thumb { width: var(--thumb); height: var(--h); border-radius: 3px; border: 1px solid var(--paper); }
+.notched.timeline input:hover::-webkit-slider-thumb { transform: scaleX(1.25); }
+
+/* The log: who in their army's colour (a small dot), what they did quieter, numbers as grey chips with an icon in
+   the colour of the army the number belongs to, the kind of action as a tinted icon; phase starts are thin banners in
+   their army's colour. */
+.log-row {
+  display: grid; grid-template-columns: 2.2rem 1.45rem minmax(0, 1fr); gap: 0.4rem; align-items: center;
+  padding: 0.26rem 0.3rem; border-bottom: 1px solid color-mix(in srgb, var(--line) 70%, transparent); transition: background-color 0.2s;
+}
+.log-time { text-align: right; font: 0.82rem var(--nums); color: var(--ink-soft); font-variant-numeric: tabular-nums lining-nums; }
+.log-icon {
+  display: grid; place-items: center; width: 1.45rem; height: 1.45rem; border-radius: 50%; font-size: 0.88rem;
+  color: var(--ink-soft); background: color-mix(in srgb, currentColor 13%, transparent);
+}
+.log-row.cat-fight .log-icon { color: var(--accent); }
+.log-row.cat-move .log-icon { color: var(--blue); }
+.log-row.cat-support .log-icon { color: var(--green); }
+.log-row.cat-growth .log-icon { color: var(--amber); }
+.log-row.cat-defeat .log-icon { color: var(--red); }
+.log-row.kind-fell { background: color-mix(in srgb, var(--ink-soft) 10%, transparent); box-shadow: inset 3px 0 0 color-mix(in srgb, var(--ink-soft) 55%, transparent); }
+/* One flex line, everything centred: names (inline-flex with their dot), verbs and chips line up. */
+.log-text { min-width: 0; line-height: 1.35; display: flex; flex-wrap: wrap; align-items: center; gap: 0.1rem 0.4rem; }
+.log-verb { color: var(--ink-soft); }
+.log-detail { font-weight: 600; }
+.log-row.heading { padding-top: 0.18rem; padding-bottom: 0.18rem; background: var(--paper-2); box-shadow: inset 3px 0 0 var(--line); }
+.log-row.heading.player { box-shadow: inset 3px 0 0 #4f8ff0; }
+.log-row.heading.enemy { box-shadow: inset 3px 0 0 #e0554a; }
+.log-row.heading.ally { box-shadow: inset 3px 0 0 #5fbf73; }
+.log-row.heading.third { box-shadow: inset 3px 0 0 var(--team-third); }
+.log-row.heading .log-icon { background: none; }
+.log-heading-text { font: 700 0.74rem var(--ui); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-soft); }
+.log-row.kind-pulse, .log-row.kind-divine_pulse { background: color-mix(in srgb, var(--accent) 9%, transparent); font-style: italic; }
+.log-row.kind-pulse .log-icon, .log-row.kind-divine_pulse .log-icon { color: var(--accent); }
+.log-row.current { background: color-mix(in srgb, var(--accent) 16%, transparent); box-shadow: inset 3px 0 0 var(--accent); }
+.log-row.pickable { cursor: pointer; }
+.log-row.pickable:hover { background: var(--row-hover); }
+.log-row.future { opacity: 0.5; }
+.trend-now { stroke: var(--ink-soft); stroke-width: 1; stroke-dasharray: 3 3; }
+.who-link, .who-plain { font: inherit; font-weight: 700; }
+.who-link {
+  display: inline-block; border: 0; background: none; padding: 0; cursor: pointer; text-align: inherit;
+  transition: color 0.15s;
+}
+.who-link { --team: var(--team-player); }
+.who-link.team-enemy { --team: var(--team-enemy); }
+.who-link.team-ally { --team: var(--team-ally); }
+.who-link.team-third { --team: var(--team-third); }
+/* Inline, not flex, so the name shares the baseline of the words around it ("Byleth on Demonic Beast"). */
+.who-link::before, .team-dot {
+  content: ""; display: inline-block; flex: none; width: 0.36rem; height: 0.36rem; border-radius: 50%; vertical-align: 0.1em;
+  background: var(--team); box-shadow: 0 0 0 1px color-mix(in srgb, var(--team) 35%, transparent);
+}
+.who-link::before { margin-right: 0.35rem; }
+.team-dot { --team: var(--team-player); width: 0.5rem; height: 0.5rem; vertical-align: middle; }
+.team-dot.team-enemy, .team-dot.team-object { --team: var(--team-enemy); }
+.team-dot.team-ally { --team: var(--team-ally); }
+.team-dot.team-third { --team: var(--team-third); }
+/* Shared text links: external anchors, reference names and text actions. Keep team dots independent. */
+a[href], .ref-link, .link-btn, .who-link {
+  color: var(--link-ink); text-decoration: none; text-underline-offset: 3px;
+}
+a[href]:is(:hover, :focus-visible), :is(.ref-link, .link-btn, .who-link):is(:hover, :focus-visible) {
+  color: var(--link-hover); text-decoration: underline;
+}
+.ref-link > .btn.as-link { color: inherit; }
+.fight-numbers { display: inline-flex; gap: 0.45rem; margin-left: 0.3rem; }
+.num-chip {
+  display: inline-flex; align-items: center; gap: 0.3rem; padding: 0 0.5rem; border-radius: 99px;
+  font: 0.82rem/1.45 var(--nums); font-variant-numeric: tabular-nums lining-nums; color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 9%, transparent); border: 1px solid color-mix(in srgb, var(--ink) 22%, transparent);
+}
+.num-chip .icon { font-size: 0.8rem; color: var(--ink-soft); }
+.num-chip.counter .icon { transform: scaleX(-1); }
+/* The icon in the colour of the army the number belongs to, as on the map (map.ts sprite sides). */
+.num-chip.player .icon { color: var(--team-player); }
+.num-chip.ally .icon { color: var(--team-ally); }
+.num-chip.enemy .icon { color: var(--team-enemy); }
+.num-chip.third .icon { color: var(--team-third); }
+.outcome { display: inline-flex; align-items: center; gap: 0.25rem; font-weight: 600; }
+.outcome.won { color: var(--green); }
+.outcome.lost { color: var(--red); }
+
+/* Faces in lists, ringed and washed in their army's colour (yours blue, enemies red, allies green, a third army yellow). */
+.unit-face {
+  --face-c: var(--team-player);
+  /* A sprite's atlas is clipped to the face: without this it would also stretch the page's scrolling area. */
+  flex: none; overflow: hidden; width: 2.1rem; height: 2.1rem; border-radius: 50%; object-fit: cover; object-position: top;
+  background: color-mix(in srgb, var(--face-c) 24%, transparent); box-shadow: 0 0 0 2px var(--face-c);
+}
+.unit-face.team-enemy { --face-c: var(--team-enemy); }
+.unit-face.team-ally { --face-c: var(--team-ally); }
+.unit-face.team-third { --face-c: var(--team-third); }
+.unit-face.team-object { --face-c: transparent; background: none; border-radius: 0; image-rendering: pixelated; }
+.unit-face.sm { width: 1.8rem; height: 1.8rem; box-shadow: 0 0 0 1.5px var(--face-c); }
+.unit-face.lg { width: 88px; height: 88px; }
+.unit-face.initial { display: grid; place-items: center; color: #fff; font: 700 0.85rem var(--display); background: color-mix(in srgb, var(--face-c) 62%, #000); }
+.unit-face.lg.initial { font-size: 2.2rem; }
+.units tr.selected .unit-face { box-shadow: 0 0 0 2px var(--sel-ink); }
+
+/* The Battle page's header: chips and place on one line, the key numbers as small cards under it. */
+.battle-meta { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.6rem; }
+.battle-place { color: var(--ink); }
+.battle-date { font: 0.88rem var(--ui); color: var(--ink-soft); }
+.battle-meta .status-chip .icon { margin-right: 0.25rem; font-size: 0.95rem; }
+
+/* What's on the map and its legend, floating over the map's top right corner (Minimap.tsx MapKey). */
+.map-key-panel {
+  position: absolute; z-index: 3; top: 0.7rem; right: 0.7rem; max-width: min(23rem, calc(100% - 1.4rem));
+  background: color-mix(in srgb, var(--paper) 90%, transparent); backdrop-filter: blur(6px);
+  border: 1px solid var(--row-border); border-radius: 8px; box-shadow: 0 6px 18px rgb(0 0 0 / 0.28);
+  animation: pop-in 0.2s ease-out both;
+}
+.map-key-panel.hidden { background: none; border: 0; box-shadow: none; backdrop-filter: none; }
+.map-key-head { display: flex; align-items: center; }
+.map-key-toggle {
+  flex: 1 1 auto; display: flex; align-items: center; gap: 0.65rem; padding: 0.32rem 0.4rem 0.32rem 0.7rem; border: 0; background: none;
+  color: var(--ink); font: 1rem var(--nums); font-variant-numeric: tabular-nums lining-nums; cursor: pointer; border-radius: 8px 0 0 8px;
+}
+.map-key-toggle:hover { background: color-mix(in srgb, var(--row-hover) 70%, transparent); }
+.map-count { display: inline-flex; align-items: center; gap: 0.32rem; }
+.map-count::before { content: ""; width: 0.75rem; height: 0.7rem; border-radius: 3px; background: var(--team-player); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.8); }
+.map-count.foe::before, .map-count.team-enemy::before { background: var(--team-enemy); }
+.map-count.team-ally::before { background: var(--team-ally); }
+.map-count.team-third::before { background: var(--team-third); }
+.map-count.down::before { background: #6d655c; opacity: 0.7; }
+.map-count.zero { opacity: 0.55; }
+.map-key-caret { margin-left: auto; font-size: 0.85rem; color: var(--ink-soft); transition: transform 0.25s ease; }
+.map-key-panel.open .map-key-caret { transform: rotate(180deg); }
+.map-key-hide, .map-key-show {
+  display: inline-grid; place-items: center; width: 2rem; height: 2rem; padding: 0; border: 0; border-radius: 50%;
+  background: none; color: var(--ink-soft); font-size: 1.05rem; cursor: pointer; transition: background-color 0.15s, color 0.15s, transform 0.15s;
+}
+.map-key-hide:hover { color: var(--ink); background: var(--row-hover); }
+.map-key-show { background: color-mix(in srgb, var(--paper) 88%, transparent); border: 1px solid var(--row-border); box-shadow: 0 4px 12px rgb(0 0 0 / 0.25); color: var(--ink); }
+.map-key-show:hover { background: var(--paper); transform: scale(1.06); }
+/* Shut, the legend stays rendered but mustn't keep the panel as wide as it is open: the counts go back to the right. */
+.map-key-panel.narrow:not(.open) .collapse { width: 0; min-width: 100%; }
+.map-key-panel .map-legends { padding: 0 0.75rem 0.6rem; max-height: 46vh; overflow: auto; border-top: 1px solid var(--line); font-size: 0.88rem; color: var(--ink-soft); }
+.map-key-panel .sub-title { margin: 0.55rem 0 0.2rem; font-size: 0.68rem; }

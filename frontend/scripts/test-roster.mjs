@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { onRoster, rosterUnits } from "../src/roster.ts";
 import { readHiddenColumns, readRosterView } from "../src/rosterView.ts";
 import { computeEbst, DEFAULT_CONFIG, fmtEbst } from "../src/ebst.ts";
@@ -77,4 +78,15 @@ test("the Roster's hidden columns: known ones once, never all of them", () => {
   assert.deepEqual(readHiddenColumns("not json", cols), []);
   assert.deepEqual(readHiddenColumns(JSON.stringify({ mv: true }), cols), []);
   assert.deepEqual(readHiddenColumns(null, cols), []);
+  // Luck starts hidden, and stays shown once the player has shown it.
+  for (const raw of [null, "nope", JSON.stringify(cols)]) assert.deepEqual(readHiddenColumns(raw, cols, ["cha"]), ["cha"]);
+  assert.deepEqual(readHiddenColumns("[]", cols, ["cha"]), []);
+});
+
+test("messages with Undo show above the windows they come from (the Planner's removals)", () => {
+  const css = (name) => readFileSync(new URL(`../src/styles/${name}`, import.meta.url), "utf8");
+  const layer = (text, selector) => Number(new RegExp(`\\${selector} \\{[^}]*z-index: (\\d+)`).exec(text)?.[1]);
+  const toasts = layer(css("app-pages.css"), ".toasts");
+  const windows = layer(css("ui-kit.css"), ".modal-backdrop");
+  assert.ok(windows > 0 && toasts > windows, `toasts ${toasts}, windows ${windows}`);
 });

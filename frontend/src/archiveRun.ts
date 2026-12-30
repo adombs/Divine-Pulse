@@ -1,10 +1,11 @@
 /**
  * What the run has of the Archive's general entries: who carries each weapon or item, and who leads each battalion.
- * Only living units, as the game was last read (the convoy isn't read). Pure, so it is tested on its own
+ * Only living units on the Roster, as the game was last read (the convoy isn't read). Pure, so it is tested on its own
  * (scripts/test-archive-run.mjs); the Archive's Weapons, Items and Battalions tabs show it.
  */
 import type { Unit } from "./api";
 import { rankIndex, reaches } from "./planner.ts";
+import { onRoster } from "./roster.ts";
 import type { Ranked, SkillKey } from "./reference/types";
 
 export interface RunCarrier {
@@ -14,7 +15,8 @@ export interface RunCarrier {
   full: number | null;
 }
 
-const alive = (u: Unit) => !u.death;
+/** Living, and still one of the units the Roster shows: someone who left the army can't be opened there. */
+const alive = (u: Unit) => !u.death && onRoster(u);
 
 /** Each weapon, item or piece of equipment the run's living units carry, by name, with its carriers by name. */
 export function carriersByName(units: readonly Unit[]): Map<string, RunCarrier[]> {

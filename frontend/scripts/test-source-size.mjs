@@ -5,7 +5,7 @@ import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
 // The frontend's own copy of the backend's architecture check (backend/tests/test_architecture.py): no code file
-// under src/ grows past MAX_LINES. The files already larger are capped at their size until each is split (#538).
+// under src/, CSS included, grows past MAX_LINES. The files already larger are capped at their size until each is split (#538).
 const MAX_LINES = 1000;
 const LARGE_FILES = {
   "components/battle/Minimap.tsx": 1027,
@@ -17,7 +17,7 @@ function codeFiles(dir) {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const path = join(dir, entry.name);
     if (entry.isDirectory()) return codeFiles(path);
-    return /\.tsx?$/.test(entry.name) ? [path] : [];
+    return /\.(tsx?|css)$/.test(entry.name) ? [path] : [];
   });
 }
 

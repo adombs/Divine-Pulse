@@ -12,6 +12,8 @@ The React and TypeScript application is under `frontend/src/`.
 - `useEvents` (`useEvents.ts`) subscribes to the backend's `/api/events` server-sent event stream. The pure
   `eventStream.ts` module parses and dispatches events and reports connection state; browser `EventSource` handles
   reconnect attempts, and effect cleanup removes listeners and closes the stream.
+- `styles/index.css` lists the shared rules in the order they apply, one file per area (`styles.css` holds the Battle
+  page's). Rules for one page or window go in a CSS file beside its component instead.
 - `components/` contains the dashboard and feature UI; `components/reference/` contains reference pages.
 - `api.ts` owns the typed HTTP client and manually maintained server-facing types. See [API contracts](api-contracts.md).
 - `nav.tsx`, `routes.ts`, `appearance.ts`, `useEvents.ts`, and `validation.ts` provide shared navigation, route,
