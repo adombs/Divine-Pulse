@@ -39,7 +39,7 @@ import { useAffiliationIcon } from "./AffiliationIcon";
 import { DetailCard, EmptyState, MasterDetail, PageHeader, Section, StatusChip } from "./layout";
 import { CharacterHero } from "./character/CharacterHero";
 import { SpriteFace, unitSprite } from "./character/CharacterFace";
-import { BattalionPanel } from "./character/Battalion";
+import { BattalionHistoryButton, BattalionPanel } from "./character/Battalion";
 import { ClassMasteryPanel } from "./character/ClassMastery";
 import { tidyAbility } from "../appearance";
 import { TeamExportButton } from "./TeamExport";
@@ -51,7 +51,7 @@ import { CompareFromCardButton, CompareUnitsButton } from "./CompareUnits";
 import { MarkMenu, UnitMarks } from "./MarkMenu";
 import { validMarks, type Mark } from "../marks";
 import { deathText } from "../deaths";
-import { FallenButton } from "./Fallen";
+import { FallenButton, FallenWindowAtRoute } from "./Fallen";
 import { ArmoryButton } from "./Armory";
 import { usePageKeys } from "./Shortcuts";
 import { openRosterWindow } from "../useRosterWindow";
@@ -141,6 +141,8 @@ const VIEW_KEY = "divine-pulse-roster-view";
 /** The Roster's Level-up luck filter (All, Lucky, Unlucky), kept between visits. */
 const LUCK_KEY = "divine-pulse-roster-luck";
 const COLUMNS_KEY = "divine-pulse-roster-columns";
+/** Hidden until ticked in Columns: the default table is exactly as wide as its place. */
+const HIDDEN_AT_FIRST: readonly SortKey[] = ["luck"];
 const DEFAULT_VIEW: RosterView<SortKey> = { sort: { key: "ebst", dir: -1 }, mode: "displayed" };
 
 function savedView(): RosterView<SortKey> {
@@ -179,10 +181,12 @@ interface Props {
 export function Dashboard({ run, units, flashKey, part2, onGoToRuns, toasts, battleVersion }: Props) {
   const [view] = useState(savedView);
   const features = featuresOf(run);
-  const { sort: picked, header: sortHeader } = useSort<SortKey>(view.sort, ["name"]);
+  const { sort: picked, setSort, header: sortHeader } = useSort<SortKey>(view.sort, ["name"]);
   // A game without eBST sorts by Score where eBST was picked (the choice is kept for Three Houses runs).
   const sort = picked.key === "ebst" && !features.ebst ? { ...picked, key: "score" as SortKey } : picked;
   const gameCols = features.ebst ? NUMERIC_COLS : NUMERIC_COLS.filter((c) => c.key !== "ebst");
+  /** What the list sorts by unless told otherwise. */
+  const mainCol: SortKey = features.ebst ? "ebst" : "score";
   const [mode, setMode] = useState<Mode>(view.mode);
   useEffect(() => {
     try {
@@ -194,11 +198,14 @@ export function Dashboard({ run, units, flashKey, part2, onGoToRuns, toasts, bat
   const [filter, setFilter] = useState("");
   const [keptLuck, setLuckFilter] = useKept<LuckFilter>(LUCK_KEY, (raw) => readKeptOne(raw, LUCK_FILTERS, "all"));
   // Columns the player hid (Columns menu), kept between visits; Name always shows.
-  const [hiddenCols, setHiddenCols] = useKept<SortKey[]>(COLUMNS_KEY, (raw) => readHiddenColumns(raw, NUMERIC_COLS.map((c) => c.key)));
-  const cols = gameCols.filter((c) => !hiddenCols.includes(c.key));
+  const [hiddenCols, setHiddenCols] = useKept<SortKey[]>(COLUMNS_KEY, (raw) => readHiddenColumns(raw, NUMERIC_COLS.map((c) => c.key), HIDDEN_AT_FIRST));
   const toggleCol = (key: SortKey) => {
-    const next = hiddenCols.includes(key) ? hiddenCols.filter((k) => k !== key) : [...hiddenCols, key];
-    if (gameCols.some((c) => !next.includes(c.key))) setHiddenCols(next);
+    const hide = !hiddenCols.includes(key);
+    const next = hide ? [...hiddenCols, key] : hiddenCols.filter((k) => k !== key);
+    if (!gameCols.some((c) => !next.includes(c.key))) return;
+    setHiddenCols(next);
+    // The list is never sorted by a column that isn't there.
+    if (hide && sort.key === key) setSort(key === mainCol ? { key: "name", dir: 1 } : DEFAULT_VIEW.sort);
   };
   const rosterKeys = useMemo(() => new Set(units.map((u) => u.key)), [units]);
   const battlesRead = useRunBattles(run?.id ?? null, battleVersion);
@@ -207,6 +214,8 @@ export function Dashboard({ run, units, flashKey, part2, onGoToRuns, toasts, bat
   // The kept luck filter applies once the run has level-up luck to show: while it is read, or with none, everyone is
   // listed, rather than an empty Roster.
   const luckFilter = shownLuckFilter(keptLuck, luck);
+  // The luck filter brings its numbers along.
+  const cols = gameCols.filter((c) => !hiddenCols.includes(c.key) || (c.key === "luck" && luckFilter !== "all"));
   const nav = useNav();
   const selected = nav.route.id ?? null;
   const setSelected = (key: string, replace = false) => nav.go({ page: "roster", id: key }, { replace });
@@ -381,10 +390,10 @@ export function Dashboard({ run, units, flashKey, part2, onGoToRuns, toasts, bat
         title="Roster"
         actions={
           <>
-            {/* Every Roster window, most used first; in a narrow window the last three fold into More (styles/roster-layout.css). */}
+            {/* What's opened before a battle has a button; the other windows are in More, their own buttons hidden (styles/roster-layout.css). */}
             {units.length > 0 && (
               <>
-                <BeforeBattleButton units={planOrder} runId={run.id} part2={part2} battleVersion={battleVersion} onOpen={(key) => setSelected(key)} />
+                <BeforeBattleButton units={planOrder} runId={run.id} part2={part2} battleVersion={battleVersion} />
                 <TeamPlanButton units={planOrder} runId={run.id} part2={part2} toasts={toasts} battleVersion={battleVersion} />
                 <CompareUnitsButton
                   units={planOrder}
@@ -402,7 +411,7 @@ export function Dashboard({ run, units, flashKey, part2, onGoToRuns, toasts, bat
                   <RecruitmentButton units={units} runId={run.id} route={run.route} part2={part2} battleVersion={battleVersion} />
                 </span>
                 <span className="roster-fold">
-                  <ArmoryButton units={planOrder} onOpen={(key) => setSelected(key)} />
+                  <ArmoryButton units={planOrder} part2={part2} />
                 </span>
               </>
             )}
@@ -410,6 +419,7 @@ export function Dashboard({ run, units, flashKey, part2, onGoToRuns, toasts, bat
               <TeamExportButton run={run} units={[...sorted, ...units.filter((u) => !sorted.includes(u))]} part2={part2} battleVersion={battleVersion} />
             </span>
             {units.length > 0 && <RosterMore />}
+            <FallenWindowAtRoute units={units} runId={run.id} part2={part2} battleVersion={battleVersion} />
           </>
         }
         status={
@@ -444,18 +454,10 @@ export function Dashboard({ run, units, flashKey, part2, onGoToRuns, toasts, bat
       >
         <div className="toolbar">
           <span className="toolbar-count">{plural(sorted.length, "Unit")}</span>
-          <SearchBox placeholder="Search name or class" value={filter} onChange={setFilter} />
+          <SearchBox placeholder="Name or class" value={filter} onChange={setFilter} />
           <FilterMenu
             count={peopleCount + luckFilterCount(luckFilter)}
             onClear={() => clearWithLuck(clearPeople, keptLuck, setLuckFilter)}
-            chips={
-              <>
-                <PeopleFilterChips fields={["affiliation", "status"]} />
-                {luckFilter !== "all" && (
-                  <FilterChip onClear={() => setLuckFilter("all")}>{luckFilter === "lucky" ? "Lucky" : "Unlucky"}</FilterChip>
-                )}
-              </>
-            }
           >
             <PeopleFilterFields fields={["affiliation", "status"]} />
             {units.length > 0 && (
@@ -482,20 +484,6 @@ export function Dashboard({ run, units, flashKey, part2, onGoToRuns, toasts, bat
             </span>
           )}
           {units.length > 0 && <MarkMenu units={planOrder} marksOf={marksOf} part2={part2} onChange={saveMarks} onClearAll={clearAllMarks} />}
-          {units.length > 0 && (
-            <Dropdown label="Columns" badge={hiddenCols.length || undefined} small>
-              <div className="roster-columns" role="group" aria-label="Columns to show">
-                {gameCols.map((c) => {
-                  const shown = !hiddenCols.includes(c.key);
-                  return (
-                    <label key={c.key} title={shown && cols.length === 1 ? "At least one column stays" : undefined}>
-                      <input type="checkbox" checked={shown} disabled={shown && cols.length === 1} onChange={() => toggleCol(c.key)} /> {c.label}
-                    </label>
-                  );
-                })}
-              </div>
-            </Dropdown>
-          )}
           <span className="toolbar-end">
             <Segmented
               label="Stat values"
@@ -506,8 +494,33 @@ export function Dashboard({ run, units, flashKey, part2, onGoToRuns, toasts, bat
                 ["displayed", "On screen", "As shown in game"],
               ]}
             />
+            {units.length > 0 && (
+              <Dropdown label="Columns" icon={<Icon name={CONCEPT_ICON.columns} />} iconOnly className="columns-menu">
+                <div className="roster-columns" role="group" aria-label="Columns to show">
+                  {gameCols.map((c) => {
+                    const shown = cols.includes(c);
+                    const fixed = !shown ? undefined : hiddenCols.includes(c.key) ? "Shown while the luck filter is on" : gameCols.every((other) => other === c || hiddenCols.includes(other.key)) ? "At least one column stays" : undefined;
+                    return (
+                      <label key={c.key} title={fixed}>
+                        <input type="checkbox" checked={shown} disabled={!!fixed} onChange={() => toggleCol(c.key)} /> {c.label}
+                      </label>
+                    );
+                  })}
+                </div>
+              </Dropdown>
+            )}
           </span>
         </div>
+
+        {/* On a row of their own, so a filter never pushes the toolbar's controls down. */}
+        {peopleCount + luckFilterCount(luckFilter) > 0 && (
+          <div className="roster-chips">
+            <PeopleFilterChips fields={["affiliation", "status"]} />
+            {luckFilter !== "all" && (
+              <FilterChip onClear={() => setLuckFilter("all")}>{luckFilter === "lucky" ? "Lucky" : "Unlucky"}</FilterChip>
+            )}
+          </div>
+        )}
 
         {lens && (
           <div className="compare-bar on">
@@ -522,7 +535,7 @@ export function Dashboard({ run, units, flashKey, part2, onGoToRuns, toasts, bat
           </EmptyState>
         ) : (
           <div className="table-wrap">
-            <table className="units" style={{ "--name-width": `${nameWidth}px` } as CSSProperties}>
+            <table className={`units${cols.length === gameCols.length ? " every-column" : ""}${mode === "base" ? " base-values" : ""}`} style={{ "--name-width": `${nameWidth}px` } as CSSProperties}>
               <thead>
                 <tr>
                   {header("name", "Name", undefined, "left")}
@@ -543,7 +556,7 @@ export function Dashboard({ run, units, flashKey, part2, onGoToRuns, toasts, bat
                     <Fragment key={u.key}>
                     {firstDead && (
                       <tr className="fallen-divider">
-                        <th colSpan={cols.length + 1} scope="rowgroup"><span><Icon name={CONCEPT_ICON.dead} />Fallen</span><FallenButton units={units} runId={run.id} part2={part2} battleVersion={battleVersion} /></th>
+                        <th colSpan={cols.length + 1} scope="rowgroup"><span><Icon name={CONCEPT_ICON.dead} />Fallen</span><FallenButton units={units} /></th>
                       </tr>
                     )}
                     <tr
@@ -961,17 +974,17 @@ function UnitCard({ unit, units, runId, mode, lens, part2, toasts, marks, featur
       </Section>
 
       {features.battalions && (
-        <Section title="Battalion" icon={CONCEPT_ICON.battalion} summary={unit.battalion || (unit.battalion === "" ? "No battalion" : "Not read yet")}>
+        <Section title="Battalion" icon={CONCEPT_ICON.battalion} summary={unit.battalion || (unit.battalion === "" ? "No battalion" : "Not read yet")} right={unit.battalion ? <BattalionHistoryButton battles={battles} /> : undefined}>
           <BattalionPanel unit={unit} scope="run" />
         </Section>
       )}
 
       <Section title="Class Mastery" icon={CONCEPT_ICON.mastery} summary={unit.mastered_classes ? plural(unit.mastered_classes.length, "class", "classes") : "Not read yet"}>
         <ClassMasteryPanel unit={unit} />
+        <ClassHistoryPanel unitKey={unit.key} battles={battles} />
       </Section>
 
       <SinceLastBattlePanel unit={unit} battles={battles} />
-      <ClassHistoryPanel unitKey={unit.key} battles={battles} />
 
       {unit.boosted_unexplained.length > 0 && (
         <p className="notice">

@@ -788,6 +788,9 @@ export function topRecords(row: LedgerRow | undefined, totals: (number | null)[]
     .map((r) => ({ key: r.a.key, title: r.a.title, icon: r.a.icon, count: r.count }));
 }
 
+/** A unit's figure for the `i`th COMBAT or GROWTH column. History's combat figures start with the Score, which has a column of its own here. */
+export const statValue = (row: LedgerRow | undefined, part: "combat" | "growth", i: number): number | null | undefined => row?.values[part][part === "combat" ? i + 1 : i];
+
 const cell = (v: number | null | undefined) => (v === null || v === undefined ? "—" : Math.round(v).toLocaleString());
 
 /** A column of the statistics table: the unit's Score, one of the combat or growth counts, or the top records. */
@@ -831,14 +834,14 @@ export function StatsTable({ units, rows, totals, part2, face, totalsOf = units,
   const cls = (c: StatColumn, extra = "") => [starts.has(c) ? "group-start" : "", c === "score" ? "team-stats-score" : "", c === "records" ? "team-stats-records" : "", extra].filter(Boolean).join(" ") || undefined;
   const byKey = new Map(rows.map((r) => [r.id, r]));
   const sum = (part: "combat" | "growth", i: number) => {
-    const values = totalsOf.map((u) => byKey.get(u.key)?.values[part][i]);
+    const values = totalsOf.map((u) => statValue(byKey.get(u.key), part, i));
     return values.some((v) => v !== null && v !== undefined) ? values.reduce<number>((n, v) => n + (v ?? 0), 0) : null;
   };
   const body = (c: StatColumn, u: Unit, row: LedgerRow | undefined) => {
     if (c === "score") return fmtScore(u.score);
     if (c !== "records") {
       const [g, i] = c.split(":");
-      return row ? cell(row.values[g as "combat" | "growth"][Number(i)]) : "—";
+      return row ? cell(statValue(row, g as "combat" | "growth", Number(i))) : "—";
     }
     const top = topRecords(row, totals);
     return top.length ? (
