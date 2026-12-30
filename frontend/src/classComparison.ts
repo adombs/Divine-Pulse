@@ -44,6 +44,7 @@ export function compareClasses(classes: readonly GameClass[]): ClassSection[] {
     const figure = (c: GameClass, k: StatKey) => (c[view] as Partial<ClassStats>)[k] ?? 0;
     const rows: CompareRow[] = keys.map((k) => {
       const values = classes.map((c) => figure(c, k));
+      const best = bestMarks(values);
       return {
         id: `${view}-${k}`,
         label: STAT_NAME[k],
@@ -51,11 +52,12 @@ export function compareClasses(classes: readonly GameClass[]): ClassSection[] {
           const mounted = view === "boosts" ? c.mount_boosts[k] : undefined;
           return {
             value: values[i],
-            text: classFigure(values[i], view) + (mounted ? ` (${mounted > 0 ? "+" : ""}${mounted})` : ""),
+            // No change can still be the best of the row (beside losses): a 0 there, not a starred dot.
+            text: (values[i] === 0 && best[i] ? "0" : classFigure(values[i], view)) + (mounted ? ` (${mounted > 0 ? "+" : ""}${mounted})` : ""),
             title: mounted ? `${mounted > 0 ? "+" : ""}${mounted} more while mounted` : undefined,
           };
         }),
-        best: bestMarks(values),
+        best,
       };
     });
     const totals = classes.map((c) => keys.filter((k) => k !== "mv").reduce((n, k) => n + figure(c, k), 0));

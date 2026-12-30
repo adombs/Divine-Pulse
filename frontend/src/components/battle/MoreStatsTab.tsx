@@ -24,6 +24,7 @@ import { armyId, armyTotals, Item, partialSum, statGains } from "./model";
 import { isLost } from "./marks";
 import { AWARDS, battleAwards, MoreStats, moreStats } from "./moreStats";
 import { BattleNav, BattleNavContext, HouseMark, ItemList, TrendChart, UnitFace, useBattleNav, WhoLink } from "./parts";
+import { BattlesReadError } from "../BattlesReadError";
 import { ChartAsTable, Empty, MirrorBars, OutlookOrTable, Series, TurnColumns, TurnLines, UnitBars } from "./charts";
 import { Carousel } from "./Carousel";
 import { characterStats, timelines } from "./stats";
@@ -51,17 +52,21 @@ const FIGHTS: Series = { label: "Fights", color: "var(--accent)" };
 const YOURS: Series = { label: "Your Units", color: "var(--dealt)" };
 const THEIRS: Series = { label: "Theirs", color: "var(--taken)" };
 
+/** How reading the run's battles stands (runBattles.ts). */
+export type HistoryRead = { state: "loading" | "ready" | "error"; retry: () => void };
+
 interface View {
   battle: Battle;
   seconds: number;
   stats: MoreStats;
   /** The run's other finished battles. */
   history: Battle[];
+  read?: HistoryRead;
   /** Open a turn's fights. */
   pick: (turn: number) => void;
 }
 
-export function MoreStatsTab({ battle, items, seconds, history }: { battle: Battle; items: Item[]; seconds: number; history: Battle[] }) {
+export function MoreStatsTab({ battle, items, seconds, history, read }: { battle: Battle; items: Item[]; seconds: number; history: Battle[]; read?: HistoryRead }) {
   const stats = useMemo(() => moreStats(battle, items), [battle, items]);
   const others = useMemo(() => history.filter((b) => b.id !== battle.id && !b.active), [history, battle.id]);
   const [part, setPart] = useKept<Part>(KEPT.part, (raw) => readKeptOne(raw, PARTS.map(([p]) => p), "totals"));
@@ -70,7 +75,7 @@ export function MoreStatsTab({ battle, items, seconds, history }: { battle: Batt
   // Kept while the window sinks away.
   const shown = useRef(1);
   if (turn !== null) shown.current = turn;
-  const view: View = { battle, seconds, stats, history: others, pick: setTurn };
+  const view: View = { battle, seconds, stats, history: others, read, pick: setTurn };
   return (
     <div className={`more-stats part-${part}`}>
       <div className="ms-toolbar">
@@ -116,7 +121,7 @@ function TabStrip<T extends string>({ label, value, options, onChange, className
 const LEFT: [Left, string][] = [["standouts", "Records"], ["share", "Fight Breakdown"]];
 type Left = "standouts" | "share";
 
-function RecordsPart({ battle, seconds, stats, history }: View) {
+function RecordsPart({ battle, seconds, stats, history, read }: View) {
   // Short windows show one of the two left panels at a time, picked here; taller ones show both (records.css).
   const [left, setLeft] = useKept<Left>(KEPT.left, (raw) => readKeptOne(raw, LEFT.map(([l]) => l), "standouts"));
   const share = shareRows(stats).length > 0;
@@ -129,7 +134,7 @@ function RecordsPart({ battle, seconds, stats, history }: View) {
             <RunCards battle={battle} history={history}><Standouts battle={battle} stats={stats} /></RunCards>
             <Share stats={stats} />
           </div>
-        <Compared battle={battle} seconds={seconds} history={history} />
+        <Compared battle={battle} seconds={seconds} history={history} read={read} />
       </div>
     </div>
   );
@@ -333,7 +338,7 @@ function Share({ stats }: { stats: MoreStats }) {
 type Better = "more" | "less" | null;
 
 /** This battle against the run's other finished battles, on average: a bar for this battle, a tick for the average. */
-function Compared({ battle, seconds, history }: { battle: Battle; seconds: number; history: Battle[] }) {
+function Compared({ battle, seconds, history, read }: { battle: Battle; seconds: number; history: Battle[]; read?: HistoryRead }) {
   const one = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
   const avg = (pick: (b: Battle) => number | null): number | null => {
     const known = history.map(pick).filter((v): v is number => v !== null);
@@ -356,7 +361,7 @@ function Compared({ battle, seconds, history }: { battle: Battle; seconds: numbe
       <header className="ms-panel-head">
         <h3 id="ms-compare-title">Against Your Other Battles</h3>
       </header>
-      {!history.length ? <Empty>No other finished battles in this run yet.</Empty> : (
+      {read?.state === "error" ? <BattlesReadError onRetry={read.retry} /> : read?.state === "loading" ? <Empty>Loading…</Empty> : !history.length ? <Empty>No other finished battles in this run yet.</Empty> : (
         <ul className="compare-rows">
           {shown.map(([label, now, average, f, better], i) => {
             const scale = Math.max(now, average) * 1.12 || 1;

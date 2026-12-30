@@ -1,7 +1,7 @@
 import { CONCEPT_ICON } from "../../icons/concepts";
 import { isStoryClass, tierRank } from "../../reference/links";
 import { gameLanguageLocale } from "../../gameLanguage";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import type { Unit } from "../../api";
 import { useSprites } from "../battle/mapIcons";
 import { CLASS_UNIT, EXCLUSIVE_CLASS_OWNERS } from "../../reference/classSprites";
@@ -13,14 +13,14 @@ import { Character, ClassStats, GameClass, ReferenceData, SKILL_LABEL, STAT_KEYS
 import { revealCard } from "../ui";
 import { MasterDetail } from "../layout";
 import { TierIcon, TierLabel } from "./TierIcon";
-import { Icon } from "../Icon";
+import { Icon, IconButton } from "../Icon";
 import { useSpoiler } from "../../spoilers";
 import { CheckChips, CheckList, FilterMenu, NoMatches, SearchBox, Segmented, useSort } from "../common";
 import { compareValues, fmt, VIEW_HINT, VIEW_LABEL, type View } from "./classViews";
 import { ClassCard, ClassSprite } from "./ClassCard";
 import { CompareClassesWindow } from "./CompareClasses";
 import { classPicksKey, COMPARE_QUERY, MAX_COMPARED, readClassPicks, togglePick } from "../../classComparison";
-import { keepChoice, storedRaw } from "../../keptChoices";
+import { keepChoice, storedRaw, useKept } from "../../keptChoices";
 import { toHash } from "../../routes";
 import { AbilitiesTable, ArtsTable, InventoryTable, MagicTable } from "./ArchiveTables";
 
@@ -63,10 +63,10 @@ interface Choices {
   genders: Gender[];
 }
 
-function readChoices(): Choices {
+function readChoices(raw: string | null): Choices {
   const fallback: Choices = { view: "growths", tiers: [], genders: [] };
   try {
-    const saved = JSON.parse(localStorage.getItem(CHOICES_KEY) ?? "{}") as Partial<Record<keyof Choices, unknown>> | null;
+    const saved = JSON.parse(raw ?? "{}") as Partial<Record<keyof Choices, unknown>> | null;
     const list = <T,>(value: unknown, known: readonly T[]): T[] =>
       Array.isArray(value) ? known.filter((k) => value.includes(k)) : [];
     return {
@@ -76,14 +76,6 @@ function readChoices(): Choices {
     };
   } catch {
     return fallback;
-  }
-}
-
-function saveChoices(choices: Choices) {
-  try {
-    localStorage.setItem(CHOICES_KEY, JSON.stringify(choices));
-  } catch {
-    // Storage unavailable: the choices last until the page is left.
   }
 }
 
@@ -128,15 +120,15 @@ function ClassTable({ data, units, part2, runId = null, battleVersion = 0 }: { d
   const nav = useNav();
   const [showStoryClasses] = useSpoiler("storyClasses");
   const availableClasses = data.classes.filter((c) => showStoryClasses || !isStoryClass(c.name));
-  const [choices, setChoices] = useState<Choices>(readChoices);
+  const [choices, setChoices] = useKept<Choices>(CHOICES_KEY, readChoices);
   const { view, tiers, genders } = choices;
-  // An updater, so two changes in one go (Clear: tiers, then genders) both count.
-  const choose = (change: Partial<Choices>) =>
-    setChoices((now) => {
-      const next = { ...now, ...change };
-      saveChoices(next);
-      return next;
-    });
+  // From the newest choices, so two changes in one go (Clear: tiers, then genders) both count.
+  const newest = useRef(choices);
+  newest.current = choices;
+  const choose = (change: Partial<Choices>) => {
+    newest.current = { ...newest.current, ...change };
+    setChoices(newest.current);
+  };
   const setView = (next: View) => choose({ view: next });
   const setTiers = (next: Tier[]) => choose({ tiers: next });
   const setGenders = (next: Gender[]) => choose({ genders: next });
@@ -195,18 +187,15 @@ function ClassTable({ data, units, part2, runId = null, battleVersion = 0 }: { d
   const full = picks.length >= MAX_COMPARED;
 
   const cardCompare = current && (
-    <button
-      type="button"
-      className="btn small class-compare-open"
+    <IconButton
+      icon={CONCEPT_ICON.compare}
       onClick={() => {
         if (!picks.includes(current.name)) setPicks(togglePick(picks, current.name));
         openCompare();
       }}
       disabled={full && !picks.includes(current.name)}
-      title={full && !picks.includes(current.name) ? `At most ${MAX_COMPARED} classes at once: untick one in the table` : `Compare ${current.name} with other classes`}
-    >
-      <Icon name={CONCEPT_ICON.classes} /> Compare
-    </button>
+      label={full && !picks.includes(current.name) ? `At most ${MAX_COMPARED} classes at once: untick one in the table` : `Compare ${current.name} with other classes`}
+    />
   );
 
   const detail = current && (
@@ -241,7 +230,7 @@ function ClassTable({ data, units, part2, runId = null, battleVersion = 0 }: { d
             <CheckList label="Usable By" columns={2} options={GENDERS} value={genders} onChange={setGenders} />
           </FilterMenu>
           <button type="button" className="btn small class-compare-open" onClick={openCompare} title="The ticked classes side by side, all three stat views at once">
-            <Icon name={CONCEPT_ICON.classes} /> Compare{picks.length ? ` (${picks.length})` : ""}
+            <Icon name={CONCEPT_ICON.compare} /> Compare{picks.length ? ` (${picks.length})` : ""}
           </button>
         </div>
         <div className="table-wrap">

@@ -6,3 +6,5 @@
 :is(.battle-card, .battle-kind-chip, .rh-pip).dlc, .battle-kind-dlc { --battle-kind-color: #b87828; }
 .battle-card:is(.mission, .auxiliary, .paralogue, .quest, .dlc)::before,
 :is(.battle-kind-chip, .rh-pip):is(.mission, .auxiliary, .paralogue, .quest, .dlc) { background: var(--battle-kind-color); }
+/* White is too faint on the dark theme's light accent; the paper reads on either theme's. */
+.battle-kind-chip.mission { color: var(--paper); }

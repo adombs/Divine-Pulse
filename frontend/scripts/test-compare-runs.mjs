@@ -4,8 +4,7 @@ import { createServer } from "vite";
 
 const vite = await createServer({ configFile: false, optimizeDeps: { noDiscovery: true, entries: [] }, server: { middlewareMode: true }, appType: "custom" });
 after(() => vite.close());
-const { bestMarks, compareRuns } = await vite.ssrLoadModule("/src/components/battle/runComparison.ts");
-const { createComparedRuns } = await vite.ssrLoadModule("/src/components/battle/comparedRuns.ts");
+const { bestMarks, firstPicks, compareRuns } = await vite.ssrLoadModule("/src/components/battle/runComparison.ts");
 const { battleSlot } = await vite.ssrLoadModule("/src/components/battle/scenarios.ts");
 
 const unit = (key, overrides = {}) => ({ key, name: `Test ${key}`, class_name: "Synthetic Class", start_level: 1, level: 2, start: { hp: 20 }, now: { hp: 21 },
@@ -65,57 +64,11 @@ test("an unfinished battle is left out, and an empty run has no chapters", () =>
   assert.deepEqual(top, [[], []]);
 });
 
-const settle = () => new Promise((r) => setTimeout(r, 0));
-function reads() {
-  const calls = [];
-  const redraws = { n: 0 };
-  const store = createComparedRuns((id) => new Promise((resolve, reject) => calls.push({ id, resolve, reject })), () => { redraws.n += 1; });
-  return { calls, redraws, store };
-}
-
-test("a run saved while Compare runs is open is read again, its last figures up until then", async () => {
-  const { calls, store } = reads();
-  store.want("a", "v1");
-  store.want("a", "v1");
-  assert.equal(calls.length, 1, "one read per save");
-  calls[0].resolve(["one"]);
-  await settle();
-  store.want("a", "v2");
-  assert.equal(calls.length, 2);
-  assert.deepEqual(store.get("a"), { battles: ["one"] }, "not back to loading");
-  calls[1].resolve(["one", "two"]);
-  await settle();
-  assert.deepEqual(store.get("a"), { battles: ["one", "two"] });
-});
-
-test("saves arriving faster than the reads still show, newest last", async () => {
-  const { calls, store } = reads();
-  store.want("a", "v1");
-  store.want("a", "v2");
-  store.want("a", "v3");
-  calls[1].resolve(["v2"]);
-  await settle();
-  assert.deepEqual(store.get("a"), { battles: ["v2"] });
-  calls[0].resolve(["v1"]);
-  await settle();
-  assert.deepEqual(store.get("a"), { battles: ["v2"] }, "a late answer to an older read is dropped");
-  calls[2].reject(new Error("offline"));
-  await settle();
-  assert.deepEqual(store.get("a"), { battles: ["v2"] }, "a failed refresh keeps what is shown");
-});
-
-test("a run that never loaded says so, and Try again reads it once more", async () => {
-  const { calls, redraws, store } = reads();
-  store.want("a", "v1");
-  calls[0].reject(new Error("offline"));
-  await settle();
-  assert.equal(store.get("a"), "error");
-  assert.equal(redraws.n, 1);
-  store.retry();
-  assert.equal(store.get("a"), undefined);
-  store.want("a", "v1");
-  assert.equal(calls.length, 2);
-  calls[1].resolve([]);
-  await settle();
-  assert.deepEqual(store.get("a"), { battles: [] });
+test("a comparison opens with the run looked at and the last played other one with battles", () => {
+  const run = (id, day, battle_count = 3) => ({ id, updated_at: `2026-01-0${day}T10:00:00Z`, battle_count });
+  const runs = [run("a", 1), run("b", 4, 0), run("c", 2), run("d", 3)];
+  assert.deepEqual(firstPicks(runs, "a"), ["a", "d"]);
+  assert.deepEqual(firstPicks(runs, "d"), ["d", "c"]);
+  assert.deepEqual(firstPicks(runs, null), ["b", "d"]);
+  assert.deepEqual(firstPicks([run("a", 1)], "a"), ["a"]);
 });
