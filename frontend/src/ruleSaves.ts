@@ -10,19 +10,25 @@ export function createRuleSaves(save: (rules: Rule[]) => Promise<Rule[]>, show: 
   let waiting: Rule[] | null = null;
   let running = false;
   let changes = 0;
+  /** Told whether the list holding their change was saved. */
+  let asking: ((ok: boolean) => void)[] = [];
   const run = async () => {
     running = true;
     while (waiting) {
       const next: Rule[] = waiting;
       waiting = null;
+      const told = asking;
+      asking = [];
       try {
         saved = await save(next);
         if (!waiting) show((shown = saved));
+        told.forEach((tell) => tell(true));
       } catch (error) {
         // A newer list is waiting and holds this change too: it is the one to report on.
-        if (waiting) continue;
+        if (waiting) { asking = [...told, ...asking]; continue; }
         if (saved) show((shown = saved));
         failed(error as Error);
+        told.forEach((tell) => tell(false));
       }
     }
     running = false;
@@ -30,12 +36,14 @@ export function createRuleSaves(save: (rules: Rule[]) => Promise<Rule[]>, show: 
   return {
     /** The rules as shown now, for an Undo that runs after other changes. */
     current: () => shown,
-    /** Shows the change at once and saves it, going back to what is saved if it can't be. */
-    commit(next: Rule[]) {
+    /** Shows the change at once and saves it, going back to what is saved if it can't be. Answers whether it was saved. */
+    commit(next: Rule[]): Promise<boolean> {
       changes += 1;
       waiting = next;
       show((shown = next));
+      const saving = new Promise<boolean>((tell) => { asking.push(tell); });
       if (!running) void run();
+      return saving;
     },
     /** Call before reading the rules; the function it returns takes the answer, dropped if they were changed since. */
     reading() {

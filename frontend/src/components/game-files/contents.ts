@@ -7,7 +7,7 @@ export function importContents(status: Pick<GameFilesStatus, "contents" | "outda
   const parts: GameFilesContent[] = status.contents ?? [];
   const rows = parts.map((part) => ({
     id: part.id, name: part.name, present: part.present,
-    note: part.present ? part.detail ?? "Included" : outdated ? "Reprocess adds it" : "Not found in your game files",
+    note: part.present ? part.detail ?? "" : outdated ? "Reprocess adds it" : "Not found in your game files",
   }));
   const adds = outdated ? parts.filter((part) => !part.present).map((part) => part.name) : [];
   return { rows, adds, outdated };

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { fallenLine, fallenList } from "../src/fallen.ts";
+import { fallenWhere, fallenList } from "../src/fallen.ts";
 
 const death = (battle_id, extra = {}) => ({ battle_id, battle_name: "Map", scenario: 1, turn: null, step: null, t: null, by: null, manual: false, at: "", ...extra });
 const unit = (key, d = null) => ({ key, name: key[0].toUpperCase() + key.slice(1), death: d });
@@ -29,8 +29,8 @@ test("in the order they fell, with the level and class then, and the battles bef
   assert.equal(hilda.battlesBefore, 1);
   assert.equal(leonie.className, "Cavalier");
   assert.equal(leonie.battlesBefore, 1);
-  assert.equal(fallenLine(leonie), "Battle b3, turn 2, to Archer 4");
-  assert.equal(fallenLine(hilda), "Battle b2, turn 7");
+  assert.equal(fallenWhere(leonie), "Battle b3");
+  assert.deepEqual([leonie.turn, leonie.by, hilda.turn], [2, "Archer 4", 7]);
 });
 
 test("deaths outside a recorded battle come last, with what is known", () => {
@@ -38,9 +38,9 @@ test("deaths outside a recorded battle come last, with what is known", () => {
   const list = fallenList(units, battles, name);
   assert.deepEqual(list.map((e) => e.unit.key), ["leonie", "hilda", "raph"]);
   assert.equal(list[1].battle, null);
-  assert.equal(fallenLine(list[1]), "Old map");
+  assert.equal(fallenWhere(list[1]), "Old map");
   assert.equal(list[1].battlesBefore, 2);
-  assert.equal(fallenLine(list[2]), "Marked as fallen");
+  assert.equal(fallenWhere(list[2]), "Marked as fallen");
   assert.equal(list[2].level, null);
-  assert.equal(fallenLine({ battle: null, where: "", manual: false }), "Fell outside a recorded battle");
+  assert.equal(fallenWhere({ battle: null, where: "", manual: false }), "Outside a recorded battle");
 });

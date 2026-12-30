@@ -56,8 +56,7 @@ export function fallenList(units: readonly Unit[], battles: readonly Battle[], n
     || a.unit.name.localeCompare(b.unit.name));
 }
 
-/** Where and how, in a line: "Chapter 3: The Magdred Ambush, turn 4, to Bandit 3". */
-export function fallenLine(e: FallenEntry): string {
-  if (!e.battle && !e.where) return e.manual ? "Marked as fallen" : "Fell outside a recorded battle";
-  return `${e.where || "A battle"}${e.turn !== null ? `, turn ${e.turn}` : ""}${e.by ? `, to ${e.by}` : ""}`;
+/** Where they fell: the battle's name, or what is known when no recorded battle has it. */
+export function fallenWhere(e: Pick<FallenEntry, "battle" | "where" | "manual">): string {
+  return e.where || (e.battle ? "A battle" : e.manual ? "Marked as fallen" : "Outside a recorded battle");
 }

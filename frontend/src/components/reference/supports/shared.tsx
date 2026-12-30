@@ -182,7 +182,7 @@ export function Legend({ ranks, planned }: { ranks?: boolean; /** Explain the pl
       {planned && (
         <span className="sup-key">
           {planned === "dot" ? <span className="sup-planned-dot" aria-hidden="true" /> : <span className="sup-planned"><Icon name={CONCEPT_ICON.target} /></span>}
-          planned in a unit&rsquo;s plan
+          planned
         </span>
       )}
     </p>
@@ -194,22 +194,28 @@ export function Legend({ ranks, planned }: { ranks?: boolean; /** Explain the pl
 export function FilterControls({
   filters,
   setFilters,
+  planned,
 }: {
   filters: Filters;
   setFilters: (f: Filters) => void;
+  /** By Character's planned partners: whether only they show, and whether this character has any. */
+  planned?: { on: boolean; any: boolean; set: (on: boolean) => void };
 }) {
   const [shown] = useSpoiler("supports");
   const set = (patch: Partial<Filters>) => setFilters({ ...filters, ...patch });
   const [peopleCount, clearPeople] = usePeopleFilterCount();
-  const active = peopleCount + Number(shown && filters.endingsOnly);
+  const active = peopleCount + Number(shown && filters.endingsOnly) + Number(!!planned?.on);
   return (
     <FilterMenu
       count={active}
       onClear={() => {
         const was = filters;
         const restorePeople = clearPeople();
+        const wasPlanned = planned?.on;
         setFilters({ ...filters, endingsOnly: false });
+        if (wasPlanned) planned!.set(false);
         return () => {
+          if (wasPlanned) planned!.set(true);
           restorePeople();
           setFilters(was);
         };
@@ -219,6 +225,7 @@ export function FilterControls({
           {shown && filters.endingsOnly && (
             <FilterChip onClear={() => set({ endingsOnly: false })}><FilterLabel icon={CONCEPT_ICON.ending}>Paired Endings</FilterLabel></FilterChip>
           )}
+          {planned?.on && <FilterChip onClear={() => planned.set(false)}><FilterLabel icon={CONCEPT_ICON.target}>Planned</FilterLabel></FilterChip>}
           <PeopleFilterChips />
         </>
       }
@@ -237,6 +244,7 @@ export function FilterControls({
         />
       </div>
       <span className="filter-label"><Icon name={CONCEPT_ICON.ending} /><Switch checked={shown && filters.endingsOnly} disabled={!shown} title={shown ? undefined : "Turn on Spoilers to filter by paired endings"} onChange={(endingsOnly) => set({ endingsOnly })} label="Paired endings only" /></span>
+      {planned && <span className="filter-label"><Icon name={CONCEPT_ICON.target} /><Switch checked={planned.on} disabled={!planned.any} title={planned.any ? undefined : "No unit plan aims for a support here"} onChange={planned.set} label="Planned partners only" /></span>}
       <PeopleFilterFields />
     </FilterMenu>
   );

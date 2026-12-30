@@ -207,6 +207,24 @@ test("a save that fails goes back to what is saved, unless a newer one is waitin
   assert.deepEqual(store.current(), [r("Kept")]);
 });
 
+test("each change learns whether it was saved, also when a newer one carried it", async () => {
+  const { calls, store } = saves([]);
+  const answers = [];
+  const change = (name) => add(store, name).then((ok) => answers.push([name, ok]));
+  change("A");
+  change("B");
+  calls[0].reject(new Error("offline"));
+  await settle();
+  assert.deepEqual(answers, [], "B's save holds A too");
+  calls[1].resolve();
+  await settle();
+  assert.deepEqual(answers, [["A", true], ["B", true]]);
+  change("C");
+  calls[2].reject(new Error("offline"));
+  await settle();
+  assert.deepEqual(answers.at(-1), ["C", false]);
+});
+
 test("rules read before a change don't undo it", async () => {
   const { calls, store } = saves([r("Kept")]);
   const answer = store.reading();
