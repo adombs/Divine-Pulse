@@ -4,6 +4,7 @@
 
 ## 1.6.0 (2026-12-30)
 
+- The roster syncs between battles again: level-ups, skill ranks, items and deaths reach the run while you're in the monastery. Since 1.5.3 the tracker took the monastery for the title screen and waited for the next battle, and a unit that died in Classic mode was never marked as fallen.
 - When one part of a page fails, only that part says so: a section, a battle's tab or a window shows Try again and Copy details (the version and the error, for a bug report) in its own space, and the rest of the page keeps working.
 - Export Team opens for every run again: a run with a fallen unit could replace the page with "Something went wrong".
 - Before battle, Compare units, See how they fell and Recruitment on the Roster open already filled in, without reading the run's battles again each time. If the battles can't be read, they say so with Try again instead of showing wrong figures.
