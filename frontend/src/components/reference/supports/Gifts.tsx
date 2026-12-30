@@ -90,6 +90,19 @@ export function Gifts({ data, people, part2 }: { data: SupportData; people: Pers
   const rows = matching(kind);
   const current = rows.find((e) => e.id === picked) ?? rows[0] ?? null;
   const elsewhere = q.trim() ? LABELS.filter(([k]) => k !== kind && counts[k] > 0) : [];
+  const foundIn = rows.length === 0 && elsewhere.length > 0 && (
+    <p className="sup-elsewhere">
+      Found in{" "}
+      {elsewhere.map(([k, label], i) => (
+        <span key={k}>
+          {i > 0 && ", "}
+          <button type="button" className="btn small" onClick={() => setKind(k)}>
+            {label} {counts[k]}
+          </button>
+        </span>
+      ))}
+    </p>
+  );
   const toolbar = (
     <div className="toolbar">
       <Segmented
@@ -108,7 +121,7 @@ export function Gifts({ data, people, part2 }: { data: SupportData; people: Pers
   if (kind === "lost") {
     return <div className="sup-lost-view">
       {toolbar}
-      {rows.length === 0 ? <NoMatches what="lost items" onReset={q ? () => setQ("") : undefined} /> :
+      {rows.length === 0 ? <><NoMatches what="lost items" onReset={q ? () => setQ("") : undefined} />{foundIn}</> :
         <ul className="sup-lost-grid">{rows.map((entry) => <li key={entry.id} className="sup-lost-card">
           <h3>{itemIconUrl(entry.title) ? <RefIcon src={itemIconUrl(entry.title)} /> : <Icon name={CONCEPT_ICON.lostItem} />} {entry.title}</h3>
           <Faces names={entry.groups.flatMap((group) => group.names)} people={people} part2={part2} size={40} />
@@ -124,19 +137,7 @@ export function Gifts({ data, people, part2 }: { data: SupportData; people: Pers
       ) : rows.length === 0 && (
         <NoMatches what={LABELS.find(([k]) => k === kind)![1].toLowerCase()} onReset={q ? () => setQ("") : undefined} />
       )}
-      {rows.length === 0 && elsewhere.length > 0 && (
-        <p className="sup-elsewhere">
-          Found in{" "}
-          {elsewhere.map(([k, label], i) => (
-            <span key={k}>
-              {i > 0 && ", "}
-              <button type="button" className="btn small" onClick={() => setKind(k)}>
-                {label} {counts[k]}
-              </button>
-            </span>
-          ))}
-        </p>
-      )}
+      {foundIn}
       <div className="table-wrap sup-scroll">
         <ul className="sup-items">
           {rows.map((e) => {
