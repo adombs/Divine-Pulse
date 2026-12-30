@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 export const SPOILER_CATEGORIES = {
   crests: { label: "Hidden crests", hint: "Crests revealed later in the story, including unit cards." },
   recruitment: { label: "Recruitment and route conditions", hint: "Story choices that affect who joins or leaves." },
-  portraits: { label: "Post-timeskip portraits", hint: "Later appearances, subject to the Portraits choice in Appearance." },
+  portraits: { label: "Post-timeskip portraits", hint: "Later appearances, subject to the Portraits choice in Battle Replay." },
   identities: { label: "Hidden identities", hint: "The characters behind masked appearances." },
   storyClasses: { label: "Story classes", hint: "Classes revealed through the story." },
   supports: { label: "Support conditions and endings", hint: "Route and chapter conditions, and potential paired endings." },

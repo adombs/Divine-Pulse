@@ -4,7 +4,7 @@ import { createServer } from "vite";
 
 const vite = await createServer({ configFile: false, optimizeDeps: { noDiscovery: true, entries: [] }, server: { middlewareMode: true }, appType: "custom" });
 after(() => vite.close());
-const { BATTALIONS_SECTION_ID, battalionHistory, enduranceSummary, lowEndurance, showBattalionsSection, withEnduranceNow } = await vite.ssrLoadModule("/src/components/battle/battalionHistory.ts");
+const { battalionHistory, enduranceSummary, lowEndurance, withEnduranceNow } = await vite.ssrLoadModule("/src/components/battle/battalionHistory.ts");
 
 const unit = (key, battalion, extra = {}) => ({ key, name: key[0].toUpperCase() + key.slice(1), battalion, ...extra });
 let n = 0;
@@ -67,17 +67,6 @@ test("endurance now is the roster's when a living unit leads the battalion, or w
   assert.equal(now(unit("hilda", "Mercs", { battalion_id: 3, battalion_endurance: null })), 4);
   assert.equal(now(), 4);
   assert.equal(runs[0].endurance, 4);
-});
-
-test("a link to the Battalions section waits for History to show it, then scrolls there", async () => {
-  let scrolled = 0;
-  let shown = false;
-  globalThis.document = { getElementById: (id) => (shown && id === BATTALIONS_SECTION_ID ? { scrollIntoView: () => { scrolled += 1; } } : null) };
-  showBattalionsSection(10);
-  setTimeout(() => { shown = true; }, 250);
-  await new Promise((r) => setTimeout(r, 1800));
-  assert.equal(scrolled, 3, "once when it shows, then twice more as the page settles");
-  delete globalThis.document;
 });
 
 test("an endurance chart in a sentence: first to last, the lowest below the end, and replenishing", () => {

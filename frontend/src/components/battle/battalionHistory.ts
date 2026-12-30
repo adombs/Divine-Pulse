@@ -2,7 +2,7 @@
  * Each battalion a run used, battle by battle: who led it, its level and experience, the endurance and gambits it had
  * left when the battle was last read, and when it came back with more endurance than it left with (replenished at the
  * monastery). Battles recorded before battalions were read are skipped, not counted as "no battalion". Pure, so it is
- * tested on its own (scripts/test-battalion-history.mjs); History's Battalions section shows it.
+ * tested on its own (scripts/test-battalion-history.mjs); History's Battalions tab shows it.
  */
 import type { Battle, Unit } from "../../api";
 import { battalionLevel } from "../../reference/battalions";
@@ -108,22 +108,4 @@ export function withEnduranceNow(runs: readonly BattalionRun[], roster: readonly
       && (run.id !== null && typeof u.battalion_id === "number" ? u.battalion_id === run.id : u.battalion === run.name));
     return { ...run, endurance: leader?.battalion_endurance ?? run.endurance };
   });
-}
-
-/** The element History's Battalions section sits in, for links to it. */
-export const BATTALIONS_SECTION_ID = "history-battalions";
-
-/**
- * Scroll History's Battalions section into view once the page shows it (it waits for the run's battles, up to 5 s),
- * and again as the sections above it finish loading and push it down.
- */
-export function showBattalionsSection(tries = 50): void {
-  const find = () => (typeof document === "undefined" ? null : document.getElementById(BATTALIONS_SECTION_ID));
-  const el = find();
-  if (!el) {
-    if (tries > 0) setTimeout(() => showBattalionsSection(tries - 1), 100);
-    return;
-  }
-  el.scrollIntoView({ block: "start" });
-  for (const ms of [400, 1200]) setTimeout(() => find()?.scrollIntoView({ block: "start" }), ms);
 }
