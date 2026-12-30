@@ -27,6 +27,7 @@ import type { Team, TeamCount } from "./marks";
 import { kindsOf, MOMENT_KINDS, MOMENT_NAME, momentFilter, replayMoments, stepMoment, type Moment } from "./replayMoments";
 import { readKeptName, useKept } from "../../keptChoices";
 import { usePageKeys } from "../Shortcuts";
+import { IconSelect } from "./IconSelect";
 import "./replay-moments.css";
 
 /** Each stage of a step's animation at normal speed (ms): moving (a base, and per tile, up to a most), acting, the
@@ -283,6 +284,8 @@ export interface ReplayOptions {
   stagger?: number;
   /** The caller moves the replay with `pose` (an export's own clock); it never plays on by itself. */
   manual?: boolean;
+  /** The battle's bookmarks as they are now (the battle keeps those it was read with). */
+  bookmarks?: readonly { key: string }[];
 }
 
 export function useReplay(battle: Battle, chron: Chronicle, options: ReplayOptions = {}) {
@@ -465,7 +468,7 @@ export function useReplay(battle: Battle, chron: Chronicle, options: ReplayOptio
     panWait.current = { beat: at, ms };
   };
   // The moments worth jumping to (replayMoments.ts): falls, level-ups, Divine Pulses and bookmarks.
-  const bookmarked = battle.bookmarks;
+  const bookmarked = options.bookmarks ?? battle.bookmarks;
   const moments = useMemo(
     () => replayMoments(chron.items, beats, new Set((bookmarked ?? []).map((b) => b.key))),
     [chron, beats, bookmarked],
@@ -533,6 +536,9 @@ export function followed({ cursor, action, board }: { cursor: [number, number] |
   return [];
 }
 
+
+/** The icon the moments' menu wears: the kind picked. */
+const MOMENT_ICON = { all: CONCEPT_ICON.moments, fall: CONCEPT_ICON.fell, level: CONCEPT_ICON.levelUp, pulse: CONCEPT_ICON.pulse, bookmark: CONCEPT_ICON.star } as const;
 
 /** What the turn counter says: the turn of how many, the phase, and the step of how many (or a Divine Pulse's number). */
 export interface TurnCounter {
@@ -608,9 +614,11 @@ export function ReplayBar({ replay: r }: { replay: Replay }) {
     <div className="replay-bar" role="group" aria-label="Replay the battle">
       <div className="replay-buttons">
         <IconButton icon={CONCEPT_ICON.first} onClick={() => go(0)} disabled={at === 0} label="To the beginning" className="replay-btn" />
+        {moments.length > 0 && <IconButton icon={CONCEPT_ICON.jumpBack} onClick={() => jump(before)} disabled={!before} label={`${titled("Previous", before)} ([)`} className="replay-btn" />}
         <IconButton icon={CONCEPT_ICON.prev} onClick={() => go((at ?? end) - 1)} disabled={at === 0} label="Previous step" className="replay-btn" />
         <IconButton icon={playing ? CONCEPT_ICON.pause : CONCEPT_ICON.play} primary onClick={r.play} pressed={playing} label={playing ? "Pause" : "Play"} className="replay-btn" />
         <IconButton icon={CONCEPT_ICON.next} onClick={r.next} disabled={at === null} label="Next step" className="replay-btn" />
+        {moments.length > 0 && <IconButton icon={CONCEPT_ICON.jumpOn} onClick={() => jump(after)} disabled={!after} label={`${titled("Next", after)} (])`} className="replay-btn" />}
         <IconButton icon={CONCEPT_ICON.last} onClick={() => go(null)} disabled={at === null} label="To the end" className="replay-btn" />
       </div>
       <NotchedRange
@@ -626,14 +634,10 @@ export function ReplayBar({ replay: r }: { replay: Replay }) {
         valueText={`${r.label}, ${r.detail}`}
       />
       {moments.length > 0 && (
-        <div className="replay-moments" role="group" aria-label="Jump between moments">
-          <IconButton icon={CONCEPT_ICON.prev} onClick={() => jump(before)} disabled={!before} label={titled("Previous", before)} className="replay-btn" />
-          <select className="replay-moments-kind" aria-label="Moments to jump to" value={filter} onChange={(e) => setPicked(e.target.value)}>
-            <option value="all">All moments</option>
-            {MOMENT_KINDS.filter((k) => moments.some((m) => m.kind === k)).map((k) => <option key={k} value={k}>{MOMENT_NAME[k]}</option>)}
-          </select>
-          <IconButton icon={CONCEPT_ICON.next} onClick={() => jump(after)} disabled={!after} label={titled("Next", after)} className="replay-btn" />
-        </div>
+        <IconSelect icon={MOMENT_ICON[filter]} label="Moments to jump to" value={filter} onChange={setPicked} className="replay-moments">
+          <option value="all">All moments</option>
+          {MOMENT_KINDS.filter((k) => k === filter || moments.some((m) => m.kind === k)).map((k) => <option key={k} value={k}>{MOMENT_NAME[k]}</option>)}
+        </IconSelect>
       )}
     </div>
   );
