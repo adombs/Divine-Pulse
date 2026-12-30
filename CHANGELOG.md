@@ -56,6 +56,7 @@
 - The Planner says when a unit can't lead its planned battalion yet ("Needs Authority C; Felix has D+"), and Match classes raises the Authority target to it. The Team plan lists it with what each plan still needs.
 - Compare units on the Roster puts two to four units side by side: stats and eBST as the Roster shows them, growth rates with their class's, skill ranks and mastered classes, and their score, defeats and damage in the run, with the best figure in each row marked.
 - Compare units opens with the units you compared last in this run, even after a restart, and never with another run's. A unit's card on the Roster has Compare, which opens the window with that unit and the next one in the Roster's order.
+- A character's card in the Archive reads properly in a narrower window or with larger text: names and crests no longer break into a few letters a line, and "General" no longer sits under the button beside the name.
 - Character Stats → Records keeps the Record group you picked, along with the section and sort it already kept.
 - Armory reopens on the filter you chose (All, low on uses, below rank), Team plan on the order you chose, and the Characters page on the Byleth you last picked.
 - Wide tables in a narrow window: the name column stays in place while the numbers scroll sideways (the Roster, the Archive, History's and a battle's tables), with a soft edge once they have. The Roster has Columns: untick the stats you don't need (Mv and Cha, say), kept between visits.
