@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import importlib.util
 import subprocess
 from pathlib import Path
@@ -326,3 +327,63 @@ def test_finalize_runs_only_where_releases_are_built(monkeypatch: pytest.MonkeyP
     monkeypatch.setattr(release_script.sys, "platform", "freebsd14")
     with pytest.raises(SystemExit, match="Windows, macOS or Linux release files"):
         release_script.preflight("v1.2.3")
+
+
+def _gh_view(monkeypatch: pytest.MonkeyPatch, release: dict | None, remote_tag: int = 2) -> None:
+    """`git ls-remote` finds no tag (2) or one; `gh release view` finds `release`, or nothing."""
+    monkeypatch.setattr(release_script.sys, "platform", "win32")
+    monkeypatch.setattr(release_script, "git", lambda *args: "")
+
+    def fake(command, **kwargs):
+        if command[:2] == ["gh", "auth"]:
+            return subprocess.CompletedProcess(command, 0, "", "")
+        if command[:2] == ["git", "ls-remote"]:
+            return subprocess.CompletedProcess(command, remote_tag, "", "")
+        if command[:3] == ["gh", "release", "view"]:
+            if release is None:
+                return subprocess.CompletedProcess(command, 1, "", "release not found")
+            return subprocess.CompletedProcess(command, 0, json.dumps(release), "")
+        raise AssertionError(command)
+
+    monkeypatch.setattr(release_script.subprocess, "run", fake)
+
+
+def test_a_running_draft_lets_finalize_tag_the_version(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A notes-only draft kept while the release branch was open doesn't stop finalize, and its notes are kept."""
+    _gh_view(monkeypatch, {"isDraft": True, "assets": [], "body": "## Version 1.2.3\n\n- New things."})
+    assert release_script.preflight("v1.2.3") is None
+    assert release_script.running_draft_notes("v1.2.3") == "## Version 1.2.3\n\n- New things."
+
+
+@pytest.mark.parametrize("release", [
+    {"isDraft": False, "assets": [], "body": "notes"},
+    {"isDraft": True, "assets": [{"name": "SHA256SUMS.txt"}], "body": "notes"},
+])
+def test_a_published_or_built_release_without_its_tag_still_stops_finalize(
+    monkeypatch: pytest.MonkeyPatch, release: dict,
+) -> None:
+    _gh_view(monkeypatch, release)
+    with pytest.raises(SystemExit, match="already exists"):
+        release_script.preflight("v1.2.3")
+    assert release_script.running_draft_notes("v1.2.3") is None
+
+
+def test_no_draft_means_no_running_notes(monkeypatch: pytest.MonkeyPatch) -> None:
+    _gh_view(monkeypatch, None)
+    assert release_script.running_draft_notes("v1.2.3") is None
+
+
+def test_finalize_puts_its_files_on_the_running_draft(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The running draft is pointed at the tagged commit and gets the files; no second release is created."""
+    archive = tmp_path / "Divine-Pulse-1.2.3-windows-portable.zip"
+    archive.write_bytes(b"app")
+    commands: list[list[str]] = []
+    monkeypatch.setattr(release_script, "run", lambda *command, cwd=None: commands.append([str(p) for p in command]))
+    monkeypatch.setattr(release_script, "git", lambda *args: "abc123")
+    monkeypatch.setattr(release_script.subprocess, "run",
+                        lambda command, **kwargs: subprocess.CompletedProcess(command, 0, "https://example/r", ""))
+    release_script.create_draft("v1.2.3", "1.2.3", [archive], "notes", running=True)
+    assert [command[:3] for command in commands] == [["gh", "release", "edit"], ["gh", "release", "upload"]]
+    edit = commands[0]
+    assert edit[edit.index("--tag") + 1] == "v1.2.3" and edit[edit.index("--target") + 1] == "abc123"
+    assert str(archive) in commands[1]
