@@ -14,6 +14,7 @@ import { Icon, type IconName } from "../Icon";
 import { CharNameLink, ClassLink, UnitLink } from "../Links";
 import { Modal } from "../Modal";
 import { BattleFacts, BattleKindChip } from "./BattleList";
+import { TagChips } from "../RunTags";
 import { battleName } from "./scenarios";
 import { chronicleScale, chronicleTotals, fallsText, runChronicle, type Happening } from "./runChronicle";
 
@@ -21,7 +22,7 @@ const ICON: Record<Happening["kind"], IconName> = {
   army: CONCEPT_ICON.start,
   joined: CONCEPT_ICON.joined,
   class: CONCEPT_ICON.classes,
-  mastered: CONCEPT_ICON.mastery,
+  mastered: CONCEPT_ICON.star,
   milestone: CONCEPT_ICON.levelUp,
   fell: CONCEPT_ICON.dead,
 };
@@ -90,6 +91,7 @@ function ChronicleWindow({ battles, units, onOpen, onClose }: Props & { battles:
   const totals = chronicleTotals(entries);
   const sheet = useRef<HTMLDivElement>(null);
   const [runName, setRunName] = useState("");
+  const [runTags, setRunTags] = useState<string[]>([]);
   const [saving, setSaving] = useState<"idle" | "working" | "error">("idle");
   const [savedTo, setSavedTo] = useState<string[] | null>(null);
   const runId = battles[0]?.run_id ?? "";
@@ -102,7 +104,12 @@ function ChronicleWindow({ battles, units, onOpen, onClose }: Props & { battles:
   }, [units, onClose]);
   useEffect(() => {
     let live = true;
-    api.runs().then((r) => { if (live) setRunName(r.runs.find((x) => x.id === runId)?.name ?? ""); }, () => {});
+    api.runs().then((r) => {
+      if (!live) return;
+      const run = r.runs.find((x) => x.id === runId);
+      setRunName(run?.name ?? "");
+      setRunTags(run?.tags ?? []);
+    }, () => {});
     return () => { live = false; };
   }, [runId]);
 
@@ -127,7 +134,7 @@ function ChronicleWindow({ battles, units, onOpen, onClose }: Props & { battles:
     <Modal
       open
       onClose={() => { if (saving !== "working") onClose(); }}
-      title="Run chronicle"
+      title="Chronicle"
       icon={<Icon name={CONCEPT_ICON.chronicle} />}
       wide
       className="run-chronicle"
@@ -143,6 +150,7 @@ function ChronicleWindow({ battles, units, onOpen, onClose }: Props & { battles:
     >
       <div className="chronicle-sheet" ref={sheet}>
         {runName && <h2 className="chronicle-run">{runName}</h2>}
+        <TagChips tags={runTags} />
         <p className="chronicle-totals">
           {plural(totals.battles, "battle")} · {clock(totals.seconds)} in battle · {fallsText(totals.falls, totals.lost)}
           {totals.divinePulses > 0 && ` · ${plural(totals.divinePulses, "Divine Pulse")}`}
@@ -156,6 +164,7 @@ function ChronicleWindow({ battles, units, onOpen, onClose }: Props & { battles:
                   <span className="chronicle-number" aria-hidden>{i + 1}</span>
                   <button type="button" className="link-btn chronicle-title" onClick={() => onOpen(e.battle)} title="Open this battle's recording">{e.title}</button>
                   <BattleKindChip battle={e.battle} />
+                  <time className="chronicle-date" dateTime={e.battle.started_at}>{new Date(e.battle.started_at).toLocaleDateString()}</time>
                 </header>
                 <p className="chronicle-facts"><BattleFacts battle={e.battle} /></p>
                 {e.battle.note && <p className="battle-note-text chronicle-note">{e.battle.note}</p>}
@@ -164,7 +173,6 @@ function ChronicleWindow({ battles, units, onOpen, onClose }: Props & { battles:
             </li>
           ))}
         </ol>
-        <p className="muted small">Class changes and masteries made at the monastery show at the next battle that records them.</p>
       </div>
     </Modal>
   );

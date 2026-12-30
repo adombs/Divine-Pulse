@@ -201,6 +201,9 @@ class WindowBehaviour:
     (what Linux uses): its own bounds for the saved place, its own fullscreen. windows.py and macos.py refine it."""
 
     gui: str | None = None  # pywebview's renderer, None for its default
+    # End the process without Python's own shutdown once the app has finished (see app.__main__). True where a GUI
+    # runtime can still call into Python as the interpreter finalises: pythonnet's WinForms on Windows.
+    end_without_finalising: bool = False
 
     def available(self) -> bool:
         """Whether the web view can be used. Raises or returns False when it can't."""

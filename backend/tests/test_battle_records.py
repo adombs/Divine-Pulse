@@ -5,7 +5,8 @@ from datetime import datetime, timedelta, timezone
 import pytest
 from fastapi.testclient import TestClient
 
-from app.domain.battle import Battle
+from app.domain.battle import Battle, LogEntry
+from app.domain.records import battle_summaries, cleared
 from app.main import create_app
 
 T0 = datetime(2026, 10, 1, tzinfo=timezone.utc)
@@ -47,3 +48,23 @@ def test_every_runs_finished_battles_with_what_records_compare(client):
 
 def test_no_runs_no_records(client):
     assert client.get("/api/battles/records").json() == []
+
+
+@pytest.mark.parametrize(
+    ("scenario", "start", "now", "defeated", "last", "expected"),
+    [
+        (82, 20, 0, 20, "phase", True),
+        (0, 0, 0, 7, "defeat", True),  # the start wasn't read
+        (3, 30, 25, 5, "defeat", True),  # a chapter won by defeating its commander
+        (3, 20, 20, None, "phase", True),  # not read
+        (82, 20, 20, 0, "phase", False),  # quit at once
+        (82, 20, 16, 4, "defeat", False),
+        (83, 20, 1, 19, "fell", False),
+    ],
+)
+def test_a_battle_quit_restarted_or_lost_is_no_personal_best(scenario, start, now, defeated, last, expected):
+    b = battle("x", "r", 1, scenario=scenario).model_copy(
+        update={"enemies_start": start, "enemies_now": now, "enemies_defeated": defeated, "log": [LogEntry(t=1, turn=1, kind=last, text="")]}
+    )
+    assert cleared(b) is expected
+    assert len(battle_summaries("r", "Run", [b])) == expected

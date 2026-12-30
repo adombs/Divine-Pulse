@@ -7,7 +7,7 @@ import "./shortcuts.css";
 import { Fragment, useEffect, useRef } from "react";
 import type { Page } from "../routes";
 import { IS_MAC } from "../platform";
-import { createSequence, isFree, shortcutSheet, stepIndex, type KeyLike } from "../shortcuts";
+import { createSequence, isFree, isTyping, shortcutSheet, stepIndex, type KeyLike } from "../shortcuts";
 import { Icon } from "./Icon";
 import { CONCEPT_ICON } from "../icons/concepts";
 import { Modal } from "./Modal";
@@ -18,7 +18,7 @@ const windowOpen = () => !!document.querySelector(".modal-backdrop");
 const free = (e: KeyboardEvent) => isFree(e as KeyLike) && !windowOpen();
 
 /** The app's "g then a letter" sequence, so a page's own key doesn't also act on the letter after g. */
-let appSequence: { readonly pending: boolean } | null = null;
+let appSequence: { waiting(now: number): boolean } | null = null;
 
 /** The app's own keys. `pages` are the pages that can be opened now; `onSheet` opens the ? sheet. */
 export function useAppShortcuts({ pages, go, onSheet }: { pages: readonly Page[]; go: (p: Page) => void; onSheet: () => void }) {
@@ -28,6 +28,8 @@ export function useAppShortcuts({ pages, go, onSheet }: { pages: readonly Page[]
     const sequence = createSequence();
     appSequence = sequence;
     const onKey = (e: KeyboardEvent) => {
+      // Esc leaves a text field on the page, so the keys work again; a field with its own Esc (clear, cancel) stops it first.
+      if (e.key === "Escape" && !e.defaultPrevented && !windowOpen() && isTyping(e.target)) (e.target as HTMLElement).blur();
       if (!free(e)) return;
       const { pages, go, onSheet } = latest.current;
       if (e.key === "?") {
@@ -35,7 +37,8 @@ export function useAppShortcuts({ pages, go, onSheet }: { pages: readonly Page[]
         onSheet();
         return;
       }
-      if (e.key === "/" && !sequence.pending) {
+      const waiting = sequence.waiting(performance.now());
+      if (e.key === "/" && !waiting) {
         const box = [...document.querySelectorAll<HTMLInputElement>("main .search-box input")].find((i) => i.offsetParent !== null);
         if (box) {
           e.preventDefault();
@@ -48,6 +51,9 @@ export function useAppShortcuts({ pages, go, onSheet }: { pages: readonly Page[]
       if (step?.kind === "go" && pages.includes(step.page)) {
         e.preventDefault();
         go(step.page);
+      } else if (waiting) {
+        // g then a page that can't be opened now (Battle), or another letter: not the page's own key (b, Before battle).
+        e.preventDefault();
       }
     };
     window.addEventListener("keydown", onKey);
@@ -63,7 +69,7 @@ export function usePageKeys(keys: Record<string, () => boolean | void>, active =
   useEffect(() => {
     if (!active) return;
     const onKey = (e: KeyboardEvent) => {
-      if (!free(e) || e.shiftKey || appSequence?.pending) return;
+      if (!free(e) || e.shiftKey || appSequence?.waiting(performance.now())) return;
       const run = latest.current[e.key];
       if (run && run() !== false) e.preventDefault();
     };

@@ -6,8 +6,10 @@ import { CONCEPT_ICON } from "../../icons/concepts";
 import { Icon } from "../Icon";
 import { Modal } from "../Modal";
 import { SectionHead } from "../ui";
-import { mergeNspPaths, suggestedStart } from "./selection";
+import { Group, Row } from "../settings/SettingsRows";
+import { cleanPath, mergeNspPaths, splitPath, suggestedStart } from "./selection";
 import { formatElapsed, importSteps } from "./progress";
+import { ImportContents } from "./ImportContents";
 import "../settings-game-files.css";
 
 const DLC_NAMES: Record<string, string> = {
@@ -72,6 +74,9 @@ export function GameFilesSection({ desktop, heading = true }: { desktop: boolean
     if (next && typeof next.available === "boolean") setStatus(next);
   } });
   const running = status?.job?.state === "running";
+  // Reprocess opens the choices under the card: bring them into view.
+  const flowHead = useRef<HTMLHeadingElement>(null);
+  useEffect(() => { if (reimport) flowHead.current?.parentElement?.scrollIntoView({ block: "nearest" }); }, [reimport]);
   useEffect(() => {
     if (source !== "nsp" || suggestions) return;
     let live = true;
@@ -100,7 +105,7 @@ export function GameFilesSection({ desktop, heading = true }: { desktop: boolean
     let live = true;
     setScanning(true);
     const timer = window.setTimeout(() => {
-      void api.scanGameFiles(dump).then((result) => { if (live) { setScan(result); setError(""); } }).catch((err: Error) => { if (live) setError(err.message); }).finally(() => { if (live) setScanning(false); });
+      void api.scanGameFiles(cleanPath(dump)).then((result) => { if (live) { setScan(result); setError(""); } }).catch((err: Error) => { if (live) setError(err.message); }).finally(() => { if (live) setScanning(false); });
     }, 350);
     return () => { live = false; window.clearTimeout(timer); };
   }, [dump, running, source]);
@@ -118,21 +123,22 @@ export function GameFilesSection({ desktop, heading = true }: { desktop: boolean
     {heading && <SectionHead>Game files</SectionHead>}
     <div className="game-files-layout">
       {status?.error && <p className="field-hint error" role="alert">{status.error}</p>}
-      {status?.available && <div className="game-files-card game-files-status">
-        <strong>Game files are available</strong>
-        <span className="hint">{[status.version, `${status.files ?? 0} files`, status.created && new Date(status.created).toLocaleString()].filter(Boolean).join(" \u00b7 ")}</span>
-        <span className="hint">{status.dlc?.length ? status.dlc.map(dlcName).join(", ") : "No DLC"}</span>
-        {status.outdated && <div className="game-files-warning" role="alert"><Icon name={CONCEPT_ICON.warning} />Reprocess to update the game data.</div>}
-        <div className="settings-actions">
-          <button type="button" className="btn" disabled={busy || running} onClick={() => setReimport(true)}>Reprocess</button>
-          <button type="button" className="btn" disabled={busy || running} onClick={() => action(async () => setVerification(await api.verifyGameFiles()))}>Check files</button>
-          <button type="button" className="btn" disabled={busy || running} onClick={() => setConfirm(true)}>Remove</button>
-        </div>
-        {verification && <div><p>{verification.ok ? "Check complete" : "Check failed"}: {verification.checked} files checked</p>{(verification.errors.length > 0 || verification.warnings.length > 0) && <details><summary>Details</summary><ul>{[...verification.errors, ...verification.warnings].map((item, i) => <li key={i}>{item}</li>)}</ul></details>}</div>}
-      </div>}
+      {status?.available && <Group
+        title="Your import"
+        right={<div className="settings-actions">
+          <button type="button" className="btn small" disabled={busy || running} onClick={() => setReimport(true)}>Reprocess</button>
+          <button type="button" className="btn small" disabled={busy || running} onClick={() => action(async () => setVerification(await api.verifyGameFiles()))}>Check files</button>
+          <button type="button" className="btn small" disabled={busy || running} onClick={() => setConfirm(true)}>Remove</button>
+        </div>}
+      >
+        <Row label={status.version ? `Game version ${status.version}` : "Game files"} hint={status.dlc?.length ? `DLC: ${status.dlc.map(dlcName).join(", ")}` : "No DLC"}>
+          <span className="set-hint game-files-when">{[`${(status.files ?? 0).toLocaleString()} files`, status.created && `imported ${new Date(status.created).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}`].filter(Boolean).join(" \u00b7 ")}</span>
+        </Row>
+        <ImportContents status={status} />
+        {verification && <div className="set-row wide" role="status"><div className="set-text"><span className="set-label">{verification.ok ? "All files are in order" : "Some files are damaged or missing"}</span><span className="set-hint">{verification.checked.toLocaleString()} files checked{verification.ok ? "" : ". Reprocess to repair them."}</span>{(verification.errors.length > 0 || verification.warnings.length > 0) && <details className="set-hint"><summary>Details</summary><ul>{[...verification.errors, ...verification.warnings].map((item, i) => <li key={i}>{item}</li>)}</ul></details>}</div></div>}
+      </Group>}
       {showFlow && !running && status && <div className="game-files-flow">
-        <h2>Choose your game files</h2>
-        
+        <h2 ref={flowHead}>Choose your game files</h2>
         <div className="game-files-choices game-files-source" role="radiogroup" aria-label="Game file source">
           <label className="game-files-choice"><input type="radio" name="source" checked={source === "dump"} onChange={() => setSource("dump")} /><span><strong>Dump folder</strong><span className="hint">A folder containing the game's RomFS and ExeFS.</span></span></label>
           <label className="game-files-choice"><input type="radio" name="source" checked={source === "nsp"} onChange={() => setSource("nsp")} /><span><strong>NSP files</strong><span className="hint">Base game, update and any DLC, plus prod.keys.</span></span></label>
@@ -144,7 +150,7 @@ export function GameFilesSection({ desktop, heading = true }: { desktop: boolean
         {scanning && <p role="status">Checking folder...</p>}
         {scan && <section className="game-files-results"><h2>What was found</h2>
           {scan.version && <p>Version {scan.version}</p>}
-          <ul className="game-files-parts">{parts?.map((part) => <li key={part.id}><Icon name={part.found ? CONCEPT_ICON.done : CONCEPT_ICON.warning} className={part.found ? "found" : part.required ? "missing-required" : "missing-optional"} /><div><strong>{part.name}</strong>{part.detail && <span className="game-files-detail">{part.detail}</span>}<span className="hint">{part.found ? "Found" : part.required ? "Missing (required)" : "Not found"}</span></div></li>)}</ul>
+          <ul className="game-files-parts">{parts?.map((part) => <li key={part.id}><Icon name={part.found ? CONCEPT_ICON.done : CONCEPT_ICON.warning} className={part.found ? "found" : part.required ? "missing-required" : "missing-optional"} /><div><strong>{part.name}</strong>{part.detail && <span className="game-files-detail">{part.detail}</span>}{!part.found && <span className="hint">{part.required ? "Missing (required)" : "Not found"}</span>}</div></li>)}</ul>
           {scan.problems.length ? <div className="game-files-warning" role="alert"><Icon name={CONCEPT_ICON.warning} /><ul>{scan.problems.map((problem) => <li key={problem}>{problem}</li>)}</ul></div> : !importable && <p role="alert">This game build cannot be imported.</p>}
         </section>}
         </>}
@@ -158,8 +164,8 @@ export function GameFilesSection({ desktop, heading = true }: { desktop: boolean
               <div className="game-files-selection-summary"><span role="status">{nsps.length} {nsps.length === 1 ? "file" : "files"} selected</span><button type="button" className="link-btn" disabled={busy} onClick={() => { setNsps([]); setNspsFrom(null); }}>Clear selection</button></div>
               {nspsFrom && <p className="hint">Found in {nspsFrom}'s game folders. Check they're the files you want to import.</p>}
               <ul className="game-files-selected">{nsps.map((path) => {
-                const name = path.split(/[\\/]/).pop() || path;
-                return <li key={path}><div><strong>{name}</strong><span className="hint game-files-path">{path}</span></div><button type="button" className="btn small" disabled={busy} aria-label={`Remove ${name}`} title={`Remove ${path}`} onClick={() => setNsps((current) => current.filter((item) => item !== path))}>Remove</button></li>;
+                const [folder, name] = splitPath(path);
+                return <li key={path}><div><strong>{name}</strong>{folder && <span className="hint game-files-path">{folder}</span>}</div><button type="button" className="btn small" disabled={busy} aria-label={`Remove ${name}`} title={`Remove ${path}`} onClick={() => setNsps((current) => current.filter((item) => item !== path))}>Remove</button></li>;
               })}</ul>
             </> : <p className="game-files-selection-empty">No NSP files selected.</p>}
             <details className="game-files-manual" open={desktop ? undefined : true}>
@@ -171,7 +177,7 @@ export function GameFilesSection({ desktop, heading = true }: { desktop: boolean
           <label><input type="checkbox" checked={keepDumps} disabled={busy} onChange={(e) => setKeepDumps(e.target.checked)} /> Keep extracted files after a successful import</label>
           {keepDumps && <label><span className="field-label">New extraction folder</span><input value={destination} disabled={busy} onChange={(e) => setDestination(e.target.value)} placeholder="Full path to a new folder" /></label>}
         </div>}
-        <div className="game-files-import"><div>{source === "dump" ? <><button type="button" className="btn primary" disabled={busy || scanning || !importable} onClick={() => action(async () => { const result = await api.importGameFiles(dump); setStatus((old) => old ? { ...old, job: result.job } : old); })}>{status.available ? "Re-import game files" : "Import game files"}</button>{reason && <p className="hint">{reason}</p>}</> : <><button type="button" className="btn primary" disabled={busy || !!nspReason} onClick={() => action(async () => { const result = await api.importGameFilesNsps(nsps, keys, keepDumps ? destination.trim() : undefined); setStatus((old) => old ? { ...old, job: result.job } : old); })}>{status.available ? "Re-import game files" : "Import game files"}</button>{nspReason && <p className="hint">{nspReason}</p>}</>}</div>{status.available && reimport && <button type="button" className="link-btn" disabled={busy} onClick={() => setReimport(false)}>Cancel re-import</button>}</div>
+        <div className="game-files-import"><div>{source === "dump" ? <><button type="button" className="btn primary" disabled={busy || scanning || !importable} onClick={() => action(async () => { const result = await api.importGameFiles(cleanPath(dump)); setStatus((old) => old ? { ...old, job: result.job } : old); })}>{status.available ? "Re-import game files" : "Import game files"}</button>{reason && <p className="hint">{reason}</p>}</> : <><button type="button" className="btn primary" disabled={busy || !!nspReason} onClick={() => action(async () => { const result = await api.importGameFilesNsps(nsps, cleanPath(keys), keepDumps ? destination.trim() : undefined); setStatus((old) => old ? { ...old, job: result.job } : old); })}>{status.available ? "Re-import game files" : "Import game files"}</button>{nspReason && <p className="hint">{nspReason}</p>}</>}</div>{status.available && reimport && <button type="button" className="link-btn" disabled={busy} onClick={() => setReimport(false)}>Cancel re-import</button>}</div>
       </div>}
       {status?.job && status.job.state !== "idle" && <div className="game-files-card game-files-progress" aria-live="polite">
         {running ? <ImportProgress job={status.job} /> : <strong>{status.job.state === "done" ? "Import complete" : "Import failed"}</strong>}
@@ -180,10 +186,12 @@ export function GameFilesSection({ desktop, heading = true }: { desktop: boolean
       </div>}
       {error && <p className="field-hint error" role="alert">{error}</p>}
     </div>
-    <Modal open={confirm} onClose={() => setConfirm(false)} title="Remove imported files">
-      <p>Remove the imported game files? The app will show the import screen afterwards.</p>
-      <button type="button" className="btn" onClick={() => setConfirm(false)}>Cancel</button>{" "}
-      <button type="button" className="btn primary" disabled={busy} onClick={() => action(async () => { await api.removeGameFiles(); setConfirm(false); await loadGameAssetsStatus(true); })}>Remove</button>
+    <Modal open={confirm} onClose={() => setConfirm(false)} title="Remove imported files" className="snap-confirm">
+      <p>Remove the imported game files? The app shows its import screen until you import them again. Your runs aren't touched.</p>
+      <div className="snap-confirm-actions">
+        <button type="button" className="btn" onClick={() => setConfirm(false)}>Cancel</button>
+        <button type="button" className="btn danger" disabled={busy} onClick={() => action(async () => { await api.removeGameFiles(); setConfirm(false); await loadGameAssetsStatus(true); })}>Remove</button>
+      </div>
     </Modal>
   </>;
 }
