@@ -1,17 +1,17 @@
 /**
- * The Roster's Before battle window: one list of what to sort out before deploying, unit by unit (beforeBattle.ts).
- * A unit's name opens them on the Roster; a class, item or battalion a line names opens its Archive entry. The limits for "about to run out" and "low endurance" are the player's,
- * kept in this browser.
+ * The Roster's Before battle window: what to sort out before deploying, unit by unit (beforeBattle.ts), and what
+ * changed since the last battle. A unit's name opens them on the Roster; a class, item or battalion a line names opens its
+ * Archive entry. The limits along the bottom are the player's, kept in this browser.
  */
 import { CONCEPT_ICON } from "../icons/concepts";
 import "./before-battle.css";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { api, type Battle, type BattleSummary, type RunSummary, type Unit } from "../api";
 import { nextChapterClears } from "../nextChapter";
 import { battleName, missionChapter } from "./battle/scenarios";
 import { useRosterWindow } from "../useRosterWindow";
 import { useRunBattles } from "../runBattles";
-import { armyHealingLine, beforeBattleChecks, countsAsThing, readLimits, withoutArmyHealing, type BeforeBattleLimits, type CheckKind } from "../beforeBattle";
+import { armyHealingLine, beforeBattleChecks, countsAsThing, readLimits, withoutArmyHealing, type BeforeBattleLimits, type CheckKind, type UnitChecks } from "../beforeBattle";
 import { describeSince, lastBattleWithRoster, sinceLastBattle } from "./character/sinceLastBattle";
 import { useKept } from "../keptChoices";
 import { lastLevels } from "../classTakers";
@@ -24,7 +24,7 @@ import { Icon, type IconName } from "./Icon";
 import { BattlesReadError } from "./BattlesReadError";
 import { BattalionLink, ClassLink, LinkedDescription } from "./Links";
 import { Modal } from "./Modal";
-import { Portrait } from "./ui";
+import { UnitCell, WindowEmpty, WindowTable } from "./rosterWindowParts";
 
 const LIMITS_KEY = "divine-pulse-before-battle-limits";
 
@@ -34,8 +34,6 @@ const ICON: Record<CheckKind, IconName> = {
   rank: CONCEPT_ICON.warning,
   battalion: CONCEPT_ICON.battalion,
   exam: CONCEPT_ICON.classes,
-  "exam-level": CONCEPT_ICON.classes,
-  level: CONCEPT_ICON.levelUp,
   since: CONCEPT_ICON.history,
 };
 
@@ -45,7 +43,6 @@ interface Props {
   part2: boolean;
   /** Changes when a battle ends, to read the units' levels again. */
   battleVersion: number;
-  onOpen: (key: string) => void;
 }
 
 export function BeforeBattleButton(props: Props) {
@@ -55,19 +52,19 @@ export function BeforeBattleButton(props: Props) {
       <button type="button" className="btn small" onClick={() => setOpen(true)} title="What to sort out before deploying">
         <Icon name={CONCEPT_ICON.checklist} /> Before battle
       </button>
-      {open && <BeforeBattleWindow {...props} onOpen={props.onOpen} onClose={() => setOpen(false)} />}
+      {open && <BeforeBattleWindow {...props} onClose={() => setOpen(false)} />}
     </>
   );
 }
 
-function BeforeBattleWindow({ units, runId, part2, battleVersion, onOpen, onClose }: Props & { onClose: () => void }) {
+function BeforeBattleWindow({ units, runId, part2, battleVersion, onClose }: Props & { onClose: () => void }) {
   const [limits, setLimits] = useKept<BeforeBattleLimits>(LIMITS_KEY, (raw) => readLimits(raw ? safeParse(raw) : null));
   const read = useRunBattles(runId, battleVersion);
   const done = read.state === "ready" ? read.battles : null;
   const levels = useMemo(() => (done ? lastLevels(done) : null), [done]);
   const last = useMemo(() => (done ? lastBattleWithRoster(done) : null), [done]);
   const ref = useReference();
-  const ranks = useMemo(() => new Map((ref?.items ?? []).filter((i) => i.rank).map((i) => [i.name, i.rank!] as const)), [ref]);
+  const items = useMemo(() => new Map((ref?.items ?? []).map((i) => [i.name, i] as const)), [ref]);
   const unitChecks = useMemo(() => beforeBattleChecks(units, {
     character: (u) => ref?.characters.find((c) => c.key === characterKeyOfUnit(u)),
     characterKey: characterKeyOfUnit,
@@ -75,31 +72,26 @@ function BeforeBattleWindow({ units, runId, part2, battleVersion, onOpen, onClos
     tidy: tidyAbility,
     battalionEndurance: (u) => battalionReference(ref?.battalions ?? [], u.battalion, u.battalion_id)?.endurance,
     levelOf: (u) => levels?.get(u.key),
-    rankOf: (name) => ranks.get(name),
+    rankOf: (name) => items.get(name)?.rank,
+    fullOf: (name) => items.get(name)?.uses,
     sinceOf: (u) => {
       const since = sinceLastBattle(u, last);
-      return since ? `Since the last battle: ${describeSince(since).join(" · ")}` : null;
+      return since ? describeSince(since).join(" · ") : null;
     },
-  }, limits), [units, ref, levels, limits, ranks, last]);
+  }, limits), [units, ref, levels, limits, items, last]);
   const army = useMemo(() => armyHealingLine(units, limits), [units, limits]);
-  // Once the army's line says nobody can heal, each unit's "No healing item" would only repeat it.
-  const checks = useMemo(() => (army ? withoutArmyHealing(unitChecks) : unitChecks), [army, unitChecks]);
-  // Since the last battle is shown with the rest but isn't a thing to sort out.
-  const count = checks.reduce((n, c) => n + c.lines.filter(countsAsThing).length, 0) + (army ? 1 : 0);
-  const sorting = checks.filter((c) => c.lines.some(countsAsThing)).length;
+  // Once the army's line says nobody can heal, each unit's "No healing item" would only repeat it. Units with something
+  // to sort out come first, then those only something changed for.
+  const checks = useMemo(() => {
+    const all = army ? withoutArmyHealing(unitChecks) : unitChecks;
+    const sorting = (c: UnitChecks) => c.lines.some(countsAsThing);
+    return [...all.filter(sorting), ...all.filter((c) => !sorting(c))];
+  }, [army, unitChecks]);
+  const nothing = !army && !checks.some((c) => c.lines.some(countsAsThing));
 
-  const number = (label: string, value: number, max: number, suffix: string, set: (n: number) => void) => (
-    <label className="before-battle-limit">
-      <span>{label}</span>
-      <input type="number" min={0} max={max} value={value} onChange={(e) => set(Number(e.target.value))} />
-      <span>{suffix}</span>
-    </label>
-  );
-  const toggle = (label: string, on: boolean, set: (on: boolean) => void) => (
-    <label className="before-battle-limit">
-      <input type="checkbox" checked={on} onChange={(e) => set(e.target.checked)} />
-      <span>{label}</span>
-    </label>
+  const set = (change: Partial<BeforeBattleLimits>) => setLimits(readLimits({ ...limits, ...change }));
+  const toggle = (label: string, on: boolean, change: (on: boolean) => void) => (
+    <label><input type="checkbox" checked={on} onChange={(e) => change(e.target.checked)} />{label}</label>
   );
 
   return (
@@ -107,51 +99,81 @@ function BeforeBattleWindow({ units, runId, part2, battleVersion, onOpen, onClos
       open
       onClose={onClose}
       title="Before battle"
-      icon={<Icon name={CONCEPT_ICON.checklist} />}
       wide
       className="before-battle"
+      actions={<NextChapterNote runId={runId} battleVersion={battleVersion} />}
       footer={
-        <div className="before-battle-limits">
-          {number("Weapons and items at", limits.usesAtMost, 99, "uses or fewer", (n) => setLimits(readLimits({ ...limits, usesAtMost: n })))}
-          {number("Battalions at", limits.endurancePercent, 100, "% endurance or less", (n) => setLimits(readLimits({ ...limits, endurancePercent: n })))}
-          {toggle("Weapon ranks", limits.ranks, (on) => setLimits(readLimits({ ...limits, ranks: on })))}
-          {toggle("Army healing", limits.armyHealing, (on) => setLimits(readLimits({ ...limits, armyHealing: on })))}
-          {toggle("Since the last battle", limits.since, (on) => setLimits(readLimits({ ...limits, since: on })))}
-        </div>
+        <>
+          <LimitBox label="Weapons at" unit="uses" value={limits.usesAtMost} max={99} onChange={(usesAtMost) => set({ usesAtMost })} />
+          <LimitBox label="Battalions at" unit="% endurance" value={limits.endurancePercent} max={100} onChange={(endurancePercent) => set({ endurancePercent })} />
+          {toggle("Weapon ranks", limits.ranks, (ranks) => set({ ranks }))}
+          {toggle("Healing", limits.armyHealing, (armyHealing) => set({ armyHealing }))}
+          {toggle("Since the last battle", limits.since, (since) => set({ since }))}
+        </>
       }
     >
-      <NextChapterNote runId={runId} battleVersion={battleVersion} />
-      <p className="muted small before-battle-note">
-        As the game was last read. Levels are from each unit's last recorded battle{read.state === "loading" ? " (reading the run's battles…)" : ""}. Fallen units and units no longer in the army are left out.
-      </p>
       {read.state === "error" && <BattlesReadError onRetry={read.retry} />}
-      {checks.length === 0 && !army ? (
-        <p role="status">Nothing to sort out: everyone is ready.</p>
-      ) : (
-        <>
-          <p className="before-battle-count" role="status">{count === 0 ? "Nothing to sort out: everyone is ready." : `${plural(count, "thing")} to sort out${sorting ? `, for ${plural(sorting, "unit")}` : ""}`}</p>
-          {army && <p className="before-battle-army before-battle-healing"><Icon name={ICON.healing} /><span><LinkedDescription text={army.text} /></span></p>}
-          <ul className="before-battle-units">
-            {checks.map(({ unit, lines }) => (
-              <li key={unit.key}>
-                <div className="before-battle-who">
-                  <button type="button" className="link-btn" onClick={() => onOpen(unit.key)} title={`Open ${unit.name} on the Roster`}>
-                    <Portrait unit={unit} part2={part2} size={32} />
-                    <b>{unit.name}</b>
-                  </button>
-                  {unit.class_name && <span className="muted small"><ClassLink name={unit.class_name} /></span>}
-                </div>
-                <ul className="before-battle-lines">
-                  {lines.map((line, i) => (
-                    <li key={i} className={`before-battle-${line.kind}`}><Icon name={ICON[line.kind]} /> <CheckLine unit={unit} kind={line.kind} text={line.text} /></li>
-                  ))}
-                </ul>
-              </li>
-            ))}
-          </ul>
-        </>
+      {nothing && read.state === "ready" && <WindowEmpty>Nothing to sort out</WindowEmpty>}
+      {(army || checks.length > 0) && (
+        <WindowTable className="before-battle-table" label="Before battle">
+          <thead>
+            <tr>
+              <th className="left" scope="col">Unit</th>
+              <th className="left" scope="col">To sort out</th>
+              {limits.since && <th className="left" scope="col">Since the last battle</th>}
+            </tr>
+          </thead>
+          <tbody>
+            {army && (
+              <tr>
+                <td className="left"><span className="who"><span className="before-battle-army"><Icon name={CONCEPT_ICON.roster} /></span><span className="who-name">The army</span></span></td>
+                <td className="left wrap" colSpan={limits.since ? 2 : 1}><Line kind="healing">{army.text}</Line></td>
+              </tr>
+            )}
+            {checks.map(({ unit, lines }) => {
+              const things = lines.filter(countsAsThing);
+              const since = lines.find((l) => l.kind === "since");
+              return (
+                <tr key={unit.key}>
+                  <td className="left"><UnitCell unit={unit} part2={part2} sub={unit.class_name && <ClassLink name={unit.class_name} />} /></td>
+                  <td className="left wrap">
+                    {things.length ? things.map((line, i) => <Line key={i} kind={line.kind}><CheckLine unit={unit} kind={line.kind} text={line.text} /></Line>) : <span className="quiet">—</span>}
+                  </td>
+                  {limits.since && <td className="left wrap quiet">{since ? <span className="before-battle-since" title={since.text}><CheckLine unit={unit} kind="since" text={since.text} /></span> : "—"}</td>}
+                </tr>
+              );
+            })}
+          </tbody>
+        </WindowTable>
       )}
     </Modal>
+  );
+}
+
+/** One thing to sort out: green when it is good news (an exam ready), amber otherwise. */
+const Line = ({ kind, children }: { kind: CheckKind; children: ReactNode }) => (
+  <span className="before-battle-line"><Icon name={ICON[kind]} className={kind === "exam" ? "good" : "warn"} />{children}</span>
+);
+
+/** A limit typed as a number: it counts once it is one, and an emptied box goes back to what it was. */
+function LimitBox({ label, unit, value, max, onChange }: { label: string; unit: string; value: number; max: number; onChange: (n: number) => void }) {
+  const [typed, setTyped] = useState<string | null>(null);
+  return (
+    <label>
+      {label}
+      <input
+        type="number"
+        min={0}
+        max={max}
+        value={typed ?? value}
+        onChange={(e) => {
+          setTyped(e.target.value);
+          if (e.target.value !== "") onChange(Number(e.target.value));
+        }}
+        onBlur={() => setTyped(null)}
+      />
+      {unit}
+    </label>
   );
 }
 
@@ -177,13 +199,9 @@ function NextChapterNote({ runId, battleVersion }: { runId: string; battleVersio
   const next = useMemo(() => (run && records ? nextChapterClears(run, records, missionChapter) : null), [run, records]);
   if (!next) return null;
   const best = next.clears[0];
-  const pulses = best.divine_pulses ? `, ${plural(best.divine_pulses, "Divine Pulse")}` : "";
   return (
     <p className="before-battle-next">
-      <Icon name={CONCEPT_ICON.turn} /> <span>
-        Next: <b>{recordName(best)}</b>. Your best in another run: {plural(best.turn, "turn")}{pulses}, in {best.run_name}
-        <span className="muted"> ({plural(next.clears.length, "clear")} in {plural(next.runs, "other run")})</span>
-      </span>
+      <span className="quiet">Next</span> <b>{recordName(best)}</b> <span className="quiet">Best</span> <span>{plural(best.turn, "turn")}{best.divine_pulses ? `, ${plural(best.divine_pulses, "Divine Pulse")}` : ""} <span className="quiet">in {best.run_name}</span></span>
     </p>
   );
 }

@@ -51,6 +51,8 @@ export function classTakers(units: readonly Unit[], cls: GameClass, lookup: Take
       out.has.push({ unit, mastered });
       continue;
     }
+    // A class with no exam (Dancer, Noble, Commoner) is given by the story, not taken.
+    if (!cls.level && !cls.requirements.length) continue;
     if (!canTakeClass(classCandidate(unit, lookup.characterKey(unit), lookup.character(unit)), cls)) continue;
     const needs = classNeeds(unit, cls);
     const level = lookup.levelOf(unit);

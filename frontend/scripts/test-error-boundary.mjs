@@ -44,7 +44,7 @@ test("a section or window that failed offers Try again and Copy details, and say
 
 test("a page that failed offers Reload as well", () => {
   const html = renderToStaticMarkup(h(FailedNotice, { scope: "page", error: new Error("x"), onRetry() {} }));
-  assert.match(html, /Something went wrong in this page\./);
+  assert.match(html, /Something went wrong on this page\./);
   assert.match(html, />Reload</);
 });
 

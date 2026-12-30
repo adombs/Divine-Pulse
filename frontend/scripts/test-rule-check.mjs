@@ -28,10 +28,10 @@ test("No Divine Pulse: the battles where time was turned back", () => {
   assert.equal(checkRules([r("No Divine Pulse")], [battle("a", 1)], [], describe)[0].state, "kept");
 });
 
-test("No auxiliary battles: auxiliary and quest battles break it, others don't", () => {
-  const battles = [battle("a", 1, { kindForTest: "paralogue" }), battle("b", 2, { kindForTest: "auxiliary" }), battle("c", 3, { kindForTest: "quest" }), battle("d", 4, { kindForTest: "dlc" }), battle("e", 5, { kindForTest: null })];
+test("No auxiliary battles: auxiliary, quest and the DLC's extra auxiliary battles break it, others don't", () => {
+  const battles = [battle("a", 1, { kindForTest: "paralogue" }), battle("b", 2, { kindForTest: "auxiliary" }), battle("c", 3, { kindForTest: "quest" }), battle("d", 4, { kindForTest: "dlc", scenario: 88 }), battle("e", 5, { kindForTest: null }), battle("f", 6, { kindForTest: "dlc", scenario: 82 })];
   const [check] = checkRules([r("No auxiliary battles")], battles, [], describe);
-  assert.deepEqual(check.battles.map((b) => b.id), ["b", "c"]);
+  assert.deepEqual(check.battles.map((b) => b.id), ["b", "c", "f"]);
 });
 
 test("No battalions: only a recorded battalion on a deployed army unit counts", () => {
@@ -129,8 +129,8 @@ test("Byleth solo: anyone else deployed, house leaders, adjutants and guests asi
 
 test("the summary counts broken rules, else the checked ones kept", () => {
   assert.equal(checkSummary([{ state: "unchecked" }]), "");
-  assert.equal(checkSummary([{ state: "kept", looked: "" }, { state: "unchecked" }]), "The checked rule is kept");
-  assert.equal(checkSummary([{ state: "kept", looked: "" }, { state: "kept", looked: "" }]), "All 2 checked rules kept");
+  assert.equal(checkSummary([{ state: "kept", looked: "" }, { state: "unchecked" }]), "1 checked rule kept");
+  assert.equal(checkSummary([{ state: "kept", looked: "" }, { state: "kept", looked: "" }]), "2 checked rules kept");
   assert.equal(checkSummary([{ state: "broken", looked: "", battles: [] }, { state: "kept", looked: "" }]), "1 rule broken");
 });
 
@@ -150,7 +150,7 @@ test("each battle lists the rules it broke, in the ruleset's order", () => {
 test("a battle's mark: one rule by name, several by count, each with what broke it", () => {
   const one = [{ rule: "No Divine Pulse", why: "1 Divine Pulse" }];
   const two = [...one, { rule: "Low man", why: "8 units deployed (at most 6)" }];
-  assert.equal(brokeLabel(one), "Broke No Divine Pulse");
+  assert.equal(brokeLabel(one), "Broke “No Divine Pulse”");
   assert.equal(brokeLabel(two), "Broke 2 rules");
   assert.equal(brokeDetail(two), "Broke No Divine Pulse: 1 Divine Pulse; Broke Low man: 8 units deployed (at most 6)");
 });
@@ -162,7 +162,7 @@ test("the Battle page judges the battle as shown: its stored copy replaced, or a
   const live = battle("c", 3, { divine_pulses: 2 });
   assert.deepEqual(withBattle(stored, live).map((b) => b.id), ["a", "b", "c"]);
   const broke = brokenByBattle([r("No Divine Pulse")], checkRules([r("No Divine Pulse")], withBattle(stored, live), [], describe));
-  assert.equal(brokeLabel(broke.get("c")), "Broke No Divine Pulse");
+  assert.equal(brokeLabel(broke.get("c")), "Broke “No Divine Pulse”");
   assert.equal(stored.length, 2);
 });
 
@@ -207,4 +207,8 @@ test("every class a player can take has a line or is listed as none", async () =
   const playable = ["Noble", "Commoner", "Myrmidon", "Soldier", "Fighter", "Monk", "Lord", "Mercenary", "Thief", "Armored Knight", "Cavalier", "Brigand", "Archer", "Brawler", "Mage", "Dark Mage", "Priest", "Barbarossa", "Hero", "Swordmaster", "Assassin", "Fortress Knight", "Paladin", "Pegasus Knight", "Wyvern Rider", "Warrior", "Sniper", "Grappler", "Warlock", "Dark Bishop", "Bishop", "Falcon Knight", "Wyvern Lord", "Mortal Savant", "Great Knight", "Bow Knight", "Dark Knight", "Holy Knight", "War Master", "Gremory", "Emperor", "Agastya", "Enlightened One", "Dancer", "Great Lord", "King of Liberation", "Saint", "Flame Emperor", "Ruffian", "Archbishop", "Armored Lord", "High Lord", "Wyvern Master", "Death Knight", "Trickster", "War Monk", "War Cleric", "Dark Flier", "Valkyrie", "Verrat"];
   for (const name of playable) assert.ok((name in CLASS_LINES) !== NO_LINE.has(name), `${name}: exactly one of a line or none`);
   for (const name of Object.keys(CLASS_LINES)) assert.ok(!NO_LINE.has(name), name);
+});
+
+test("a run without battles has kept nothing yet", () => {
+  assert.deepEqual(checkRules([r("No Divine Pulse"), r("Low man")], [], [], describe), [{ state: "unchecked" }, { state: "unchecked" }]);
 });
