@@ -1,17 +1,19 @@
-/* The Roster's Compare units window (CompareUnits.tsx). */
-.compare-units-table { width: 100%; border-collapse: collapse; font: 0.95rem var(--ui); }
-.compare-units-table th, .compare-units-table td { padding: 0.28rem 0.7rem; text-align: center; border-bottom: 1px solid var(--row-border); }
-.compare-units-table .left { text-align: left; }
-.compare-units-table tbody th[scope="row"] { font: 600 0.85rem var(--ui); color: var(--ink-soft); white-space: nowrap; }
-.compare-units-table td.num { font: 0.95rem var(--nums); font-variant-numeric: tabular-nums; }
-.compare-units-table td.best { color: var(--green); font-weight: 700; background: color-mix(in srgb, var(--green) 12%, transparent); }
+/* The Roster's Compare units window (CompareUnits.tsx); the table is roster-windows.css. */
+.compare-units-table { table-layout: fixed; border-spacing: 0; }
+.compare-units-table thead th { padding-block: 0.3rem 0.5rem; }
+.compare-units-table thead th:first-child { width: 9rem; }
+.compare-units-table select { width: 100%; }
+.compare-units-who { display: flex; align-items: center; justify-content: space-between; gap: 0.3rem; font-weight: 400; color: var(--ink); }
+.compare-units-who .who { min-width: 0; }
+.compare-units-who :is(.who-text, .who-name, .who-class) { overflow: hidden; text-overflow: ellipsis; }
+/* A long class name takes a second line in a narrow column (largest text size). */
+.compare-units-who .who-class { white-space: normal; }
+/* Figures sit close, line by line: many rows, one number each. */
+.compare-units-table tbody :is(th[scope="row"], td) { height: 1.9rem; padding-block: 0; border-width: 0 0 1px; border-bottom: 1px solid var(--row-border); background: none; }
+.compare-units-table tbody th[scope="row"] { padding-left: 0.4rem; font-size: 1rem; }
+.window-table.compare-units-table tbody tr:not(.opens):hover td { background: none; }
+.compare-units-table tbody td.num { padding-left: 3.5rem; text-align: left; }
+.compare-units-table td.best { color: var(--green); font-weight: 700; }
 /* A star as well, so the best figure doesn't rest on colour alone (screen readers get "(best)" instead). */
 .compare-units-table td.best::after { content: " \2605" / ""; font-size: 0.75em; }
-.compare-units-table thead th { border-bottom: 1px solid var(--line); vertical-align: bottom; }
-.compare-units-who { min-width: 7.5rem; }
-.compare-units-who b { display: block; font: 600 1rem var(--display); }
-.compare-units-face { display: inline-flex; align-items: flex-start; gap: 0.1rem; }
-.compare-units-section th { padding-top: 0.8rem; text-align: left; font: 700 0.78rem var(--ui); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-soft); border-bottom: 1px solid var(--line); }
-.compare-units-section .muted { text-transform: none; letter-spacing: 0; font-weight: 400; }
-.compare-units-add { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.9rem; color: var(--ink-soft); }
-.compare-units .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.compare-units-as { margin-left: 0.6rem; font-weight: 400; letter-spacing: 0; }

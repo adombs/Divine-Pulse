@@ -1,12 +1,22 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { fromHash, toHash } from "../src/routes.ts";
+import { historyTab } from "../src/historyTabs.ts";
 
 test("battle recording routes use the canonical id segment and preserve q", () => {
   const route = { page: "battle", id: "chapter 1/record", q: "unit key" };
   const hash = toHash(route);
   assert.equal(hash, "#/battle/chapter%201%2Frecord?q=unit%20key");
   assert.deepEqual(fromHash(hash), route);
+});
+
+test("History's tabs: the Overview for none, a character's stats and an unknown one; a log search is in the address", () => {
+  assert.equal(historyTab(fromHash("#/history").tab), "overview");
+  assert.equal(historyTab(fromHash("#/history/stats/ignatz").tab), "overview");
+  assert.equal(historyTab(fromHash("#/history/nowhere").tab), "overview");
+  assert.equal(historyTab(fromHash("#/history/battalions").tab), "battalions");
+  assert.equal(toHash({ page: "history", tab: undefined, q: "level up" }), "#/history?q=level%20up");
+  assert.equal(fromHash("#/history/bookmarks?q=level%20up").q, "level up");
 });
 
 test("old Characters page links open the Archive's Characters and Crests tabs", () => {

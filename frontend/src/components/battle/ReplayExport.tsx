@@ -759,12 +759,11 @@ function ReplayExportDialog({ battle, chron: everything, route, runName, units, 
               team: (
                 <>
                   <fieldset className="export-group ruleset-pages" disabled={working}>
-                    <legend>Ruleset page</legend>
+                    <legend>Pages</legend>
                     <RulesetPageSection options={options.rules} update={updateRules} rules={rules} page={rulesPage} />
                   </fieldset>
                   {units.length > 0 ? (
-                    <fieldset className="export-group team-pages" disabled={working}>
-                      <legend>Team pages</legend>
+                    <fieldset className="export-group team-pages" disabled={working} aria-label="Team pages">
                       <TeamPagesSection team={team} update={updateTeam} pages={pages} units={units} part2={part2} />
                     </fieldset>
                   ) : (
