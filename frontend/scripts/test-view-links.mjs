@@ -153,7 +153,7 @@ export function Modal(p) { return h("div", null, p.actions, p.children, p.footer
       const battles = [
         { id: "b1", started_at: "2026-01-01T10:00:00Z", ended_at: "2026-01-01T10:30:00Z", active: false, units: [led("lysithea", "Lysithea", "Alpha Company", 2), led("lorenz", "Lorenz", "Odd Band", 10)] },
       ];
-      const html = render(h(BattalionsSection, { battles, onOpen: noop }));
+      const html = render(h(BattalionsSection, { battles, roster: [], onOpen: noop }));
       const shown = links(html);
       assert.ok(shown.includes("Alpha Company") && shown.includes("Lysithea") && shown.includes("Lorenz"), shown.join(", "));
       assert.ok(!shown.includes("Odd Band"));

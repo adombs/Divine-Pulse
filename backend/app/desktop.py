@@ -138,7 +138,8 @@ class ExportDialogs:
                 return None
             path = Path(selected[0] if isinstance(selected, (tuple, list)) else selected)
             if path.suffix.lower() != suffix:
-                path = path.with_name(path.name + suffix)
+                # The dialog asked about replacing the name without it, not this one.
+                path = _free_path(path.with_name(path.name + suffix))
             paths = [path]
         else:
             selected = self._window.create_file_dialog(webview.FileDialog.FOLDER)
@@ -173,7 +174,8 @@ class ExportDialogs:
         return True
 
     def finish_media_save(self, token: str) -> list[str]:
-        """Check each file is what it says it is and put it in place. Returns the saved paths."""
+        """Check each file is what it says it is and put it in place. Returns the saved paths: beside the chosen name
+        ("name (2).mp4") when the file there can't be replaced, as on Windows while a player has it open."""
         with self._lock:
             save = self._saves.pop(token, None)
         if save is None:
@@ -181,9 +183,22 @@ class ExportDialogs:
         if not all(_is_media(save.kind, head) for head in save.heads):
             save.discard()
             raise ValueError("The export isn't a valid file")
-        for part, path in zip(save.parts, save.paths):
-            part.replace(path)
-        return [str(path) for path in save.paths]
+        saved = []
+        try:
+            for part, path in zip(save.parts, save.paths):
+                try:
+                    part.replace(path)
+                except OSError:
+                    if not path.exists():
+                        raise
+                    log.info("Couldn't replace %s; saving beside it", path.name)
+                    path = _free_path(path)
+                    part.replace(path)
+                saved.append(str(path))
+        except OSError:
+            save.discard()
+            raise
+        return saved
 
     def cancel_media_save(self, token: str) -> bool:
         with self._lock:

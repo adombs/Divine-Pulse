@@ -13,6 +13,7 @@ from app.bonuses import BonusTable
 from app.config import BONUSES_FILE, SettingsStore
 from app.domain.battle import Battle
 from app.events import EventBus
+from app.gamemem.recorder import BattleRecorder
 from app.infrastructure import polling
 from app.infrastructure.polling import Scanner
 from app.storage import RunStore
@@ -243,6 +244,18 @@ def test_an_empty_capture_saves_no_frame(scanner):
     in_battle(scanner)
     scanner._record_battle()
     assert [call[0] for call in scanner.recorder.calls] == ["start"]
+
+
+def test_a_recordings_folder_that_cannot_be_written_does_not_stop_the_tracking(scanner, tmp_path):
+    folder = tmp_path / "battle-recordings"
+    folder.write_text("a file where the folder should be")
+    scanner.recorder, scanner.battle_store = BattleRecorder(folder), None
+    scanner.memory.in_battle = (22,)
+    for _ in range(4):
+        scanner._tick()
+    assert scanner._battles.active and not scanner.recorder.recording
+    assert scanner.auto_status()["state"] == "watching"
+    assert scanner.store.get(scanner.run_id).units  # the roster syncs as ever
 
 
 # _end_battle
