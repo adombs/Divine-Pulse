@@ -127,7 +127,8 @@ export default function App() {
   }, [assetsAvailable, goNav]);
   const routeId = nav.route.id;
   const page = nav.route.page;
-  const setPage = (p: Page) => nav.go({ page: p });
+  // Settings names its section in the address, so its button does nothing while it is open.
+  const setPage = (p: Page) => { if (p !== "settings" || page !== "settings") nav.go({ page: p }); };
   const bootstrap = useBootstrap();
   const { runs, activeRunId, loaded, units, auto } = bootstrap;
   const { loadRuns, loadUnits, loadAuto, retryStartup } = bootstrap;
@@ -340,6 +341,12 @@ export default function App() {
     battleSync.setRun(id);
     await loadBattle();
   };
+  // Undo of deleting the run in use puts it back in use, unless another run was loaded since: that one stays.
+  const inUse = useRef<string | null>(null);
+  inUse.current = loaded ? activeRunId : null;
+  const reuseRun = (id: string, deleted: string) => {
+    if (!inUse.current || inUse.current === deleted) void switchRun(id);
+  };
 
   const openRecording = useCallback((selected: Battle, at?: string) => {
     if (!battleSync.openRecording(selected)) return;
@@ -509,7 +516,7 @@ export default function App() {
             )}
             {page === "archive" && <ArchivePage units={units} part2={part2} />}
             {page === "supports" && <SupportsPage units={units} part2={part2} />}
-            {loaded && page === "runs" && <Runs runs={runs} activeRunId={activeRunId} onActivate={switchRun} toasts={toasts} />}
+            {loaded && page === "runs" && <Runs runs={runs} activeRunId={activeRunId} onActivate={switchRun} onReuse={reuseRun} toasts={toasts} />}
             {page === "settings" && (
               <SettingsPage
                 appearance={appearance}

@@ -9,7 +9,8 @@
 - The Supports page's By character view keeps the partner sort you last chose: Rank, Name or House.
 - Settings opens on the section you last viewed. A link to a section, such as one from a game-file alert, still opens that section.
 - Reset to current in the Planner shows Undo, which brings the plan back as it was.
-- Messages such as Undo now show above open windows. Undo after resetting or deleting a plan could be hidden behind the Planner.
+- Undo of a deleted run no longer makes an old run the last one played, and no longer switches runs when you've loaded another since.
+- Messages such as Undo now show above open windows. Undo after resetting or deleting a plan could be hidden behind the Planner. The keyboard reaches them there too, and a message stays while you point at it.
 - Importing a ruleset into a run that already has rules shows Undo, which gives the run back the rules it had.
 - Show all spoilers and Hide all spoilers in Settings → Spoilers show Undo, which puts back the choice you had made for each category.
 - The Saves restored dialog in Settings → Game Saves has Undo restore, which puts your saves back as they were just before the restore.
@@ -22,6 +23,8 @@
 - Deleting a run on the Runs page shows Undo, which brings the run back with its roster and battles, still in use if it was.
 - Editing a rule in a run's ruleset shows Undo, which puts the rule's old name and description back.
 - Clear Filters, on every page with a Filters panel, shows Undo, which puts back the filters you had set.
+- Undo still works after you leave a page and come back to it, and never undoes newer changes to a run's rules.
+- Messages no longer cover Apply to all units in Settings → eBST.
 
 ## 1.5.4 (2026-12-07)
 

@@ -136,10 +136,10 @@ interface Choices {
   genders: Gender[];
 }
 
-function readChoices(): Choices {
+function readChoices(raw: string | null): Choices {
   const fallback: Choices = { view: "growths", tiers: [], genders: [] };
   try {
-    const saved = JSON.parse(localStorage.getItem(CHOICES_KEY) ?? "{}") as Partial<Record<keyof Choices, unknown>> | null;
+    const saved = JSON.parse(raw ?? "{}") as Partial<Record<keyof Choices, unknown>> | null;
     const list = <T,>(value: unknown, known: readonly T[]): T[] =>
       Array.isArray(value) ? known.filter((k) => value.includes(k)) : [];
     return {
@@ -149,14 +149,6 @@ function readChoices(): Choices {
     };
   } catch {
     return fallback;
-  }
-}
-
-function saveChoices(choices: Choices) {
-  try {
-    localStorage.setItem(CHOICES_KEY, JSON.stringify(choices));
-  } catch {
-    // Storage unavailable: the choices last until the page is left.
   }
 }
 
@@ -219,15 +211,15 @@ function ClassTable({ data, units, part2 }: { data: ReferenceData } & Props) {
   const nav = useNav();
   const [showStoryClasses] = useSpoiler("storyClasses");
   const availableClasses = data.classes.filter((c) => showStoryClasses || !isStoryClass(c.name));
-  const [choices, setChoices] = useState<Choices>(readChoices);
+  const [choices, setChoices] = useKept<Choices>(CHOICES_KEY, readChoices);
   const { view, tiers, genders } = choices;
-  // An updater, so two changes in one go (Clear: tiers, then genders) both count.
-  const choose = (change: Partial<Choices>) =>
-    setChoices((now) => {
-      const next = { ...now, ...change };
-      saveChoices(next);
-      return next;
-    });
+  // From the newest choices, so two changes in one go (Clear: tiers, then genders) both count.
+  const newest = useRef(choices);
+  newest.current = choices;
+  const choose = (change: Partial<Choices>) => {
+    newest.current = { ...newest.current, ...change };
+    setChoices(newest.current);
+  };
   const setView = (next: View) => choose({ view: next });
   const setTiers = (next: Tier[]) => choose({ tiers: next });
   const setGenders = (next: Gender[]) => choose({ genders: next });
