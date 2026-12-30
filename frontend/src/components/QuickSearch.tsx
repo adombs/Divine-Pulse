@@ -10,6 +10,8 @@ import { useRunBattles } from "../runBattles";
 import { battleName } from "./battle/scenarios";
 import { useReference } from "../reference/types";
 import { useSpoiler } from "../spoilers";
+import { CONCEPT_ICON } from "../icons/concepts";
+import { Icon } from "./Icon";
 import { Modal } from "./Modal";
 import { useGameFeatures } from "../gameContext";
 import "./quick-search.css";
@@ -144,7 +146,7 @@ export function QuickSearch({ open, onOpen, onClose, ...sources }: Props & { ope
   }, [onOpen]);
 
   return (
-    <Modal open={open} onClose={onClose} title="Search" className="quick-search">
+    <Modal open={open} onClose={onClose} title="Search" icon={<Icon name={CONCEPT_ICON.search} />} className="quick-search">
       {/* Reference data that can't be read fails this window only, not the app (Modal's own boundary). */}
       <Results {...sources} onClose={onClose} />
     </Modal>

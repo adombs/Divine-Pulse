@@ -9,9 +9,21 @@
 .archive-battalion-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin: 0.2rem 0 0.6rem; }
 .battalion-table .who { display: flex; align-items: center; gap: 0.45rem; }
 .battalion-table td.small { max-width: 14rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ref-table .rank-cell { text-align: center; }
+/* The card keeps the room its battalion and gambit need to sit side by side; the table takes what it needs of the rest. */
+@media (min-width: 1151px) {
+  .archive-battalions .ref-layout, .archive-gambits .ref-layout { grid-template-columns: minmax(0, max-content) minmax(min(42rem, 47%), 1fr); }
+  .archive-characters .ref-layout { grid-template-columns: minmax(0, max-content) minmax(min(19.4rem, 27%), 1fr); }
+  .archive-battalions .master .toolbar .search-box, .archive-gambits .master .toolbar .search-box { flex: 1 1 9rem; min-width: 0; max-width: 17.5rem; }
+  :is(.archive-battalions, .archive-gambits) .master .toolbar .search { width: 100%; }
+}
+@container battalion (min-width: 35rem) {
+  .archive-battalions .bp { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.1rem; }
+  .archive-battalions .bp-gambit { border-top: 0; border-left: 1px solid var(--line); padding-top: 0; padding-left: 1.1rem; }
+}
 .archive-battalions .unit-card .sub-title { margin-top: 0.9rem; }
 /* Gambits tab: the gambit alone in its panel, so no divider above it; then the battalions that carry it. */
-.archive-gambit .bp { grid-template-columns: minmax(0, 1fr); max-width: 34rem; }
+.archive-gambit .bp { grid-template-columns: minmax(0, 1fr); }
 .archive-gambit .bp-gambit { border: 0; padding: 0; }
 .archive-gambits .unit-card .sub-title { margin-top: 0.9rem; }
 /* Phones: the ten tabs are one row that scrolls sideways, so the header that stays put stays short. */
@@ -20,5 +32,20 @@
   .archive-page .sub-tabs > * { flex: none; }
 }
 
+/* The This run cells (RunWho.tsx) take only the width of two names, so the text beside them keeps its own. */
+.ref-table .run-cell, .ref-table .kind-cell { width: 1%; padding-left: 0.9rem; padding-right: 0.8rem; font: 0.9rem var(--text); color: var(--ink-soft); white-space: nowrap; }
+.ref-table .run-cell { color: var(--ink); }
+.archive-arts .ref-table.plain td.wrap { min-width: 11rem; }
+.archive-battalions .run-cell { padding-left: 0.3rem; padding-right: 0.4rem; }
+.ref-table .run-cell.all { min-width: 11rem; white-space: normal; }
+.run-more { margin-left: 0.3rem; }
 /* Who in the run has a weapon, item or battalion (archiveRun.ts). */
 .archive-run-line { margin: 0.4rem 0 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.2rem; }
+
+/* The gambit map's pieces take a moment on the first visit: its "assets required" note waits, so it only shows when they are missing. */
+@keyframes archive-late { from { visibility: hidden; } }
+.archive-page .bp-area.missing[role="status"] { animation: archive-late 2s step-end; }
+
+/* A focused row's frame, drawn by its cells: the name cell stays in place over the row and would cover the outline. */
+.archive-page .ref-table tbody tr:focus-visible > td { box-shadow: inset 0 2px var(--accent), inset 0 -2px var(--accent); }
+.archive-page .ref-table tbody tr:focus-visible > td:first-child { box-shadow: inset 0 2px var(--accent), inset 0 -2px var(--accent), inset 2px 0 var(--accent); }

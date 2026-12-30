@@ -1,6 +1,6 @@
 import { CONCEPT_ICON } from "../icons/concepts";
 import { RunProgressLine } from "./RunProgress";
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { api, Battle, DeletedRun, type GameId, RunSummary, Unit } from "../api";
 import { featuresOf, GAME_CHOICES, otherGameName } from "../games";
 import { useRunBattles } from "../runBattles";
@@ -26,12 +26,14 @@ interface Props {
   runs: RunSummary[];
   activeRunId: string | null;
   onActivate: (id: string) => void;
+  /** The run that was in use when it was deleted (`deleted`, its ID then) is back as `id`. */
+  onReuse: (id: string, deleted: string) => void;
   toasts: ToastState;
   /** Changes when the active run's battles change, to read them again. */
   battleVersion: number;
 }
 
-export function Runs({ runs, activeRunId, onActivate, toasts, battleVersion }: Props) {
+export function Runs({ runs, activeRunId, onActivate, onReuse, toasts, battleVersion }: Props) {
   const nav = useNav();
   const [name, setName] = useState("");
   const [copyFrom, setCopyFrom] = useState("");
@@ -99,11 +101,11 @@ export function Runs({ runs, activeRunId, onActivate, toasts, battleVersion }: P
       <PageHeader
         title="Runs"
         status={active && <span>Active: {active.name}</span>}
-        actions={runs.length >= 2 && <button type="button" className="btn small" onClick={() => setComparing(true)}>Compare runs</button>}
+        actions={runs.length >= 2 && <button type="button" className="btn small" onClick={() => setComparing(true)}><Icon name={CONCEPT_ICON.compare} /> Compare runs</button>}
       />
       {comparing && <CompareRuns runs={runs} initial={current?.id ?? null} onClose={() => setComparing(false)} />}
       <MasterDetail
-        detail={current && <RunCard key={current.id} run={current} runs={runs} active={current.id === activeRunId} onActivate={onActivate} toasts={toasts} battleVersion={battleVersion} />}
+        detail={current && <RunCard key={current.id} run={current} runs={runs} active={current.id === activeRunId} onActivate={onActivate} onReuse={onReuse} toasts={toasts} battleVersion={battleVersion} />}
       >
         <form className="new-run" onSubmit={create}>
           <label htmlFor="new-run-name">New run name</label>
@@ -144,8 +146,7 @@ export function Runs({ runs, activeRunId, onActivate, toasts, battleVersion }: P
           <EmptyState title="No runs yet">Name your playthrough above to create it.</EmptyState>
         ) : (
           <>
-          <TagFilter runs={runs} value={tag} onChange={(t) => setTag(t ?? "")} />
-          {shown.length === 0 && <p className="muted">No run has the tag {tag}.</p>}
+            <TagFilter runs={runs} value={tag} onChange={(t) => setTag(t ?? "")} />
             <RowList>
               {shown.map((r) => (
                 <ListRow
@@ -153,14 +154,13 @@ export function Runs({ runs, activeRunId, onActivate, toasts, battleVersion }: P
                   selected={r.id === current?.id}
                   onClick={() => nav.go({ page: "runs", id: r.id })}
                   lead={<span className="runs-list-lead"><RunIcon route={r.route} />{r.id === activeRunId && <StatusChip tone="good">Active</StatusChip>}</span>}
-                  title={r.name}
+                  title={<><span>{r.name}</span><RunProgressLine run={r} /></>}
                   facts={
                     <>
                       {otherGameName(r) && <span>{otherGameName(r)}</span>}
                       <span>{plural(r.unit_count, "unit")}</span>
                       <span>updated {new Date(r.updated_at).toLocaleDateString()}</span>
-                      <RunProgressLine run={r} />
-                      <TagChips tags={r.tags} />
+                      <TagChips tags={r.tags} max={3} />
                     </>
                   }
                 />
@@ -220,9 +220,18 @@ This can't be undone: it can no longer be restored.`)) return;
     }
   };
 
+  // Settings > Storage > See them (#/runs/deleted) opens the list and brings it into view.
+  const fold = useRef<HTMLDetailsElement>(null);
+  const asked = nav.route.tab === "deleted" && deleted.length > 0;
+  useEffect(() => {
+    if (!asked || !fold.current) return;
+    fold.current.open = true;
+    fold.current.scrollIntoView({ block: "nearest" });
+  }, [asked]);
+
   if (deleted.length === 0) return null;
   return (
-    <details className="runs-deleted">
+    <details className="runs-deleted" ref={fold}>
       <summary>Deleted runs ({deleted.length})</summary>
       <ul>
         {deleted.map((r) => (
@@ -249,7 +258,7 @@ This can't be undone: it can no longer be restored.`)) return;
 }
 
 /** The selected run: its facts, its battles, and what can be done with it. */
-function RunCard({ run, runs, active, onActivate, toasts, battleVersion }: { run: RunSummary; runs: RunSummary[]; active: boolean; onActivate: (id: string) => void; toasts: ToastState; battleVersion: number }) {
+function RunCard({ run, runs, active, onActivate, onReuse, toasts, battleVersion }: { run: RunSummary; runs: RunSummary[]; active: boolean; onActivate: (id: string) => void; onReuse: Props["onReuse"]; toasts: ToastState; battleVersion: number }) {
   const nav = useNav();
   const [renaming, setRenaming] = useState<string | null>(null);
   // The active run's battles are the copy History and the Roster share; another run's are read here.
@@ -337,7 +346,7 @@ function RunCard({ run, runs, active, onActivate, toasts, battleVersion }: { run
             api.restoreRun(entry).then(
               (back) => {
                 // The run that was in use comes back in use, as if it had never gone.
-                if (wasActive) onActivate(back.id);
+                if (wasActive) onReuse(back.id, run.id);
                 nav.go({ page: "runs", id: back.id });
               },
               (err: Error) => toasts.push({ kind: "error", title: `Couldn't bring back "${name}"`, body: err.message }),
@@ -367,8 +376,9 @@ function RunCard({ run, runs, active, onActivate, toasts, battleVersion }: { run
       <Facts
         rows={[
           ["Status", active ? <StatusChip tone="good">Active</StatusChip> : "Not active"],
-          ...(otherGameName(run) ? [["Game", otherGameName(run)] as [string, string | null]] : []),
           ["Units", run.unit_count],
+          ...(otherGameName(run) ? [["Game", otherGameName(run)] as [string, string | null]] : []),
+          ["Tags", <RunTagsEditor key="t" run={run} runs={runs} toasts={toasts} />],
           ["Updated", <span key="u" title={`Created ${new Date(run.created_at).toLocaleString()}`}>{new Date(run.updated_at).toLocaleString()}</span>],
           ["File", <code key="file">{run.id}.json</code>],
         ]}
@@ -394,7 +404,6 @@ function RunCard({ run, runs, active, onActivate, toasts, battleVersion }: { run
           {renameError && <span className="field-hint error">{renameError}</span>}
         </form>
       ) : null}
-      <RunTagsEditor run={run} runs={runs} toasts={toasts} />
       <RulesetSection run={run} toasts={toasts} battles={battles} units={units} active={active} />
       {featuresOf(run).battles && <section className="block runs-battle-overview">
         <div className="sec-head"><h2>Battles</h2></div>

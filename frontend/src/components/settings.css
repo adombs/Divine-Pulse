@@ -46,7 +46,7 @@
 .settings-panel-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0.2rem 0.9rem; margin: 0 0 0.9rem; padding-bottom: 0.6rem; border-bottom: 1px solid var(--line); }
 .settings-panel-head h2 { margin: 0; font: 600 1.55rem/1.15 var(--display); color: var(--ink); letter-spacing: 0.01em; }
 .settings-panel-head p { margin: 0; font: 0.9rem var(--ui); color: var(--ink-soft); }
-.settings-body { display: grid; gap: 1.1rem; max-width: 60rem; animation: set-in 0.22s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.settings-body { container: settings-body / inline-size; display: grid; gap: 1.1rem; max-width: 60rem; animation: set-in 0.22s cubic-bezier(0.16, 1, 0.3, 1) both; }
 
 /* Groups and rows */
 .set-group { display: grid; gap: 0.35rem; min-width: 0; }
@@ -71,12 +71,15 @@
 .set-row.wide .set-control { justify-content: stretch; }
 .set-control .segmented { flex-wrap: nowrap; }
 .set-control .with-unit input { width: 6.5rem; }
+.set-row.wide .set-control input[type="text"] { width: 100%; box-sizing: border-box; padding: 0.4rem 0.6rem; border: 1px solid var(--row-border); border-radius: 2px; background: var(--row); }
 /* The switch's own text repeats the row's name, so only assistive technology hears it here. */
 .set-control .switch-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .set-control .switch { padding: 0.15rem; border-radius: 999px; }
 .set-control .switch:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 1px; }
 .set-control .switch input:focus-visible + .switch-track { outline: none; }
-.set-control .memory-check { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.4rem 0.6rem; font: 0.9rem var(--ui); color: var(--ink-soft); }
+.set-control .memory-check > span:not(.status-chip) { min-width: 0; max-width: 26rem; }
+.set-control .memory-check > :not(span:last-of-type) { flex: none; }
+.set-control .memory-check { display: flex; flex-wrap: nowrap; align-items: center; justify-content: flex-end; gap: 0.6rem; font: 0.9rem var(--ui); color: var(--ink-soft); }
 .set-control .font-grid { width: 100%; }
 .set-value { font: 1.05rem var(--nums); font-variant-numeric: tabular-nums; color: var(--ink); }
 .set-path { flex-wrap: wrap; justify-content: flex-start; width: 100%; }
@@ -110,9 +113,13 @@
   .rail-tab { grid-template-columns: 2rem; justify-content: center; padding: 0.45rem; }
   .rail-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .rail-mark { position: absolute; top: 0.3rem; right: 0.3rem; }
-  .set-row { grid-template-columns: minmax(0, 1fr); }
+}
+/* A narrow panel, or one with the largest text (rem follows the text size): a row's control goes under its text. */
+@container settings-body (max-width: 32rem) {
+  .set-row:not(:has(.set-control .btn.icon-only[aria-pressed], .set-control > .switch)) { grid-template-columns: minmax(0, 1fr); }
   .set-control { justify-content: flex-start; }
-  .set-control .segmented { flex-wrap: wrap; }
+  .set-control .segmented, .set-control > div, .set-control :has(> .text-size-value) { flex-wrap: wrap; }
+  .set-control .memory-check { flex-wrap: wrap; justify-content: flex-start; }
 }
 /* Phones: the app fits the screen; the sections become a strip on top and only the panel scrolls. */
 @media (max-width: 760px) {
@@ -172,29 +179,43 @@
 .set-control .ebst-multiplier input { width: 5rem; }
 
 /* Games and emulators (GamesSection.tsx) */
-.games-empty { margin: 0; padding: 0.5rem 0; }
-.games-path code, code.games-path { overflow-wrap: anywhere; }
+.games-live { display: grid; }
+.games-line { margin: 0; padding: 0.75rem 0.95rem; color: var(--ink-soft); }
+.games-line.set-error { color: var(--red); }
 .games-running.has-game .set-label { color: var(--accent, inherit); }
 .games-add { display: flex; gap: 0.5rem; width: 100%; }
 .games-add input { flex: 1; min-width: 0; }
-/* Settings > Storage: each part of the data folder with a bar for its share, then each run's files. */
-.storage-folder { font-size: 0.85em; overflow-wrap: anywhere; }
-.storage-parts { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.45rem; }
-.storage-parts li { display: grid; grid-template-columns: minmax(12rem, 1.4fr) minmax(4rem, 1fr) 5.5rem; gap: 0.3rem 0.8rem; align-items: center; }
-.storage-label { display: grid; gap: 0.05rem; min-width: 0; }
-.storage-bar { height: 0.55rem; border-radius: 999px; background: var(--bar-bg); overflow: hidden; }
+/* Settings > Storage: each part of the data folder with a bar for its share, backing up, then each run's files. */
+.storage-parts { list-style: none; margin: 0; padding: 0; }
+.storage-parts li { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(6rem, 15rem) 4.5rem; gap: 0.3rem 1rem; align-items: center; min-height: 2.6rem; padding: 0.3rem 0.95rem; }
+.storage-parts li + li { border-top: 1px solid var(--line); }
+.storage-action { display: flex; align-items: center; gap: 0.4rem; white-space: nowrap; }
+.storage-action .btn.small { padding: 0.05rem 0.6rem; }
+.storage-bar { height: 0.45rem; border-radius: 999px; background: var(--bar-bg); overflow: hidden; }
 .storage-bar span { display: block; height: 100%; min-width: 2px; background: var(--bar); border-radius: inherit; }
-/* A part's actions go on their own line under it, so the sizes stay in one column at any width. */
-.storage-action { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; white-space: nowrap; }
-.storage-size { text-align: right; font: 600 0.95rem var(--nums); font-variant-numeric: tabular-nums; }
-@media (max-width: 720px) {
-  .storage-parts li { grid-template-columns: minmax(0, 1fr) 5.5rem; }
+.storage-size, .storage-runs td { text-align: right; white-space: nowrap; font: 1.05rem var(--nums); font-variant-numeric: tabular-nums lining-nums; color: var(--ink); }
+.storage-runs { width: 100%; border-collapse: collapse; }
+.storage-runs :is(th, td) { padding: 0.45rem 0.95rem; }
+.storage-runs thead th { text-align: right; font: 600 0.86rem var(--ui); color: var(--ink-soft); }
+.storage-runs th:first-child { text-align: left; }
+.storage-runs tbody th { font: 600 1.08rem/1.25 var(--display); color: var(--ink); overflow-wrap: anywhere; }
+.storage-runs tbody :is(th, td) { border-top: 1px solid var(--line); }
+.storage-runs td:last-child { font-weight: 600; }
+.backup-runs { list-style: none; margin: 0 0 0.9rem; padding: 0; max-height: 40vh; overflow: auto; scrollbar-width: thin; border: 1px solid var(--row-border); border-radius: 6px; background: var(--row); }
+.backup-runs li { display: flex; align-items: center; gap: 0.6rem; padding: 0.45rem 0.85rem; }
+.backup-runs li + li { border-top: 1px solid var(--line); }
+.backup-runs strong { font: 600 1.02rem/1.3 var(--display); min-width: 0; overflow-wrap: anywhere; }
+.backup-runs .set-hint { margin-left: auto; white-space: nowrap; }
+.backup-runs .snap-kind { white-space: nowrap; }
+@container settings-body (max-width: 40rem) {
+  .set-row:has(.memory-check) { grid-template-columns: minmax(0, 1fr); }
+  .set-row:has(.memory-check) .set-control { justify-content: flex-start; }
+  .storage-parts li { grid-template-columns: minmax(0, 1fr) auto; }
+  .storage-parts li:has(.storage-action:not(:empty)) { grid-template-columns: minmax(0, 1fr) auto auto; }
   .storage-bar { grid-column: 1 / -1; grid-row: 2; }
+  .storage-action:empty { display: none; }
+  .storage-runs :is(th, td) { padding-inline: 0.6rem; }
 }
-/* Settings → About → Copy problem report (ProblemReportButton). */
+/* Settings > About > Copy problem report (ProblemReportButton). */
 .problem-report-text { margin: 0; max-height: 55vh; overflow: auto; padding: 0.6rem 0.75rem; border: 1px solid var(--line); border-radius: 4px; background: var(--paper-2); font: 0.82rem/1.45 ui-monospace, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
-.problem-report-actions { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.55rem 1.4rem 0.7rem; }
-/* Settings → Storage → Back up (BackupGroup). */
-.backup-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.8rem; }
-.backup-runs { margin: 0 0 0.6rem; padding-left: 1.1rem; max-height: 40vh; overflow: auto; }
-.backup-restore-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.8rem; }
+.problem-report-actions { display: flex; justify-content: flex-end; padding: 0.55rem 1.4rem 0.7rem; }

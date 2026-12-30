@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { learnersByName, nextLearned, unitLearned } from "../src/archiveRun.ts";
+import { canLead } from "../src/reference/battalionAuthority.ts";
+import { carriersByName, leadersByBattalion, learnersByName, nextLearned, unitLearned } from "../src/archiveRun.ts";
 
 const unit = (key, extra = {}) => ({ key, name: key[0].toUpperCase() + key.slice(1), personal_ability: "", abilities: [], learned_abilities: [], combat_arts: [], learned_arts: [], inventory: [], skills: {}, ...extra });
 const rank = (r) => ({ rank: r, exp: 0 });
@@ -48,4 +49,14 @@ test("the next one to learn: not had, rank not reached, lowest rank first", () =
 test("a spell list takes its school's skill", () => {
   const reason = [{ name: "Fire", rank: "E" }, { name: "Thunder", rank: "D" }, { name: "Miasma Δ", rank: "C" }];
   assert.deepEqual(nextLearned(reason, new Set(["Fire"]), { reason: rank("E+") }, undefined, "reason"), { name: "Thunder", skill: "reason", rank: "D", now: "E+" });
+});
+
+test("someone who left the army alive is not counted: the Roster doesn't show them", () => {
+  const has = { learned_arts: ["Swap"], battalion: "Knights", skills: { authority: rank("C") }, inventory: [{ name: "Vulnerary", kind: "item", uses: 3, full: 3 }] };
+  const units = [unit("hilda", has), unit("leonie", { ...has, in_army: false, on_roster: false })];
+  const only = (list) => assert.deepEqual(list.map((u) => u.key), ["hilda"]);
+  only(learnersByName(units, "art").get("Swap"));
+  only(leadersByBattalion(units).get("Knights"));
+  only(carriersByName(units).get("Vulnerary").map((c) => c.unit));
+  only(canLead(units, "D"));
 });

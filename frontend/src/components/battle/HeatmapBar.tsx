@@ -1,4 +1,4 @@
-/** The heatmap's controls and legend, under the map's camera tools: what to count, whose tiles, which turns. */
+/** The heatmap's options and legend, under the units list: what to count, whose tiles, which turns. */
 import { useMemo } from "react";
 import type { Battle } from "../../api";
 import { plural } from "../../format";
@@ -36,15 +36,13 @@ export function HeatmapBar({ battle, options, onChange, heat }: { battle: Battle
       <select value={options.side} onChange={(e) => set({ side: e.target.value as HeatSide, unit: null })} aria-label="Whose tiles">
         {SIDES.map(([id, text]) => <option key={id} value={id}>{text}</option>)}
       </select>
-      <label className="heat-field">
-        <select value={options.unit ?? ""} onChange={(e) => set({ unit: e.target.value || null })} aria-label="Heatmap unit">
+      <select value={options.unit ?? ""} onChange={(e) => set({ unit: e.target.value || null })} aria-label="Heatmap unit">
           <option value="">Every unit</option>
           {offered.map((u) => (
             <option key={u.id} value={u.id}>{u.name}</option>
           ))}
         </select>
-      </label>
-      <label className="heat-field">
+      <span className="heat-field">
         <span className="muted">Turns</span>
         <select value={first} onChange={(e) => set({ turns: range(Number(e.target.value), Math.max(last, Number(e.target.value))) })} aria-label="First turn">
           {turns.map((t) => <option key={t} value={t}>{t}</option>)}
@@ -53,7 +51,7 @@ export function HeatmapBar({ battle, options, onChange, heat }: { battle: Battle
         <select value={last} onChange={(e) => set({ turns: range(Math.min(first, Number(e.target.value)), Number(e.target.value)) })} aria-label="Last turn">
           {turns.map((t) => <option key={t} value={t}>{t}</option>)}
         </select>
-      </label>
+      </span>
       <span className="heat-legend" role="img" aria-label={heat.max ? `Least 1 to most ${heatCount(options.metric, heat.max)}` : "Nothing counted"}>
         <span className="muted">{heat.max ? 1 : 0}</span>
         {Array.from({ length: HEAT_LEVELS }, (_, i) => <span key={i} className={`heat-swatch heat-l${i + 1}`} />)}
