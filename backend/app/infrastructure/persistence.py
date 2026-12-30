@@ -144,10 +144,12 @@ class RunStore:
             if self._cache[run_id].route != run.route:
                 self._save(run)
 
-    def _save(self, run: Run) -> None:
+    def _save(self, run: Run, *, touch: bool = True) -> None:
+        """Write the run. ``touch=False`` leaves its last-played time, which orders the runs, as it was."""
         run = Run.model_validate(run.model_dump())
         run.route = self._infer_route(run)
-        run.updated_at = now()
+        if touch:
+            run.updated_at = now()
         path = self._path(run.id)
         atomic_write_text(path, run.model_dump_json(indent=2), backup=True)
         self._cache[run.id] = run
@@ -318,7 +320,7 @@ class RunStore:
                 self.battles.restore_run(entry, run_id)
             self._route_evidence.pop(run_id, None)
             run = Run.model_validate({**run.model_dump(), "id": run_id, "name": name})
-            self._save(run)
+            self._save(run, touch=False)  # coming back isn't playing it
             kept.unlink()
             if self.battles:
                 self.battles.forget_deleted(entry)
@@ -468,11 +470,11 @@ class RunStore:
             return [rule.model_copy() for rule in run.ruleset]
 
     def set_tags(self, run_id: str, tags: list[str]) -> list[str]:
-        """Replace the run's tags, in one locked save."""
+        """Replace the run's tags, in one locked save. Tagging an old run doesn't make it the last one played."""
         with self._lock:
             run = self.get(run_id)
             run.tags = clean_tags(tags)
-            self._save(run)
+            self._save(run, touch=False)
             return list(run.tags)
 
 

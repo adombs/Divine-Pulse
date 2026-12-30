@@ -67,3 +67,13 @@ def test_a_run_made_from_another_copies_its_tags(client):
     assert tags_of(client, made.json()["id"]) == ["Maddening", "Ironman"]
     plain = client.post("/api/runs", json={"name": "Crimson Flower"}).json()
     assert plain["tags"] == [] and tags_of(client, plain["id"]) == []
+
+
+def test_tagging_an_old_run_does_not_make_it_the_last_played(client):
+    old, new = make_run(client, "Old"), make_run(client, "New")
+    before = client.get("/api/runs").json()["runs"]
+    assert [r["id"] for r in before] == [new, old]
+    client.put(f"/api/runs/{old}/tags", json={"tags": ["Ironman"]})
+    after = client.get("/api/runs").json()["runs"]
+    assert [(r["id"], r["updated_at"]) for r in after] == [(r["id"], r["updated_at"]) for r in before]
+    assert tags_of(client, old) == ["Ironman"]

@@ -129,6 +129,17 @@ export function teamPlanRow(
   };
 }
 
+/**
+ * Whether the unit can take its next planned class now: its skill ranks are enough and so is its level (from the last
+ * recorded battle). "unknown" when the ranks are enough but no recorded battle gives a level the class asks for. The
+ * Team plan and Before battle both ask this, so they can't disagree.
+ */
+export function examNow(row: Pick<TeamPlanRow, "cls" | "possible" | "needs">, level: number | undefined): "yes" | "no" | "unknown" {
+  if (!row.cls || !row.possible || !row.needs.ready) return "no";
+  if (!row.cls.level) return "yes";
+  return level === undefined ? "unknown" : level >= row.cls.level ? "yes" : "no";
+}
+
 /** Closest to done first, the finished last; ties keep the order given. */
 export function closestToDone<T extends { left: number }>(rows: readonly T[]): T[] {
   return rows.map((r, i) => [r, i] as const)

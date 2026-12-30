@@ -8,17 +8,17 @@
  * modifiers follow from the experience and the import. Anything missing shows "—" with the reason, never a made-up
  * value.
  */
-import { useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { CONCEPT_ICON } from "../../icons/concepts";
 import { battalionLevel, battalionReference } from "../../reference/battalions";
-import type { BattleUnit, Unit } from "../../api";
+import type { Battle, BattleUnit, Unit } from "../../api";
 import { BATTALION_STAT_KEYS, BATTALION_STAT_LABEL, useReference } from "../../reference/types";
 import type { Battalion, BattalionStatKey, Gambit, GambitArea } from "../../reference/types";
 import { GameImage, useGameImageUrl } from "../GameImage";
 import { Icon } from "../Icon";
 import { BattalionLink, GambitLink } from "../Links";
 import { useNav } from "../../nav";
-import { showBattalionsSection } from "../battle/battalionHistory";
+import { battalionHistory } from "../battle/battalionHistory";
 import "./character.css";
 import "./battalion.css";
 
@@ -104,7 +104,6 @@ type BattalionState = Pick<BattleUnit, "battalion" | "battalion_id" | "battalion
  */
 export function BattalionPanel({ unit, name: given, scope }: { unit?: BattalionState; name?: string; scope: "battle" | "run" | "reference" }) {
   const [pickedLevel, setPickedLevel] = useState(1);
-  const nav = useNav();
   const ref = useReference();
   const assigned = given ?? unit?.battalion;
   const entry = useBattalion(assigned, given === undefined ? unit?.battalion_id : undefined);
@@ -168,12 +167,6 @@ export function BattalionPanel({ unit, name: given, scope }: { unit?: BattalionS
           </span>
         </header>
         <p className="bp-desc">{entry?.description || <span className="muted">{NOT_IMPORTED}</span>}</p>
-        {scope === "run" && (
-          <button type="button" className="link-btn bp-history-link" title="Every battalion the run used, battle by battle, on History"
-            onClick={() => { nav.go({ page: "history", tab: "stats" }); showBattalionsSection(); }}>
-            <Icon name={CONCEPT_ICON.history} /> Over the run
-          </button>
-        )}
         {enduranceRatio !== null && <div className={`bp-endurance-track${spent ? " spent" : ""}`} aria-hidden="true"><span style={{ width: `${enduranceRatio * 100}%` }} /></div>}
         <div className="bp-modifier-head">
           <h5 className="bp-section-title">{general && hasProgression ? "Level" : "Modifiers"}</h5>
@@ -292,5 +285,18 @@ export function GambitAreaMap({ area, name }: { area?: GambitArea; name?: string
         </g>
       </g>
     </svg>
+  );
+}
+
+/** Beside the Roster card's Battalion heading: every battalion the run used, battle by battle, on History. Not there
+ * until one has been in a recorded battle: History has no Battalions section to open before that. */
+export function BattalionHistoryButton({ battles }: { battles: Battle[] | null }) {
+  const nav = useNav();
+  const used = useMemo(() => !!battles && battalionHistory(battles).length > 0, [battles]);
+  if (!used) return null;
+  return (
+    <button type="button" className="btn small" title="Every battalion the run used, battle by battle" onClick={() => nav.go({ page: "history", tab: "battalions" })}>
+      <Icon name={CONCEPT_ICON.history} /> Over the run
+    </button>
   );
 }

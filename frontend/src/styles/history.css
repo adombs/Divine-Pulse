@@ -11,7 +11,7 @@
 /* A figure's note wraps to a second line rather than lose its end ("551 attacks · 135 spells · 5 items"). */
 .rh-note { font-size: 0.8rem; line-height: 1.25; color: var(--ink-soft); overflow-wrap: anywhere; }
 .rh-record {
-  display: grid; grid-template-columns: auto auto; align-items: baseline; justify-content: start; gap: 0 0.6rem;
+  display: grid; grid-template-columns: auto 1fr; align-items: baseline; gap: 0 0.6rem;
   padding-right: 1.2rem; border-right: 1px solid var(--line);
 }
 .rh-record > .rh-label, .rh-record > .rh-pips { grid-column: 1 / -1; }
@@ -33,16 +33,13 @@
 
 .card-grid {
   list-style: none; margin: 0; padding: 0;
-  display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 0.7rem;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); gap: 0.7rem;
 }
-/* The latest battles: three across where there's room. */
-.card-grid.latest { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-@media (max-width: 1300px) {
-  .card-grid.latest { grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); }
-}
+/* The latest battles: never more than three across, fewer when the text needs the room. */
+.card-grid.latest { grid-template-columns: repeat(auto-fill, minmax(max(min(100%, 20rem), (100% - 1.4rem) / 3), 1fr)); }
 /* The map square on the left, the battle's name, numbers and units beside it. */
 .battle-card {
-  position: relative; display: grid; grid-template-columns: 8.5rem minmax(0, 1fr); min-width: 0; overflow: hidden;
+  position: relative; display: grid; grid-template-columns: minmax(5rem, 8.5rem) minmax(14.8rem, 1fr); min-width: 0; overflow: hidden;
   background: var(--row); border: 1px solid var(--row-border); border-radius: 6px;
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
   transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s;
@@ -77,8 +74,8 @@
 .battle-card:has(.bc-open:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
 .battle-card:hover .bc-open { color: var(--accent); }
 .bc-meta { margin: 0; display: flex; flex-wrap: wrap; gap: 0 0.6rem; font-size: 0.8rem; color: var(--ink-soft); }
-.bc-stats { margin: 0.05rem 0 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
-.bc-stats > div { padding: 0.2rem 0.15rem; text-align: center; min-width: 0; }
+.bc-stats { margin: 0.05rem 0 0; display: grid; grid-template-columns: repeat(4, minmax(min-content, 1fr)); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.bc-stats > div { padding: 0.2rem 0.2rem; text-align: center; }
 .bc-stats > div + div { border-left: 1px solid var(--line); }
 .bc-stats dt { font: 700 0.56rem var(--ui); letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bc-stats dd { margin: 0; font: 1.02rem/1.2 var(--nums); font-variant-numeric: tabular-nums lining-nums; }
@@ -131,3 +128,12 @@
   .stats-chars .unit-card { position: static; align-content: start; }
   .stats-chars .units thead th { position: sticky; top: 0; z-index: 1; background: var(--paper); }
 }
+
+/* A tab other than the Overview scrolls under the header. */
+@media (min-width: 1151px) {
+  .history-view { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+}
+.history-view > .block:first-child > .sec-head { margin-top: 0; }
+/* The Overview keeps its characters in view: the tabs sit closer to what's under them. */
+.history-page .sub-tabs { margin-bottom: 0.6rem; }
+.history-page .run-hero { margin-top: 0; }
