@@ -53,7 +53,7 @@ export function AboutSection({ toasts }: { toasts: ToastState }) {
         <Row
           label="Problem report"
           wide
-          hint="One block of text to paste into a bug report: the version, the computer, what the tracker found, and the log's latest warnings and errors. Your home folder and user name are hidden, and nothing is sent anywhere."
+          hint="Text to paste into a bug report: the version, the connection and the log's latest warnings and errors. Your home folder and user name are hidden, and nothing is sent anywhere."
         >
           <ProblemReportButton toasts={toasts} />
         </Row>
@@ -128,7 +128,6 @@ function ProblemReportButton({ toasts }: { toasts: ToastState }) {
         className="problem-report"
         footer={
           <div className="problem-report-actions">
-            <span className="muted small">This is exactly what will be copied. Nothing is sent anywhere.</span>
             <button type="button" className="btn primary" onClick={() => void copy()} disabled={text === null}>Copy</button>
           </div>
         }

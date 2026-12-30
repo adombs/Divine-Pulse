@@ -17,6 +17,8 @@ import { logPeople, unitRows, type LogPerson } from "./logUnit";
 import { Timelines } from "./Timelines";
 import { logAsText, openTurn, type LogTextFormat } from "./logText";
 import { battleName } from "./scenarios";
+import { CONCEPT_ICON } from "../../icons/concepts";
+import { IconSelect } from "./IconSelect";
 
 interface Props {
   battle: Battle;
@@ -70,12 +72,24 @@ export function LogView({ battle, items: timeline, shown, current, onSelect, pul
         />
       )}
       <FollowPicker choices={choices} value={followed} onChange={setFollow} />
-      <PulsePicker
+      {pulses.length > 0 && <PulsePicker
         pulses={pulses}
         onChange={(pulse) => {
-          onJump(pulse);
+          if (pulse.beat !== null) onJump(pulse);
+          else if (!asTree) {
+            // An older recording can't replay it: the log goes to its row instead.
+            setFollow(null);
+            requestAnimationFrame(() => document.querySelectorAll(".overview-log .log-row.kind-pulse")[pulse.index]?.scrollIntoView({ block: "center" }));
+          }
           setJumps((j) => ({ pulse: pulse.index + 1, n: (j?.n ?? 0) + 1 }));
         }}
+      />}
+      <CopyLogPicker
+        title={battleName(battle).title}
+        all={shown}
+        rows={rows}
+        turn={openTurn(shown, current)}
+        followed={followed ? choices.find((c) => c.id === followed)?.name ?? null : null}
       />
     </span>
   );
@@ -88,15 +102,6 @@ export function LogView({ battle, items: timeline, shown, current, onSelect, pul
       ) : (
         <ItemList items={rows} current={current} live={battle.active} empty={followed ? "Nothing logged for this unit yet." : "Nothing logged yet."} onSelect={onSelect} bookmarks={bookmarks} onBookmark={onBookmark} />
       )}
-      <div className="log-footer">
-        <CopyLogPicker
-          title={battleName(battle).title}
-          all={shown}
-          rows={rows}
-          turn={openTurn(shown, current)}
-          followed={followed ? choices.find((c) => c.id === followed)?.name ?? null : null}
-        />
-      </div>
     </Section>
   );
 }
@@ -117,7 +122,7 @@ function FollowPicker({ choices, value, onChange }: { choices: LogPerson[]; valu
 type CopyScope = "all" | "turn" | "unit";
 
 /** Copies the log as text: the whole log, the open turn or the followed unit's rows, plain or as Markdown. Like the
- * Divine Pulse picker it keeps no value; its first line says when the copy is done. */
+ * Divine Pulse picker it keeps no value; its icon says when the copy is done. */
 function CopyLogPicker({ title, all, rows, turn, followed }: { title: string; all: Item[]; rows: Item[]; turn: number | null; followed: string | null }) {
   const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
   const timer = useRef<number | undefined>(undefined);
@@ -142,47 +147,42 @@ function CopyLogPicker({ title, all, rows, turn, followed }: { title: string; al
     ...(followed ? [["unit", `${followed}'s rows`] as [CopyScope, string]] : []),
   ];
   return (
-    <select
+    <IconSelect
+      icon={state === "copied" ? CONCEPT_ICON.done : state === "failed" ? CONCEPT_ICON.warning : CONCEPT_ICON.copy}
+      label={state === "copied" ? "Copied" : state === "failed" ? "Couldn't copy" : "Copy the log as text"}
       className="log-copy"
-      aria-label="Copy the log as text"
       value=""
       disabled={!all.some((r) => !r.heading)}
-      onChange={(e) => {
-        const [scope, format] = e.target.value.split(":") as [CopyScope, LogTextFormat];
+      onChange={(picked) => {
+        const [scope, format] = picked.split(":") as [CopyScope, LogTextFormat];
         if (scope) copy(scope, format);
       }}
     >
-      <option value="">{state === "copied" ? "Copied" : state === "failed" ? "Couldn't copy" : "Copy as text…"}</option>
-      <optgroup label="Plain text">
+      <option value="" hidden>Copy as text</option>
+      <optgroup label="Copy as text">
         {scopes.map(([s, label]) => <option key={s} value={`${s}:text`}>{label}</option>)}
       </optgroup>
-      <optgroup label="Markdown, for forums and Discord">
+      <optgroup label="Copy as Markdown (forums, Discord)">
         {scopes.map(([s, label]) => <option key={s} value={`${s}:markdown`}>{label}</option>)}
       </optgroup>
-    </select>
+    </IconSelect>
   );
 }
 
-/** Always there: jumps to where a Divine Pulse was used. It keeps no value of its own, so the same one can be picked again. */
+/** Jumps to where a Divine Pulse was used (shown when one was). It keeps no value of its own, so the same one can be picked again. */
 function PulsePicker({ pulses, onChange }: { pulses: Pulse[]; onChange: (pulse: Pulse) => void }) {
   return (
-    <select
-      className="log-pulse"
-      aria-label="Jump to a Divine Pulse"
-      value=""
-      disabled={!pulses.length}
-      onChange={(e) => {
-        const pulse = pulses[Number(e.target.value)];
-        if (pulse) onChange(pulse);
-      }}
-    >
-      <option value="">{pulses.length ? "Jump to Divine Pulse…" : "No Divine Pulse used"}</option>
+    <IconSelect icon={CONCEPT_ICON.pulse} label="Jump to a Divine Pulse" className="log-pulse" value="" onChange={(picked) => {
+      const pulse = pulses[Number(picked)];
+      if (picked && pulse) onChange(pulse);
+    }}>
+      <option value="" hidden>Jump to a Divine Pulse</option>
       {pulses.map((p) => (
         <option key={p.index} value={p.index}>
           Divine Pulse {p.index + 1}
           {p.turn !== null ? ` · Turn ${p.turn}` : ""}
         </option>
       ))}
-    </select>
+    </IconSelect>
   );
 }

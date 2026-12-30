@@ -25,7 +25,7 @@ export const authorityOrder = (rank: string | undefined) => {
   return at < 0 ? WEAPON_RANKS.length : at;
 };
 
-/** The run's living units whose Authority rank reaches the battalion's, by name. Empty when the rank isn't known. */
+/** The run's living units on the Roster whose Authority rank reaches the battalion's, by name. Empty when the rank isn't known. */
 export function canLead(units: readonly Unit[], authority: string | undefined): Unit[] {
   const needed = rankAt(authority);
   if (needed < 0) return [];
