@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { mergeNspPaths } from "../src/components/game-files/selection.ts";
+import { cleanPath, mergeNspPaths, splitPath } from "../src/components/game-files/selection.ts";
 
 test("browsing another folder keeps earlier NSP files in order", () => {
   const base = mergeNspPaths([], ["C:\\Games\\base.nsp"]);
@@ -58,4 +58,16 @@ test("the emulator's suggestions fill only the fields the player left empty, and
   // A Mac path keeps a real backslash: suggestions are the server's own paths, not pasted text.
   assert.deepEqual(suggestedStart([], "", { keys: null, nsps: [{ path: "/Users/me/FE3H\\x.nsp", part: "base", source: "Eden" }] }).nsps,
     ["/Users/me/FE3H\\x.nsp"]);
+});
+
+test("a selected file shows its folder apart from its name", () => {
+  assert.deepEqual(splitPath("D:\\Games\\FE3H\\base.nsp"), ["D:\\Games\\FE3H", "base.nsp"]);
+  assert.deepEqual(splitPath("/games/dlc 1.nsp"), ["/games", "dlc 1.nsp"]);
+  assert.deepEqual(splitPath("/base.nsp"), ["/", "base.nsp"]);
+  assert.deepEqual(splitPath("base.nsp"), ["", "base.nsp"]);
+});
+
+test("a folder pasted with quotes is read without them", () => {
+  assert.equal(cleanPath(' "C:\\Games\\FE3H dump" '), "C:\\Games\\FE3H dump");
+  assert.equal(cleanPath("C:\\Games\\FE3H"), "C:\\Games\\FE3H");
 });

@@ -1,4 +1,4 @@
 /* The Roster unit card's Since the last battle (SinceLastBattlePanel.tsx). */
-.since-last-battle { margin: 0 0 0.4rem; padding: 0; list-style: none; }
-.since-last-battle li { padding: 0.2rem 0; border-bottom: 1px solid var(--line); }
-.since-last-battle li:last-child { border-bottom: 0; }
+.since-last-battle .slb-icon { display: inline-flex; justify-content: center; align-items: center; width: 1.5rem; margin-right: 0.4rem; vertical-align: middle; }
+.since-last-battle .rank { display: inline-flex; align-items: center; gap: 0.35rem; }
+.since-last-battle .slb-to { font-size: 0.8rem; color: var(--ink-soft); }

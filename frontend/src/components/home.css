@@ -47,11 +47,11 @@
 .home-pulse { position: relative; display: flex; align-items: center; }
 .home-byline { position: absolute; top: 100%; left: var(--by-indent); margin-top: calc(7 * var(--k)); font: 700 var(--by)/1.35 var(--display); letter-spacing: calc(var(--by) * 0.2); color: #c8a65c; white-space: nowrap; }
 
-.home-steps { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; gap: var(--row-gap); padding: calc(24 * var(--k)) var(--gutter) calc(30 * var(--k)); }
+.home-steps { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; gap: var(--row-gap); padding: calc(24 * var(--k)) var(--gutter) calc(12 * var(--k)); }
 
 .home-run {
   display: flex; align-items: center; gap: calc(16 * var(--k)); position: relative;
-  width: var(--col); min-height: var(--row-h); padding: 0 var(--row-pad); text-align: left; color: #f1ede5; cursor: pointer;
+  width: var(--col); min-height: var(--row-h); padding: calc(9 * var(--k)) var(--row-pad); text-align: left; color: #f1ede5; cursor: pointer;
   background: #37305a; border: 1px solid #4a4170; border-top: 2px solid #c8a65c; border-radius: 2px;
   box-shadow: 0 calc(14 * var(--k)) 0 calc(-2 * var(--k)) #141024;
   transition: transform 0.15s, box-shadow 0.15s;
@@ -70,14 +70,14 @@
 .home-details { display: block; flex: 1; min-width: 0; }
 .home-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; font: 600 var(--title)/1.3 var(--text); }
 .home-name.long { font-size: var(--title-long); }
-.home-chapter { display: block; margin-top: calc(3 * var(--k)); font: 400 var(--chapter)/1.3 var(--text); color: #cfc8ec; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home-chapter { margin-top: calc(3 * var(--k)); font: 400 var(--chapter)/1.3 var(--text); color: #cfc8ec; white-space: nowrap; }
 .home-facts { display: block; margin-top: calc(5 * var(--k)); font: 400 var(--facts)/1.3 var(--ui); color: #b7b0da; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .home-facts > span { margin-right: 0.85em; }
 .home-facts > span:last-child { margin-right: 0; }
 .home-facts b { font-weight: inherit; color: inherit; }
 
 /* The run's best unit occupies the right edge when the run has one. */
-.home-best { flex: none; display: flex; align-items: center; justify-content: center; align-self: stretch; width: var(--sprite); }
+.home-best { flex: none; margin-block: calc(-9 * var(--k)); display: flex; align-items: center; justify-content: center; align-self: stretch; width: var(--sprite); }
 .home-best > :is(svg, img) { display: block; height: calc(var(--row-h) * 0.76); width: auto; max-width: 100%; object-fit: contain; }
 .home-best > svg { width: 100%; overflow: visible; }
 
@@ -133,5 +133,10 @@
   .home-run, .home-stair, .home-tip { transition: none; }
   .home-run:is(:hover, :focus-visible):not(:disabled) { transform: none; }
 }
-/* The run's story progress (RunProgress.tsx), in the card's own type, under the chapter. */
-.home-details .run-progress { margin-top: calc(2 * var(--k)); font: 400 calc(var(--chapter) * 0.82)/1.3 var(--text); color: #cfc8ec; }
+/* The run's story progress beside its chapter (RunProgress.tsx), and its tags under its numbers. */
+.home-chapter { display: flex; align-items: center; gap: 0.9em; }
+.home-chapter > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.home-chapter .run-progress { flex: none; font: 400 var(--facts)/1.3 var(--ui); color: #b7b0da; }
+.home-details .run-tags { margin-top: calc(6 * var(--k)); }
+/* The latest run's place while the runs are being read. */
+.home-run-wait { cursor: default; }

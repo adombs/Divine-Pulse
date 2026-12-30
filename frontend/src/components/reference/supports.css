@@ -425,13 +425,14 @@ table.sup-matrix {
 .sup-matrix td.planned::after {
   content: "";
   position: absolute;
-  top: 2px;
-  right: 2px;
-  width: 0.45rem;
-  height: 0.45rem;
+  top: 3px;
+  right: 3px;
+  width: 0.36rem;
+  height: 0.36rem;
   border-radius: 50%;
   background: var(--green);
   pointer-events: none;
+  box-shadow: 0 0 0 1.5px var(--paper);
 }
 .sup-planned-dot {
   display: inline-block;
@@ -446,10 +447,6 @@ table.sup-matrix {
   gap: 0.2rem;
   color: var(--green);
   font: 700 0.85rem var(--ui);
-}
-.sup-planned-only.on {
-  color: var(--green);
-  border-color: var(--green);
 }
 /* The cross-hair: the hovered or focused cell's row and column, and both their heads. */
 .sup-matrix tr.hot > th,
@@ -784,4 +781,9 @@ table.sup-matrix {
   .sup-page .sup-rank.r-a, .sup-page .sup-rank.r-bp { border-width: 2px; }
   .sup-page .sup-rank.r-ap { border: 3px double CanvasText; }
   .sup-page .sup-rank.r-s { border: 3px solid Highlight; color: CanvasText; }
+}
+
+/* The planned marks are plain fills, which a contrast theme drops. */
+@media (forced-colors: active) {
+  .sup-matrix td.planned::after, .sup-planned-dot { background: Highlight; forced-color-adjust: none; }
 }

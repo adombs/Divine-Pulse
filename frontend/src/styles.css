@@ -88,16 +88,13 @@
 /* The units list scrolls on its own; the map's layer switches (Danger zone, Heatmap) stay put under it. */
 .overview-units { grid-area: units; display: flex; flex-direction: column; overflow: hidden; }
 .overview-units-list { flex: 1 1 auto; min-height: 0; overflow: auto; scrollbar-width: thin; }
-.map-layers { flex: none; display: grid; gap: 0.4rem; padding: 0.5rem 0 0.1rem; border-top: 1px solid var(--line); }
-.map-layers-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; }
-.map-layers .heat-row { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 .overview-log { grid-area: log; }
 .overview-cards { grid-area: cards; overflow: visible; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0.5rem 1.1rem; align-items: start; }
 .overview-log .sec-head { position: sticky; top: 0; z-index: 1; background-color: var(--paper); }
 .overview-log .sec-head-right { min-width: 0; }
-.log-footer { display: flex; justify-content: flex-end; margin-top: 0.4rem; }
 .log-tools { display: inline-flex; align-items: center; gap: 0.4rem; min-width: 0; }
-.log-pulse, .log-follow, .log-copy { min-width: 0; padding: 0.1rem 0.35rem; font-size: 0.8rem; line-height: 1.2; text-overflow: ellipsis; }
+.log-tools .icon-select { width: 1.7rem; height: 1.45rem; font-size: 0.95rem; }
+.log-follow { max-width: 8.5rem; min-width: 0; padding: 0.1rem 0.35rem; font-size: 0.8rem; line-height: 1.2; text-overflow: ellipsis; }
 .log-tools .segmented { flex: none; flex-wrap: nowrap; }
 .log-tools .segmented.mini button { padding: 0.05rem 0.45rem; font-size: 0.85rem; line-height: 1.2; }
 /* The tree fills the log column, under its header. */
