@@ -217,32 +217,32 @@ export function ProgressLine({ progress }: { progress: PairProgress | null }) {
   );
 }
 
-/** Narrows a list to the pairs with a conversation waiting; not there when none is. */
-export function ReadyToggle({ count, on, onChange }: { count: number; on: boolean; onChange: (on: boolean) => void }) {
-  if (!count) return null;
-  return (
-    <button type="button" className={`btn small sup-ready-only${on ? " on" : ""}`} aria-pressed={on} onClick={() => onChange(!on)} title="Only pairs with a support conversation waiting in your run">
-      <Icon name={CONCEPT_ICON.supports} /> Ready {count}
-    </button>
-  );
-}
-
 /* ------------------------------------------------------------------ Filters */
+
+/** A filter to only some pairs: whether it is on, and whether there are any such pairs here. */
+interface OnlySwitch {
+  on: boolean;
+  any: boolean;
+  set: (on: boolean) => void;
+}
 
 export function FilterControls({
   filters,
   setFilters,
   planned,
+  ready,
 }: {
   filters: Filters;
   setFilters: (f: Filters) => void;
   /** By Character's planned partners: whether only they show, and whether this character has any. */
-  planned?: { on: boolean; any: boolean; set: (on: boolean) => void };
+  planned?: OnlySwitch;
+  /** Pairs with a support conversation waiting in the run; left out when its points were never read. */
+  ready?: OnlySwitch;
 }) {
   const [shown] = useSpoiler("supports");
   const set = (patch: Partial<Filters>) => setFilters({ ...filters, ...patch });
   const [peopleCount, clearPeople] = usePeopleFilterCount();
-  const active = peopleCount + Number(shown && filters.endingsOnly) + Number(!!planned?.on);
+  const active = peopleCount + Number(shown && filters.endingsOnly) + Number(!!planned?.on) + Number(!!ready?.on);
   return (
     <FilterMenu
       count={active}
@@ -250,10 +250,13 @@ export function FilterControls({
         const was = filters;
         const restorePeople = clearPeople();
         const wasPlanned = planned?.on;
+        const wasReady = ready?.on;
         setFilters({ ...filters, endingsOnly: false });
         if (wasPlanned) planned!.set(false);
+        if (wasReady) ready!.set(false);
         return () => {
           if (wasPlanned) planned!.set(true);
+          if (wasReady) ready!.set(true);
           restorePeople();
           setFilters(was);
         };
@@ -264,6 +267,7 @@ export function FilterControls({
             <FilterChip onClear={() => set({ endingsOnly: false })}><FilterLabel icon={CONCEPT_ICON.ending}>Paired Endings</FilterLabel></FilterChip>
           )}
           {planned?.on && <FilterChip onClear={() => planned.set(false)}><FilterLabel icon={CONCEPT_ICON.target}>Planned</FilterLabel></FilterChip>}
+          {ready?.on && <FilterChip onClear={() => ready.set(false)}><FilterLabel icon={CONCEPT_ICON.supports}>Ready</FilterLabel></FilterChip>}
           <PeopleFilterChips />
         </>
       }
@@ -283,6 +287,7 @@ export function FilterControls({
       </div>
       <span className="filter-label"><Icon name={CONCEPT_ICON.ending} /><Switch checked={shown && filters.endingsOnly} disabled={!shown} title={shown ? undefined : "Turn on Spoilers to filter by paired endings"} onChange={(endingsOnly) => set({ endingsOnly })} label="Paired endings only" /></span>
       {planned && <span className="filter-label"><Icon name={CONCEPT_ICON.target} /><Switch checked={planned.on} disabled={!planned.any} title={planned.any ? undefined : "No unit plan aims for a support here"} onChange={planned.set} label="Planned partners only" /></span>}
+      {ready && <span className="filter-label"><Icon name={CONCEPT_ICON.supports} /><Switch checked={ready.on} disabled={!ready.any} title={ready.any ? undefined : "No support conversation is waiting here"} onChange={ready.set} label="Ready conversations only" /></span>}
       <PeopleFilterFields />
     </FilterMenu>
   );

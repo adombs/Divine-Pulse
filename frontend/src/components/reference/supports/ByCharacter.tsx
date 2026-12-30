@@ -40,7 +40,6 @@ import {
   ProgressLine,
   RankBadge,
   RankTimeline,
-  ReadyToggle,
   WikiCredit,
   inRun,
   isByleth,
@@ -193,8 +192,12 @@ export function ByCharacter({ data, people, selected, onSelect, pairsFor, routeO
               ["house", "House"],
             ]}
           />
-          <FilterControls filters={filters} setFilters={setFilters} planned={planned.size ? { on: onlyPlanned, any: plannedHere > 0, set: setPlannedOnly } : undefined} />
-          <ReadyToggle count={readyHere} on={onlyReady} onChange={setReadyOnly} />
+          <FilterControls
+            filters={filters}
+            setFilters={setFilters}
+            planned={planned.size ? { on: onlyPlanned, any: plannedHere > 0, set: setPlannedOnly } : undefined}
+            ready={progress ? { on: onlyReady, any: readyHere > 0, set: setReadyOnly } : undefined}
+          />
           <SpoilerSwitch />
           <span className="sup-stats">
             <span title="Partners shown of all">{rows.length === all.length ? all.length : `${rows.length}/${all.length}`}</span>
