@@ -53,7 +53,7 @@ class BattleFields:
     y: int | None = None
     turn: int | None = None  # u8 in the global data (0 on the Divine Pulse screen)
     divine_pulse_charges: int | None = None  # u8 in the global data
-    scenario: int | None = None  # u16 in the global data: which battle this is (app/data/scenarios.json)
+    scenario: int | None = None  # u16 in the global data: which battle this is (named by the import's scenario_title text)
     map: int | None = None  # u16 in the global data: which map the battle is on (the import's data/maps.json)
     quest: int | None = None  # u8 in the global data: the quest this battle is for (its row in the quest table); 151 for none
     cursor_x: int | None = None  # i32 each in the global data: the tile the map cursor is on
@@ -62,6 +62,10 @@ class BattleFields:
     # battles without fog), and the tiles your side can see then, a u32 per row (bit x = tile x).
     fog: int | None = None
     lit_tiles: int | None = None
+    # The game's own danger zones (gamemem/danger.py): u8 in the global data, 1 while the Danger Area (ZR) is on, and
+    # the list of the enemies marked with A.
+    danger_area: int | None = None
+    danger_marks: int | None = None
 
     @classmethod
     def load(cls, path: Path = FIELDS_FILE) -> BattleFields:
@@ -89,6 +93,8 @@ class BattleFields:
             cursor_y=offset(globals_.get("cursor_y")),
             fog=offset(globals_.get("fog")),
             lit_tiles=offset(globals_.get("lit_tiles")),
+            danger_area=offset(globals_.get("danger_area")),
+            danger_marks=offset(globals_.get("danger_marks")),
         )
 
 

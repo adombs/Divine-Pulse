@@ -142,15 +142,43 @@ export function battleName(battle: Battle): BattleName {
   return { title, name, kind: quest ? "quest" : s?.kind ?? null, place };
 }
 
-/** "Prologue", "Chapter 7" or "" (not a chapter); a chapter that differs by route asks for the route only then. */
+/** A scenario's chapter number (0: the prologue), undefined when it isn't a chapter; a chapter that differs by route asks for the route only then. */
+function chapterNumber(s: Scenario | null, route: () => string | null | undefined): number | undefined {
+  if (typeof s?.chapter === "number") return s.chapter;
+  if (!s?.chapter) return undefined;
+  const r = route();
+  return (r && r in s.chapter ? s.chapter[r as Route] : undefined) ?? Object.values(s.chapter)[0];
+}
+
+/** "Prologue", "Chapter 7" or "" (not a chapter). */
 function chapterPrefix(s: Scenario | null, route: () => string | null | undefined): string {
-  let chapter: number | undefined;
-  if (typeof s?.chapter === "number") chapter = s.chapter;
-  else if (s?.chapter) {
-    const r = route();
-    chapter = (r && r in s.chapter ? s.chapter[r as Route] : undefined) ?? Object.values(s.chapter)[0];
-  }
+  const chapter = chapterNumber(s, route);
   return chapter === undefined ? "" : chapter === 0 ? "Prologue" : `Chapter ${chapter}`;
+}
+
+/** Where a battle falls in a playthrough, to line up the same battle across runs. */
+export interface BattleSlot {
+  /** The same for the same battle in any run, whatever the route: its scenario, or its quest. */
+  key: string;
+  title: string;
+  /** Story chapters in chapter order, then everything else. */
+  order: number;
+}
+
+/** The slot a battle fills. A battle whose scenario isn't known is told apart by its title only. */
+export function battleSlot(battle: Battle): BattleSlot {
+  const { title } = battleName(battle);
+  if (isQuestBattle(battle)) return { key: `quest:${battle.quest}`, title, order: 2000 + (battle.quest ?? 0) };
+  const id = battle.scenario;
+  if (id === null || id === undefined) return { key: `title:${title}`, title, order: 3000 };
+  const chapter = chapterNumber(scenario(id), () => routeOf(battle));
+  return { key: `scenario:${id}`, title, order: chapter !== undefined ? chapter : 1000 + id };
+}
+
+/** A main-story battle's chapter (0: the prologue) on a route, or undefined for any other battle or an unknown route. */
+export function missionChapter(scenarioId: number, route: string | null | undefined): number | undefined {
+  const s = scenario(scenarioId);
+  return s?.kind === "mission" ? chapterNumber(s, () => route) : undefined;
 }
 
 /** A run's chapter ("Chapter 7: Battle of the Eagle and Lion") from its scenario id and the run's route. */
@@ -172,4 +200,53 @@ export function searchText(battle: Battle): string {
   ]
     .join(" ")
     .toLowerCase();
+}
+
+/** Each route's last chapter, from the battles above: the highest main-story chapter fought on it (a battle only one
+ * route has counts for that route alone). */
+export const ROUTE_CHAPTERS = Object.fromEntries((["cf", "am", "vw", "ss"] as const).map((r) => {
+  const only = scenarioData.routes as Record<string, Route>;
+  const chapters = Object.entries(SCENARIOS)
+    .filter(([id, s]) => s.kind === "mission" && (!only[id] || only[id] === r))
+    .map(([, s]) => (typeof s.chapter === "number" ? s.chapter : s.chapter?.[r] ?? -1));
+  return [r, Math.max(...chapters)];
+})) as Record<Route, number>;
+const LONGEST_ROUTE = Math.max(...Object.values(ROUTE_CHAPTERS));
+
+/** The one route a run is on, when its route or house settles it (Golden Deer is Verdant Wind, Blue Lions Azure Moon). */
+function runRoute(route: string | null | undefined): Route | null {
+  if (route === "golden-deer") return "vw";
+  if (route === "blue-lions") return "am";
+  return route && route in ROUTE_CHAPTERS ? (route as Route) : null;
+}
+
+export interface RunProgress {
+  /** The run's last main-story chapter (0: the prologue). */
+  chapter: number;
+  /** Its route's last chapter, or the longest route's while the route isn't known. */
+  of: number;
+  routeKnown: boolean;
+  done: boolean;
+}
+
+/**
+ * How far a run has got through its story, from its last main-story battle and its route (or house). Null before its
+ * first main battle, or when that battle isn't a main-story chapter (DLC chapters don't count).
+ */
+export function runProgress(lastChapter: { scenario: number } | null | undefined, route: string | null | undefined): RunProgress | null {
+  if (!lastChapter) return null;
+  const known = runRoute(route);
+  const chapter = missionChapter(lastChapter.scenario, known);
+  if (chapter === undefined) return null;
+  const of = known ? ROUTE_CHAPTERS[known] : LONGEST_ROUTE;
+  return { chapter, of, routeKnown: !!known, done: !!known && chapter >= of };
+}
+
+/** The words for a run's progress: "Chapter 7 of 22", "Prologue · 22 chapters", "All 22 chapters", or "Chapter 4"
+ * while the route isn't known. */
+export function progressText(p: RunProgress): string {
+  if (p.done) return `All ${p.of} chapters`;
+  const at = p.chapter === 0 ? "Prologue" : `Chapter ${p.chapter}`;
+  if (!p.routeKnown) return at;
+  return p.chapter === 0 ? `Prologue · ${p.of} chapters` : `${at} of ${p.of}`;
 }

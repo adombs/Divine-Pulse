@@ -11,14 +11,14 @@ from collections.abc import Callable, Collection, Mapping
 
 from pydantic import TypeAdapter
 
-from ..domain.battle import Battle, BattleUnitStats
+from ..domain.battle import Battle, BattleBookmark, BattleUnitStats
 from ..domain.best_unit import best_unit, unit_scores
-from ..domain.ebst import EbstConfig
+from ..domain.ebst import EbstBackup, EbstConfig
 from ..domain.runs import MAIN_SCENARIOS, BestUnit, ChapterRef, DeletedRun, RunSummary
 from ..domain.membership import on_roster
 from ..domain.text import normalize
 from ..domain.units import Unit, UnitPlan, byleth_look, now
-from ..domain.runs import RosterSnapshot, Rule, Run, snapshot_roster
+from ..domain.runs import RosterSnapshot, Rule, Run, clean_tags, snapshot_roster
 from ..domain.saves import Place, SaveFingerprint, SaveLineage, record
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -90,6 +90,15 @@ def _route_snapshot(b: Battle) -> Battle:
     )
 
 
+def _signature(path: Path) -> tuple | None:
+    """What tells one version of a file from another without reading it; None when there is no file."""
+    try:
+        stat = path.stat()
+    except OSError:
+        return None
+    return stat.st_mtime_ns, stat.st_size, stat.st_ino
+
+
 def _renamed(content: bytes, run_id: str) -> bytes:
     """A battle file's content with every battle belonging to `run_id`; content that can't be read is left as it is."""
     try:
@@ -142,10 +151,12 @@ class RunStore:
             if self._cache[run_id].route != run.route:
                 self._save(run)
 
-    def _save(self, run: Run) -> None:
+    def _save(self, run: Run, *, touch: bool = True) -> None:
+        """Write the run. ``touch=False`` leaves its last-played time, which orders the runs, as it was."""
         run = Run.model_validate(run.model_dump())
         run.route = self._infer_route(run)
-        run.updated_at = now()
+        if touch:
+            run.updated_at = now()
         path = self._path(run.id)
         atomic_write_text(path, run.model_dump_json(indent=2), backup=True)
         self._cache[run.id] = run
@@ -197,6 +208,7 @@ class RunStore:
                     created_at=r.created_at,
                     updated_at=r.updated_at,
                     route=r.route,
+                    tags=list(r.tags),
                     **self._battle_facts(r),
                 )
                 for r in runs
@@ -314,7 +326,7 @@ class RunStore:
                 self.battles.restore_run(entry, run_id)
             self._route_evidence.pop(run_id, None)
             run = Run.model_validate({**run.model_dump(), "id": run_id, "name": name})
-            self._save(run)
+            self._save(run, touch=False)  # coming back isn't playing it
             kept.unlink()
             if self.battles:
                 self.battles.forget_deleted(entry)
@@ -398,17 +410,31 @@ class RunStore:
             if record(run.saves, save, place, in_battle):
                 self._save(run)
 
-    def set_ebst(self, run_id: str, config: EbstConfig) -> None:
-        """Overwrite every unit and the future-unit default in one locked save."""
+    def set_ebst(
+        self, run_id: str, config: EbstConfig, units: Mapping[str, EbstConfig] | None = None
+    ) -> EbstBackup:
+        """Set the future-unit default and every unit's eBST in one locked save, and return what they were.
+
+        With ``units``, each unit named that is still on the roster gets its own setup back (Undo) and the rest keep
+        theirs; without it, every unit gets ``config``.
+        """
         with self._lock:
             run = self.get(run_id)
+            backup = EbstBackup(
+                default=run.ebst_default.model_copy(deep=True),
+                units={key: unit.ebst_config() for key, unit in run.units.items()},
+            )
             run.ebst_default = config.model_copy(deep=True)
-            for unit in run.units.values():
-                unit.ebst_offense = config.offense
-                unit.ebst_defense = config.defense
-                unit.ebst_stats = list(config.stats)
-                unit.ebst_multipliers = dict(config.multipliers)
+            for key, unit in run.units.items():
+                setup = config if units is None else units.get(key)
+                if setup is None:
+                    continue
+                unit.ebst_offense = setup.offense
+                unit.ebst_defense = setup.defense
+                unit.ebst_stats = list(setup.stats)
+                unit.ebst_multipliers = dict(setup.multipliers)
             self._save(run)
+            return backup
 
     def set_plan(self, run_id: str, key: str, plan: UnitPlan) -> None:
         """Save the plan of a character not on the roster (an empty plan forgets it), in one locked save."""
@@ -429,12 +455,25 @@ class RunStore:
             self._save(run)
             return [rule.model_copy() for rule in run.ruleset]
 
+    def set_tags(self, run_id: str, tags: list[str]) -> list[str]:
+        """Replace the run's tags, in one locked save. Tagging an old run doesn't make it the last one played."""
+        with self._lock:
+            run = self.get(run_id)
+            run.tags = clean_tags(tags)
+            self._save(run, touch=False)
+            return list(run.tags)
+
 
 class BattleStore:
-    """Finished battles, one JSON list per run in data/battles/<run id>.json (newest last)."""
+    """Finished battles, one JSON list per run in data/battles/<run id>.json (newest last).
+
+    Checking a long run's battles takes far longer than reading the file, and most pages ask for them, so the last
+    history listed is kept while its file stays the same. Changes always read the file itself, never the kept copy."""
 
     def __init__(self, battles_dir: Path):
         self.dir = battles_dir
+        self._kept: tuple[Path, tuple, list[Battle]] | None = None  # one run only: a long history takes tens of MB
+        self._unreadable: set[Path] = set()  # histories whose last read failed or came from the backup
         self.on_change: Callable[..., None] | None = None
         self._lock = threading.Lock()
 
@@ -443,11 +482,28 @@ class BattleStore:
             raise NotFound(run_id)
         return self.dir / f"{run_id}.json"
 
+    def revision(self, run_id: str) -> tuple | None:
+        """Changes whenever the run's history file does, whoever changed it; None without one, or when the last read of
+        it failed or came from its backup (the next read may go better, with the file unchanged)."""
+        path = self._path(run_id)
+        return None if path in self._unreadable else _signature(path)
+
     def list(self, run_id: str) -> list[Battle]:
+        """The run's finished battles. They are shared between callers: copy one before changing it."""
         with self._lock:
             path = self._path(run_id)
-            if not path.exists():
+            signature = _signature(path)
+            if signature is None:
                 return []
+            if self._kept is not None and self._kept[:2] == (path, signature):
+                return self._kept[2][:]
+            try:
+                battles = decode_battles(path.read_text(encoding="utf-8"))
+                self._kept = (path, signature, battles)
+                self._unreadable.discard(path)
+                return battles[:]
+            except (OSError, ValueError, TypeError):
+                self._unreadable.add(path)  # not kept: look at the file again next time
             try:
                 return read_with_backup(path, decode_battles)
             except (OSError, ValueError, TypeError):
@@ -487,6 +543,27 @@ class BattleStore:
             self._write(path, kept)
         if self.on_change:
             self.on_change(run_id)
+
+    def set_bookmarks(self, run_id: str, battle_id: str, bookmarks: list[BattleBookmark]) -> list[BattleBookmark]:
+        """Replace a recorded battle's bookmarks; raises NotFound when the run has no such battle."""
+        self._update_battle(run_id, battle_id, {"bookmarks": bookmarks})
+        return bookmarks
+
+    def set_note(self, run_id: str, battle_id: str, note: str | None) -> str | None:
+        """Set or clear (None) a recorded battle's note; raises NotFound when the run has no such battle."""
+        self._update_battle(run_id, battle_id, {"note": note})
+        return note
+
+    def _update_battle(self, run_id: str, battle_id: str, update: dict) -> None:
+        """Change fields of one recorded battle, leaving the rest of it and the other battles as they are."""
+        with self._lock:
+            path = self._path(run_id)
+            battles = read_with_backup(path, decode_battles) if path.exists() else []
+            at = next((i for i, b in enumerate(battles) if b.id == battle_id), None)
+            if at is None:
+                raise NotFound(battle_id)
+            battles[at] = battles[at].model_copy(update=update)
+            self._write(path, battles)
 
     # Copies of a battle the user (or "keep best") set aside, in data/battles/<run id>.discarded.json.
 

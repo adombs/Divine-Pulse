@@ -3,7 +3,7 @@
  * `kind` is EnemyStats.weapon ("sword", "lance", "axe", "bow", "gauntlets", "reason", "faith", "dark");
  * a unit with no weapon (a villager) fights with its fists, the game's gauntlets icon. The minimap's own pieces
  * (mini-*.png: its tiles, army badges, weapon glyphs, tile icons, cursors) come from its atlas, named by what the game
- * draws them for (our labels in tools/minimap_atlas.json). Units' sprites are put together from the game's
+ * draws them for (our labels: MINIMAP_PIECES in backend/app/gamefiles/extract/map.py). Units' sprites are put together from the game's
  * map sprite layers like the game does (class-sprites.png: class bodies and characters' finished sprites, a column per army; map-heads.png: heads;
  * their index in class-sprites.json).
  */
@@ -60,7 +60,7 @@ export const OBJECT_NAMES: ReadonlySet<string> = new Set(Object.keys(OBJECT_ICON
 
 /** A small round badge with the log's icon for a kind of action (model.ICON: "move", "attack", "heal", "fell"...),
  * centred on (cx, cy), `r` tiles in radius: where a step's unit set out, where an attack landed or a heal was given,
- * a unit that fell. Coloured by its kind (styles.css .map-act). */
+ * a unit that fell. Coloured by its kind (styles/map.css .map-act). */
 export function ActionBadge({ kind, cx, cy, r = 0.2, team }: { kind: string; cx: number; cy: number; r?: number; team?: string }) {
   const paths: Partial<Record<string, string>> = ICON_PATHS[ICON[kind] ?? CONCEPT_ICON.wait];
   const s = r * 1.2;

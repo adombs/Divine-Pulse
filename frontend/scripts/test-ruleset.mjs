@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  addRule, ALL_SUGGESTIONS, cleanRuleText, fitScale, hasRule, MAX_RULES, mergeRules, moveRule, readRulesetFile, rulesetFile, removeRule, restoreRule, RULE_DESCRIPTION_LEN, RULE_NAME_LEN,
-  RULE_SUGGESTIONS, ruleError, rulesetColumns, rulesetPageMs, RULES_PAGE_MAX_MS, RULES_PAGE_MIN_MS, sanitizeRules, updateRule,
+  addRule, ALL_SUGGESTIONS, cleanRuleText, fitScale, hasRule, MAX_RULES, mergeRules, moveRule, readRulesetFile, rulesetFile, removeRule, restoreRule, revertRuleEdit, RULE_DESCRIPTION_LEN, RULE_NAME_LEN,
+  RULE_CHECKS, RULE_SUGGESTIONS, ruleCheckId, ruleError, rulesetColumns, rulesetPageMs, RULES_PAGE_MAX_MS, RULES_PAGE_MIN_MS, sameRule, sanitizeRules, updateRule,
 } from "../src/ruleset.ts";
 
 const r = (name, description = "") => ({ name, description });
@@ -111,4 +111,47 @@ test("undo puts a removed rule back where it was, unless that can't be", () => {
   assert.deepEqual(restoreRule([r("A"), r("b")], 1, r("B")), [r("A"), r("b")]);
   const full = Array.from({ length: MAX_RULES }, (_, i) => r(`Rule ${i}`));
   assert.equal(restoreRule(full, 0, r("B")).length, MAX_RULES);
+});
+
+test("an edit is undone wherever the rule is now, unless it changed again or the old name is taken", () => {
+  const rules = [r("A"), r("B", "Bee"), r("C")];
+  const edited = updateRule(rules, 1, r("  Bravo ", "Bee!"));
+  assert.deepEqual(revertRuleEdit(edited, r("  Bravo ", "Bee!"), r("B", "Bee")), rules);
+  // Moved since: it's found where it is now.
+  const moved = moveRule(edited, 1, 0);
+  assert.deepEqual(revertRuleEdit(moved, r("Bravo", "Bee!"), r("B", "Bee")), [r("B", "Bee"), r("A"), r("C")]);
+  // Removed or edited again since: unchanged.
+  assert.deepEqual(revertRuleEdit(removeRule(edited, 1), r("Bravo", "Bee!"), r("B", "Bee")), [r("A"), r("C")]);
+  const again = updateRule(edited, 1, r("Bravo", "Other"));
+  assert.deepEqual(revertRuleEdit(again, r("Bravo", "Bee!"), r("B", "Bee")), again);
+  // Another rule took the old name: unchanged.
+  const taken = addRule(edited, r("b"));
+  assert.deepEqual(revertRuleEdit(taken, r("Bravo", "Bee!"), r("B", "Bee")), taken);
+});
+
+test("a rule's check: the one it picked, else its name's, else none", () => {
+  assert.equal(ruleCheckId(r("no divine-pulse")), "divine-pulse");
+  assert.equal(ruleCheckId(r("No Lance users")), "none");
+  assert.equal(ruleCheckId({ ...r("Max four units"), check: "low-man" }), "low-man");
+  // "none" turns off a check the name would give.
+  assert.equal(ruleCheckId({ ...r("Nuzlocke"), check: "none" }), "none");
+  // Each check comes from a suggested rule, which carries its id.
+  for (const c of RULE_CHECKS) {
+    const s = ALL_SUGGESTIONS.find((x) => x.name === c.rule);
+    assert.equal(s?.check, c.id, c.rule);
+    assert.equal(ruleCheckId(r(c.rule)), c.id);
+  }
+});
+
+test("a picked check is kept through saving, files and undo; unknown ones are dropped", () => {
+  const own = { ...r("Max four units"), check: "low-man" };
+  assert.deepEqual(sanitizeRules([own, { name: "Odd", check: "made-up" }, { name: "Off", check: "none" }]), [own, r("Odd"), { ...r("Off"), check: "none" }]);
+  assert.deepEqual(readRulesetFile(JSON.parse(JSON.stringify(rulesetFile("Run", [own])))), [own]);
+  assert.ok(sameRule(own, { ...own, name: " Max  four units " }));
+  assert.ok(!sameRule(own, r("Max four units")));
+  // Changing only the check is an edit that Undo takes back.
+  const rules = [own];
+  const edited = updateRule(rules, 0, { ...own, check: "none" });
+  assert.equal(edited[0].check, "none");
+  assert.deepEqual(revertRuleEdit(edited, { ...own, check: "none" }, own), rules);
 });

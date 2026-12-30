@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "../api";
-import { AboutSection } from "./SettingsPage";
+import { AboutSection } from "./settings/AboutSection";
 import { GameFilesSection } from "./game-files/GameFilesSection";
 import { Modal } from "./Modal";
 import type { ToastState } from "./Toasts";

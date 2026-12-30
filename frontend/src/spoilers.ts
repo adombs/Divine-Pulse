@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 export const SPOILER_CATEGORIES = {
   crests: { label: "Hidden crests", hint: "Crests revealed later in the story, including unit cards." },
   recruitment: { label: "Recruitment and route conditions", hint: "Story choices that affect who joins or leaves." },
-  portraits: { label: "Post-timeskip portraits", hint: "Later appearances, subject to the Portraits choice in Appearance." },
+  portraits: { label: "Post-timeskip portraits", hint: "Later appearances, subject to the Portraits choice in Battle Replay." },
   identities: { label: "Hidden identities", hint: "The characters behind masked appearances." },
   storyClasses: { label: "Story classes", hint: "Classes revealed through the story." },
   supports: { label: "Support conditions and endings", hint: "Route and chapter conditions, and potential paired endings." },
@@ -48,10 +48,17 @@ export function setSpoiler(category: SpoilerCategory, shown: boolean): void {
   try { localStorage.setItem(KEY, JSON.stringify(preferences)); } catch { /* Keep the choice in memory. */ }
   emit();
 }
-export function setAllSpoilers(shown: boolean): void {
-  preferences = Object.fromEntries(Object.keys(HIDDEN).map((key) => [key, shown])) as SpoilerPreferences;
+/** Sets every category at once and returns the choices it replaced, so they can be put back. */
+export function setAllSpoilers(shown: boolean): SpoilerPreferences {
+  return setSpoilers(Object.fromEntries(Object.keys(HIDDEN).map((key) => [key, shown])) as SpoilerPreferences);
+}
+/** Replaces every category's choice (Undo after Show all or Hide all) and returns the choices it replaced. */
+export function setSpoilers(next: SpoilerPreferences): SpoilerPreferences {
+  const previous = preferences;
+  preferences = { ...next };
   try { localStorage.setItem(KEY, JSON.stringify(preferences)); } catch { /* Keep the choices in memory. */ }
   emit();
+  return previous;
 }
 export function useSpoilers() {
   return { preferences: useSyncExternalStore(subscribeSpoilers, snapshot, () => HIDDEN), setSpoiler };

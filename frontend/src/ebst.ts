@@ -37,6 +37,12 @@ export interface EbstConfig {
   multipliers?: Multipliers;
 }
 
+/** A run's eBST default and each unit's own setup, as Apply to all units found them (for its Undo). */
+export interface EbstBackup {
+  default: EbstConfig;
+  units: Record<string, EbstConfig>;
+}
+
 export const multiplierOf = (cfg: EbstConfig, key: MultiplierKey) => cfg.multipliers?.[key] ?? 1;
 
 export interface EbstResult {

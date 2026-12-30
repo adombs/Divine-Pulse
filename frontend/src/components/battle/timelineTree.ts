@@ -55,6 +55,38 @@ export function buildLanes(columns: TimelineColumn[]): Lane[] {
   return trunk ? order(lanes, trunk) : lanes;
 }
 
+const actions = (n: number) => (n === 1 ? "1 action" : `${n} actions`);
+
+/** The turns a lane's actions cover, and how many actions it has (phase and turn headings not counted). */
+function extent(lane: Lane): { from: number | null; to: number | null; count: number } {
+  const items = lane.rows.flatMap(([, i]) => i);
+  const turns = items.map((i) => i.turn).filter((t): t is number => t !== null);
+  return { from: turns.length ? Math.min(...turns) : null, to: turns.length ? Math.max(...turns) : null, count: items.filter((i) => !i.heading).length };
+}
+
+const span = (from: number | null, to: number | null) => (from === null || to === null ? "" : from === to ? `turn ${from}, ` : `turns ${from} to ${to}, `);
+
+/** The tree in a sentence, for screen readers: "3 timelines. The one that stands: turns 1 to 8, 40 actions. 2 undone by
+ * Divine Pulse, in the order it was used: from turn 3, 5 actions; from turn 5, 2 actions." */
+export function treeSummary(lanes: readonly Lane[]): string {
+  if (!lanes.length) return "No actions yet.";
+  const trunk = lanes.find((l) => l.parent === null);
+  const undone = lanes.filter((l) => l.parent !== null).sort((a, b) => a.at - b.at);
+  const parts = [lanes.length === 1 ? "1 timeline." : `${lanes.length} timelines.`];
+  if (trunk) {
+    const e = extent(trunk);
+    parts.push(`The one that stands: ${span(e.from, e.to)}${actions(e.count)}.`);
+  }
+  if (undone.length) {
+    const each = undone.map((l) => {
+      const e = extent(l);
+      return `${e.from === null ? "" : `from turn ${e.from}, `}${actions(e.count)}`;
+    });
+    parts.push(`${undone.length} undone by Divine Pulse, in the order it was used: ${each.join("; ")}.`);
+  }
+  return parts.join(" ");
+}
+
 /** Timelines left to right: each one's branches around it, the earliest nearest, alternately left and right, each with
  * its own branches around it in turn. */
 function order(lanes: Lane[], trunk: Lane): Lane[] {

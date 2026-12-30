@@ -1,0 +1,19 @@
+/* The Roster's Compare units window (CompareUnits.tsx); the table is roster-windows.css. */
+.compare-units-table { table-layout: fixed; border-spacing: 0; }
+.compare-units-table thead th { padding-block: 0.3rem 0.5rem; }
+.compare-units-table thead th:first-child { width: 9rem; }
+.compare-units-table select { width: 100%; }
+.compare-units-who { display: flex; align-items: center; justify-content: space-between; gap: 0.3rem; font-weight: 400; color: var(--ink); }
+.compare-units-who .who { min-width: 0; }
+.compare-units-who :is(.who-text, .who-name, .who-class) { overflow: hidden; text-overflow: ellipsis; }
+/* A long class name takes a second line in a narrow column (largest text size). */
+.compare-units-who .who-class { white-space: normal; }
+/* Figures sit close, line by line: many rows, one number each. */
+.compare-units-table tbody :is(th[scope="row"], td) { height: 1.9rem; padding-block: 0; border-width: 0 0 1px; border-bottom: 1px solid var(--row-border); background: none; }
+.compare-units-table tbody th[scope="row"] { padding-left: 0.4rem; font-size: 1rem; }
+.window-table.compare-units-table tbody tr:not(.opens):hover td { background: none; }
+.compare-units-table tbody td.num { padding-left: 3.5rem; text-align: left; }
+.compare-units-table td.best { color: var(--green); font-weight: 700; }
+/* A star as well, so the best figure doesn't rest on colour alone (screen readers get "(best)" instead). */
+.compare-units-table td.best::after { content: " \2605" / ""; font-size: 0.75em; }
+.compare-units-as { margin-left: 0.6rem; font-weight: 400; letter-spacing: 0; }

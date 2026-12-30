@@ -12,6 +12,7 @@ import { Icon, IconName } from "./Icon";
 import { useNav } from "../nav";
 import { IS_MAC, keyLabel } from "../platform";
 import { DuplicateWarning } from "./DuplicateBattles";
+import { ErrorBoundary } from "./ErrorBoundary";
 import { PopupActions, useInPopup } from "./CharacterPopup";
 import { clampShare, shareTone } from "../share";
 
@@ -110,7 +111,11 @@ interface Pane {
   id: string;
   title: ReactNode;
   icon: IconName;
+  /** Where the section is in the card, so one that arrives late still takes its own place in the bar. */
+  mark: Element;
 }
+
+const inCardOrder = (a: Pane, b: Pane) => (a.mark.compareDocumentPosition(b.mark) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1);
 
 interface PaneState {
   active: string | undefined;
@@ -137,7 +142,7 @@ export function DetailCard({ title, label, actions, icon, scope, children }: { t
   const [picked, setPicked] = useState(lastPane);
   const active = panes.some((p) => p.id === picked) ? picked : panes[0]?.id;
   const register = useCallback((p: Pane) => {
-    setPanes((list) => [...list.filter((x) => x.id !== p.id), p]);
+    setPanes((list) => [...list.filter((x) => x.id !== p.id), p].sort(inCardOrder));
     return () => setPanes((list) => list.filter((x) => x.id !== p.id));
   }, []);
   const pick = (id: string) => {
@@ -210,29 +215,36 @@ export function Section({
   children: ReactNode;
 }) {
   const pane = useContext(PaneContext);
+  // A section that fails says so in its own space; the rest of the page keeps working.
+  const guarded = <ErrorBoundary scope="section" name={typeof title === "string" ? title : undefined}>{children}</ErrorBoundary>;
   const collapsible = useInAccordion();
   const d = useDisclosure(typeof title === "string" ? title : undefined, open ?? false);
   const id = typeof title === "string" ? title : "";
   const register = pane?.register;
   const paneIcon = icon ?? PANE_ICON[id] ?? CONCEPT_ICON.section;
-  useLayoutEffect(() => (register && id ? register({ id, title, icon: paneIcon }) : undefined), [register, id, paneIcon]); // eslint-disable-line react-hooks/exhaustive-deps
+  const mark = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => (register && id && mark.current ? register({ id, title, icon: paneIcon, mark: mark.current }) : undefined), [register, id, paneIcon]); // eslint-disable-line react-hooks/exhaustive-deps
   if (pane && id) {
-    if (pane.active !== id) return null;
     return (
-      <section className="block card-pane" role="tabpanel" aria-label={id}>
-        <SectionHead right={right}>{title}</SectionHead>
-        {/* Sections inside a section are laid out as usual. */}
-        <PaneContext.Provider value={null}>
-          <NoAccordion>{children}</NoAccordion>
-        </PaneContext.Provider>
-      </section>
+      <>
+        <span ref={mark} hidden />
+        {pane.active === id && (
+          <section className="block card-pane" role="tabpanel" aria-label={id}>
+            <SectionHead right={right}>{title}</SectionHead>
+            {/* Sections inside a section are laid out as usual. */}
+            <PaneContext.Provider value={null}>
+              <NoAccordion>{guarded}</NoAccordion>
+            </PaneContext.Provider>
+          </section>
+        )}
+      </>
     );
   }
   if (!collapsible) {
     return (
       <section className="block">
         <SectionHead right={right}>{title}</SectionHead>
-        {children}
+        {guarded}
       </section>
     );
   }
@@ -249,7 +261,7 @@ export function Section({
         {right && <div className="sec-head-right">{right}</div>}
       </div>
       <Collapse open={d.open}>
-        <div className="block-body">{children}</div>
+        <div className="block-body">{guarded}</div>
       </Collapse>
     </section>
   );

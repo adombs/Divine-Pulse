@@ -1,0 +1,27 @@
+/* Moments of recorded battles, battle by battle: Search Logs (LogSearch.tsx) and Bookmarks (Bookmarks.tsx). */
+.log-search .search-box { flex: 0 1 26rem; }
+.log-search .search { width: 100%; }
+.moments-battle { display: flex; align-items: baseline; gap: 0.6rem; margin: 1rem 0 0.25rem; font: 700 1.05rem var(--display); }
+.log-search .toolbar + section .moments-battle, .bookmarks > :first-child .moments-battle { margin-top: 0.3rem; }
+.moments-battle time { font: 0.85rem var(--ui); color: var(--ink-soft); font-variant-numeric: tabular-nums lining-nums; }
+.moments { list-style: none; margin: 0; padding: 0; border: 1px solid var(--row-border); background: var(--row); }
+.moments > li + li { border-top: 1px solid var(--row-border); }
+.moment {
+  display: grid; grid-template-columns: 3.6rem 3.6rem minmax(0, 1fr); align-items: baseline; gap: 0 0.75rem; width: 100%;
+  padding: 0.35rem 0.7rem; border: 0; background: none; color: var(--ink); font: inherit; text-align: left;
+}
+button.moment { cursor: pointer; }
+button.moment:hover, button.moment:focus-visible { background: var(--row-hover); }
+button.moment:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.moment-turn, .moment-time { color: var(--ink-soft); font-size: 0.9rem; font-variant-numeric: tabular-nums lining-nums; }
+.moment-time { text-align: right; }
+.moment-note { grid-column: 1 / 3; }
+.moment-text { overflow-wrap: anywhere; }
+.moment-text.undone { color: var(--ink-soft); }
+.moment-undone { margin-left: 0.5rem; font-size: 0.85rem; font-style: italic; }
+.moments-more { margin-top: 0.7rem; }
+
+/* A bookmark's row has its label and Remove at the right. */
+.bookmarks .moments > li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(8rem, 18rem) auto; align-items: center; gap: 0.5rem; padding-right: 0.5rem; }
+.bookmark-label { width: 100%; padding: 0.2rem 0.5rem; border: 1px solid var(--row-border); background: var(--paper); color: var(--ink); font: inherit; font-size: 0.95rem; }
+.bookmark-label::placeholder { color: var(--ink-soft); }

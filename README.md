@@ -38,9 +38,9 @@ import NSP files, download the Linux NSTool from [its releases page](https://git
 
 Linux support is **experimental**: the program is tested on Linux, but reading the game from the real emulators there
 hasn't been confirmed yet. If it isn't found, please [open an issue](https://github.com/adombs/Divine-Pulse/issues)
-with your distribution, the emulator's version and how it was installed (AppImage, Flatpak and so on), and
-`tracker.log` from the data folder (Settings > About > Open). It says what was found; it holds folder names, so look
-it over first.
+with your distribution, the emulator's version and how it was installed (AppImage, Flatpak and so on), and the text
+from Settings > About > Copy problem report. It says what was found, with your home folder and user name hidden; read
+it in the window before copying.
 
 On all of them, close the window to exit the app. Divine Pulse finds the emulator on its own (Settings > General > Game is
 **Auto** by default). macOS lets another program read an app's memory only when the app allows debugging, as Astris's
@@ -53,7 +53,7 @@ root nor a change to `ptrace_scope`.
 Import your files in Divine Pulse. The installer only installs the program. Choose one of the following:
 
 - **Dump folder.** Select a folder containing the base and update RomFS and the update's ExeFS. Include the RomFS for any DLC you own.
-- **NSP files.** Select your base game, update, and any DLC NSPs, then select your own prod.keys. Extracted intermediate files are temporary by default. Choose a new destination if you want to keep the raw extraction after a successful import.
+- **NSP files.** Select your base game, update, and any DLC NSPs, then select your own prod.keys. If you play on Eden or Ryujinx, both start filled in from its folders and game folders (only the paths are read): check them before importing. Extracted intermediate files are temporary by default. Choose a new destination if you want to keep the raw extraction after a successful import.
 
 One import prepares the full dataset, including all available languages. Divine Pulse displays English game data. The app does not ship game files. A failed replacement reports what went wrong and preserves the previous valid import.
 

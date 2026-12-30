@@ -1,0 +1,25 @@
+/* History's Battalions tab (BattalionsSection.tsx). */
+.battalions-table td, .battalions-table th { vertical-align: middle; }
+.battalions-table tbody tr { cursor: default; }
+.battalions-table td.left, .battalions-table th.left { padding-left: 0.7rem; }
+.battalions-table td.num { padding-right: 0.7rem; }
+.battalions-table th:not(.left) { padding-right: 0.7rem; }
+.battalions-table .battalion-over { width: 40%; padding-left: 1.6rem; }
+.battalion-name { font: 700 1.05rem var(--display); }
+.battalion-chart { display: block; }
+.battalion-chart g { cursor: pointer; }
+.battalion-chart rect { fill: var(--accent); }
+.battalion-chart rect.all { fill: color-mix(in srgb, var(--ink-soft) 18%, transparent); }
+.battalion-chart rect.low { fill: var(--amber); }
+.battalion-chart g:hover { opacity: 0.75; }
+.battalion-cap { margin-right: 0.4rem; font-size: 0.85rem; color: var(--green); }
+.battalion-low { color: var(--amber); font-weight: 700; }
+.battalion-tag { margin-right: 0.5rem; padding: 0.05rem 0.45rem; border: 1px solid currentColor; border-radius: 999px; font: 600 0.72rem var(--ui); }
+.battalion-date { margin-left: 0.6rem; font-size: 0.85rem; color: var(--ink-soft); }
+.units th.battalion-col { width: 6.5rem; min-width: 5.5rem; max-width: 6.5rem; white-space: normal; line-height: 1.15; vertical-align: bottom; }
+@media (forced-colors: active) {
+  .battalion-chart { forced-color-adjust: none; }
+  .battalion-chart rect { fill: CanvasText; }
+  .battalion-chart rect.all { fill: Canvas; stroke: GrayText; }
+  .battalion-chart rect.low { fill: Highlight; }
+}

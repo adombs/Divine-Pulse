@@ -69,7 +69,9 @@
 /* Map controls remain one compact row so the map keeps its height. */
 /* Speed, camera and zoom sit on three columns with the same gap between each: speed and zoom share the space left by
  * the camera equally, and each value takes only the room its text needs, so no empty box widens one gap. */
-.battle-page .map-pane-head .map-tools { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; column-gap: 1rem; margin: 0; width: 100%; }
+.battle-page .map-pane-head .map-tools { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; column-gap: 1rem; margin: 0; flex: 1 1 0; min-width: 0; }
+.battle-page .map-pane-head { flex-wrap: nowrap; }
+.battle-page .map-pane-head .heat-toggle { flex: none; width: 1.9rem; height: 1.6rem; }
 .battle-page .map-pane-head .map-tools > .step-slider { min-width: 0; }
 .battle-page .map-pane-head .map-tools > .camera-mode { flex: none; grid-column: 2; }
 .battle-page .map-pane-head .map-tools .replay-speed-value { min-width: 0; }
@@ -101,6 +103,16 @@
 @media (max-width: 1250px) {
   .battle-page .more-stats { height: 100%; min-height: 0; }
   .battle-page .overview { grid-template-rows: min(38vh, 22rem) auto auto; }
+  /* The heatmap's options go straight under the map, on one line, rather than below the units. */
+  .battle-page .overview:has(> .overview-units > .heat-bar) { grid-template-areas: "map map" "heat heat" "units log" "cards cards"; grid-template-rows: min(38vh, 22rem) auto auto auto; }
+  .battle-page .overview:has(> .overview-units > .heat-bar) > .overview-units { display: contents; }
+  .battle-page .overview:has(> .overview-units > .heat-bar) .overview-units-list { grid-area: units; }
+  .overview .heat-bar { grid-area: heat; display: flex; flex-wrap: nowrap; padding: 0; border-top: 0; }
+  .overview .heat-bar > .segmented, .overview .heat-bar > .heat-field { flex: none; }
+  .overview .heat-bar > select { width: auto; flex: 0 1 9rem; }
+  .overview .heat-bar > .heat-legend { margin-left: auto; }
+  /* The map is short here: the open legend scrolls inside it instead of running off its bottom edge. */
+  .battle-page .overview .map-key-panel .map-legends { max-height: calc(min(38vh, 22rem) - 9rem); }
 }
 @media (max-width: 700px) {
   .battle-page .overview { grid-template-rows: min(38vh, 22rem) auto auto auto; }

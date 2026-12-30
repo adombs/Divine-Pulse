@@ -116,6 +116,8 @@ export function readPlansFile(payload: unknown): PlanEntry[] {
 export interface PlanTarget extends PlanEntry {
   unitKey: string | null;
   replaces: boolean;
+  /** The plan there now, which Undo puts back (null: none). */
+  previous: UnitPlan | null;
 }
 
 export function planTargets(
@@ -127,7 +129,22 @@ export function planTargets(
   return entries.map((entry) => {
     const unit = units.find((u) => characterKey(u) === entry.key);
     return unit
-      ? { ...entry, unitKey: unit.key, replaces: !planIsEmpty(unit.plan) }
-      : { ...entry, unitKey: null, replaces: !planIsEmpty(offRoster[entry.key]) };
+      ? { ...entry, unitKey: unit.key, replaces: !planIsEmpty(unit.plan), previous: planIsEmpty(unit.plan) ? null : unit.plan! }
+      : { ...entry, unitKey: null, replaces: !planIsEmpty(offRoster[entry.key]), previous: planIsEmpty(offRoster[entry.key]) ? null : offRoster[entry.key] };
   });
 }
+
+/** Another run's plans as Import plans lists them: exactly what that run's exported file would give. */
+export const entriesFromRun = (runName: string, entries: readonly PlanEntry[]): PlanEntry[] =>
+  readPlansFile(JSON.parse(JSON.stringify(plansFile(runName, entries))));
+
+/**
+ * Whether the Roster offers another run's plans (PlansFromRunNote): only for a run whose units have arrived and none
+ * has a plan, until the note is dismissed, and only when some other run has plans.
+ */
+export const offersPlansFromRun = (units: readonly { plan?: UnitPlan }[], dismissed: boolean): boolean =>
+  !dismissed && units.length > 0 && units.every((u) => planIsEmpty(u.plan));
+
+/** The runs to look in for plans to offer, newest first; the run itself and empty runs are left out. */
+export const planSourceOrder = <R extends { id: string; unit_count: number; updated_at: string }>(runs: readonly R[], runId: string): R[] =>
+  runs.filter((r) => r.id !== runId && r.unit_count > 0).sort((a, b) => b.updated_at.localeCompare(a.updated_at));

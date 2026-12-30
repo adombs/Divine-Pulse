@@ -1,4 +1,4 @@
-import type { EbstConfig } from "./ebst";
+import type { EbstBackup, EbstConfig } from "./ebst";
 import type { Rule } from "./ruleset";
 import type { SkillKey } from "./reference/types";
 
@@ -32,6 +32,8 @@ export interface RunSummary {
   name: string;
   unit_count: number;
   route: RunRoute | null;
+  /** Short labels the player gave the run (Maddening, Ironman…); none on runs from before tags. */
+  tags?: string[];
   created_at: string;
   updated_at: string;
   /** Finished battles. */
@@ -207,6 +209,26 @@ export interface UpdateStatus {
   url: string | null;
   available: boolean;
   checked: boolean;
+}
+
+/** Settings → Storage: sizes of the data folder's parts and each run's files (GET /storage). */
+export interface StoragePart { id: string; label: string; bytes: number; files: number; note: string }
+export interface RunStorage { run_id: string; name: string; run_bytes: number; battles_bytes: number; set_aside_bytes: number }
+export interface StorageReport { folder: string; total: number; parts: StoragePart[]; runs: RunStorage[] }
+
+/** A finished battle of any run, in the fields personal bests compare (GET /battles/records). */
+export interface BattleSummary {
+  run_id: string;
+  run_name: string;
+  battle_id: string;
+  scenario: number;
+  quest: number | null;
+  map_name: string;
+  turn: number;
+  seconds: number;
+  started_at: string;
+  divine_pulses: number;
+  route: string | null;
 }
 
 /** One copy of a battle that appears more than once in a run. */
@@ -403,6 +425,20 @@ export interface Usage {
 }
 
 /** One item or spell a unit carries: uses left, and `full` its uses when new (null when not known). */
+/** A backup of every run (GET /api/backup): each entry is a run export (`divine-pulse-run`). */
+export interface BackupFile {
+  format: "divine-pulse-backup";
+  version: 1;
+  runs: { format: string; version: number; run: { name: string }; battles: unknown[] }[];
+  skipped: string[];
+}
+
+export interface RestoredBackup {
+  added: { id: string; name: string }[];
+  replaced: { id: string; name: string }[];
+  skipped: { name: string; why: string }[];
+}
+
 export interface InventoryItem {
   id: number;
   name: string;
@@ -456,6 +492,8 @@ export interface EnemyStats {
   female?: boolean;
   /** "object": not a unit but a thing with HP of its own (a breakable wall). */
   side?: "player" | "enemy" | "ally" | "third" | "object";
+  /** Spaces it can move now, as last read (null: not known). */
+  movement?: number | null;
   character?: number | null;
   /** The faction ID on its battle record, as the game has it now (null or absent: not read). */
   allegiance?: number | null;
@@ -540,6 +578,15 @@ export interface Outlook {
   at_risk: AtRisk[];
 }
 
+/** A moment of a recorded battle the player bookmarked: a row of its log (#342). */
+export interface BattleBookmark {
+  /** The row's key in the battle's chronicle (the `moment=` battle link opens the replay there). */
+  key: string;
+  /** Seconds into the battle. */
+  t: number;
+  label: string;
+}
+
 export interface Battle {
   route?: RunRoute | null;
   id: string;
@@ -590,8 +637,15 @@ export interface Battle {
   terrain_tiles?: Record<string, TerrainTile>;
   /** The tile the game's map cursor is on, as last read (null: not read). The Map tab follows it. */
   cursor?: [number, number] | null;
+  /** The danger zones the game shows now (live): its Danger Area (ZR) on, and the slots of the enemies marked with A. */
+  danger_area?: boolean;
+  danger_marked?: number[];
   /** The outlook over the battle: a point whenever it changed. */
   trend: TrendPoint[];
+  /** Moments the player bookmarked, in time order (absent from older battles). */
+  bookmarks?: BattleBookmark[];
+  /** The player's note on the battle as a whole; absent or null: none. */
+  note?: string | null;
   active: boolean;
   seconds: number;
   level_ups: number;
@@ -632,13 +686,21 @@ export interface GameFilesStatus {
   available: boolean; version?: string | null; dlc?: string[];
   error?: string;
   created?: string; files?: number; outdated?: boolean; job?: GameAssetsJob;
+  /** What the import holds, part by part (absent from older servers). */
+  contents?: GameFilesContent[];
 }
+export interface GameFilesContent { id: string; name: string; present: boolean; detail: string | null }
 export interface GameFilesScan {
   version: string | null;
   parts: GameFilesPart[]; importable: boolean; problems: string[];
 }
 export interface GameFilesPart { id: string; name: string; found: boolean; detail: string | null; required: boolean }
 export interface GameFilesVerify { ok: boolean; checked: number; errors: string[]; warnings: string[] }
+/** prod.keys and the game's NSP files found in the emulators' folders: paths only. */
+export interface GameFilesSuggestions {
+  keys: { path: string; source: string } | null;
+  nsps: { path: string; part: "base" | "update" | "dlc"; source: string }[];
+}
 
 export class ApiError extends Error {
   readonly status?: number;
@@ -704,8 +766,15 @@ export const api = {
   createRun: (name: string, copyFrom?: string) =>
     request<RunSummary>("POST", "/runs", copyFrom ? { name, copy_from: copyFrom } : { name }),
   renameRun: (id: string, name: string) => request<void>("PATCH", `/runs/${enc(id)}`, { name }),
-  deleteRun: (id: string) => request<void>("DELETE", `/runs/${enc(id)}`),
+  setRunTags: (id: string, tags: string[]) => request<{ tags: string[] }>("PUT", `/runs/${enc(id)}/tags`, { tags }),
+  /** `entry` is where the run went in Deleted runs: restoreRun(entry) undoes the delete. */
+  deleteRun: (id: string) => request<{ entry: string }>("DELETE", `/runs/${enc(id)}`),
   deletedRuns: () => request<DeletedRun[]>("GET", "/runs/deleted"),
+  /** Settings → Storage → Back up everything: every run with its battles (runs it couldn't read are in `skipped`). */
+  backup: () => request<BackupFile>("GET", "/backup"),
+  /** Each run of a backup as a run import: beside the runs here, or `replace` the run of the same name. */
+  restoreBackup: (body: unknown, replace: boolean) =>
+    request<RestoredBackup>("POST", `/backup/restore${replace ? "?replace=true" : ""}`, body),
   restoreRun: (entry: string) => request<RunSummary>("POST", `/runs/deleted/${enc(entry)}/restore`),
   eraseDeletedRun: (entry: string) => request<void>("DELETE", `/runs/deleted/${enc(entry)}`),
   activateRun: (id: string) => request<void>("POST", `/runs/${enc(id)}/activate`),
@@ -717,7 +786,11 @@ export const api = {
   units: (runId: string) => request<Unit[]>("GET", `/runs/${enc(runId)}/units`),
   /** Change a unit's offense / defense type or which other stats count. */
   runEbst: (runId: string) => request<EbstConfig>("GET", `/runs/${enc(runId)}/ebst`),
-  setRunEbst: (runId: string, body: EbstConfig) => request<EbstConfig>("PUT", `/runs/${enc(runId)}/ebst`, body),
+  /** Apply to all units; `previous` is what it replaced, which restoreRunEbst puts back. */
+  setRunEbst: (runId: string, body: EbstConfig) =>
+    request<{ config: EbstConfig; previous: EbstBackup }>("PUT", `/runs/${enc(runId)}/ebst`, body),
+  restoreRunEbst: (runId: string, previous: EbstBackup) =>
+    request<EbstConfig>("PUT", `/runs/${enc(runId)}/ebst/restore`, previous),
   setUnitEbst: (runId: string, key: string, body: Partial<EbstConfig>) =>
     request<Unit>("PUT", `/runs/${enc(runId)}/units/${enc(key)}/ebst`, body),
   /** Replace the Roster marks of the units named ([] clears them); returns them as saved. */
@@ -736,6 +809,7 @@ export const api = {
   pickGameFilesFolder: () => request<{ path: string | null }>("POST", "/game-assets/pick-folder"),
   pickGameFilesNsps: () => request<{ paths: string[] }>("POST", "/game-assets/pick-nsps"),
   pickGameFilesKeys: () => request<{ path: string | null }>("POST", "/game-assets/pick-keys"),
+  gameFilesSuggestions: () => request<GameFilesSuggestions>("GET", "/game-assets/suggestions"),
   importGameFilesNsps: (nsps: string[], keys: string, keepDumps?: string) => request<{ job: GameAssetsJob }>("POST", "/game-assets/import-nsps", { nsps, keys, keep_dumps: keepDumps }),
   removeGameFiles: () => request<void>("DELETE", "/game-assets"),
   settings: () => request<Settings>("GET", "/settings"),
@@ -745,6 +819,8 @@ export const api = {
   syncSave: () => request<void>("POST", "/auto/sync-save"),
   battle: () => request<{ battle: Battle | null }>("GET", "/battle"),
   battles: (runId: string) => request<Battle[]>("GET", `/runs/${enc(runId)}/battles`),
+  /** Every run's finished battles in a few fields, for personal bests across runs (battleRecords.ts). */
+  battleRecords: () => request<BattleSummary[]>("GET", "/battles/records"),
   exportRun: (runId: string) => request<Record<string, unknown>>("GET", `/runs/${enc(runId)}/export`),
   importRun: (body: unknown, options?: { name?: string; overwrite?: boolean }) => {
     const query = new URLSearchParams();
@@ -753,7 +829,14 @@ export const api = {
     return request<RunSummary>("POST", "/runs/import" + (query.size ? "?" + query : ""), body);
   },
   exportBattles: (runId: string) => request<Record<string, unknown>>("GET", `/runs/${enc(runId)}/battles/export`),
-  importBattles: (runId: string, body: unknown) => request<{ added: number }>("POST", `/runs/${enc(runId)}/battles/import`, body),
+  importBattles: (runId: string, body: unknown) => request<{ added: number; ids: string[] }>("POST", `/runs/${enc(runId)}/battles/import`, body),
+  /** Takes these battles out of the history (Undo after an import); ids no longer there are skipped. */
+  discardBattles: (runId: string, ids: string[]) => request<{ removed: number }>("POST", `/runs/${enc(runId)}/battles/discard`, { ids }),
+  setBookmarks: (runId: string, id: string, bookmarks: BattleBookmark[]) =>
+    request<{ bookmarks: BattleBookmark[] }>("PUT", `/runs/${enc(runId)}/battles/${enc(id)}/bookmarks`, { bookmarks }),
+  /** Sets a recorded battle's note; an empty one clears it. */
+  setNote: (runId: string, id: string, note: string) =>
+    request<{ note: string | null }>("PUT", `/runs/${enc(runId)}/battles/${enc(id)}/note`, { note }),
   deleteBattle: (runId: string, id: string) => request<void>("DELETE", `/runs/${enc(runId)}/battles/${enc(id)}`),
   duplicateBattles: (runId: string) => request<DuplicateGroups>("GET", `/runs/${enc(runId)}/battles/duplicates`),
   resolveDuplicates: (runId: string, keep: string, discard: string[]) =>
@@ -762,6 +845,11 @@ export const api = {
   checkMemory: () => request<{ ok: boolean; message: string }>("GET", "/memory/check"),
   about: () => request<About>("GET", "/about"),
   openDataFolder: () => request<void>("POST", "/about/open-data-folder"),
+  /** Settings → About → Copy problem report: version, platform, what the tracker found and recent log warnings, with
+   * the home folder and user name hidden. The app sends it nowhere. */
+  problemReport: () => request<{ text: string }>("GET", "/report"),
+  /** How much disk space each part of the data folder and each run uses (Settings → Storage). */
+  storage: () => request<StorageReport>("GET", "/storage"),
   saveBackups: () => request<SaveBackupStatus>("GET", "/save-backups"),
   openSaveBackups: () => request<void>("POST", "/save-backups/open"),
   takeSaveSnapshot: (save: string) => request<SaveSnapshot>("POST", "/save-backups/snapshots", { save }),

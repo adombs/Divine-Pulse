@@ -28,9 +28,9 @@ import { Section } from "../layout";
 import type { TerrainTile } from "../../api";
 import { Action, allActions, Board, boardNow, EMPTY_MINIMAP_INDEX, describe, describeTile, gameMinimap, hasMap, MINIMAP_TILES, minimapTile, type MinimapIndex, Piece, TILE_MARKS, tileAt, tileMark, tileMarks, terrainRuns } from "./map";
 import { ActionBadge, MapLook, miniBadge, miniImage, objectIcon, SpriteIndex, spriteLayers, TileMarkGlyph, UnitSprite, useSprites, WEAPON_LABEL, WeaponGlyph } from "./mapIcons";
-import { ICON, LOW_HP } from "./model";
+import { ICON, type Item, LOW_HP } from "./model";
 import { TEAM_LABEL } from "./marks";
-import { Icon } from "../Icon";
+import { Icon, IconButton } from "../Icon";
 import { ALL_ANNOTATIONS, type Annotation, CORNERS, cornerStacks, loadBattleOverlaySettings, overlaySizeStyle } from "../../exporting/videoLog";
 import { NotchedRange } from "../Slider";
 import { BattleNavContext, useBattleNav } from "./parts";
@@ -38,6 +38,9 @@ import { CameraTools, DEFAULT_ZOOM, view, ZOOM_TILES, zoomText, useMapCamera } f
 import { Replay, ReplayBanner, ReplayBar, StepAnimation } from "./replay";
 import { CondensedLog } from "./CondensedLog";
 import { RewindIndicator } from "./RewindIndicator";
+import { HeatmapBar, heatCount } from "./HeatmapBar";
+import { dangerCells, dangerZones } from "./dangerZone";
+import { DEFAULT_HEAT, type Heat, heatCounts, heatLevel, type HeatMetric, type HeatOptions, heatTurns } from "./heatmap";
 import { clampShare, shareTone } from "../../share";
 
 interface Props {
@@ -67,6 +70,11 @@ interface Props {
   panMs?: number;
   /** Which of the map's marks to draw (videoLog.ts ANNOTATIONS); all when not given. */
   annotations?: Record<Annotation, boolean>;
+  /** Shade the tiles by these counts (the recorded battle's heatmap), under the units. */
+  heat?: { heat: Heat; metric: HeatMetric } | null;
+  /** The danger zones the game shows (gamemem/danger.py), as dangerZone.dangerZones works them out: every other
+   * unit's in purple while its Danger Area is on (`all`), and the units marked with A in red (`marked`, piece ids). */
+  danger?: { zones: Map<string, Set<string>>; all: boolean; marked: ReadonlySet<string> } | null;
 }
 
 function useMinimapIndex(): MinimapIndex {
@@ -226,7 +234,7 @@ function stage(board: Board, animation: StepAnimation | null | undefined, keep: 
   return { drawn, effects };
 }
 
-export function Minimap({ board, selected, focus, action, animation, onPick, size = "full", part2 = false, label, zoom, cursor, onWheelAt, onDrag, panMs, annotations = ALL_ANNOTATIONS }: Props) {
+export function Minimap({ board, selected, focus, action, animation, onPick, size = "full", part2 = false, label, zoom, cursor, onWheelAt, onDrag, panMs, annotations = ALL_ANNOTATIONS, heat, danger }: Props) {
   const automatic = useContext(PortraitPhaseContext) === "auto";
   const uid = useId().replace(/:/g, "");
   const svg = useRef<SVGSVGElement>(null);
@@ -298,6 +306,9 @@ export function Minimap({ board, selected, focus, action, animation, onPick, siz
   const ownUrl = useGameImageUrl(candidate?.imported ?? "");
   const own = candidate && ownUrl ? { ...candidate, href: ownUrl } : null;
   const runs = useMemo(() => (terrain ? terrainRuns(terrain) : []), [terrain]);
+  // As the game shades them: everyone's in purple (its Danger Area), the marked units' in red over it.
+  const dangerAll = useMemo(() => (danger?.all ? dangerCells(danger.zones) : []), [danger]);
+  const dangerMarked = useMemo(() => (danger && danger.marked.size ? dangerCells(danger.zones, danger.marked) : []), [danger]);
   const marks = useMemo(() => (terrain ? tileMarks(terrain, tiles) : []), [terrain, tiles]);
   // Breakable walls already broken: their icon goes.
   const broken = new Set(pieces.filter((p) => p.object && p.down).map((p) => `${p.x},${p.y}`));
@@ -405,6 +416,25 @@ export function Minimap({ board, selected, focus, action, animation, onPick, siz
             ))}
         </g>
       )}
+      {heat && heat.heat.cells.length > 0 && (
+        <g className="map-heat" shapeRendering="crispEdges">
+          {heat.heat.cells.map((c) => (
+            <rect key={`${c.x},${c.y}`} className={`heat-l${heatLevel(c.n, heat.heat.max)}`} x={c.x} y={c.y} width={1} height={1}>
+              {size === "full" && <title>{`${c.x}, ${c.y}: ${heatCount(heat.metric, c.n)}`}</title>}
+            </rect>
+          ))}
+        </g>
+      )}
+      {dangerAll.length > 0 && (
+        <g className="map-danger all" shapeRendering="crispEdges">
+          {dangerAll.map((c) => <rect key={`${c.x},${c.y}`} x={c.x} y={c.y} width={1} height={1} />)}
+        </g>
+      )}
+      {dangerMarked.length > 0 && (
+        <g className="map-danger marked" shapeRendering="crispEdges">
+          {dangerMarked.map((c) => <rect key={`${c.x},${c.y}`} x={c.x} y={c.y} width={1} height={1} />)}
+        </g>
+      )}
       {/* Each acting unit's army colours its arrows, badges and impact rings (as the replay labels do). */}
       {annotations.moves && shownActs.map(({ a, actor, side, moved }, i) => moved && a.from && (
         <g key={`move ${i}`} className={`map-tone ${side}`}>
@@ -432,6 +462,7 @@ export function Minimap({ board, selected, focus, action, animation, onPick, siz
           acting={annotations.frames && actingIds.has(d.piece.id)}
           targeted={annotations.frames && targetedIds.has(d.piece.id)}
           hpBar={annotations.hp}
+          marked={!!danger?.marked.has(d.piece.id)}
           onPick={onPick ? pick : undefined}
           onKey={onPick ? onKey : undefined}
         />
@@ -482,7 +513,7 @@ const HEAD = 0.24;
 const HEAD_W = 0.14;
 
 /**
- * A soft line between two tile centres in its group's tone (`--tone`, styles.css .map-tone), faint where it sets out
+ * A soft line between two tile centres in its group's tone (`--tone`, styles/map.css .map-tone), faint where it sets out
  * and full at its rounded arrowhead, over a light shadow so it reads on any ground. It stops short of what's at either
  * end (`gap`, tiles: about a token's radius, or the badge it starts from) so its head stays visible. In tiles, so it
  * scales with the units at every zoom.
@@ -529,6 +560,7 @@ const Token = memo(function Token({
   acting,
   targeted,
   hpBar = true,
+  marked = false,
   onPick,
   onKey,
 }: {
@@ -551,6 +583,8 @@ const Token = memo(function Token({
   targeted?: boolean;
   /** Draw its HP bar (in the full map). */
   hpBar?: boolean;
+  /** Marked in the game (A): its danger zone is shown in red. */
+  marked?: boolean;
   onPick?: (id: string) => void;
   onKey?: (e: KeyboardEvent, id: string) => void;
 }) {
@@ -559,7 +593,7 @@ const Token = memo(function Token({
   // Down once the blow that felled it lands (until then, in a replay step, it shows the HP it had).
   const down = p.down && (hpNow ?? 0) <= 0;
   const low = !down && hp !== null && hp <= LOW_HP;
-  const cls = ["map-piece", p.army ? "ally" : "foe", down ? "down" : "", low ? "low" : "", selected ? "selected" : "", faded ? "faded" : "", acting ? "acting" : "", onPick ? "pickable" : ""];
+  const cls = ["map-piece", p.army ? "ally" : "foe", down ? "down" : "", low ? "low" : "", selected ? "selected" : "", faded ? "faded" : "", acting ? "acting" : "", onPick ? "pickable" : "", marked ? "danger-picked" : ""];
   const label = [describe(p, tile), !p.army && !p.object ? (WEAPON_LABEL[p.weapon] ?? "Unarmed") : null].filter(Boolean).join(" · ");
   const army = p.sprite.side;
   const named = p.army || p.sprite.character !== null;
@@ -896,17 +930,48 @@ export function MapSection({ battle, id }: { battle: Battle; id: string }) {
 
 /** The Overview's map: as big as the space it has, with the same replay as the Map tab along its side, following the
  * game's cursor live (or the action in a replay); picking a unit opens the Map tab at it. */
-export function OverviewMap({ battle, replay }: { battle: Battle; replay: Replay }) {
+/** The recorded battle's heatmap and its switch. The switch is with the map's tools, the options
+ * under the units list, so the map keeps its size. (The danger zones have no switch here: the map shows what the game shows, battle.danger_area and
+ * battle.danger_marked.) */
+export type MapLayers = ReturnType<typeof useMapLayers>;
+
+export function useMapLayers(battle: Battle, items: Item[]) {
+  // A recorded battle's heatmap: off until asked for.
+  const [heatOn, setHeatOn] = useState(false);
+  const [heatOptions, setHeatOptions] = useState<HeatOptions>(DEFAULT_HEAT);
+  const canHeat = !battle.active && hasMap(battle) && heatTurns(battle) !== null;
+  const heat = useMemo(() => (heatOn && canHeat ? heatCounts(battle, items, heatOptions) : null), [heatOn, canHeat, battle, items, heatOptions]);
+  return { heatOn, setHeatOn, heatOptions, setHeatOptions, canHeat, heat };
+}
+
+/** The heatmap's options, under the units while it is on. */
+export function HeatmapOptions({ battle, layers }: { battle: Battle; layers: MapLayers }) {
+  const { heat, heatOptions, setHeatOptions } = layers;
+  return heat && <HeatmapBar battle={battle} options={heatOptions} onChange={setHeatOptions} heat={heat} />;
+}
+
+export function OverviewMap({ battle, replay, layers }: { battle: Battle; replay: Replay; layers: MapLayers }) {
   const nav = useBattleNav();
   const { board, at, cursor } = replay;
   const [layout] = useState(loadBattleOverlaySettings);
   const stacks = cornerStacks(layout);
+  const { heat, heatOptions } = layers;
+  // The danger zones the game shows now: live only (a replay doesn't know which were on).
+  const live = at === null && !!battle.active;
+  const markedKey = live ? (battle.danger_marked ?? []).join(",") : "";
+  const showAll = live && !!battle.danger_area;
+  const danger = useMemo(() => {
+    if (!showAll && !markedKey) return null;
+    const marked = new Set(markedKey ? markedKey.split(",").map((s) => `e:${s}`) : []);
+    return { zones: dangerZones(board, battle), all: showAll, marked };
+  }, [showAll, markedKey, board, battle]);
   const camera = useMapCamera("overview", board, replay.follow, at === null ? `now ${cursor ?? ""}` : `step ${at}`, nav.cameraPan, replay.waitForPan);
   return (
     <div className="map-pane">
       {hasMap(battle) && (
         <div className="map-pane-head">
           <CameraTools camera={camera} />
+          {layers.canHeat && <IconButton icon={CONCEPT_ICON.heatmap} label="Heatmap: shade the tiles where the battle happened" pressed={layers.heatOn} primary={layers.heatOn} onClick={() => layers.setHeatOn(!layers.heatOn)} className="heat-toggle" />}
         </div>
       )}
       <div className="map-frame fill">
@@ -923,6 +988,8 @@ export function OverviewMap({ battle, replay }: { battle: Battle; replay: Replay
             onDrag={camera.onDrag}
             panMs={camera.panMs}
             annotations={layout.annotations}
+            heat={heat ? { heat, metric: heatOptions.metric } : null}
+            danger={danger}
           />
         ) : (
           <p className="muted small">No positions were read for this battle.</p>

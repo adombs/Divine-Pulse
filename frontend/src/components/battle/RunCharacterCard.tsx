@@ -5,7 +5,7 @@
  * Arsenal (what they used) and Battles (each one, to open).
  */
 import { CONCEPT_ICON } from "../../icons/concepts";
-import type { CSSProperties, ReactNode } from "react";
+import { useMemo, type CSSProperties, type ReactNode } from "react";
 import type { ValueKey } from "../../api";
 import { STAT_LABEL, STAT_ORDER } from "./model";
 import { clock, plural } from "../../format";
@@ -20,6 +20,8 @@ import { Num, UsageList } from "./parts";
 import { unitScores } from "./runStatsLedger";
 import { SCORE_EXPLANATION } from "../../score";
 import type { CharacterStats } from "./stats";
+import { growthLuck, luckKind, points } from "../../growthLuck";
+import { useGrowthLookup } from "../../useGrowthLookup";
 import "./run-card.css";
 import "../character/panels.css";
 
@@ -165,26 +167,40 @@ function FormChart({ c, onOpen }: { c: CharacterStats; onOpen: (battleId: string
   );
 }
 
-/** What the battles added to each stat, as bars on one scale, and the levels gained. */
+/** What the battles added to each stat, as bars on one scale, next to what the growth rates expected of the level-ups
+ * (a tick on the bar, and Luck: the points over or under it). */
 function GrowthBars({ c }: { c: CharacterStats }) {
-  const keys = STAT_ORDER.filter((k) => c.gains[k as ValueKey]);
-  const max = Math.max(1, ...keys.map((k) => Math.abs(c.gains[k as ValueKey] ?? 0)));
+  const lookup = useGrowthLookup();
+  const luck = useMemo(() => growthLuck(c.appearances.map((a) => ({ unit: a.unit, events: a.battle.events })), lookup), [c.appearances, lookup]);
+  const byStat = new Map(luck?.stats.map((s) => [s.key as string, s] as const));
+  const keys = STAT_ORDER.filter((k) => c.gains[k as ValueKey] || byStat.has(k));
+  const max = Math.max(1, ...keys.map((k) => Math.max(Math.abs(c.gains[k as ValueKey] ?? 0), byStat.get(k)?.expected ?? 0)));
   return (
     <div className="rc-growth">
       <dl className="panel-ledger">
         <div><dt>Level</dt><dd>{c.first_level !== c.level ? `${c.first_level} → ${c.level}` : c.level}</dd></div>
         <div><dt>Level-ups in battle</dt><dd>{c.level_ups}</dd></div>
         <div><dt>Stat points</dt><dd>+{c.stat_points}</dd></div>
+        <div>
+          <dt>Luck</dt>
+          <dd className={luck ? `rc-luck ${luckKind(luck.difference)}` : undefined} title={luckTitle(luck, c.level_ups)}>{luck ? signed(luck.difference) : "—"}</dd>
+        </div>
       </dl>
       {keys.length ? (
-        <ul className="rc-gains" aria-label="Stat gains in battle">
+        <ul className={`rc-gains${luck ? " with-luck" : ""}`} aria-label="Stat gains in battle">
+          {luck && <li className="rc-gains-head" aria-hidden="true"><span /><span /><span>Gained</span><span>Luck</span></li>}
           {keys.map((k, i) => {
             const v = c.gains[k as ValueKey] ?? 0;
+            const s = byStat.get(k);
             return (
-              <li key={k} className={v < 0 ? "down" : ""} style={{ ["--i" as string]: i } as CSSProperties}>
+              <li key={k} className={v < 0 ? "down" : ""} style={{ ["--i" as string]: i } as CSSProperties} title={s && `${s.actual} from level-ups, ${points(s.expected)} expected`}>
                 <span className="rc-gain-label">{STAT_LABEL[k]}</span>
-                <span className="rc-gain-track"><span style={{ width: `${(100 * Math.abs(v)) / max}%` }} /></span>
+                <span className="rc-gain-track">
+                  <span style={{ width: `${(100 * Math.abs(v)) / max}%` }} />
+                  {s && <i className="rc-gain-expected" style={{ left: `${(100 * s.expected) / max}%` }} />}
+                </span>
                 <span className="rc-gain-value">{v > 0 ? "+" : ""}{v}</span>
+                {luck && <span className={`rc-gain-luck ${s ? luckKind(s.actual - s.expected) : ""}`}>{s ? signed(s.actual - s.expected) : "—"}</span>}
               </li>
             );
           })}
@@ -194,6 +210,15 @@ function GrowthBars({ c }: { c: CharacterStats }) {
       )}
     </div>
   );
+}
+
+const signed = (n: number) => `${Math.round(n * 10) > 0 ? "+" : ""}${points(n)}`;
+
+/** What the Luck number compares and what it leaves out, or why there is none. */
+function luckTitle(luck: ReturnType<typeof growthLuck>, levelUps: number): string {
+  if (!luck) return levelUps ? "Unknown: the Archive doesn't show this unit's character or class" : "No level-ups in battle yet";
+  const skipped = luck.skipped ? `. ${plural(luck.skipped, "level-up")} left out` : "";
+  return `${luck.actual} points gained from ${plural(luck.counted, "level-up")} in battle, ${points(luck.expected)} expected from growth rates${skipped}`;
 }
 
 function Arsenal({ c }: { c: CharacterStats }) {

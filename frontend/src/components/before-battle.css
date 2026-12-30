@@ -1,0 +1,14 @@
+/* The Roster's Before battle window (BeforeBattle.tsx); the table is roster-windows.css. */
+.before-battle-table th:first-child { width: 15rem; }
+.before-battle-table th:nth-child(3) { width: 36%; }
+.before-battle-line { display: flex; align-items: baseline; gap: 0.45rem; line-height: 1.45; }
+.before-battle-line > .icon { transform: translateY(0.1em); }
+/* Quieter than what there is to sort out: two lines at most, the rest on hover and on the unit's card. */
+.before-battle-since { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 0.95rem; }
+.before-battle-army { display: grid; place-items: center; width: 36px; height: 36px; font-size: 1.4rem; color: var(--ink-soft); }
+.before-battle .modal-head .name-banner { flex: none; }
+.before-battle-next { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.5rem; margin: 0 0.6rem 0 0; justify-content: flex-end; animation: fade-in 0.2s ease both; }
+.before-battle-next > b { margin-right: 0.8rem; }
+.before-battle-next .quiet { color: var(--ink-soft); }
+.before-battle .modal-foot label { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.95rem; color: var(--ink-soft); }
+.before-battle .modal-foot input[type="number"] { width: 4rem; }

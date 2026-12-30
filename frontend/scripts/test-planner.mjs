@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { canTakeClass, linkRoute, linkToken, mentionQuery, parseNotes, reaches, searchEntries, serializeNotes, targetsForClasses } from "../src/planner.ts";
+import { canTakeClass, linkRoute, linkToken, mentionQuery, parseNotes, reaches, searchEntries, serializeNotes, targetsForClasses, targetsForPlan } from "../src/planner.ts";
 
 // Notes keep their links through a save and a load.
 const notes = "Pair with @[Dimitri](unit:dimitri) and get a @[Killing Edge](weapon:Killing Edge).\nThen @[Swordmaster](class:Swordmaster)";
@@ -73,3 +73,12 @@ assert.equal(takes({ ...felix, has: ["Commoner"] }, "Commoner"), true);
 assert.equal(takes({ key: "byleth", gender: "" }, "Gremory", "Female"), true);
 assert.equal(takes({ key: null, gender: "" }, "Lord"), true);
 console.log("planner tests passed");
+
+// The planned battalion raises the Authority target to its rank; a higher target, or a rank that isn't known, stays.
+{
+  const classes = [{ requirements: [{ skill: "authority", rank: "D" }, { skill: "sword", rank: "C" }], requirement_any: false }];
+  assert.deepEqual(targetsForPlan({}, classes, { authority: "C" }), { authority: "C", sword: "C" });
+  assert.deepEqual(targetsForPlan({ authority: "B" }, classes, { authority: "C" }), { authority: "B", sword: "C" });
+  assert.deepEqual(targetsForPlan({}, classes, {}), { authority: "D", sword: "C" });
+  assert.deepEqual(targetsForPlan({}, [], null), {});
+}

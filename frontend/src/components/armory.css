@@ -1,0 +1,9 @@
+/* The Roster's Armory window (Armory.tsx); the table is roster-windows.css. */
+.armory-table thead th:first-child { width: 17rem; }
+.armory-table thead th:last-child { width: 100%; padding-left: 1.6rem; }
+.armory-table td:last-child { padding-left: 1.6rem; }
+.armory-name { display: flex; align-items: center; gap: 0.5rem; }
+/* Each carrier in a place of its own width, so names and uses line up down the window. */
+.armory-carriers { display: grid; grid-template-columns: repeat(auto-fill, minmax(10.8rem, 1fr)); gap: 0.25rem 0.6rem; }
+.armory-carrier { display: flex; align-items: center; gap: 0.4rem; min-width: 0; font-variant-numeric: tabular-nums lining-nums; }
+.armory-carrier .warn { font-weight: 700; }

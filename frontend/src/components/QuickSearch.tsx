@@ -1,18 +1,25 @@
 /**
  * Quick search: Ctrl+K (⌘K on a Mac) or the sidebar's Search opens a box over any page; type a name and Enter goes
- * to that page, unit or Archive entry.
+ * to that page, unit, recorded battle, run, Settings section or Archive entry.
  */
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useNav } from "../nav";
 import { IS_MAC } from "../platform";
-import { findEntries, rememberPick, searchEntries, type SearchSources } from "../quickSearch";
+import { findEntries, rememberPick, searchBattles, searchEntries, type SearchSources } from "../quickSearch";
+import { useRunBattles } from "../runBattles";
+import { battleName } from "./battle/scenarios";
 import { useReference } from "../reference/types";
 import { useSpoiler } from "../spoilers";
-import { ErrorBoundary } from "./ErrorBoundary";
+import { CONCEPT_ICON } from "../icons/concepts";
+import { Icon } from "./Icon";
 import { Modal } from "./Modal";
 import "./quick-search.css";
 
-type Props = Pick<SearchSources, "pages" | "units">;
+type Props = Pick<SearchSources, "pages" | "units" | "runs"> & {
+  /** The loaded run, whose recorded battles are found (null with none), and its battle version. */
+  runId: string | null;
+  battleVersion: number;
+};
 
 // The last few entries picked, listed first while nothing is typed. Kept in the window's storage.
 const RECENT_KEY = "divine-pulse-quick-search-recent";
@@ -26,7 +33,7 @@ function readRecent(): string[] {
   }
 }
 
-function Results({ pages, units, onClose }: Props & { onClose: () => void }) {
+function Results({ pages, units, runs, runId, battleVersion, onClose }: Props & { onClose: () => void }) {
   const nav = useNav();
   const data = useReference();
   const [storyClasses] = useSpoiler("storyClasses");
@@ -35,7 +42,14 @@ function Results({ pages, units, onClose }: Props & { onClose: () => void }) {
   const input = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLUListElement>(null);
   const id = useId();
-  const entries = useMemo(() => searchEntries({ pages, units, data, storyClasses }), [pages, units, data, storyClasses]);
+  // Read only while the box is open (Results is mounted then), from the copy History and the Roster share.
+  const read = useRunBattles(runId, battleVersion);
+  const battles = useMemo(() => {
+    if (read.state !== "ready") return [];
+    const byId = new Map(read.battles.map((b) => [b.id, b]));
+    return searchBattles(read.battles, (id) => battleName(byId.get(id)!).title);
+  }, [read]);
+  const entries = useMemo(() => searchEntries({ pages, units, data, storyClasses, battles, runs }), [pages, units, data, storyClasses, battles, runs]);
   const [recent] = useState(readRecent);
   const found = useMemo(() => findEntries(entries, query, undefined, recent), [entries, query, recent]);
   const current = Math.min(at, found.length - 1);
@@ -68,11 +82,11 @@ function Results({ pages, units, onClose }: Props & { onClose: () => void }) {
         className="search quick-search-input"
         type="text"
         role="combobox"
-        aria-label="Search pages, units and the Archive"
+        aria-label="Search pages, units, battles, runs, Settings and the Archive"
         aria-expanded={found.length > 0}
         aria-controls={id}
         aria-activedescendant={found.length ? `${id}-${current}` : undefined}
-        placeholder="Page, unit, class, item…"
+        placeholder="Page, unit, battle, class, item…"
         autoComplete="off"
         spellCheck={false}
         maxLength={60}
@@ -101,7 +115,10 @@ function Results({ pages, units, onClose }: Props & { onClose: () => void }) {
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => open(i)}
           >
-            <span>{entry.name}</span>
+            <span className="quick-search-name">
+              <span>{entry.name}</span>
+              {entry.detail && <span className="muted small">{entry.detail}</span>}
+            </span>
             <span className="muted">{entry.kind}</span>
           </li>
         ))}
@@ -125,11 +142,9 @@ export function QuickSearch({ open, onOpen, onClose, ...sources }: Props & { ope
   }, [onOpen]);
 
   return (
-    <Modal open={open} onClose={onClose} title="Search" className="quick-search">
-      {/* Reference data that can't be read fails this window only, not the app. */}
-      <ErrorBoundary resetKey={String(open)}>
-        <Results {...sources} onClose={onClose} />
-      </ErrorBoundary>
+    <Modal open={open} onClose={onClose} title="Search" icon={<Icon name={CONCEPT_ICON.search} />} className="quick-search">
+      {/* Reference data that can't be read fails this window only, not the app (Modal's own boundary). */}
+      <Results {...sources} onClose={onClose} />
     </Modal>
   );
 }

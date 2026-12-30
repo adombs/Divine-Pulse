@@ -118,7 +118,11 @@ export function UnitStatus({ battle, replay }: { battle: Battle; replay: Replay 
       title="Units"
       right={
         options.length > 1 && (
-          <FilterMenu small count={teams.length} onClear={() => setTeams([])}>
+          <FilterMenu small count={teams.length} onClear={() => {
+            const was = teams;
+            setTeams([]);
+            return () => setTeams(was);
+          }}>
             <CheckList label="Team" options={options} value={teams} onChange={setTeams} />
           </FilterMenu>
         )

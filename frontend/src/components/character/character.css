@@ -1,6 +1,6 @@
 /* Character views (components/character): one look for the battle window, the Roster's card, the Archive's character
    card and the run's stats window. The face is the game's round portrait medallion; turned over, the medallion shows
-   the unit's map sprite standing on a tile. Uses only the app's tokens from styles.css. */
+   the unit's map sprite standing on a tile. Uses only the app's tokens from styles/base.css. */
 
 /* ---------- The window (CharacterPopup.tsx): the same size in every view and on every section. ---------- */
 .modal.character-popup {
@@ -28,6 +28,13 @@
 .cv-banner-name .cv-scope { flex: none; color: var(--head-ink); border-color: rgb(255 255 255 / 0.3); background: rgb(0 0 0 / 0.14); text-shadow: none; }
 .character-card > .name-banner .banner-title { overflow: visible; white-space: normal; }
 .character-popup > .modal-head .banner-title { white-space: normal; }
+/* A narrow card in the Archive keeps the name and its buttons in the banner; "General" gives way. */
+.ref-page .character-card { container-type: inline-size; }
+@container (max-width: 24rem) { .ref-page .character-card .cv-banner-name .cv-scope { display: none; } }
+@container (max-width: 17rem) {
+  .ref-page .character-card > .name-banner { gap: 0.45rem; }
+  .ref-page .character-card > .name-banner .banner-title { font-size: 1.15rem; }
+}
 /* Keep the section's title bar on the same left edge as the character's name banner. */
 .character-card .card-pane > .sec-head { margin-left: 0; }
 .roster-page .character-card .card-pane { padding-left: 0; }
@@ -104,6 +111,14 @@
 .cv-hero-box .crest-marks { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 0.3rem 0.5rem; }
 .cv-hero-box .crest-marks > span { display: inline-flex; align-items: center; gap: 0.2rem; }
 .cv-crest-fact { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.25rem 0.45rem; }
+/* A narrow card: a smaller face over the facts, which get the whole width instead of a few letters a line. */
+@container (max-width: 18.5rem) {
+  .cv-hero.carded { --cv-face: 5.5rem; }
+  .cv-information .cv-info-side.with-face {
+    grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; grid-template-areas: "face" "facts"; row-gap: 0.35rem;
+  }
+  .cv-info-side.with-face > .cv-information-toggle { grid-area: face; }
+}
 @container (min-width: 34rem) {
   .cv-hero.flip .cv-information:not(:has(.cv-information-toggle)) .cv-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1.4rem; }
 }
@@ -214,7 +229,7 @@
 .cv-run-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; margin: 0.2rem 0 0.4rem; }
 
 /* ---------- Phones: no page-wide scrolling on the views this module owns. ----------
-   styles.css lets the app grow and the page scroll below 760px; for the Roster, the Archive and the battle's Units
+   styles/app-pages.css lets the app grow and the page scroll below 760px; for the Roster, the Archive and the battle's Units
    tab and Overview (its unit list and log are this worker's) the app stays the screen's height and each view scrolls inside itself, under a header that stays put. Scoped by
    :has() so other pages keep their own behaviour (Settings, History and More Stats bound themselves the same way in
    their own CSS). */
@@ -233,4 +248,9 @@
   .sheet > .battle-page:has(> .battle-body:is(.view-units, .view-overview)) { flex: 1 1 auto; min-height: 0; height: auto; display: flex; flex-direction: column; gap: 0; }
   .sheet > .battle-page:has(> .battle-body:is(.view-units, .view-overview)) > :not(.battle-body) { flex: none; }
   .sheet > .battle-page > .battle-body:is(.view-units, .view-overview) { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; }
+}
+
+/* Contrast themes remove the medallion's focus shadow: an outline shows focus instead. */
+@media (forced-colors: active) {
+  .cv-flip:focus-visible { outline: 2px solid Highlight; outline-offset: 3px; border-radius: 50%; }
 }

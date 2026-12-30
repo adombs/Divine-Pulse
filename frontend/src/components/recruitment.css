@@ -1,0 +1,16 @@
+/* The Roster's Recruitment window (Recruitment.tsx): the army beside who isn't in it; the tables are roster-windows.css. */
+.recruitment-sides { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem; align-items: start; }
+.modal-body:has(> .recruitment-sides) { padding-top: 0.5rem; }
+.recruitment-sides th:first-child { width: 48%; }
+.recruitment-status { display: inline-flex; align-items: center; gap: 0.45rem; }
+.recruitment-status .spoiler-btn { margin-block: -0.4rem; }
+.recruitment-status .affiliation-icon { width: 1.3rem; height: 1.3rem; }
+/* Each person is a card like the rows beside them, two to a line. */
+.window-table td.recruits { padding: 0; border: 0; background: none; }
+.window-table tbody tr:hover td.recruits { background: none; }
+.recruits ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+.recruit { min-width: 0; height: 2.9rem; padding: 0.25rem 0.4rem; text-align: left; border: 1px solid var(--row-border); background: var(--row); }
+.recruit:is(.own-house, .recruitable) .who-class { color: var(--green); }
+.recruit.depends .who-class { color: var(--amber); }
+.recruit:is(.lost, .too-late) .who-name { color: var(--ink-soft); }
+.recruit:is(.lost, .too-late) .portrait { filter: grayscale(1); opacity: 0.72; }

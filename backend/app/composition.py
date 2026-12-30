@@ -11,6 +11,7 @@ from .bonuses import BonusTable
 from .infrastructure.battle_data import quest_battles
 from .infrastructure.events import EventBus
 from .infrastructure.game_assets_import import GameAssetsImport
+from .infrastructure.storage_usage import DataFolderMeter
 from .infrastructure.json_files import take_notices
 from .infrastructure.launch_with_game import LaunchWithGame
 from .gamemem.recorder import BattleRecorder
@@ -18,6 +19,7 @@ from .infrastructure.paths import BONUSES_FILE
 from .infrastructure.persistence import BattleStore, RunStore
 from .infrastructure.runtime_services import MemoryCheck, SystemAdapter
 from .infrastructure.route_inference import route_of
+from .infrastructure import game_tables
 from .infrastructure.save_backups import SaveBackups
 from .infrastructure.settings import SettingsStore
 from .infrastructure.update_check import UpdateCheck
@@ -76,11 +78,13 @@ def build_runtime(data_dir: Path, settings: SettingsStore | None = None) -> AppR
         system=SystemAdapter(),
         data_dir=settings.path.parent,
         route_resolver=lambda battle: route_of(None, [battle]),
+        route_version=game_tables.generation,
         version=__version__,
         quest_battles=quest_battles(),
         updates=updates,
         save_backups=save_backups,
         launch_with_game=launch_with_game,
+        storage=DataFolderMeter(settings.path.parent),
     )
     return AppRuntime(operations, events, settings, runs, battles, scanner,
                       game_import=GameAssetsImport(settings, events), updates=updates, save_backups=save_backups,

@@ -1,6 +1,6 @@
 // The startup update check, shared by the banner and the app (events). Settings holds which version was dismissed.
 import { useSyncExternalStore } from "react";
-import { api, UpdateStatus } from "./api";
+import { api, type UpdateStatus } from "./api.ts";
 
 interface State { status: UpdateStatus | null; dismissed: string | null }
 
@@ -36,8 +36,16 @@ export async function dismissUpdate(version: string): Promise<void> {
 }
 
 /** The status to announce, or null when there is nothing new or it was dismissed. */
+export function bannerFor(status: UpdateStatus | null, dismissed: string | null): UpdateStatus | null {
+  return status && status.available && status.latest && status.latest !== dismissed ? status : null;
+}
+
+/** What the banner would show now. */
+export function updateBannerNow(): UpdateStatus | null {
+  return bannerFor(state.status, state.dismissed);
+}
+
 export function useUpdateBanner(): UpdateStatus | null {
   const s = useSyncExternalStore((l) => { listeners.add(l); return () => listeners.delete(l); }, () => state);
-  const status = s.status;
-  return status && status.available && status.latest && status.latest !== s.dismissed ? status : null;
+  return bannerFor(s.status, s.dismissed);
 }

@@ -88,16 +88,19 @@ export function PeopleFilterChips({ fields = ALL }: { fields?: Field[] }) {
 }
 
 /** How many of the given fields are active (for the Filters badge). */
-export function usePeopleFilterCount(fields: Field[] = ALL): [number, () => void] {
+export function usePeopleFilterCount(fields: Field[] = ALL): [number, () => () => void] {
   const [f, setF] = usePeopleFilters();
   const n = (fields.includes("affiliation") ? f.affiliations.length : 0) + (fields.includes("run") && f.runOnly ? 1 : 0) + (fields.includes("route") ? f.routes.length : 0)
     + (fields.includes("status") ? f.status.length : 0);
-  const clear = () =>
+  // Returns how to put the filters back (Clear Filters' Undo).
+  const clear = () => {
     setF({
       affiliations: fields.includes("affiliation") ? NO_FILTERS.affiliations : f.affiliations,
       runOnly: fields.includes("run") ? false : f.runOnly,
       routes: fields.includes("route") ? NO_FILTERS.routes : f.routes,
       status: fields.includes("status") ? NO_FILTERS.status : f.status,
     });
+    return () => setF(f);
+  };
   return [n, clear];
 }

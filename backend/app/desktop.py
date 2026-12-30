@@ -17,6 +17,7 @@ import uvicorn
 from .config import DATA_DIR, SettingsStore
 from .system import platform
 from .system.platform import WindowBehaviour
+from .system.platform.base import page_threads, settle_page_threads
 
 log = logging.getLogger(__name__)
 
@@ -25,6 +26,8 @@ ICON_ICO = Path(__file__).parent / "data" / "icon.ico"
 DEFAULT_SIZE = (1500, 940)
 MIN_SIZE = (960, 640)
 BACKGROUND = "#241a15"  # the dark wood behind the sheet, shown while the page loads
+# How long quitting waits for pywebview's threads to finish with the window before closing it anyway.
+QUIT_SETTLE_S = 5.0
 
 
 def available(behaviour: WindowBehaviour | None = None) -> bool:
@@ -135,7 +138,8 @@ class ExportDialogs:
                 return None
             path = Path(selected[0] if isinstance(selected, (tuple, list)) else selected)
             if path.suffix.lower() != suffix:
-                path = path.with_name(path.name + suffix)
+                # The dialog asked about replacing the name without it, not this one.
+                path = _free_path(path.with_name(path.name + suffix))
             paths = [path]
         else:
             selected = self._window.create_file_dialog(webview.FileDialog.FOLDER)
@@ -170,7 +174,8 @@ class ExportDialogs:
         return True
 
     def finish_media_save(self, token: str) -> list[str]:
-        """Check each file is what it says it is and put it in place. Returns the saved paths."""
+        """Check each file is what it says it is and put it in place. Returns the saved paths: beside the chosen name
+        ("name (2).mp4") when the file there can't be replaced, as on Windows while a player has it open."""
         with self._lock:
             save = self._saves.pop(token, None)
         if save is None:
@@ -178,9 +183,22 @@ class ExportDialogs:
         if not all(_is_media(save.kind, head) for head in save.heads):
             save.discard()
             raise ValueError("The export isn't a valid file")
-        for part, path in zip(save.parts, save.paths):
-            part.replace(path)
-        return [str(path) for path in save.paths]
+        saved = []
+        try:
+            for part, path in zip(save.parts, save.paths):
+                try:
+                    part.replace(path)
+                except OSError:
+                    if not path.exists():
+                        raise
+                    log.info("Couldn't replace %s; saving beside it", path.name)
+                    path = _free_path(path)
+                    part.replace(path)
+                saved.append(str(path))
+        except OSError:
+            save.discard()
+            raise
+        return saved
 
     def cancel_media_save(self, token: str) -> bool:
         with self._lock:
@@ -226,8 +244,9 @@ class DesktopApp:
 
     # Window
 
-    def run(self) -> None:
-        """Blocks until the app quits. Must be called on the main thread."""
+    def run(self) -> bool:
+        """Blocks until the app quits. Must be called on the main thread. True when nothing pywebview started is left
+        running (WindowBehaviour.closed)."""
         import webview
 
         # The saved place, as far as this OS uses it (macOS keeps the place itself, so a place saved by an earlier
@@ -280,7 +299,7 @@ class DesktopApp:
             storage_path=str(DATA_DIR / "webview"),
             icon=str(ICON_ICO),
         )
-        self.behaviour.closed(self.window)
+        return self.behaviour.closed(self.window)
 
     def pick_game_dump(self) -> str | None:
         import webview
@@ -343,6 +362,10 @@ class DesktopApp:
     def _on_closing(self):
         if self._quitting:
             return True
+        if page_threads():
+            # The page is still talking to the window (pywebview's threads, see quit): close it once they're done.
+            threading.Thread(target=self.quit, name="close-window", daemon=True).start()
+            return False
         self._save_geometry()
         self._quitting = True
         return True
@@ -353,7 +376,14 @@ class DesktopApp:
             self.behaviour.focus(self.window)
 
     def quit(self) -> None:
-        self._quitting = True
+        """Close the window, which ends the app. Not on the window's UI thread: it waits for pywebview's threads
+        (page_threads) to finish with the window first. Closed under one of them, say while it runs the bridge script
+        into a page that has just loaded, it would wait for good for an answer from a window that has gone (macOS:
+        the app never exited), or call into the gone UI thread as Python shuts down (Windows: the app crashed)."""
         self._save_geometry()
+        left = settle_page_threads(QUIT_SETTLE_S)
+        if left:
+            log.warning("Closing the window while still busy: %s", ", ".join(t.name for t in left))
+        self._quitting = True
         if self.window is not None:
             self.window.destroy()

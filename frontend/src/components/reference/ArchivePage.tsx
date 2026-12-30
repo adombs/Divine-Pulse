@@ -1,8 +1,8 @@
 /**
- * The Archive: the game's reference in one place. Characters, Crests and Battalions (who and what you field), then
- * Classes and gear. Everything here is general: the same in every run; the run's own units are on the Roster.
+ * The Archive: the game's reference in one place. Characters, Crests, Battalions and their Gambits (who and what you
+ * field), then Classes and gear. Everything here is general: the same in every run; the run's own units are on the Roster.
  */
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import type { Unit } from "../../api";
 import { useNav } from "../../nav";
 import { useSpoiler } from "../../spoilers";
@@ -10,7 +10,7 @@ import { searchMatches } from "../../fuzzy";
 import { useReference } from "../../reference/types";
 import type { ReferenceData } from "../../reference/types";
 import { DetailCard, MasterDetail, PageHeader } from "../layout";
-import { Loading, NoMatches, SearchBox } from "../common";
+import { FilterChip, FilterMenu, Loading, NoMatches, SearchBox, compareValues, useSort } from "../common";
 import { CONCEPT_ICON } from "../../icons/concepts";
 import { Icon } from "../Icon";
 import { CharacterTable, CrestTable } from "./CharactersPage";
@@ -19,21 +19,32 @@ import type { ClassesTab } from "./ClassesPage";
 import { BattalionPanel } from "../character/Battalion";
 import { GameImage } from "../GameImage";
 import { ScopeTag } from "../character/CharacterHero";
+import { RankIcon } from "../RankIcon";
+import { RunNames, RunWhoCell } from "./RunWho";
+import { leadersByBattalion } from "../../archiveRun";
+import { BATTALION_RANKS, authorityOrder, canLead, withinAuthority, type BattalionRank } from "../../reference/battalionAuthority";
+import { readKeptOne, useKept } from "../../keptChoices";
+import { StepSlider } from "../Slider";
+import { GambitTable } from "./GambitsTab";
+import { gambitsOf, isPlayable } from "../../reference/gambits";
 import "./archive.css";
 
-type Tab = "characters" | "crests" | "battalions" | ClassesTab;
-const TABS: Tab[] = ["characters", "crests", "battalions", "classes", "arts", "abilities", "magic", "weapons", "items"];
+type Tab = "characters" | "crests" | "battalions" | "gambits" | ClassesTab;
+const TABS: Tab[] = ["characters", "crests", "battalions", "gambits", "classes", "arts", "abilities", "magic", "weapons", "items"];
 const LABEL: Record<Tab, string> = {
-  characters: "Characters", crests: "Crests", battalions: "Battalions", classes: "Classes", arts: "Combat Arts",
+  characters: "Characters", crests: "Crests", battalions: "Battalions", gambits: "Gambits", classes: "Classes", arts: "Combat Arts",
   abilities: "Abilities", magic: "Magic", weapons: "Weapons", items: "Items",
 };
 
 interface Props {
   units: Unit[];
   part2: boolean;
+  /** The loaded run (null without one) and its battle version, for a class card's This run. */
+  runId: string | null;
+  battleVersion: number;
 }
 
-export function ArchivePage({ units, part2 }: Props) {
+export function ArchivePage({ units, part2, runId, battleVersion }: Props) {
   const data = useReference();
   const nav = useNav();
   const [showStoryClasses] = useSpoiler("storyClasses");
@@ -41,10 +52,11 @@ export function ArchivePage({ units, part2 }: Props) {
   const counts: Record<Tab, number | undefined> = {
     characters: data?.characters.length,
     crests: data?.crests.length,
-    battalions: data ? data.battalions?.length ?? 0 : undefined,
+    battalions: data ? (data.battalions ?? []).filter(isPlayable).length : undefined,
+    gambits: data ? gambitsOf(data.battalions ?? []).length : undefined,
     ...classesTabCounts(data, showStoryClasses),
   };
-  const listTab = tab === "characters" || tab === "crests" || tab === "battalions";
+  const listTab = tab === "characters" || tab === "crests" || tab === "battalions" || tab === "gambits";
   return (
     <div className={`ref-page archive-page${listTab ? " list-page" : " classes-page"} archive-${tab}`}>
       <PageHeader
@@ -60,20 +72,43 @@ export function ArchivePage({ units, part2 }: Props) {
       ) : tab === "crests" ? (
         <CrestTable data={data} units={units} part2={part2} />
       ) : tab === "battalions" ? (
-        <BattalionTable data={data} />
+        <BattalionTable data={data} units={units} />
+      ) : tab === "gambits" ? (
+        <GambitTable data={data} units={units} />
       ) : (
-        <ClassesView tab={tab} data={data} units={units} part2={part2} />
+        <ClassesView tab={tab} data={data} units={units} part2={part2} runId={runId} battleVersion={battleVersion} />
       )}
     </div>
   );
 }
 
-/** Every battalion in the import. General only: who has one in the run is on the Roster. */
-function BattalionTable({ data }: { data: ReferenceData }) {
+const BATTALION_SORT = ["id", "name", "authority", "endurance"] as const;
+type BattalionSort = (typeof BATTALION_SORT)[number];
+
+/** Every battalion in the import, the Authority it needs, and who in the run leads it or could. */
+function BattalionTable({ data, units }: { data: ReferenceData; units: Unit[] }) {
   const nav = useNav();
+  const leaders = useMemo(() => leadersByBattalion(units), [units]);
+  const runLoaded = units.length > 0;
+  // A column of dashes says nothing: it shows once somebody leads a battalion.
+  const runColumn = leaders.size > 0;
   const [filter, setFilter] = useState(nav.route.q ?? "");
-  const list = data.battalions ?? [];
-  const rows = list.filter((b) => searchMatches(filter, b.name, b.description, b.gambit?.name ?? ""));
+  const fresh = Boolean(nav.route.q);
+  const [maximumRank, setMaximumRank] = useKept<BattalionRank | null>("divine-pulse-archive-battalions-rank",
+    (raw) => readKeptOne<BattalionRank | null>(raw, BATTALION_RANKS, null), fresh);
+  const { sort, header } = useSort<BattalionSort>({ key: "id", dir: 1 }, ["id", "name", "authority"],
+    { key: "divine-pulse-archive-battalions-sort", columns: BATTALION_SORT });
+  const list = useMemo(() => (data.battalions ?? []).filter(isPlayable), [data.battalions]);
+  // Imports read before the rank was kept have none: the column, filter and Can lead line stay hidden until a reprocess.
+  const hasAuthority = list.some((b) => b.authority);
+  const limit = hasAuthority ? maximumRank : null;
+  const sortValue = (b: (typeof list)[number], at: number): number | string =>
+    sort.key === "name" ? b.name : sort.key === "authority" ? authorityOrder(b.authority) : sort.key === "endurance" ? b.endurance : b.id ?? at;
+  const rows = list
+    .map((b, at) => ({ b, at }))
+    .filter(({ b }) => withinAuthority(b.authority, limit) && searchMatches(filter, b.name, b.description, b.gambit?.name ?? ""))
+    .sort((x, y) => compareValues(sortValue(x.b, x.at), sortValue(y.b, y.at)) * sort.dir || x.at - y.at)
+    .map(({ b }) => b);
   if (!list.length) {
     return (
       <div className="archive-empty">
@@ -82,15 +117,31 @@ function BattalionTable({ data }: { data: ReferenceData }) {
       </div>
     );
   }
-  const current = rows.find((b) => b.name === nav.route.id) ?? rows[0];
+  // A battalion opened from a link shows even when a kept filter leaves it out of the list.
+  const current = list.find((b) => b.name === nav.route.id) ?? rows[0];
   const select = (name: string) => nav.go({ page: "archive", tab: "battalions", id: name });
   const toolbar = (
     <div className="toolbar">
       <SearchBox placeholder="Search battalions" value={filter} onChange={setFilter} />
+      {hasAuthority && (
+        <FilterMenu
+          count={Number(limit !== null)}
+          onClear={() => { const was = maximumRank; setMaximumRank(null); return () => setMaximumRank(was); }}
+          chips={limit !== null && <FilterChip onClear={() => setMaximumRank(null)}>Up to Authority {limit}</FilterChip>}
+        >
+          <fieldset className="checklist weapon-rank-filter">
+            <legend>Authority<button type="button" className="checklist-clear" onClick={() => setMaximumRank(null)} disabled={limit === null}>Any</button></legend>
+            <StepSlider bare label="Highest Authority rank needed" stops={BATTALION_RANKS.length + 1} value={limit === null ? BATTALION_RANKS.length : BATTALION_RANKS.indexOf(limit)} onChange={(at) => setMaximumRank(BATTALION_RANKS[at] ?? null)} valueText={limit === null ? "Any rank" : `Up to rank ${limit}`} />
+            <output className="rank-threshold" aria-live="polite">{limit === null ? "Any rank" : `Up to rank ${limit}`}</output>
+          </fieldset>
+        </FilterMenu>
+      )}
       <span className="muted small">{rows.length} battalions</span>
     </div>
   );
-  if (!current) return <>{toolbar}<NoMatches what="battalions" onReset={() => setFilter("")} /></>;
+  if (!rows.length) return <>{toolbar}<NoMatches what="battalions" onReset={() => { setFilter(""); setMaximumRank(null); }} /></>;
+  const able = canLead(units, current.authority);
+  const ledBy = leaders.get(current.name);
   return (
     <MasterDetail
       wide
@@ -102,8 +153,18 @@ function BattalionTable({ data }: { data: ReferenceData }) {
         >
           <div className="archive-battalion-meta">
             <ScopeTag scope="reference" />
+            {current.authority && <span className="muted small" title="The Authority rank a unit needs to lead this battalion">Needs Authority {current.authority}</span>}
           </div>
           <BattalionPanel name={current.name} scope="reference" />
+          {runLoaded && (ledBy || current.authority) && (
+            <div className="class-run">
+              <h4 className="sub-title">This run</h4>
+              <dl className="class-run-list">
+                {ledBy && <><dt>Led by</dt><dd><RunNames who={ledBy} /></dd></>}
+                {current.authority && <><dt>Can lead</dt><dd>{able.length ? <RunNames who={able} /> : <span className="muted">Nobody yet</span>}</dd></>}
+              </dl>
+            </div>
+          )}
         </DetailCard>
       }
     >
@@ -112,9 +173,11 @@ function BattalionTable({ data }: { data: ReferenceData }) {
         <table className="units ref-table battalion-table">
           <thead>
             <tr>
-              <th className="left">Battalion</th>
-              <th title="Endurance, from your imported game files">End</th>
+              {header("name", "Battalion", { className: "left" })}
+              {hasAuthority && header("authority", "Rank", { title: "The Authority rank a unit needs to lead it. Click to sort." })}
+              {header("endurance", "End", { title: "Endurance, from your imported game files. Click to sort." })}
               <th className="left">Gambit</th>
+              {runColumn && <th className="left" title="Who in the run leads it, as the game was last read">This run</th>}
             </tr>
           </thead>
           <tbody>
@@ -134,8 +197,10 @@ function BattalionTable({ data }: { data: ReferenceData }) {
                       <span className="who-name">{b.name}</span>
                     </div>
                   </td>
+                  {hasAuthority && <td className="rank-cell"><RankIcon rank={b.authority} /></td>}
                   <td className="num">{b.endurance || "—"}</td>
                   <td className="left small">{b.gambit?.name ?? <span className="muted" title="Not in your imported game files yet">—</span>}</td>
+                  {runColumn && <RunWhoCell who={leaders.get(b.name)} />}
                 </tr>
               );
             })}

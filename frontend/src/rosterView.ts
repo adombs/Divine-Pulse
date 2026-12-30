@@ -18,3 +18,19 @@ export function readRosterView<K extends string>(raw: string | null, keys: reado
     mode: saved?.mode === "displayed" || saved?.mode === "base" ? saved.mode : fallback.mode,
   };
 }
+
+/**
+ * The Roster's hidden columns, as saved: only known columns, each once, and never all of them (a table with nothing
+ * but names would leave no way to read a stat). Until the player has chosen, `initial` are hidden.
+ */
+export function readHiddenColumns<K extends string>(raw: string | null, columns: readonly K[], initial: readonly K[] = []): K[] {
+  let saved: unknown = null;
+  try {
+    saved = raw === null ? null : JSON.parse(raw);
+  } catch {
+    saved = null;
+  }
+  if (!Array.isArray(saved)) return [...initial];
+  const hidden = columns.filter((c) => saved.includes(c));
+  return hidden.length >= columns.length ? [...initial] : hidden;
+}

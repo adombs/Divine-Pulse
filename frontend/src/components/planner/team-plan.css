@@ -1,0 +1,4 @@
+/* The Roster's Team plan overview (TeamPlan.tsx); the table is roster-windows.css. */
+.team-plan-table th:nth-child(4) { width: 34%; }
+.team-plan-needs { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 0.2rem 0.6rem; }
+.team-plan-yes { display: inline-flex; align-items: center; gap: 0.3rem; font-weight: 700; }

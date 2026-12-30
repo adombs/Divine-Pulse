@@ -4,7 +4,7 @@
  * data stay hidden until one is loaded.
  */
 import { FormEvent, useState } from "react";
-import { api, BestUnit, RunSummary } from "../api";
+import { api, Battle, BestUnit, RunSummary } from "../api";
 import { useNav } from "../nav";
 import { MAX_LEN, cleanText, runNameError } from "../validation";
 import { CONCEPT_ICON } from "../icons/concepts";
@@ -13,15 +13,22 @@ import { Modal } from "./Modal";
 import { RunIcon } from "./ui";
 import { SpriteIndex, UnitSprite, spriteLayers, useSprites } from "./battle/mapIcons";
 import { chapterTitle } from "./battle/scenarios";
+import { RunProgressLine } from "./RunProgress";
+import { TagChips } from "./RunTags";
+import { SinceLastPlayed } from "./SinceLastPlayed";
 import { ToastState } from "./Toasts";
 import { fmtScore } from "../score";
 import "./home.css";
 
 export interface HomeProps {
   runs: RunSummary[];
+  /** Whether the runs have been read; until then the page keeps the latest run's place empty. */
+  ready: boolean;
   activeRunId: string | null;
   /** Whether a run is loaded this session; until then Continue loads the last active run. */
   loaded: boolean;
+  /** Bumped whenever battles change, to reload the latest run's for Since you last played. */
+  battleVersion: number;
   toasts: ToastState;
   onSwitchRun: (id: string) => Promise<void>;
   onRunsChanged: () => void;
@@ -32,7 +39,7 @@ export const played = (iso: string) => new Date(iso).toLocaleDateString(undefine
 /** Longer names than this are set smaller and may take two lines, as the design does for a long title. */
 const LONG_NAME = 22;
 
-export function Home({ runs, activeRunId, loaded, toasts, onSwitchRun, onRunsChanged }: HomeProps) {
+export function Home({ runs, ready, activeRunId, loaded, battleVersion, toasts, onSwitchRun, onRunsChanged }: HomeProps) {
   const nav = useNav();
   const sprites = useSprites();
   const ordered = [...runs].sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at));
@@ -41,7 +48,7 @@ export function Home({ runs, activeRunId, loaded, toasts, onSwitchRun, onRunsCha
   const [picking, setPicking] = useState(false);
   // The new-run form opens when picked, and on its own while there are no runs to load.
   const [adding, setAdding] = useState<boolean | undefined>(undefined);
-  const open = adding ?? !runs.length;
+  const open = adding ?? (ready && !runs.length);
   const [name, setName] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const error = name.trim() ? runNameError(name, runs) : null;
@@ -81,6 +88,23 @@ export function Home({ runs, activeRunId, loaded, toasts, onSwitchRun, onRunsCha
     }
   };
 
+  /** Since you last played: load the latest run, then open a battle's recording or History. */
+  const openFromDigest = async (run: string, battle: Battle | null) => {
+    if (busy) return;
+    if (!(run === activeRunId && loaded)) {
+      setBusy(run);
+      try {
+        await onSwitchRun(run);
+      } catch (err) {
+        toasts.push({ kind: "error", title: "Couldn't load the run", body: (err as Error).message });
+        return;
+      } finally {
+        setBusy(null);
+      }
+    }
+    nav.go(battle ? { page: "battle", id: battle.id } : { page: "history" });
+  };
+
   return (
     <section className="home-page">
       <div className="home-stage">
@@ -100,6 +124,7 @@ export function Home({ runs, activeRunId, loaded, toasts, onSwitchRun, onRunsCha
           </h1>
         </header>
         <div className="home-steps">
+          {!ready && <div className="home-run home-run-wait" aria-busy="true" aria-label="Loading runs" />}
           {latest && (
             <button type="button" className="home-run" disabled={!!busy} aria-busy={busy === latest.id} onClick={() => load(latest.id)}>
               <RunDetails run={latest} sprites={sprites} />
@@ -127,7 +152,7 @@ export function Home({ runs, activeRunId, loaded, toasts, onSwitchRun, onRunsCha
             </form>
           )}
           <div className="home-stairs">
-            <button type="button" className="home-stair" disabled={!others.length || !!busy} aria-haspopup="dialog" onClick={() => setPicking(true)}>
+            <button type="button" className="home-stair" disabled={(ready && !others.length) || !!busy} aria-haspopup="dialog" onClick={() => ready && setPicking(true)}>
               <Icon name={CONCEPT_ICON.runs} /> LOAD A RUN
             </button>
             <button type="button" className="home-stair" aria-expanded={open} onClick={() => setAdding(true)}>
@@ -137,6 +162,9 @@ export function Home({ runs, activeRunId, loaded, toasts, onSwitchRun, onRunsCha
           <button type="button" className="home-stair home-settings" onClick={() => nav.go({ page: "settings" })}>
             <Icon name={CONCEPT_ICON.settings} /> SETTINGS
           </button>
+          {latest && !!latest.battle_count && (
+            <SinceLastPlayed key={latest.id} runId={latest.id} version={battleVersion} busy={!!busy} onOpen={(b) => openFromDigest(latest.id, b)} />
+          )}
         </div>
       </div>
       <Modal open={picking} onClose={() => setPicking(false)} title="Load a run" className="home-run-picker">
@@ -162,7 +190,12 @@ function RunDetails({ run, sprites }: { run: RunSummary; sprites: SpriteIndex | 
         <span className={`home-name${run.name.length > LONG_NAME ? " long" : ""}`} title={run.name}>
           {run.name}
         </span>
-        {(chapter || !run.battle_count) && <span className="home-chapter">{chapter || "No battles yet"}</span>}
+        {(chapter || !run.battle_count) && (
+          <span className="home-chapter">
+            <span>{chapter || "No battles yet"}</span>
+            <RunProgressLine run={run} short />
+          </span>
+        )}
         <span className="home-facts">
           <span>
             <b>{run.unit_count}</b> {run.unit_count === 1 ? "unit" : "units"}
@@ -172,6 +205,7 @@ function RunDetails({ run, sprites }: { run: RunSummary; sprites: SpriteIndex | 
           </span>
           <span>Last played {played(run.updated_at)}</span>
         </span>
+        <TagChips tags={run.tags} max={3} />
       </span>
       {run.best_unit && <BestUnitSprite unit={run.best_unit} sprites={sprites} />}
     </>

@@ -1,12 +1,22 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { fromHash, toHash } from "../src/routes.ts";
+import { historyTab } from "../src/historyTabs.ts";
 
 test("battle recording routes use the canonical id segment and preserve q", () => {
   const route = { page: "battle", id: "chapter 1/record", q: "unit key" };
   const hash = toHash(route);
   assert.equal(hash, "#/battle/chapter%201%2Frecord?q=unit%20key");
   assert.deepEqual(fromHash(hash), route);
+});
+
+test("History's tabs: the Overview for none, a character's stats and an unknown one; a log search is in the address", () => {
+  assert.equal(historyTab(fromHash("#/history").tab), "overview");
+  assert.equal(historyTab(fromHash("#/history/stats/ignatz").tab), "overview");
+  assert.equal(historyTab(fromHash("#/history/nowhere").tab), "overview");
+  assert.equal(historyTab(fromHash("#/history/battalions").tab), "battalions");
+  assert.equal(toHash({ page: "history", tab: undefined, q: "level up" }), "#/history?q=level%20up");
+  assert.equal(fromHash("#/history/bookmarks?q=level%20up").q, "level up");
 });
 
 test("old Characters page links open the Archive's Characters and Crests tabs", () => {
@@ -36,4 +46,27 @@ test("a battle link can open the replay at a unit's fall, alongside q", () => {
   assert.deepEqual(fromHash(toHash(route)), route);
   assert.equal(toHash({ page: "battle", id: "b", q: "a key", fell: "b key" }), "#/battle/b?q=a%20key&fell=b%20key");
   assert.deepEqual(fromHash("#/battle/b"), { page: "battle", id: "b", q: undefined });
+});
+
+test("a battle link can open the replay at a log row (a log search's result)", () => {
+  const route = { page: "battle", id: "b", q: undefined, moment: "b0l12" };
+  assert.equal(toHash(route), "#/battle/b?moment=b0l12");
+  assert.deepEqual(fromHash(toHash(route)), route);
+});
+
+test("the Roster's windows have addresses that keep the picked unit", async () => {
+  const { ROSTER_WINDOWS, windowOpen, windowRoute, withoutWindow } = await import("../src/rosterWindows.ts");
+  assert.equal(ROSTER_WINDOWS.length, 7);
+  for (const { id } of ROSTER_WINDOWS) {
+    const open = windowRoute({ page: "roster", id: "claude" }, id);
+    assert.equal(toHash(open), `#/roster/${id}/claude`);
+    assert.deepEqual({ ...fromHash(toHash(open)), q: undefined }, { ...open, q: undefined });
+    assert.ok(windowOpen(fromHash(toHash(open)), id));
+    assert.deepEqual(withoutWindow(open), { page: "roster", id: "claude" });
+    assert.equal(toHash(windowRoute({ page: "roster" }, id)), `#/roster/${id}`);
+  }
+  assert.ok(!windowOpen({ page: "roster", id: "claude" }, "armory"));
+  assert.ok(!windowOpen({ page: "archive", tab: "armory" }, "armory"));
+  // From another page, the window opens over the Roster with no unit picked.
+  assert.deepEqual(windowRoute({ page: "archive", tab: "classes", id: "Mage" }, "armory"), { page: "roster", tab: "armory" });
 });
