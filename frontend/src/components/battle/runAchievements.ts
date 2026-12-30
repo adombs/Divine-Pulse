@@ -1,12 +1,13 @@
 /**
  * A run's achievements (#566): goals the run reaches on its own as it is played, each found in the recorded battles
- * and earned at the first battle that reaches it. Built on the run's chronicle (runChronicle.ts), so falls, joins and
- * masteries are counted the same way History and the Chronicle count them. Levels are the units' own, so a run first
- * tracked with its army past one still earns it. Pure; tested by
+ * and earned at the first battle that reaches it. Built on the run's chronicle (runChronicle.ts), so falls, joins,
+ * masteries and level milestones are counted the same way History and the Chronicle count them. A battle quit, restarted
+ * or lost (battleCleared.ts) earns no chapter goal and no streak. Pure; tested by
  * scripts/test-run-achievements.mjs.
  */
 import type { Battle } from "../../api";
 import type { ChronicleEntry } from "./runChronicle";
+import { wasCleared } from "../../battleCleared.ts";
 
 export interface Achievement {
   id: string;
@@ -18,8 +19,10 @@ export interface Achievement {
 export interface AchievementState extends Achievement {
   /** The battle that earned it, or null while it is still open. */
   earned: Battle | null;
-  /** How far an open one has got, in a few words ("3 of 5 battles"), when that can be said. */
-  progress: string | null;
+  /** How far an open one has got, when that can be counted. */
+  progress: { have: number; need: number } | null;
+  /** The run can't earn it any more. */
+  missed: boolean;
 }
 
 /** The numbers the goals ask for. */
@@ -30,17 +33,17 @@ const ARMY = 15;
 const CAREFUL = 10;
 
 export const ACHIEVEMENTS: readonly Achievement[] = [
-  { id: "flawless", title: "Nobody fell", goal: "Clear a main-story chapter with no one falling." },
-  { id: "no-pulse", title: "No rewinds", goal: "Clear a main-story chapter without using Divine Pulse." },
-  { id: "clean-sweep", title: "Clean sweep", goal: "Clear a main-story chapter with no one falling and no Divine Pulse." },
-  { id: "one-unit-army", title: "One-unit army", goal: `Have one unit defeat ${MANY_DEFEATS} or more foes in a single battle.` },
-  { id: "steady", title: "Steady hands", goal: `Fight ${STREAK} battles in a row with no one falling.` },
-  { id: "careful", title: "Everyone came home", goal: `Fight ${CAREFUL} battles without losing anyone for good.` },
-  { id: "hundred", title: "A hundred foes", goal: `Defeat ${FOES} foes over the run.` },
-  { id: "army", title: "A full army", goal: `Field ${ARMY} different units over the run.` },
-  { id: "mastery", title: "First mastery", goal: "Master a class." },
-  { id: "level-20", title: "Seasoned", goal: "Have a unit reach level 20." },
-  { id: "level-30", title: "Veteran", goal: "Have a unit reach level 30." },
+  { id: "flawless", title: "Nobody fell", goal: "Clear a chapter with no one falling" },
+  { id: "no-pulse", title: "No rewinds", goal: "Clear a chapter without Divine Pulse" },
+  { id: "clean-sweep", title: "Clean sweep", goal: "Clear a chapter with no one falling and no Divine Pulse" },
+  { id: "one-unit-army", title: "One-unit army", goal: `Kill ${MANY_DEFEATS} enemies with one unit in a single battle` },
+  { id: "steady", title: "Steady hands", goal: `Clear ${STREAK} battles in a row with no one falling` },
+  { id: "careful", title: "Everyone came home", goal: `Clear ${CAREFUL} battles without losing anyone for good` },
+  { id: "hundred", title: "A hundred down", goal: `Kill ${FOES} enemies over the run` },
+  { id: "army", title: "A full army", goal: `Field ${ARMY} different units over the run` },
+  { id: "mastery", title: "First mastery", goal: "Master a class" },
+  { id: "level-20", title: "Seasoned", goal: "Have a unit at level 20" },
+  { id: "level-30", title: "Veteran", goal: "Have a unit at level 30" },
 ];
 
 /** Defeats in a battle by your army, by unit id ("a:<key>"), from its log. */
@@ -65,12 +68,14 @@ export function runAchievements(entries: readonly ChronicleEntry[], isChapter: (
   let foes = 0;
   let lostForGood = false;
   let battlesWithoutLoss = 0;
+  let level = 0;
   const fielded = new Set<string>();
 
   for (const { battle: b, before, during } of entries) {
+    const cleared = wasCleared(b);
     const falls = during.filter((h) => h.kind === "fell");
     const fellNone = falls.length === 0;
-    if (isChapter(b)) {
+    if (cleared && isChapter(b)) {
       if (fellNone) earn("flawless", b);
       if (!b.divine_pulses) earn("no-pulse", b);
       if (fellNone && !b.divine_pulses) earn("clean-sweep", b);
@@ -80,12 +85,14 @@ export function runAchievements(entries: readonly ChronicleEntry[], isChapter: (
     for (const n of defeats.values()) foes += n;
     if (foes >= FOES) earn("hundred", b);
 
-    streak = fellNone ? streak + 1 : 0;
-    bestStreak = Math.max(bestStreak, streak);
-    if (streak >= STREAK) earn("steady", b);
+    if (cleared) {
+      streak = fellNone ? streak + 1 : 0;
+      bestStreak = Math.max(bestStreak, streak);
+      if (streak >= STREAK) earn("steady", b);
+    }
 
     if (falls.some((h) => h.kind === "fell" && h.lost)) lostForGood = true;
-    if (!lostForGood) {
+    if (cleared && !lostForGood) {
       battlesWithoutLoss += 1;
       if (battlesWithoutLoss >= CAREFUL) earn("careful", b);
     }
@@ -93,19 +100,28 @@ export function runAchievements(entries: readonly ChronicleEntry[], isChapter: (
     for (const u of b.units ?? []) {
       if (u.guest) continue;
       fielded.add(u.key);
-      if (u.level >= 20) earn("level-20", b);
-      if (u.level >= 30) earn("level-30", b);
+      level = Math.max(level, u.level ?? 0);
     }
     if (fielded.size >= ARMY) earn("army", b);
 
     if (before.some((h) => h.kind === "mastered")) earn("mastery", b);
+    // The level itself, not the chronicle's milestone: an army first recorded past it has it too.
+    if (level >= 20) earn("level-20", b);
+    if (level >= 30) earn("level-30", b);
   }
 
-  const progress: Record<string, string | null> = {
-    steady: `best so far: ${bestStreak} of ${STREAK}`,
-    careful: lostForGood ? "a unit was lost for good" : `${battlesWithoutLoss} of ${CAREFUL} battles`,
-    hundred: `${foes} of ${FOES}`,
-    army: `${fielded.size} of ${ARMY}`,
+  const missed = (id: string) => id === "careful" && lostForGood;
+  const progress: Record<string, AchievementState["progress"]> = {
+    steady: { have: bestStreak, need: STREAK },
+    careful: { have: battlesWithoutLoss, need: CAREFUL },
+    hundred: { have: foes, need: FOES },
+    army: { have: fielded.size, need: ARMY },
+    "level-20": { have: level, need: 20 },
+    "level-30": { have: level, need: 30 },
   };
-  return ACHIEVEMENTS.map((a) => ({ ...a, earned: earned.get(a.id) ?? null, progress: earned.has(a.id) ? null : progress[a.id] ?? null }));
+  return ACHIEVEMENTS.map((a) => {
+    const won = earned.get(a.id) ?? null;
+    const gone = !won && missed(a.id);
+    return { ...a, earned: won, missed: gone, progress: won || gone ? null : progress[a.id] ?? null };
+  });
 }

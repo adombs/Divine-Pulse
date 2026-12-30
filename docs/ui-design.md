@@ -109,7 +109,7 @@ fills the sheet: the header stays put and the view below fits the screen (the Ov
   heal (green) an arrow to the target, and the side panel's Log follows the replay. Without the history the map
   shows where things stand now and says why it can't replay. The same map, with the same replay bar, is on the Overview (picking a
   unit rings it there) and in unit and enemy cards ("On the map": that unit ringed, the others faded).
-- **Heatmap** (a recorded battle's Overview map; battle/heatmap.ts, HeatmapBar.tsx): a Heatmap button above the map shades the tiles in five amber steps under the units, with a legend of the least to the most. It shows time spent (each unit's tile at the end of every turn), fights, damage taken or falls, for everyone or one army, one unit, and a range of turns. It counts the replay's own frames, so a unit hidden in the fog of war is never on a tile it can't be seen on. The shades sit on the map's near-black ground, so they read the same whichever theme is chosen.
+- **Heatmap** (a recorded battle's Overview map; battle/heatmap.ts, HeatmapBar.tsx): a Heatmap icon with the map's tools shades the tiles in five amber steps under the units, with a legend of the least to the most. It shows time spent (each unit's tile at the end of every turn), fights, damage taken or falls, for everyone or one army, one unit, and a range of turns. It counts the replay's own frames, so a unit hidden in the fog of war is never on a tile it can't be seen on. The shades sit on the map's near-black ground, so they read the same whichever theme is chosen.
 - **Units:** everyone in the battle, yours and the others, in one sortable table (HP, status, fights, damage dealt
   and taken, healing, defeats, any alert), filterable by side (Your Units / Enemy Units / Ally Units / Third Army) and by status (Alive / Killed / Left the Map), and searchable. Selecting one shows its card: level and growth, combat totals, supplies left,
   where it is on the map, who it fought (opponents, with damage both ways) and every fight and action it took, as an
@@ -117,7 +117,7 @@ fills the sheet: the header stays put and the view below fits the screen (the Ov
 - **Log** (the Overview's right column): every action and event as a tree of timelines or a list grouped by turn (the latest
   open), phases as thin banners in their army's colour. The Timeline picker goes from Divine Pulse 0 (the battle as
   it first went) to the timeline that stands; names open that unit's card.
-History is a page of its own (HistoryPage.tsx), one page with three blocks:
+History is a page of its own (HistoryPage.tsx), sub-tabs (Overview, Personal Bests, Achievements, Battalions, Bookmarks; `#/history/<tab>`), with Search Logs and the Chronicle as windows from the header. A new part of History gets a tab or a window, never a block above Records and Characters. The Overview has three blocks:
 
 - **Battles:** the latest three as cards (the map beside the numbers); All battles opens a window with every battle
   of the run, newest first, searchable by name, kind, place, result, date and unit. Opening one shows it on the Battle page as a
@@ -136,7 +136,7 @@ History is a page of its own (HistoryPage.tsx), one page with three blocks:
 
 ## Other pages
 
-- **Roster:** header with the unit count and chips for what changes the view (in-battle filter, units to check); the header's actions are every Roster window (Before battle, Team plan, Compare units, Recruitment, Armory, Export Team), the last three folded into More below 1,240px (RosterMore.tsx). The toolbar's Filters hold status, affiliation and Level-up luck. Its Mark menu (MarkMenu.tsx), between Compare as and Base | On
+- **Roster:** header with the unit count and chips for what changes the view (in-battle filter, units to check); the header's actions are every Roster window (Before battle, Team plan, Compare units, and Recruitment, Armory and Export Team under More, RosterMore.tsx), which share rosterWindowParts.tsx and roster-windows.css. The toolbar's Filters hold status, affiliation and Level-up luck. Its Mark menu (MarkMenu.tsx), between Compare as and Base | On
   screen, holds a brush grid (five shapes down five colors, marks.ts, plus an Eraser; the brush is remembered in this browser) and every
   Roster unit as a two-column list: clicking a unit adds the brush's mark (up to 5 different marks, in the order put on; a full unit's row
   dims and refuses a sixth), clicking again takes that mark off, and the Eraser takes all of a unit's marks off; Clear All Marks empties

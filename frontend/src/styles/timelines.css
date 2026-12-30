@@ -1,0 +1,102 @@
+/* Timelines view of the log (battle/Timelines.tsx) */
+/* Its width comes from the page, never from the tree inside (whose size follows the width). */
+.timelines-wrap { min-width: 0; max-width: 100%; contain: inline-size; }
+.tl-toolbar { margin-bottom: 0.4rem; }
+.timelines { cursor: grab; user-select: none; touch-action: none; overflow: auto; scrollbar-width: none; height: 70vh; border: 1px solid var(--row-border); background: var(--paper-2); }
+.timelines::-webkit-scrollbar { display: none; }
+.timelines.dragging { cursor: grabbing; }
+.timelines-canvas { position: relative; }
+.timelines-canvas svg { position: absolute; inset: 0; }
+.tl-line { fill: none; stroke: var(--ink-soft); stroke-width: 1.5; transition: opacity 0.25s ease, stroke-width 0.2s ease; }
+.tl-line.undone { stroke-dasharray: 3 3; opacity: 0.45; }
+.tl-branch { cursor: pointer; }
+.tl-branch:hover .tl-line, .tl-branch.open .tl-line { opacity: 0.8; stroke-width: 2.5; }
+.tl-hit { fill: none; stroke: transparent; stroke-width: 12; pointer-events: stroke; }
+.tl-turn { stroke: var(--line); stroke-width: 1; stroke-dasharray: 2 4; }
+.tl-turn-label { position: absolute; left: 5px; font: 600 0.72rem var(--ui); color: var(--ink-soft); white-space: nowrap; }
+.tl-item { position: absolute; width: 0; height: 0; transition: opacity 0.25s ease; animation: tl-pop 0.3s ease both; }
+.tl-item.undone { opacity: 0.45; }
+.tl-item.undone.open { opacity: 0.75; }
+.tl-item.hovered, .tl-item.active { opacity: 1; z-index: 2; }
+.tl-item.active .tl-node { box-shadow: 0 0 0 3px var(--amber); }
+/* The caption's transparent padding bridges the gap to its node so hovering either retains the path. */
+@keyframes tl-pop { from { opacity: 0; transform: scale(0.3); } }
+.tl-node {
+  position: absolute; left: calc(var(--tl-dot, 8px) / -2); top: calc(var(--tl-dot, 8px) / -2);
+  width: var(--tl-dot, 8px); height: var(--tl-dot, 8px); padding: 0; border: 0; border-radius: 50%;
+  background: var(--ink-soft); cursor: pointer; transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+.tl-node.heading {
+  left: calc(var(--tl-dot, 8px) * -0.35); top: calc(var(--tl-dot, 8px) * -0.35); width: calc(var(--tl-dot, 8px) * 0.7);
+  height: calc(var(--tl-dot, 8px) * 0.7); border-radius: 1px; background: var(--line);
+}
+.tl-item.flash { opacity: 1; z-index: 2; }
+.tl-item.flash .tl-node { animation: tl-flash 0.9s ease; }
+@keyframes tl-flash { 45% { transform: scale(2.6); box-shadow: 0 0 0 5px var(--amber); } }
+.tl-marker {
+  position: absolute; width: calc(var(--tl-dot, 8px) * 1.6); height: calc(var(--tl-dot, 8px) * 1.6); border-radius: 50%;
+  transform: translate(-50%, -50%); background: var(--amber); box-shadow: 0 0 0 3px color-mix(in srgb, var(--amber) 35%, transparent), 0 0 14px var(--amber);
+  pointer-events: none; z-index: 3;
+}
+.tl-node.cat-fight { background: var(--accent); }
+.tl-node.cat-defeat { background: var(--red); }
+.tl-node.cat-support { background: var(--green); }
+.tl-node.cat-growth { background: var(--amber); }
+.tl-item.hovered .tl-node, .tl-node:focus-visible { transform: scale(1.9); box-shadow: 0 0 0 2px var(--paper-2); outline: none; }
+/* A dot's log row, grown out of the dot (on the page itself, so the tree's scroll box doesn't cut it off). */
+.tl-card {
+  position: fixed; z-index: 60; width: max-content; max-width: min(24rem, calc(100vw - 16px)); pointer-events: none;
+  background: var(--paper); border: 1px solid var(--row-border); box-shadow: 0 6px 22px rgb(0 0 0 / 0.35);
+}
+.tl-card.shown { transform-origin: var(--ox) var(--oy); animation: tl-grow 0.26s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+@keyframes tl-grow {
+  from { opacity: 0; transform: scale(0.25); clip-path: circle(6px at var(--ox) var(--oy)); }
+  60% { opacity: 1; }
+  to { opacity: 1; transform: none; clip-path: circle(150vmax at var(--ox) var(--oy)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tl-item, .tl-node, .tl-line, .tl-card.shown { animation: none; transition: none; }
+}
+.undone-badge { margin-left: 0.4rem; padding: 0 0.35rem; border: 1px dashed var(--ink-soft); border-radius: 3px; font-size: 0.75em; color: var(--ink-soft); text-decoration: none; display: inline-block; }
+.outlook { padding: 0.7rem 1rem; background: var(--row); border: 1px solid var(--row-border); border-left: 4px solid var(--amber); }
+.outlook.good { border-left-color: var(--green); }
+.outlook.bad { border-left-color: var(--red); }
+.outlook-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.3rem 0.8rem; }
+.outlook-label { font: 700 0.75rem var(--ui); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-soft); }
+.outlook-pct { font: 2rem/1 var(--nums); }
+.outlook-bar { height: 10px; margin: 0.5rem 0; background: var(--bar-bg); }
+.outlook-bar > span { display: block; height: 100%; background: var(--amber); transition: width 0.4s ease; }
+.outlook.good .outlook-bar > span { background: var(--green); }
+.outlook.bad .outlook-bar > span { background: var(--red); }
+.outlook-factors { margin: 0.3rem 0 0.4rem; padding-left: 1.1rem; display: grid; gap: 0.15rem; }
+/* "Why N%?": reveals on hover or keyboard focus only (no click toggle); the list floats so nothing shifts. */
+.outlook-why { position: relative; font-size: 0.92rem; color: var(--ink-soft); }
+.overview-cards .outlook-why { font-size: 0.85rem; }
+.outlook-why-label { display: block; width: fit-content; cursor: default; text-decoration: underline dotted; text-underline-offset: 3px; }
+.outlook-why-label .icon { margin-right: 0.15rem; }
+.outlook-why:hover .outlook-why-label, .outlook-why:focus-within .outlook-why-label { color: var(--ink); }
+.outlook-why > .outlook-factors { position: absolute; left: 0; bottom: 100%; z-index: 20; width: max-content; max-width: min(28rem, 80vw); margin: 0 0 0.2rem; padding: 0.4rem 0.7rem 0.4rem 1.6rem; background: var(--paper); color: var(--ink); border: 1px solid var(--row-border); box-shadow: 0 4px 14px var(--shadow, rgba(0,0,0,0.25)); opacity: 0; visibility: hidden; transition: opacity 0.12s ease, visibility 0.12s; }
+.outlook-why:hover > .outlook-factors, .outlook-why:focus-within > .outlook-factors { opacity: 1; visibility: visible; }
+@media (prefers-reduced-motion: reduce) { .outlook-why > .outlook-factors { transition: none; } }
+.gain-chip { font: 600 0.88rem var(--ui); padding: 0 0.35rem; color: var(--green); border: 1px solid currentColor; white-space: nowrap; }
+.gain-chip.down { color: var(--red); }
+.supply-chip { font: 600 0.85rem var(--ui); padding: 0 0.35rem; color: var(--ink-soft); border: 1px solid var(--line); white-space: nowrap; }
+.supply-chip.low { color: var(--red); border-color: currentColor; }
+.trend { margin: 0.2rem 0 0.4rem; }
+.trend svg { display: block; width: 100%; height: 90px; background: var(--paper-2); border: 1px solid var(--row-border); }
+.trend-line { fill: none; stroke: var(--accent); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.trend-even { stroke: var(--line); stroke-width: 1; stroke-dasharray: 4 4; vector-effect: non-scaling-stroke; }
+.trend figcaption { font-size: 0.85rem; margin-top: 0.15rem; display: flex; flex-wrap: wrap; gap: 0.25rem 0.9rem; }
+.trend-army { fill: none; stroke: var(--green); stroke-width: 1.5; stroke-dasharray: 6 3; vector-effect: non-scaling-stroke; }
+.trend-enemy { fill: none; stroke: var(--red); stroke-width: 1.5; stroke-dasharray: 2 3; vector-effect: non-scaling-stroke; }
+.trend-turn { stroke: var(--ink-soft); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.trend-key::before { content: ""; display: inline-block; width: 1.1rem; height: 0; margin-right: 0.3rem; vertical-align: middle; border-top: 2px solid var(--accent); }
+.trend-key.army::before { border-top: 2px dashed var(--green); }
+.trend-key.enemy::before { border-top: 2px dotted var(--red); }
+.trend-key.turn::before { width: 0; height: 0.6rem; border-top: 0; border-left: 1px solid var(--ink-soft); }
+@media (max-width: 640px) {
+  .page-header .sec-head { flex-wrap: wrap; row-gap: 0.3rem; }
+  .page-header .sec-head-right { flex-wrap: wrap; }
+  .sub-tabs { flex-wrap: wrap; row-gap: 0.2rem; }
+  .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
