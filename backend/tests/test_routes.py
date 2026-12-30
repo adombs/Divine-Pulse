@@ -6,6 +6,7 @@ from fastapi.testclient import TestClient
 from app.battle import Battle, BattleUnitStats
 from app.main import create_app
 from app.domain.units import Unit, now
+from app.infrastructure import game_tables
 from app.infrastructure.saved_models import Run
 from app.infrastructure.route_inference import route_of, route_reference
 
@@ -62,3 +63,35 @@ def test_late_lord_class_identifies_auxiliary_battles():
     auxiliary = battle(61, ["edelgard"])
     auxiliary.units[0].class_name = "Emperor"
     assert route_of(None, [auxiliary]) == "cf"
+
+
+def named(scenario, units):
+    """A battle with these units: (character ID, name, class ID, class name) as a game in another language has them."""
+    made = battle(scenario, [f"u{n}" for n in range(len(units))])
+    for unit, (character, name, class_id, class_name) in zip(made.units, units, strict=True):
+        unit.character, unit.name, unit.class_id, unit.class_name = character, name, class_id, class_name
+    return made
+
+
+def test_house_and_route_in_any_game_language():
+    # Japanese: neither the names nor the classes have an English word in them.
+    claude, hilda = (4, "クロード", 0, "貴族"), (24, "ヒルダ", 0, "貴族")
+    dorothea, petra = (10, "ドロテア", 0, "平民"), (11, "ペトラ", 0, "貴族")
+    assert route_of(None, [named(2, [claude, hilda])]) == "golden-deer"
+    assert route_of(None, [named(2, [dorothea, petra])]) == "black-eagles"
+    assert route_of(None, [named(13, [claude])]) == "vw"
+    assert route_of(None, [named(13, [dorothea, petra])]) == "ss"
+    assert route_of(Run(id="test", name="Test", units={"x": Unit(name="ディミトリ", game_id=3)}), []) == "blue-lions"
+
+
+def test_late_lord_class_in_any_game_language(monkeypatch):
+    # In an auxiliary battle only the lord's own class says it's Part II.
+    assert route_of(None, [named(61, [(2, "Edelgard", 40, "Kaiserin")])]) == "cf"
+    # The class ID decides, whatever the class is called.
+    assert route_of(None, [named(61, [(2, "Edelgard", 1, "Emperor")])]) == "black-eagles"
+    # The roster keeps no class ID: the import's own names for those classes count too.
+    run = Run(id="test", name="Test", units={"edelgard": Unit(name="Edelgard", game_id=2, class_name="Kaiserin")})
+    monkeypatch.setattr(game_tables, "memory", lambda: {"classes": {"40": {"name": "Kaiserin"}, "1": {"name": "Adlige"}}})
+    assert route_of(run, []) == "cf"
+    run.units["edelgard"].class_name = "Adlige"
+    assert route_of(run, []) == "black-eagles"

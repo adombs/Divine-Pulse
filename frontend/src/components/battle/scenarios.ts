@@ -97,6 +97,16 @@ function scenario(id: number): Scenario | null {
   return null;
 }
 
+/** The students by the game's character ID (2 Edelgard to 25 Leonie): their names are in the game's language. */
+const STUDENTS = [
+  "edelgard", "dimitri", "claude", "hubert", "ferdinand", "linhardt", "caspar", "bernadetta", "dorothea", "petra",
+  "dedue", "felix", "ashe", "sylvain", "mercedes", "annette", "ingrid",
+  "lorenz", "raphael", "ignatz", "lysithea", "marianne", "hilda", "leonie",
+];
+/** The Part II lords' classes by the game's class ID, and by name for battles that kept no ID. */
+const LATE_CLASS_IDS = new Set([17, 40, 44, 56, 57, 58]);
+const LATE_CLASSES = new Set(["armored lord", "emperor", "high lord", "great lord", "wyvern master", "barbarossa"]);
+
 /** The route, from the house leader fighting (Part II): Edelgard Crimson Flower, Dimitri Azure Moon, Claude Verdant
  * Wind, none of them Silver Snow. */
 export function routeOf(battle: Battle): Route | undefined {
@@ -106,9 +116,9 @@ export function routeOf(battle: Battle): Route | undefined {
   const part2 = battle.scenario !== null && battle.scenario !== undefined && battle.scenario >= 13 && battle.scenario <= 37;
   // Only your army is evidence of your route: units fighting on your side without being in it (guests) aren't.
   const army = battle.units.filter((u) => !u.guest);
-  const late = army.filter((u) => ["armored lord", "emperor", "high lord", "great lord", "wyvern master", "barbarossa"].includes(u.class_name.toLowerCase()));
+  const late = army.filter((u) => (u.class_id != null ? LATE_CLASS_IDS.has(u.class_id) : LATE_CLASSES.has(u.class_name.toLowerCase())));
   if (!part2 && !late.length) return undefined;
-  const keys = new Set((part2 ? army : late).map((u) => ({ 2: "edelgard", 3: "dimitri", 4: "claude" }[u.character ?? -1] ?? u.name.toLowerCase().split(" ")[0] ?? u.key)));
+  const keys = new Set((part2 ? army : late).map((u) => (STUDENTS[(u.character ?? -1) - 2] ?? u.name.toLowerCase().split(" ")[0] ?? u.key)));
   const routes = ([ ["edelgard", "cf"], ["dimitri", "am"], ["claude", "vw"] ] as const).filter(([key]) => keys.has(key));
   if (routes.length === 1) return routes[0][1];
   if (!routes.length) {
