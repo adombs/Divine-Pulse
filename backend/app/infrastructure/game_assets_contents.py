@@ -45,3 +45,38 @@ def import_contents(files: Iterable[str], music: dict | None) -> list[dict]:
     parts.append({"id": "languages", "name": "Text languages", "present": bool(languages),
                   "detail": f"{len(languages)} of {len(GAME_LANGUAGES)}" if languages else None})
     return parts
+
+
+# Which part a finding of Check files belongs to, by the start of the file it names (the first that fits); the
+# importer's own names ("music: skipped ...") count too.
+_PART_OF: tuple[tuple[str, str], ...] = (
+    ("images/portraits/", "portraits"), ("data/portraits.json", "portraits"), ("portraits", "portraits"),
+    ("images/icons/", "icons"), ("images/houses/", "icons"), ("data/icons.json", "icons"), ("data/exe/", "icons"),
+    ("icons", "icons"), ("exe_tables", "icons"),
+    ("images/map/", "map"), ("data/maps.json", "map"), ("data/terrain.json", "map"),
+    ("data/minimap-terrain.json", "map"), ("data/class-sprites.json", "map"), ("map", "map"),
+    ("data/weapons.json", "items"), ("data/items.json", "items"), ("data/equipment.json", "items"),
+    ("data/battalions.json", "items"),
+    ("data/gifts.json", "gifts"), ("data/meals.json", "gifts"),
+    ("audio/", "music"), ("data/music.json", "music"), ("music", "music"),
+    ("text", "languages"),
+    ("data", "characters"),  # the other tables: characters, classes, abilities, arts, spells, supports
+)
+_CHECK_NAMES = {**{part_id: name for part_id, name, _, _ in _PARTS}, "music": "Music", "languages": "Text languages",
+                "other": "Other files"}
+MAX_LISTED = 20
+
+
+def check_parts(errors: Iterable[str], warnings: Iterable[str]) -> list[dict]:
+    """What Check files found, by the parts above: {id, name, errors, warnings, items}, the parts with something found
+    only. errors and warnings are counts, items the first findings, errors first."""
+    found: dict[str, dict] = {}
+    for kind, messages in (("errors", errors), ("warnings", warnings)):
+        for message in messages:
+            named = message.partition(": ")[0]
+            part_id = next((part for start, part in _PART_OF if named.startswith(start)), "other")
+            part = found.setdefault(part_id, {"id": part_id, "name": _CHECK_NAMES[part_id], "errors": 0, "warnings": 0, "items": []})
+            part[kind] += 1
+            if len(part["items"]) < MAX_LISTED:
+                part["items"].append(message)
+    return [found[part_id] for part_id in _CHECK_NAMES if part_id in found]

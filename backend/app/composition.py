@@ -19,6 +19,7 @@ from .infrastructure.paths import BONUSES_FILE
 from .infrastructure.persistence import BattleStore, RunStore
 from .infrastructure.runtime_services import MemoryCheck, SystemAdapter
 from .infrastructure.route_inference import route_of
+from .infrastructure import game_tables
 from .infrastructure.save_backups import SaveBackups
 from .infrastructure.settings import SettingsStore
 from .infrastructure.update_check import UpdateCheck
@@ -77,6 +78,7 @@ def build_runtime(data_dir: Path, settings: SettingsStore | None = None) -> AppR
         system=SystemAdapter(),
         data_dir=settings.path.parent,
         route_resolver=lambda battle: route_of(None, [battle]),
+        route_version=game_tables.generation,
         version=__version__,
         quest_battles=quest_battles(),
         updates=updates,
