@@ -15,6 +15,7 @@ import { AppearanceState } from "../appearance";
 import { useNav } from "../nav";
 import { keepChoice, readKeptOne, storedRaw } from "../keptChoices";
 import { IS_LINUX, IS_MAC, PLATFORM, type Platform } from "../platform";
+import { ErrorBoundary } from "./ErrorBoundary";
 import { PageHeader } from "./layout";
 import { Icon, IconName } from "./Icon";
 import { MemoryCheck } from "./MemoryCheck";
@@ -52,7 +53,7 @@ const readerName = (id: Settings["memory_reader"], name: string) => (id === "ryu
 /** The Settings section last viewed, opened when the link names none. */
 const SETTINGS_TAB_KEY = "divine-pulse-settings-tab";
 const SECTION_ICON: Record<SettingsTab, IconName> = {
-  general: CONCEPT_ICON.settings, saves: CONCEPT_ICON.archive, "game-files": CONCEPT_ICON.item, storage: CONCEPT_ICON.archive,
+  general: CONCEPT_ICON.settings, saves: CONCEPT_ICON.archive, "game-files": CONCEPT_ICON.item, storage: CONCEPT_ICON.storage,
   ebst: CONCEPT_ICON.statUp, spoilers: CONCEPT_ICON.hide, "battle-replay": CONCEPT_ICON.play, appearance: CONCEPT_ICON.edit,
   about: CONCEPT_ICON.info,
 };
@@ -71,6 +72,8 @@ export function SettingsPage({ toasts, onSaved, appearance }: SettingsProps) {
   const tab = TABS.find((t) => t.id === nav.route.tab)?.id
     ?? readKeptOne<SettingsTab>(storedRaw(SETTINGS_TAB_KEY), TABS.map((t) => t.id), TABS[0].id);
   useEffect(() => keepChoice(SETTINGS_TAB_KEY, tab), [tab]);
+  // The address names the section that opened, so Back from the next one returns to it.
+  useEffect(() => { if (nav.route.tab !== tab) nav.go({ page: "settings", tab }, { replace: true }); }, [nav, tab]);
   const setTab = (t: SettingsTab) => nav.go({ page: "settings", tab: t });
   const [settings, setSettings] = useState<Settings | null>(null);
   const [recordingLimit, setRecordingLimit] = useState("3");
@@ -144,9 +147,14 @@ export function SettingsPage({ toasts, onSaved, appearance }: SettingsProps) {
   };
 
   if (!settings) {
-    return loadError
-      ? <div className="startup-error" role="alert"><span>Couldn't read the settings: {loadError}</span><button type="button" className="btn" onClick={() => setLoadAttempt((n) => n + 1)}>Retry</button></div>
-      : <p className="muted">Loading…</p>;
+    return (
+      <section className="settings-page">
+        <PageHeader title="Settings" />
+        {loadError
+          ? <p className="notice" role="alert">Couldn't read the settings: {loadError} <button type="button" className="btn small" onClick={() => setLoadAttempt((n) => n + 1)}>Try again</button></p>
+          : <p className="muted">Loading…</p>}
+      </section>
+    );
   }
 
   const changed: Partial<Record<SettingsTab, boolean>> = {
@@ -221,6 +229,7 @@ export function SettingsPage({ toasts, onSaved, appearance }: SettingsProps) {
               <p>{current.blurb}</p>
             </header>
             <div key={tab} className="settings-body">
+              <ErrorBoundary scope="section" name={current.label}>
               {tab === "game-files" && <GameFilesSection desktop={desktop} heading={false} />}
               {tab === "general" && (
                 <>
@@ -283,6 +292,7 @@ export function SettingsPage({ toasts, onSaved, appearance }: SettingsProps) {
               {tab === "battle-replay" && <BattleReplaySection state={appearance} />}
               {tab === "storage" && <StorageSection toasts={toasts} onSaves={() => setTab("saves")} />}
               {tab === "about" && <AboutSection toasts={toasts} />}
+              </ErrorBoundary>
             </div>
           </div>
           {dirty && (
@@ -300,6 +310,3 @@ export function SettingsPage({ toasts, onSaved, appearance }: SettingsProps) {
     </section>
   );
 }
-
-/** A save file's name as the game's menus would say it: "slot00" is Slot 1, "suspend" the suspend save. FE3H Recomp
- * keeps each profile's saves in a folder of their own ("save_0/slot00"). */

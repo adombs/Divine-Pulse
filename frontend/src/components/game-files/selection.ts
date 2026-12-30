@@ -3,7 +3,7 @@ import type { GameFilesSuggestions } from "../../api";
 /** A pasted path as the file system knows it: without the quotes a copied path may carry ("C:\…" from Windows'
  * Copy as path, '/Users/…' from a shell) and, for a Mac path, without the backslashes Terminal puts before spaces
  * and other characters when a file is dragged into it ("/Users/me/FE3H\ Base.nsp"). */
-function cleanPath(path: string): string {
+export function cleanPath(path: string): string {
   const bare = path.trim().replace(/^"(.*)"$/, "$1").replace(/^'(.*)'$/, "$1");
   return /^[/~]/.test(bare) ? bare.replace(/\\(.)/g, "$1") : bare;
 }
@@ -20,6 +20,12 @@ export function mergeNspPaths(existing: string[], incoming: string[]): string[] 
     seen.add(key);
     return true;
   });
+}
+
+/** A path as its folder and its file name, to show the long folder under the name without saying the name twice. */
+export function splitPath(path: string): [folder: string, name: string] {
+  const at = Math.max(path.lastIndexOf("/"), path.lastIndexOf("\\"));
+  return at < 0 || at === path.length - 1 ? ["", path] : [path.slice(0, at) || path.slice(0, 1), path.slice(at + 1)];
 }
 
 /** "Eden", "Eden and Ryujinx": where suggested files came from, for the note beside them. */

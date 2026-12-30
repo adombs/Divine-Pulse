@@ -1,13 +1,14 @@
 /**
- * A recorded battle's note (#535): a line or two of the player's own about the battle as a whole, under the Battle
- * page's title. History's cards, the Chronicle and Search battle logs show it too. Clearing a note offers Undo.
+ * A recorded battle's note (#535): a line or two of the player's own about the battle as a whole, in the line under
+ * the Battle page's title, written in a small window. History's cards, the Chronicle and Search battle logs show it too. Clearing a note offers Undo.
  */
 import "./battle-note.css";
-import { useContext, useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { api, type Battle } from "../../api";
 import { isCompanion } from "../../companion";
 import { CONCEPT_ICON } from "../../icons/concepts";
 import { Icon } from "../Icon";
+import { Modal } from "../Modal";
 import { ToastContext } from "../Toasts";
 
 /** The backend's limit (domain/battle.py MAX_NOTE). */
@@ -23,9 +24,7 @@ export function BattleNote({ battle }: { battle: Battle }) {
   const [note, setNote] = useState(() => noteOf(battle));
   const [draft, setDraft] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const box = useRef<HTMLTextAreaElement>(null);
   useEffect(() => { setNote(noteOf(battle)); setDraft(null); }, [battle.id, battle.note]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (draft !== null) box.current?.focus(); }, [draft !== null]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const save = (text: string, undoable = true) => {
     const before = note;
@@ -44,46 +43,42 @@ export function BattleNote({ battle }: { battle: Battle }) {
     ).finally(() => setBusy(false));
   };
 
-  if (draft !== null) {
-    return (
-      <form className="battle-note editing" onSubmit={(e) => { e.preventDefault(); save(draft); }}>
+  // A paired phone reads the note; only the PC writes it.
+  if (isCompanion()) return note ? <p className="battle-note read"><Icon name={CONCEPT_ICON.notes} /><span className="battle-note-text">{note}</span></p> : null;
+
+  return (
+    <>
+      <button type="button" className={`battle-note${note ? "" : " empty"}`} onClick={() => setDraft(note ?? "")} title={note ?? undefined} aria-label={note ? `Edit the note: ${note}` : "Add a note"}>
+        <Icon name={CONCEPT_ICON.notes} />
+        <span className="battle-note-text">{note ?? "Add a note"}</span>
+      </button>
+      <Modal
+        open={draft !== null}
+        onClose={() => setDraft(null)}
+        title="Note"
+        icon={<Icon name={CONCEPT_ICON.notes} />}
+        className="battle-note-window"
+        footer={
+          <>
+            <span className="muted small">{(draft ?? "").length} / {NOTE_MAX}</span>
+            <button type="button" className="btn small" onClick={() => setDraft(null)} disabled={busy}>Cancel</button>
+            <button type="button" className="btn small primary" onClick={() => save(draft ?? "")} disabled={busy}>Save</button>
+          </>
+        }
+      >
         <textarea
-          ref={box}
-          value={draft}
+          autoFocus
+          value={draft ?? ""}
           maxLength={NOTE_MAX}
-          rows={2}
+          rows={5}
           placeholder="What happened, what to try next time…"
           aria-label="Your note on this battle"
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === "Escape") { e.preventDefault(); setDraft(null); }
-            if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); save(draft); }
+            if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); save(draft ?? ""); }
           }}
         />
-        <span className="battle-note-actions">
-          <button type="submit" className="btn small primary" disabled={busy}>Save</button>
-          <button type="button" className="btn small" onClick={() => setDraft(null)} disabled={busy}>Cancel</button>
-          <span className="muted small">{draft.length}/{NOTE_MAX}</span>
-        </span>
-      </form>
-    );
-  }
-  if (!note) {
-    if (isCompanion()) return null;
-    return (
-      <p className="battle-note empty">
-        <button type="button" className="link-btn" onClick={() => setDraft("")}>
-          <Icon name={CONCEPT_ICON.edit} /> Add a note
-        </button>
-      </p>
-    );
-  }
-  return (
-    <p className="battle-note">
-      <span className="battle-note-text">{note}</span>
-      {!isCompanion() && <button type="button" className="icon-btn battle-note-edit" onClick={() => setDraft(note)} title="Edit the note" aria-label="Edit the note">
-        <Icon name={CONCEPT_ICON.edit} />
-      </button>}
-    </p>
+      </Modal>
+    </>
   );
 }

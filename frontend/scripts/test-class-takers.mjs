@@ -72,3 +72,9 @@ test("a unit's level is from its last finished battle", () => {
   ]);
   assert.deepEqual([...map.entries()].sort(), [["ignatz", 7], ["leonie", 12]]);
 });
+
+test("nobody is ready for a class without an exam", () => {
+  const dancer = cls("Dancer", [], { level: null, seal: null });
+  const t = classTakers([unit("hilda"), unit("lorenz", { class_name: "Dancer" })], dancer, levels({}));
+  assert.deepEqual([names(t.ready), names(t.short), names(t.has)], [[], [], ["lorenz"]]);
+});

@@ -5,7 +5,8 @@
  */
 import { CONCEPT_ICON } from "../../icons/concepts";
 import { useContext, useEffect, useMemo, useState } from "react";
-import { api, Battle, RunRoute, Unit } from "../../api";
+import type { Battle, RunRoute, Unit } from "../../api";
+import { useRunBattles } from "../../runBattles";
 import { isCompanion } from "../../companion";
 import { ErrorBoundary } from "../ErrorBoundary";
 import { PageHeader, StatusChip, Tab } from "../layout";
@@ -17,7 +18,7 @@ import { countedBattle, countedBattles } from "./rosterRule";
 import { armyId, enemyId, people, seenEnemies, timeline } from "./model";
 import type { MapLook } from "./mapIcons";
 import type { CameraPan } from "./camera";
-import { MoreStatsTab } from "./MoreStatsTab";
+import { MoreStatsTab, type HistoryRead } from "./MoreStatsTab";
 import { OverviewTab } from "./OverviewTab";
 import { BattleNav, BattleNavContext, CopySummary, useElapsed } from "./parts";
 import { battleName, KIND_LABEL } from "./scenarios";
@@ -71,20 +72,9 @@ interface Props {
 }
 
 export function BattlePage({ battle, recording, runId, version, units, part2, mapLook, replaySpeed, onReplaySpeed, groupActions, actionStagger, cameraPan, onDeleteRecording, at, fell, moment, route, runName }: Props) {
-  // The run's battles, for More stats' comparison and the rule check (null until loaded).
-  const [history, setHistory] = useState<Battle[] | null>(null);
-  useEffect(() => {
-    let cancelled = false;
-    if (!runId) {
-      setHistory([]);
-      return () => { cancelled = true; };
-    }
-    api.battles(runId).then(
-      (battles) => { if (!cancelled) setHistory(battles); },
-      () => { if (!cancelled) setHistory([]); },
-    );
-    return () => { cancelled = true; };
-  }, [runId, version]);
+  // The run's battles, for More stats' comparison and the rule check: the read the Roster and History share.
+  const read = useRunBattles(runId, version);
+  const history = read.state === "ready" ? read.battles : null;
 
   const shown = battle ?? recording;
   // The run's rules this battle broke, judged with the battle as shown (a live one changes before it's stored).
@@ -99,7 +89,7 @@ export function BattlePage({ battle, recording, runId, version, units, part2, ma
       </section>
     );
   }
-  return <><BattleView key={shown.id} battle={shown} live={battle} history={history ?? NO_BATTLES} broke={broke} roster={units} part2={part2} mapLook={mapLook} replaySpeed={replaySpeed} onReplaySpeed={onReplaySpeed} groupActions={groupActions} actionStagger={actionStagger} cameraPan={cameraPan} at={at} fell={fell} moment={moment} route={route} runName={runName} recording={battle ? undefined : { onDelete: onDeleteRecording }} /></>;
+  return <><BattleView key={shown.id} battle={shown} live={battle} history={history ?? NO_BATTLES} historyRead={runId ? read : undefined} broke={broke} roster={units} part2={part2} mapLook={mapLook} replaySpeed={replaySpeed} onReplaySpeed={onReplaySpeed} groupActions={groupActions} actionStagger={actionStagger} cameraPan={cameraPan} at={at} fell={fell} moment={moment} route={route} runName={runName} recording={battle ? undefined : { onDelete: onDeleteRecording }} /></>;
 }
 
 interface ViewProps {
@@ -107,6 +97,8 @@ interface ViewProps {
   /** The battle in progress, if any (a recording offers to jump to it). */
   live: Battle | null;
   history: Battle[];
+  /** How reading the run's battles stands, so a comparison never says there are none while they are on their way. */
+  historyRead?: HistoryRead;
   /** The run's rules this battle broke (ruleCheck.ts). */
   broke?: readonly BrokeRule[];
   roster: Unit[];
@@ -257,7 +249,8 @@ export function BattleView(p: ViewProps) {
               {!!p.broke?.length && <StatusChip tone="warn" title={brokeDetail(p.broke)}>{brokeLabel(p.broke)}</StatusChip>}
               <PersonalBestChip battle={battle} />
               {name.place && <span className="battle-place">{name.place}</span>}
-              {recording && <span className="battle-date">{new Date(battle.started_at).toLocaleString()}</span>}
+              {recording && <span className="battle-date">{new Date(battle.started_at).toLocaleString(undefined, { dateStyle: "short", timeStyle: "short" })}</span>}
+              {recording && <BattleNote battle={battle} />}
             </span>
           }
           actions={
@@ -280,12 +273,11 @@ export function BattleView(p: ViewProps) {
           tab={view}
           onTab={chooseView}
         />
-        {recording && <BattleNote battle={battle} />}
         <div key={view} className={`battle-body view-${view} view-enter`}>
           <ErrorBoundary scope="section" name={tabs.find((t) => t.id === view)?.label}>
             {view === "overview" && <OverviewTab battle={battle} items={items} seconds={seconds} fell={fell} moment={moment} />}
             {view === "units" && <UnitsTab battle={battle} items={items} selected={picked} onSelect={setPicked} roster={p.roster} part2={p.part2} />}
-            {view === "more" && <MoreStatsTab battle={counted} items={countedItems} seconds={seconds} history={countedHistory} />}
+            {view === "more" && <MoreStatsTab battle={counted} items={countedItems} seconds={seconds} history={countedHistory} read={p.historyRead} />}
           </ErrorBoundary>
         </div>
         <UnitPopup battle={battle} items={items} id={unit} onClose={() => setUnit(null)} roster={p.roster} part2={p.part2} />

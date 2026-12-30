@@ -120,3 +120,22 @@ test("quick search opens Compare classes in the Archive", () => {
   assert.equal(hash("compare classes"), "#/archive/classes?q=compare");
   assert.deepEqual(names(findEntries(searchEntries({ ...sources, pages: [{ id: "home", label: "Home" }] }), "compare classes")), []);
 });
+
+test("Settings sections are found by the settings they hold, not by look-alike words", () => {
+  const all = searchEntries({ ...sources, pages: [...sources.pages, { id: "settings", label: "Settings" }] });
+  const first = (query) => findEntries(all, query)[0]?.name;
+  assert.equal(first("text size"), "Appearance");
+  assert.equal(first("color blind"), "Appearance");
+  assert.equal(first("where i left"), "Appearance");
+  assert.equal(first("problem report"), "About");
+  assert.equal(first("launch with game"), "General");
+  assert.deepEqual(names(findEntries(all, "back up")), ["Game Saves", "Storage"]);
+  assert.equal(first("weapons"), "Weapons");
+});
+
+test("look-alikes are offered for a typo only", () => {
+  const entries = [{ kind: "Gambit", name: "Stride", route: { page: "archive" } }, { kind: "Art", name: "Strike", route: { page: "archive" } }];
+  assert.deepEqual(names(findEntries(entries, "stride")), ["Stride"]);
+  assert.deepEqual(names(findEntries(entries, "strideo")), ["Stride"]);
+  assert.deepEqual(names(findEntries(entries, "stryke")), ["Strike"]);
+});

@@ -7,7 +7,7 @@ import { isCompanion } from "../../companion";
 import { currentBookmarks, putBackBookmark, rememberBookmarks, toggleBookmark } from "../../bookmarks";
 import { ToastContext } from "../Toasts";
 import { chronicle, fallBeat } from "./chronicle";
-import { MapLayerControls, OverviewMap, useMapLayers } from "./Minimap";
+import { HeatmapOptions, OverviewMap, useMapLayers } from "./Minimap";
 import type { Item } from "./model";
 import { LogView } from "./LogTab";
 import { KeyStats, OutlookCard, TrendChart } from "./parts";
@@ -17,7 +17,12 @@ import { rowBeat } from "../../logSearch";
 
 export function OverviewTab({ battle, items, seconds, fell = null, moment = null }: { battle: Battle; items: Item[]; seconds: number; fell?: string | null; moment?: string | null }) {
   const chron = useMemo(() => chronicle(battle), [battle]);
-  const replay = useReplay(battle, chron);
+  // Bookmarks (#342): a recorded battle's, saved at once; put back as they were if saving fails.
+  const [marks, setMarks] = useState<BattleBookmark[]>(() => currentBookmarks(battle));
+  useEffect(() => setMarks(currentBookmarks(battle)), [battle]);
+  const markKeys = useMemo(() => new Set(marks.map((b) => b.key)), [marks]);
+  // With the bookmarks as they are now, so a row starred here can be jumped to at once.
+  const replay = useReplay(battle, chron, { bookmarks: marks });
   // Opened at a unit's fall: the replay goes to that step (and the log highlights its row), once per link.
   const sought = useRef<string | null>(null);
   useEffect(() => {
@@ -34,10 +39,6 @@ export function OverviewTab({ battle, items, seconds, fell = null, moment = null
     const beat = rowBeat(chron.items, moment);
     if (beat !== null) replay.seek(beat);
   }, [moment, chron]); // eslint-disable-line react-hooks/exhaustive-deps
-  // Bookmarks (#342): a recorded battle's, saved at once; put back as they were if saving fails.
-  const [marks, setMarks] = useState<BattleBookmark[]>(() => currentBookmarks(battle));
-  useEffect(() => setMarks(currentBookmarks(battle)), [battle]);
-  const markKeys = useMemo(() => new Set(marks.map((b) => b.key)), [marks]);
   const marksNow = useRef(marks);
   marksNow.current = marks;
   const toasts = useContext(ToastContext);
@@ -45,7 +46,11 @@ export function OverviewTab({ battle, items, seconds, fell = null, moment = null
     const before = marksNow.current;
     marksNow.current = next;
     setMarks(next);
-    api.setBookmarks(battle.run_id, battle.id, next).then((r) => { rememberBookmarks(battle.id, r.bookmarks); setMarks(r.bookmarks); }, () => setMarks(before));
+    api.setBookmarks(battle.run_id, battle.id, next).then((r) => { rememberBookmarks(battle.id, r.bookmarks); setMarks(r.bookmarks); }, () => {
+      marksNow.current = before;
+      setMarks(before);
+      toasts?.push({ kind: "error", title: "Couldn't save the bookmark", body: "Try again in a moment." });
+    });
   };
   const onBookmark = battle.active || isCompanion() ? undefined : (item: Item) => {
     const gone = marks.find((b) => b.key === item.key);
@@ -64,12 +69,12 @@ export function OverviewTab({ battle, items, seconds, fell = null, moment = null
       <div className="overview-map">
         <OverviewMap battle={battle} replay={replay} layers={layers} />
       </div>
-      {/* The units list, shorter, with the heatmap's switch under it rather than over the map. */}
+      {/* The units list, with the heatmap's options under it while it is on (its switch is with the map's tools). */}
       <div className="overview-units">
         <div className="overview-units-list">
           <UnitStatus battle={battle} replay={replay} />
         </div>
-        <MapLayerControls battle={battle} layers={layers} />
+        <HeatmapOptions battle={battle} layers={layers} />
       </div>
       <div className="overview-log log-scroll">
         <LogView

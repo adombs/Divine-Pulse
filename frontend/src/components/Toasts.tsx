@@ -34,11 +34,16 @@ export function useToasts(): ToastState {
       setItems((xs) => xs.map((t) => (t.id === id ? { ...t, leaving: true } : t)));
       window.setTimeout(() => setItems((xs) => xs.filter((t) => t.id !== id)), LEAVE_MS);
     };
+    // A toast being pointed at or holding the keyboard focus waits until it is left.
+    const expire = (id: number) => {
+      if (document.querySelector(".toasts:hover, .toasts:focus-within")) window.setTimeout(() => expire(id), 1000);
+      else dismiss(id);
+    };
     const push = (t: Omit<Toast, "id">) => {
       const toast = { ...t, id: nextId++ };
       setItems((xs) => [...xs.slice(-4), toast]);
       const ttl = t.ttl ?? (t.kind === "warning" || t.kind === "error" ? 9000 : 4000);
-      window.setTimeout(() => dismiss(toast.id), ttl);
+      window.setTimeout(() => expire(toast.id), ttl);
     };
     return { push, dismiss };
   }, []);
@@ -60,6 +65,7 @@ export function Toasts({ state }: { state: ToastState }) {
               <button
                 className="btn small"
                 onClick={() => {
+                  if (t.leaving) return; // the second half of a double click
                   t.action!.run();
                   state.dismiss(t.id);
                 }}

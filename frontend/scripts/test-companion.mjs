@@ -38,7 +38,7 @@ test("Home on a phone shows the run open on the PC, and nothing to load or start
     const render = (hostname, activeRunId, list = runs) => {
       globalThis.location = { hostname };
       try {
-        return renderToStaticMarkup(h(NavProvider, { nav }, h(Home, { runs: list, activeRunId, loaded: true, battleVersion: 0, toasts: { push() {} }, onSwitchRun: async () => {}, onRunsChanged() {} })));
+        return renderToStaticMarkup(h(NavProvider, { nav }, h(Home, { ready: true, runs: list, activeRunId, loaded: true, battleVersion: 0, toasts: { push() {} }, onSwitchRun: async () => {}, onRunsChanged() {} })));
       } finally { delete globalThis.location; }
     };
     const phone = render("192.168.1.50", "active");

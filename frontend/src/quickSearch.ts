@@ -13,6 +13,8 @@ export interface SearchEntry {
   name: string;
   /** Another name it is also found by (a character's full name). */
   also?: string;
+  /** Words it is also found by, from their first letters only (what a Settings section holds). */
+  words?: string;
   /** A second, muted line (a battle's turns and date). */
   detail?: string;
   route: Route;
@@ -39,14 +41,20 @@ export interface SearchSources {
   runs?: { id: string; name: string }[];
 }
 
+/** The Archive's lists, found by name ("gambits"). */
+const ARCHIVE_LISTS = [
+  ["characters", "Characters"], ["crests", "Crests"], ["battalions", "Battalions"], ["gambits", "Gambits"], ["classes", "Classes"],
+  ["arts", "Combat Arts"], ["abilities", "Abilities"], ["magic", "Magic"], ["weapons", "Weapons"], ["items", "Items"],
+] as const;
+
 export function searchEntries({ pages, units, data, storyClasses, battles = [], runs = [] }: SearchSources): SearchEntry[] {
   const open = new Set(pages.map((p) => p.id));
   const entries: SearchEntry[] = [
     ...pages.map((p) => ({ kind: "Page", name: p.label, route: { page: p.id } })),
     ...units.map((u) => ({ kind: "Roster", name: u.name, also: u.full_name ?? undefined, route: { page: "roster" as const, id: u.key } })),
     ...(units.length ? ROSTER_WINDOWS.map((w) => ({ kind: "Roster window", name: w.label, route: { page: "roster" as const, tab: w.id } })) : []),
-    // Found by what they hold too: "text size" finds Appearance.
-    ...(open.has("settings") ? settingsSections().map((s) => ({ kind: "Settings", name: s.label, also: s.blurb, route: { page: "settings" as const, tab: s.id } })) : []),
+    // Found by the settings they hold too: "text size" finds Appearance.
+    ...(open.has("settings") ? settingsSections().map((s) => ({ kind: "Settings", name: s.label, words: `${s.blurb} ${s.holds}`, detail: s.blurb, route: { page: "settings" as const, tab: s.id } })) : []),
     ...(open.has("runs") ? runs.map((r) => ({ kind: "Run", name: r.name, route: { page: "runs" as const, id: r.id } })) : []),
   ];
   // Last, so a tie goes to the rest: every chapter's name starts with "Chapter".
@@ -57,7 +65,8 @@ export function searchEntries({ pages, units, data, storyClasses, battles = [], 
   entries.push(
     ...data.characters.map((c) => ({ ...entry("Character", c.name, "characters", "id", c.key), also: c.full_name })),
     ...data.classes.filter((c) => storyClasses || !isStoryClass(c.name)).map((c) => entry("Class", c.name, "classes", "id")),
-    ...(open.has("archive") ? [{ kind: "Archive", name: "Compare classes", also: "classes side by side", route: { page: "archive" as const, tab: "classes", q: "compare" } }] : []),
+    ...(open.has("archive") ? [{ kind: "Archive", name: "Compare classes", words: "classes side by side", route: { page: "archive" as const, tab: "classes", q: "compare" } }] : []),
+    ...(open.has("archive") ? ARCHIVE_LISTS.map(([tab, name]) => ({ kind: "Archive", name, route: { page: "archive" as const, tab } })) : []),
     ...data.crests.map((c) => entry("Crest", c.name, "crests", "id")),
     ...(data.battalions ?? []).map((b) => entry("Battalion", b.name, "battalions", "id")),
     ...gambitsOf(data.battalions ?? []).map((g) => entry("Gambit", g.gambit.name, "gambits", "id", g.key)),
@@ -97,14 +106,22 @@ export function searchBattles(
     });
 }
 
-/** How well a name answers the query: lower is better. */
-function rank(query: string, name: string): number {
-  const n = normalize(name);
+/** How well an entry answers the query: lower is better; null when it doesn't. */
+function rank(query: string, e: SearchEntry): number | null {
+  const n = normalize(e.name);
   if (n === query) return 0;
   if (n.startsWith(query)) return 1;
   if (n.includes(` ${query}`)) return 2;
-  return n.includes(query) ? 3 : 4;
+  if (n.includes(query)) return 3;
+  const terms = query.split(" ");
+  const words = normalize(e.words ?? "");
+  if (words && ` ${words}`.includes(` ${query}`)) return 4;
+  const all = normalize(`${e.name} ${e.also ?? ""}`);
+  if (terms.every((t) => all.includes(t) || ` ${words}`.includes(` ${t}`))) return 5;
+  return searchMatches(query, e.name, e.also) ? SIMILAR : null;
 }
+/** Only close to the query (a typo), without its letters. */
+const SIMILAR = 6;
 
 /** How many recent picks the search keeps and lists. */
 export const RECENT_LIMIT = 5;
@@ -131,10 +148,11 @@ export function findEntries(entries: SearchEntry[], query: string, limit = 30, r
     const picked = recent.slice(0, RECENT_LIMIT).flatMap((id) => byId.get(id) ?? []);
     return [...picked, ...entries.filter((e) => e.kind === "Page" && !picked.includes(e))];
   }
-  return entries
-    .filter((e) => searchMatches(q, e.name, e.also))
-    .map((e) => ({ e, at: rank(q, e.name) }))
-    .sort((a, b) => a.at - b.at)
-    .slice(0, limit)
-    .map(({ e }) => e);
+  const ranked = entries.flatMap((e) => {
+    const at = rank(q, e);
+    return at === null ? [] : [{ e, at }];
+  }).sort((a, b) => a.at - b.at);
+  // Look-alikes help with a typo; beside real matches they are noise ("stride" isn't "strike").
+  const exact = ranked.some((r) => r.at < SIMILAR);
+  return ranked.filter((r) => !exact || r.at < SIMILAR).slice(0, limit).map(({ e }) => e);
 }
