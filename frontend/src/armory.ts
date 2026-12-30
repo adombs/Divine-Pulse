@@ -35,7 +35,7 @@ export interface ArmoryCarrier {
   equipped: boolean;
   /** The carrier's rank in the weapon's skill is below the rank it needs, so they can't wield it. */
   belowRank: boolean;
-  /** At or under the low-uses limit (and not full). */
+  /** About to run out (lowOnUses). */
   low: boolean;
 }
 
@@ -50,6 +50,16 @@ export interface ArmoryEntry {
 export interface ArmorySection {
   group: ArmoryGroup;
   entries: ArmoryEntry[];
+}
+
+/**
+ * Whether something carried is about to run out: a weapon at or under the limit (and not full), an item on its last use.
+ * `full` is what it holds when new; without it nothing is said.
+ */
+export function lowOnUses(i: Pick<InventoryItem, "kind" | "uses">, full: number | null | undefined, usesAtMost: number): boolean {
+  if (!full || i.uses >= full) return false;
+  if (i.kind === "weapon") return i.uses <= usesAtMost;
+  return i.kind === "item" && i.uses <= Math.min(1, usesAtMost);
 }
 
 export type ArmoryFilter = "all" | "low" | "below-rank";
@@ -77,9 +87,10 @@ export function belowRank(unit: Unit, weapon: string | null | undefined, need: s
 
 /**
  * The armory of `units` (dead ones are left out). `rankOf` gives a weapon's required rank by name (the reference's
- * items), `usesAtMost` the low-uses limit (the Before battle check's). `filter` keeps only the carriers that match.
+ * items), `usesAtMost` the low-uses limit (the Before battle check's), and `fullOf` an item's full uses, which the game
+ * doesn't keep with it. `filter` keeps only the carriers that match.
  */
-export function armory(units: readonly Unit[], rankOf: (name: string) => string | undefined, usesAtMost: number, filter: ArmoryFilter = "all"): ArmorySection[] {
+export function armory(units: readonly Unit[], rankOf: (name: string) => string | undefined, usesAtMost: number, filter: ArmoryFilter = "all", fullOf: (name: string) => number | undefined = () => undefined): ArmorySection[] {
   const entries = new Map<string, ArmoryEntry>();
   for (const unit of units) {
     if (unit.death) continue;
@@ -90,8 +101,9 @@ export function armory(units: readonly Unit[], rankOf: (name: string) => string 
       const rank = group === "item" || group === "equipment" ? null : rankOf(i.name) ?? null;
       const entry = entries.get(id) ?? { name: i.name, group, rank, carriers: [] };
       entries.set(id, entry);
-      const low = i.full !== null && i.full > 0 && i.uses < i.full && i.uses <= usesAtMost;
-      const carrier: ArmoryCarrier = { unit, uses: i.uses, full: i.full, equipped: !!i.equipped, belowRank: belowRank(unit, i.weapon, rank), low };
+      const full = i.full ?? (i.kind === "item" ? fullOf(i.name) ?? null : null);
+      const low = lowOnUses(i, full, usesAtMost);
+      const carrier: ArmoryCarrier = { unit, uses: i.uses, full, equipped: !!i.equipped, belowRank: belowRank(unit, i.weapon, rank), low };
       if (filter === "low" && !carrier.low) continue;
       if (filter === "below-rank" && !carrier.belowRank) continue;
       entry.carriers.push(carrier);
@@ -109,12 +121,13 @@ export function armory(units: readonly Unit[], rankOf: (name: string) => string 
   }));
 }
 
-/** The total for an entry: "×3 · 61 of 120 uses", or "×2 · 5 uses" when a full count isn't known. */
+/** The total for an entry: "61 / 120" uses, "5" when a full count isn't known, "" for equipment, which has none. */
 export function entryTotal(e: ArmoryEntry): string {
-  const count = e.carriers.length > 1 ? `×${e.carriers.length}` : "";
+  if (e.group === "equipment") return "";
   const uses = e.carriers.reduce((n, c) => n + c.uses, 0);
   const known = e.carriers.every((c) => c.full !== null && c.full > 0);
-  const full = e.carriers.reduce((n, c) => n + (c.full ?? 0), 0);
-  const total = e.group === "equipment" ? "" : known ? `${uses} of ${full} uses` : `${uses} ${uses === 1 ? "use" : "uses"}`;
-  return [count, total].filter(Boolean).join(" · ");
+  return known ? `${uses} / ${e.carriers.reduce((n, c) => n + (c.full ?? 0), 0)}` : String(uses);
 }
+
+/** How many of the sections' carriers match: what a filter would show. */
+export const carrierCount = (sections: readonly ArmorySection[]): number => sections.reduce((n, s) => n + s.entries.reduce((m, e) => m + e.carriers.length, 0), 0);

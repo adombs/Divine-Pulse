@@ -242,11 +242,11 @@ export function runProgress(lastChapter: { scenario: number } | null | undefined
   return { chapter, of, routeKnown: !!known, done: !!known && chapter >= of };
 }
 
-/** The words for a run's progress: "Chapter 7 of 22", "Prologue · 22 chapters", "All 22 chapters", or "Chapter 4 ·
- * route not chosen yet". */
+/** The words for a run's progress: "Chapter 7 of 22", "Prologue · 22 chapters", "All 22 chapters", or "Chapter 4"
+ * while the route isn't known. */
 export function progressText(p: RunProgress): string {
   if (p.done) return `All ${p.of} chapters`;
   const at = p.chapter === 0 ? "Prologue" : `Chapter ${p.chapter}`;
-  if (!p.routeKnown) return `${at} · route not chosen yet`;
+  if (!p.routeKnown) return at;
   return p.chapter === 0 ? `Prologue · ${p.of} chapters` : `${at} of ${p.of}`;
 }
