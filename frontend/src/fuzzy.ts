@@ -41,17 +41,42 @@ function ratio(a: string, b: string): number {
   return (2 * prev[b.length]) / (a.length + b.length);
 }
 
+/** The highest ratio two texts of these lengths could have. */
+const mostAlike = (a: string, b: string) => (2 * Math.min(a.length, b.length)) / (a.length + b.length);
+
+/** A name's compared forms. */
+interface Forms { name: string; numbers: string; shape: string }
+const formsOf = (text: string): Forms => {
+  const name = normalize(text);
+  return { name, numbers: numbers(name), shape: shape(text) };
+};
+
+/** 0..1 similarity between two names; 0 also when it can't be over `floor`, without comparing their letters. */
+function compare(a: Forms, b: Forms, floor = 0): number {
+  if (!a.name || !b.name) return 0;
+  if (a.name === b.name) return 1;
+  if (a.numbers !== b.numbers) return 0;
+  if (a.shape === b.shape) return 0.97;
+  if (Math.max(mostAlike(a.name, b.name), mostAlike(a.shape, b.shape) * 0.98) <= floor) return 0;
+  return Math.max(ratio(a.name, b.name), ratio(a.shape, b.shape) * 0.98);
+}
+
 /** 0..1 similarity between two names. */
 export function similarity(a: string, b: string): number {
-  const na = normalize(a);
-  const nb = normalize(b);
-  if (!na || !nb) return 0;
-  if (na === nb) return 1;
-  if (numbers(na) !== numbers(nb)) return 0;
-  const sa = shape(a);
-  const sb = shape(b);
-  if (sa === sb) return 0.97;
-  return Math.max(ratio(na, nb), ratio(sa, sb) * 0.98);
+  return compare(formsOf(a), formsOf(b));
+}
+
+/** The forms of the names matched against (the game's own lists), so each is worked out once and not for every link. */
+const choiceForms = new Map<string, Forms>();
+const MAX_CHOICE_FORMS = 5000; // several times the game's names; past it, start again rather than grow without end
+function choiceFormsOf(choice: string): Forms {
+  let forms = choiceForms.get(choice);
+  if (!forms) {
+    if (choiceForms.size >= MAX_CHOICE_FORMS) choiceForms.clear();
+    forms = formsOf(choice);
+    choiceForms.set(choice, forms);
+  }
+  return forms;
 }
 
 export interface Match {
@@ -60,13 +85,16 @@ export interface Match {
 }
 
 export function bestMatch(text: string, choices: Iterable<string>, threshold = 0.75): Match | null {
+  const wanted = formsOf(text);
+  if (!wanted.name) return null;
+  // Nearly every name is spelled as the game spells it: look for that before comparing any letters.
+  const known = [...choices].map((value) => ({ value, forms: choiceFormsOf(value) }));
+  const exact = known.find((c) => c.forms.name === wanted.name);
+  if (exact) return { value: exact.value, score: 1 };
   let best: Match | null = null;
-  for (const c of choices) {
-    const score = similarity(text, c);
-    if (!best || score > best.score) {
-      best = { value: c, score };
-      if (score >= 1) break;
-    }
+  for (const { value, forms } of known) {
+    const score = compare(wanted, forms, best?.score ?? 0);
+    if (score > (best?.score ?? 0)) best = { value, score };
   }
   return best && best.score >= threshold ? best : null;
 }
