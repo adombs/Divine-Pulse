@@ -10,6 +10,7 @@ import { PeopleFilterChips, PeopleFilterFields, usePeopleFilterCount } from "../
 import { CharLink, ClassLink, ItemLink, LinkedDescription, UnitLink } from "../Links";
 import { carriersByName, carriersText, carrierUses, learnersByName } from "../../archiveRun";
 import { tidyAbility } from "../../appearance";
+import { RunNames, RunWhoCell } from "./RunWho";
 import { SkillIcon } from "../SkillIcon";
 import { RankIcon } from "../RankIcon";
 import { FilterLabel, SkillFilterLabel } from "../FilterLabel";
@@ -56,16 +57,6 @@ export function PeopleRow({ people, part2, skills }: { people: Character[]; part
       ))}
     </div>
   );
-}
-
-/** Who of the run has it, as a table cell: how many, with their names on hover; "—" for nobody. */
-function RunCountCell({ who, verb }: { who: Unit[] | undefined; verb: string }) {
-  return <td className="num" title={who?.length ? `${verb} ${who.map((u) => u.name).join(", ")}` : `Nobody in this run ${verb.toLowerCase()}`}>{who?.length ?? "—"}</td>;
-}
-
-/** The names of who in the run has it, each opening them on the Roster. */
-function RunNames({ who }: { who: Unit[] }) {
-  return <span>{who.map((u, i) => <Fragment key={u.key}>{i > 0 && ", "}<UnitLink unitKey={u.key} name={u.name} /></Fragment>)}</span>;
 }
 
 /** A row that opens to show more: by click, or with Enter or Space while it has the focus (not a link inside it). */
@@ -153,7 +144,7 @@ export function ArtsTable({ data, units, initial }: { data: ReferenceData; units
               <th title="Range">Rng</th>
               {header("cost", "Cost", { title: "Sort by durability cost" })}
               <th className="left">Effect</th>
-              {runRead && <th title="How many of the run's living units have learned it, as the game was last read">This run</th>}
+              {runRead && <th className="left" title="The run's living units who have learned it, as the game was last read">This run</th>}
               <th aria-label="Expand" />
             </tr>
           </thead>
@@ -178,7 +169,7 @@ export function ArtsTable({ data, units, initial }: { data: ReferenceData; units
                 <td className="num">{a.range || "·"}</td>
                 <td className="num">{a.cost || "·"}</td>
                 <td className="left wrap">{a.description ? <LinkedDescription text={a.description} /> : <span className="muted">?</span>}</td>
-                {runRead && <RunCountCell who={learned.get(a.name)} verb="Learned by" />}
+                {runRead && <RunWhoCell who={learned.get(a.name)} />}
                 <td className="chevron" aria-hidden>
                   <RowCaret open={isOpen} />
                 </td>
@@ -186,7 +177,7 @@ export function ArtsTable({ data, units, initial }: { data: ReferenceData; units
               {isOpen && (
                 <tr className="expand-row">
                   <td colSpan={9 + Number(runRead)}>
-                    <span className="expand-label">Learned by</span>
+                    {(who.length > 0 || !learned.has(a.name)) && <span className="expand-label">Learned by</span>}
                     {who.length ? (
                       <span className="chip-list">
                         {who.map((l) => (
@@ -204,7 +195,7 @@ export function ArtsTable({ data, units, initial }: { data: ReferenceData; units
                           </span>
                         ))}
                       </span>
-                    ) : (
+                    ) : !learned.has(a.name) && (
                       <span className="muted">No unit or class learns it by rank.</span>
                     )}
                     {learned.has(a.name) && <div className="archive-run-line"><span className="expand-label">This run</span><RunNames who={learned.get(a.name)!} /></div>}
@@ -311,12 +302,13 @@ export function AbilitiesTable({ data, units, initial }: { data: ReferenceData; 
                   {a.name}
                 </td>
                 <td className="left wrap"><LinkedDescription text={a.description} /></td>
-                <td className="left wrap small">{KIND_LABEL[kindOf(a) as keyof typeof KIND_LABEL] || "—"}</td>
-                {runRead && <td className="left wrap small">{whoHas(a.name) ? <RunNames who={whoHas(a.name)!} /> : <span className="muted">—</span>}</td>}
+                <td className="left kind-cell">{KIND_LABEL[kindOf(a) as keyof typeof KIND_LABEL] || "—"}</td>
+                {runRead && <RunWhoCell who={whoHas(a.name)} linked />}
               </tr>
             ))}
           </tbody>
         </table>
+        {rows.length === 0 && <NoMatches what="abilities" onReset={() => { setFilter(""); setKinds([]); setInRun([]); }} />}
       </div>
     </>
   );
@@ -422,13 +414,13 @@ export function InventoryTable({ data, units, initial, weapons = false }: { data
     <div className="table-wrap"><table className="units ref-table plain"><thead><tr>
       {header("name", weapons ? "Weapon" : "Item", { className: "left" })}
       {weapons ? <>{header("weapon_type", "Type", { className: "left" })}{header("rank", "Rank")}{header("might", "Mt")}{header("hit", "Hit")}{header("crit", "Crit")}{header("weight", "Wt")}{header("range", "Range")}{header("uses", "Uses")}</> : header("kind", "Kind", { className: "left" })}
-      {runRead && <th title="How many of the run's living units carry it, as the game was last read">This run</th>}
+      {runRead && <th className="left" title="The run's living units who carry it, as the game was last read">This run</th>}
       <th aria-label="Expand" />
     </tr></thead><tbody>{rows.map((item) => { const expanded = open === item.name; return <Fragment key={item.name}>
       <tr {...expandableRow(expanded, () => setOpen(expanded ? null : item.name))}>
         <td className="left name-cell"><ItemIcon name={item.name} /><ItemLink name={item.name} /></td>
         {weapons ? <><td className="left">{item.weapon_type}</td><td>{item.rank ? <RankIcon rank={item.rank} /> : "—"}</td><td className="num">{item.might}</td><td className="num">{item.hit}</td><td className="num">{item.crit ?? "—"}</td><td className="num">{item.weight ?? "—"}</td><td>{item.range}</td><td className="num">{item.uses}</td></> : <td className="left">{item.kind}</td>}
-        {runRead && <td className="num" title={carried.has(item.name) ? `Carried by ${carriersText(carried.get(item.name)!)}` : "Nobody in this run carries it"}>{carried.get(item.name)?.length ?? "—"}</td>}
+        {runRead && <RunWhoCell who={carried.get(item.name)?.map((c) => c.unit)} title={carried.has(item.name) ? carriersText(carried.get(item.name)!) : undefined} />}
         <td className="chevron"><RowCaret open={expanded} /></td>
       </tr>
       {expanded && <tr className="expand-row"><td colSpan={(weapons ? 10 : 3) + Number(runRead)}><span className="expand-label">Details</span><span><LinkedDescription text={item.effect || item.description || item.kind} /></span>

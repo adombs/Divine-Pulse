@@ -4,7 +4,7 @@ import { createServer } from "vite";
 
 const vite = await createServer({ configFile: false, optimizeDeps: { noDiscovery: true, entries: [] }, server: { middlewareMode: true }, appType: "custom" });
 after(() => vite.close());
-const { bestMarks, compareRuns } = await vite.ssrLoadModule("/src/components/battle/runComparison.ts");
+const { bestMarks, firstPicks, compareRuns } = await vite.ssrLoadModule("/src/components/battle/runComparison.ts");
 const { battleSlot } = await vite.ssrLoadModule("/src/components/battle/scenarios.ts");
 
 const unit = (key, overrides = {}) => ({ key, name: `Test ${key}`, class_name: "Synthetic Class", start_level: 1, level: 2, start: { hp: 20 }, now: { hp: 21 },
@@ -62,4 +62,13 @@ test("an unfinished battle is left out, and an empty run has no chapters", () =>
   assert.deepEqual(chapters, []);
   assert.equal(totals[0].battles, 0);
   assert.deepEqual(top, [[], []]);
+});
+
+test("a comparison opens with the run looked at and the last played other one with battles", () => {
+  const run = (id, day, battle_count = 3) => ({ id, updated_at: `2026-01-0${day}T10:00:00Z`, battle_count });
+  const runs = [run("a", 1), run("b", 4, 0), run("c", 2), run("d", 3)];
+  assert.deepEqual(firstPicks(runs, "a"), ["a", "d"]);
+  assert.deepEqual(firstPicks(runs, "d"), ["d", "c"]);
+  assert.deepEqual(firstPicks(runs, null), ["b", "d"]);
+  assert.deepEqual(firstPicks([run("a", 1)], "a"), ["a"]);
 });

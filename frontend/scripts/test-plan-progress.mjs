@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { classNeeds, closestToDone, learnedAbilities, learnedArts, skillReached, skillTargets, teamPlanRow, battalionReady } from "../src/planProgress.ts";
+import { classNeeds, closestToDone, examNow, learnedAbilities, learnedArts, skillReached, skillTargets, teamPlanRow, battalionReady } from "../src/planProgress.ts";
 
 const unit = (extra = {}) => ({
   key: "u1", name: "Test", class_name: "Noble", gender: "Female", abilities: [], personal_ability: "", skills: {}, ...extra,
@@ -99,4 +99,17 @@ const withPlan = (key, name, supports) => ({ key, name, plan: { classes: [], ski
   assert.equal(teamPlanRow(felix, planned, null, undefined, [], tidy, battalions).left, 1);
   assert.equal(teamPlanRow(felix, planned, null, undefined, [], tidy).left, 0);
   assert.equal(teamPlanRow(felix, plan({ battalion: "Knights of Seiros", skills: { authority: "C" } }), null, undefined, [], tidy, battalions).left, 1);
+}
+
+// The exam: ranks and level both; a level nobody recorded is not a yes.
+{
+  const ready = { missing: [], ready: true };
+  const row = (extra) => ({ cls: { level: 10 }, possible: true, needs: ready, ...extra });
+  assert.equal(examNow(row(), 10), "yes");
+  assert.equal(examNow(row(), 9), "no");
+  assert.equal(examNow(row(), undefined), "unknown");
+  assert.equal(examNow(row({ cls: { level: null } }), undefined), "yes");
+  assert.equal(examNow(row({ possible: false }), 20), "no");
+  assert.equal(examNow(row({ needs: { missing: [{ skill: "sword", rank: "C" }], ready: false } }), 20), "no");
+  assert.equal(examNow(row({ cls: null }), 20), "no");
 }

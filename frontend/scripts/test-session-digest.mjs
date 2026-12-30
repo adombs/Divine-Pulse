@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { runChronicle } from "../src/components/battle/runChronicle.ts";
-import { battleFacts, lastSession, sessionDigest } from "../src/components/battle/sessionDigest.ts";
+import { battleFacts, digestSummary, lastSession, sessionDigest } from "../src/components/battle/sessionDigest.ts";
 
 const unit = (key, cls, start, level = start, extra = {}) => ({ key, name: key[0].toUpperCase() + key.slice(1), class_name: cls, start_level: start, level, on_map: true, hp: 20, ...extra });
 const battle = (id, start, end, units, extra = {}) => ({ id, started_at: start, ended_at: end, active: false, seconds: 600, divine_pulses: 0, turn: 8, units, ...extra });
@@ -29,6 +29,7 @@ test("the digest: battles, level-ups, who joined, class changes", () => {
   assert.deepEqual(d.joined, ["Lysithea"]);
   assert.deepEqual(d.classes, [{ name: "Hilda", from: "Noble", to: "Fighter" }]);
   assert.deepEqual(d.mastered, []);
+  assert.equal(digestSummary(d), "2 battles · 5 level-ups · 1 fall · Lysithea joined · 1 class change");
 });
 
 test("the run's first battle names the army, not who joined", () => {
@@ -36,4 +37,5 @@ test("the run's first battle names the army, not who joined", () => {
   const d = sessionDigest(runChronicle([a], [], name));
   assert.deepEqual(d.joined, []);
   assert.equal(battleFacts(d.battles[0]), "no one fell");
+  assert.equal(digestSummary(d), "1 battle");
 });

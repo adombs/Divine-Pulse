@@ -9,6 +9,8 @@ The scripted battle includes current HP, positions, the turn and Divine Pulse ch
 by hand below, not taken from the game) and keeps a history like the game's (the list behind the Divine Pulse screen),
 which the action log and the damage, healing and movement stats come from.
 
+The game's danger zones show too: two enemies marked in red, and every enemy's reach on even turns.
+
 Dev-only. It needs an import of your own game (the Game files page, or `python -m app.gamefiles extract`), found where
 the app keeps it or in DIVINE_PULSE_GAME_ASSETS:
 
@@ -166,7 +168,8 @@ class Demo:
             )
             for slot, f in self.foes.items()
         )
-        return BattleSample(army, foes, f"demo-{self.battle}", self.turn, self.charges, tuple(self.history), terrain=TERRAIN, scenario=7, map_id=MAP_ID)
+        return BattleSample(army, foes, f"demo-{self.battle}", self.turn, self.charges, tuple(self.history), terrain=TERRAIN, scenario=7, map_id=MAP_ID,
+                            danger_area=self.turn % 2 == 0, danger_marked=frozenset(s for s in (100, 104) if self.foes[s]["hp"] > 0))
 
     def place(self, unit: dict, x: int, y: int) -> None:
         """Put a unit on (x, y), or the nearest tile it can stand on."""
