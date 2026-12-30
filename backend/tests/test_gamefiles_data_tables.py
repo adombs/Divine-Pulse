@@ -227,7 +227,7 @@ def test_extract_writes_every_table_with_its_source(tmp_path, monkeypatch):
     assert characters["budding_talents"] == [{"character": 1, "skill": "lance", "combat_art": None, "ability": None}]
     assert read("factions")["characters"] == [{"id": 0, "allegiance": 3}, {"id": 1, "allegiance": 0}]
     assert read("crests-by-person")["characters"] == [{"id": 0, "crests": [5]}]
-    assert read("supports")["pairs"] == [{"a": 0, "b": 1, "a_name": "Byleth", "b_name": "Edelgard", "ranks": ["A"]}]
+    assert read("supports")["pairs"] == [{"a": 0, "b": 1, "a_name": "Byleth", "b_name": "Edelgard", "ranks": ["A"], "row": 0}]
     assert read("classes")["classes"][0]["name"] == "Noble"
     assert read("weapons")["weapons"][0]["might"] == 5
     assert read("spells")["spells"][0]["range_formula"] == "mag/2"
