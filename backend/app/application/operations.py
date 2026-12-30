@@ -493,6 +493,9 @@ class BackendOperations:
             except OperationError as exc:
                 skipped.append({"name": source.name, "why": str(exc)})
                 continue
+            except OSError:  # The runs before it are in already: say which one isn't, instead of failing them all.
+                skipped.append({"name": source.name, "why": "it couldn't be written to the data folder"})
+                continue
             (replaced if exists and replace else added).append({"id": summary.id, "name": summary.name})
         return {"added": added, "replaced": replaced, "skipped": skipped}
 
@@ -511,6 +514,11 @@ class BackendOperations:
         run_id = existing.id if existing else self.runs.create(name).id
         imported = source.model_copy(deep=True, update={"id": run_id, "name": name})
         copies = [battle.model_copy(deep=True, update={"id": uuid4().hex, "run_id": run_id}) for battle in battles]
+        # The battles have new ids here: a dead unit's link to the battle where it fell follows its battle.
+        ids = {battle.id: copy.id for battle, copy in zip(battles, copies, strict=True)}
+        for unit in imported.units.values():
+            if unit.death is not None and unit.death.battle_id is not None:
+                unit.death.battle_id = ids.get(unit.death.battle_id)
         try:
             self.runs.save(imported)
             self.battles.replace(run_id, copies)
@@ -569,7 +577,7 @@ class BackendOperations:
             "Platform": self.system.platform,
             "Game setting": settings.memory_reader,
             "Tracker": auto.get("state"),
-            "Tracker message": auto.get("message") or None,
+            "Tracker message": auto.get("message") or "none",
             "Game files": game_files,
             "Active run": "yes" if settings.active_run_id else "no",
         }

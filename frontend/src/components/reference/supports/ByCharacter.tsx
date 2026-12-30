@@ -135,7 +135,7 @@ export function ByCharacter({ data, people, selected, onSelect, pairsFor, routeO
   const [open, setOpen] = useState<string | null>(null);
   const [sort, setSort] = useKept<SortKey>("divine-pulse-supports-character-sort", (raw) => readKeptOne<SortKey>(raw, ["rank", "name", "house"], "rank"));
   const [q, setQ] = useState("");
-  // Pairs the run's unit plans aim for; "Planned only" narrows the list to them, kept between visits.
+  // Pairs the run's unit plans aim for; Filters' Planned partners only narrows the list to them, kept between visits.
   const planned = useMemo(() => plannedPairs(units, characterKeyOfUnit), [units]);
   const [plannedOnly, setPlannedOnly] = useKept<boolean>("divine-pulse-supports-planned-only", (raw) => raw === "true");
   const [readyOnly, setReadyOnly] = useState(false);
@@ -193,12 +193,7 @@ export function ByCharacter({ data, people, selected, onSelect, pairsFor, routeO
               ["house", "House"],
             ]}
           />
-          <FilterControls filters={filters} setFilters={setFilters} />
-          {plannedHere > 0 && (
-            <button type="button" className={`btn small sup-planned-only${onlyPlanned ? " on" : ""}`} aria-pressed={onlyPlanned} onClick={() => setPlannedOnly(!onlyPlanned)} title="Only the partners your unit plans aim for">
-              <Icon name={CONCEPT_ICON.target} /> Planned {plannedHere}
-            </button>
-          )}
+          <FilterControls filters={filters} setFilters={setFilters} planned={planned.size ? { on: onlyPlanned, any: plannedHere > 0, set: setPlannedOnly } : undefined} />
           <ReadyToggle count={readyHere} on={onlyReady} onChange={setReadyOnly} />
           <SpoilerSwitch />
           <span className="sup-stats">

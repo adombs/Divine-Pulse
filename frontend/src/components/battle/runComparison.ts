@@ -13,7 +13,7 @@ export const MAX_COMPARED = 4;
 export const FIGURES = [
   { key: "turns", label: "Turns" },
   { key: "seconds", label: "Time" },
-  { key: "lost", label: "Units lost", hint: "Units that fell or left the battle" },
+  { key: "lost", label: "Lost", hint: "Units that fell or left the battle" },
   { key: "pulses", label: "Pulses", hint: "Divine Pulses used" },
 ] as const;
 export type FigureKey = (typeof FIGURES)[number]["key"];
@@ -31,6 +31,14 @@ export interface ChapterRow {
   best: Record<FigureKey, boolean[]>;
 }
 export interface Comparison { totals: RunTotals[]; top: TopUnit[][]; chapters: ChapterRow[] }
+
+/** The runs a comparison opens with: the one looked at, and the last played of the others that has battles. */
+export function firstPicks(runs: readonly { id: string; updated_at: string; battle_count: number }[], initial: string | null): string[] {
+  const byPlayed = [...runs].sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at));
+  const first = runs.find((r) => r.id === initial) ?? byPlayed[0];
+  const second = byPlayed.find((r) => r !== first && r.battle_count > 0) ?? byPlayed.find((r) => r !== first);
+  return [first, second].flatMap((r) => (r ? [r.id] : []));
+}
 
 /** Which of these figures is the best (the lowest): none unless at least two are known and they are not all the same. */
 export function bestMarks(values: (number | null)[]): boolean[] {
