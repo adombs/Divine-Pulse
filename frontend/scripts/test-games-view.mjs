@@ -6,6 +6,7 @@ import { addPath, describeRunning, samePath, samePaths, SUPPORT_TEXT } from "../
 import * as gamesModule from "../src/games.ts";
 import { compareUnits } from "../src/unitComparison.ts";
 import { searchEntries } from "../src/quickSearch.ts";
+import { ROSTER_WINDOWS } from "../src/rosterWindows.ts";
 const { GAME_FEATURES, featuresOf, hasColumn, rosterSort, unitsOfGame, otherGameName } = gamesModule;
 
 const games = [
@@ -40,7 +41,7 @@ test("a Three Houses run, one from before games and no run at all have every Thr
   assert.equal(featuresOf({ game: "fe99" }), GAME_FEATURES.fe3h);
   for (const key of ["ebst", "cha", "score", "luck", "dex"]) assert.ok(hasColumn(GAME_FEATURES.fe3h, key));
   assert.deepEqual(GAME_FEATURES.fe3h.hiddenPages, []);
-  assert.equal(GAME_FEATURES.fe3h.rosterWindows.length, 7);
+  assert.equal(GAME_FEATURES.fe3h.rosterWindows.length, ROSTER_WINDOWS.length);
   assert.equal(otherGameName({ game: "fe3h" }), null);
   const units = [{ name: "Anna" }];
   assert.equal(unitsOfGame(units, "fe3h"), units);
@@ -58,6 +59,14 @@ test("an Awakening run has no Charm, eBST or battle columns, calls Dex Skl and s
   assert.deepEqual(rosterSort({ key: "spd", dir: -1 }, fea), { key: "spd", dir: -1 });
   assert.deepEqual(rosterSort({ key: "ebst", dir: -1 }, { ...GAME_FEATURES.fe3h, ebst: false }), { key: "score", dir: -1 });
   assert.equal(otherGameName({ game: "fea" }), "Fire Emblem Awakening");
+});
+
+test("Three Houses offers every Roster window, and quick search lists only the game's", () => {
+  assert.deepEqual([...GAME_FEATURES.fe3h.rosterWindows].sort(), ROSTER_WINDOWS.map((w) => w.id).sort());
+  const found = (game) => searchEntries({ pages: [{ id: "roster", label: "Roster" }], units: [{ key: "a", name: "A" }], data: null, storyClasses: false, windows: featuresOf({ game }).rosterWindows }).map((e) => e.name);
+  assert.ok(found("fe3h").includes("Unit story"));
+  assert.ok(found("fea").includes("Compare units"));
+  assert.ok(!found("fea").includes("Unit story"), "a story needs recorded battles");
 });
 
 test("an Awakening comparison has only its own stats", () => {

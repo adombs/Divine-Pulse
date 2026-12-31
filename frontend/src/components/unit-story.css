@@ -1,0 +1,32 @@
+/* A unit's Story window (UnitStory.tsx). */
+.unit-story .story-head { display:grid; grid-template-columns:auto 1fr; gap:.5rem 1rem; align-items:center; margin-bottom:.75rem; }
+.story-totals { display:flex; flex-wrap:wrap; gap:.4rem 1.25rem; margin:0; }
+.story-totals div { display:grid; }
+.story-totals dt { font-size:.78em; color:var(--ink-soft); text-transform:uppercase; letter-spacing:.04em; }
+.story-totals dd { margin:0; font-size:1.15em; font-weight:600; font-variant-numeric:tabular-nums; }
+.story-classes { grid-column:1 / -1; margin:0; color:var(--ink-soft); }
+.story-charts { display:grid; grid-template-columns:repeat(8, minmax(0, 1fr)); gap:.5rem .9rem; margin:0 0 .9rem; padding:.6rem .75rem; border:1px solid var(--line); border-radius:4px; }
+@media (max-width: 1100px) { .story-charts { grid-template-columns:repeat(4, minmax(0, 1fr)); } }
+.story-spark { display:grid; grid-template-columns:auto 1fr; align-items:center; gap:.1rem .5rem; margin:0; }
+.story-spark figcaption { font-size:.8em; color:var(--ink-soft); }
+.story-spark svg { grid-column:1 / -1; width:100%; height:1.5rem; overflow:visible; }
+.story-spark polyline { fill:none; stroke:var(--accent); stroke-width:1.6; vector-effect:non-scaling-stroke; stroke-linejoin:round; }
+.story-spark-values { justify-self:end; font-size:.85em; font-variant-numeric:tabular-nums; }
+.story-spark-values small { color:var(--green); }
+/* The table is roster-windows.css. */
+.story-table th:first-child { width:30%; }
+.story-table .link-btn.who-name { justify-self:start; text-align:left; }
+.story-gains { font-size:.88em; }
+.story-marks { white-space:nowrap; }
+.story-mvp, .story-lost { display:inline-flex; align-items:center; gap:.2rem; padding:0 .35rem; border:1px solid currentColor; border-radius:3px; font-size:.78em; margin-right:.25rem; }
+.story-mvp { color:var(--accent); }
+.story-lost { color:var(--red, var(--amber)); }
+@media (forced-colors: active) { .story-spark polyline { stroke:CanvasText; } }
+/* The Roster card's banner has four buttons with this one: closer together, and a slightly smaller name, keep the name
+   whole where three fitted (styles/roster-layout.css has the rest). */
+.roster-page .name-banner.small:has(.card-story) { gap: 0.5rem; padding-right: 1.9rem; }
+.roster-page .name-banner:has(.card-story) .banner-actions { gap: 0.12rem; }
+@container (max-width: 27rem) {
+  .name-banner:has(.card-story) .cv-scope { display:none; }
+  .roster-page .unit-card .name-banner.small:has(.card-story) .banner-title { font-size:1.25rem; }
+}

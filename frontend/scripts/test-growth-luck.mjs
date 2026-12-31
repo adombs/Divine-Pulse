@@ -30,6 +30,18 @@ test("a stat's chance is the character's growth plus the class's, and a growth o
   assert.ok(c.str > 0 && c.str < 1);
 });
 
+test("Byleth is found by the game's ID under any name, and everyone else by name", () => {
+  const byleth = { key: "byleth", name: "Byleth", growths: stats({ hp: 45 }), maxes: stats({ hp: 60 }) };
+  const known = growthLookup({ ...REF, characters: [...REF.characters, byleth] }, true);
+  assert.equal(known.character("Zed", 0), byleth);
+  assert.equal(known.character("Zed", 1), byleth);
+  assert.equal(known.character("Zed", 2), null);
+  assert.equal(known.character("Zed"), null);
+  assert.equal(known.character("Tester", 7), REF.characters[0]);
+  const luck = growthLuck([unit({ name: "Zed", character: 0, gains: { hp: 1 } })], known);
+  assert.deepEqual([luck.counted, luck.skipped, luck.actual], [1, 0, 1]);
+});
+
 test("empty level-ups are rolled again: chances scale up by 1 / (chance anything rises)", () => {
   // Two stats at 50% each: 75% of rolls give something, so each stat's chance is 0.5 / 0.75.
   const c = levelUpChances(stats({ hp: 50, str: 50 }), stats());

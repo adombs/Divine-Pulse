@@ -1,6 +1,7 @@
 /**
  * History's Chronicle window: the run's story on one scrolling page, battle by battle in the order they were fought,
- * with what happened to the army between and during them (runChronicle.ts). A battle's name opens its recording.
+ * with what happened to the army between and during them (runChronicle.ts) and the achievements each earned. A battle's
+ * name opens its recording.
  */
 import { CONCEPT_ICON } from "../../icons/concepts";
 import "./battle-kinds.css";
@@ -8,14 +9,17 @@ import "./run-chronicle.css";
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { api, type Battle, type Unit } from "../../api";
 import { elementPng, pictureSize } from "../../exporting/snapshot";
-import { safeFilename, saveFiles } from "../../exporting/save";
 import { clock, plural } from "../../format";
 import { Icon, type IconName } from "../Icon";
 import { CharNameLink, ClassLink, UnitLink } from "../Links";
 import { Modal } from "../Modal";
+import { PictureActions, usePicture } from "../PictureActions";
 import { BattleFacts, BattleKindChip } from "./BattleList";
 import { TagChips } from "../RunTags";
-import { battleName } from "./scenarios";
+import { ACHIEVEMENT_ICON } from "./achievementIcons";
+import { achievementsByBattle } from "./achievementsCard";
+import { runAchievements, type AchievementState } from "./runAchievements";
+import { battleName, isChapter } from "./scenarios";
 import { chronicleScale, chronicleTotals, fallsText, runChronicle, type Happening } from "./runChronicle";
 
 const ICON: Record<Happening["kind"], IconName> = {
@@ -86,14 +90,24 @@ function Happenings({ list, className, unit }: { list: Happening[]; className: s
   );
 }
 
+/** The achievements a battle earned. */
+function Badges({ list }: { list: AchievementState[] | undefined }) {
+  if (!list) return null;
+  return (
+    <ul className="chronicle-badges" aria-label="Achievements earned">
+      {list.map((a) => <li key={a.id} title={a.goal}><Icon name={ACHIEVEMENT_ICON[a.id] ?? CONCEPT_ICON.star} /> {a.title}</li>)}
+    </ul>
+  );
+}
+
 function ChronicleWindow({ battles, units, onOpen, onClose }: Props & { battles: Battle[]; onClose: () => void }) {
   const entries = useMemo(() => runChronicle(battles, units, battleName), [battles, units]);
   const totals = chronicleTotals(entries);
+  const badges = useMemo(() => achievementsByBattle(runAchievements(entries, isChapter)), [entries]);
+  const earned = [...badges.values()].reduce((n, list) => n + list.length, 0);
   const sheet = useRef<HTMLDivElement>(null);
   const [runName, setRunName] = useState("");
   const [runTags, setRunTags] = useState<string[]>([]);
-  const [saving, setSaving] = useState<"idle" | "working" | "error">("idle");
-  const [savedTo, setSavedTo] = useState<string[] | null>(null);
   const runId = battles[0]?.run_id ?? "";
   const unit = useMemo(() => {
     const byName = new Map(units.map((u) => [u.name, u.key] as const));
@@ -113,40 +127,24 @@ function ChronicleWindow({ battles, units, onOpen, onClose }: Props & { battles:
     return () => { live = false; };
   }, [runId]);
 
-  const saveImage = async () => {
-    if (!sheet.current) return;
-    setSaving("working");
-    setSavedTo(null);
-    try {
-      const [, height] = pictureSize(sheet.current);
-      // The picture shows the links as plain text.
-      sheet.current.classList.add("as-picture");
-      const blob = await elementPng(sheet.current, chronicleScale(height)).finally(() => sheet.current?.classList.remove("as-picture"));
-      const saved = await saveFiles("png", [{ name: `${safeFilename(runName || "Run")} chronicle.png`, blob }]);
-      setSavedTo(saved);
-      setSaving("idle");
-    } catch {
-      setSaving("error");
-    }
-  };
+  const picture = usePicture(async () => {
+    const el = sheet.current;
+    if (!el) throw new Error("No chronicle");
+    const [, height] = pictureSize(el);
+    // The picture shows the links as plain text.
+    el.classList.add("as-picture");
+    return elementPng(el, chronicleScale(height)).finally(() => el.classList.remove("as-picture"));
+  }, `${runName || "Run"} chronicle.png`);
 
   return (
     <Modal
       open
-      onClose={() => { if (saving !== "working") onClose(); }}
+      onClose={() => { if (!picture.working) onClose(); }}
       title="Chronicle"
       icon={<Icon name={CONCEPT_ICON.chronicle} />}
       wide
       className="run-chronicle"
-      actions={
-        <span className="chronicle-save">
-          {saving === "error" && <span className="field-hint error" role="alert">The image couldn't be made.</span>}
-          {savedTo && <span className="field-hint" role="status">Saved</span>}
-          <button type="button" className="btn small" onClick={() => void saveImage()} disabled={saving === "working" || !entries.length}>
-            <Icon name={CONCEPT_ICON.share} /> {saving === "working" ? "Making the image…" : "Save image…"}
-          </button>
-        </span>
-      }
+      actions={<PictureActions picture={picture} disabled={!entries.length} />}
     >
       <div className="chronicle-sheet" ref={sheet}>
         {runName && <h2 className="chronicle-run">{runName}</h2>}
@@ -154,6 +152,7 @@ function ChronicleWindow({ battles, units, onOpen, onClose }: Props & { battles:
         <p className="chronicle-totals">
           {plural(totals.battles, "battle")} · {clock(totals.seconds)} in battle · {fallsText(totals.falls, totals.lost)}
           {totals.divinePulses > 0 && ` · ${plural(totals.divinePulses, "Divine Pulse")}`}
+          {earned > 0 && ` · ${plural(earned, "achievement")}`}
         </p>
         <ol className="chronicle">
           {entries.map((e, i) => (
@@ -169,6 +168,7 @@ function ChronicleWindow({ battles, units, onOpen, onClose }: Props & { battles:
                 <p className="chronicle-facts"><BattleFacts battle={e.battle} /></p>
                 {e.battle.note && <p className="battle-note-text chronicle-note">{e.battle.note}</p>}
                 <Happenings list={e.during} className="during" unit={unit} />
+                <Badges list={badges.get(e.battle.id)} />
               </article>
             </li>
           ))}

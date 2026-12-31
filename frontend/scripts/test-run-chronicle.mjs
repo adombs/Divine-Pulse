@@ -115,3 +115,31 @@ test("the picture is saved at twice the size, unless that would be too tall", ()
   assert.equal(chronicleScale(MAX_PICTURE_PX / 2), 2);
   assert.equal(chronicleScale(MAX_PICTURE_PX / 2 + 1), 1);
 });
+
+test("masteries are told against the last time they were read: an unread roster says nothing, a missing unit is remembered", () => {
+  n = 0;
+  const snap = (hilda, felix) => ({
+    hilda: { key: "hilda", name: "Hilda", mastered_classes: hilda },
+    ...(felix === undefined ? {} : { felix: { key: "felix", name: "Felix", mastered_classes: felix } }),
+  });
+  const here = () => [unit("hilda", "Fighter", 5), unit("felix", "Fighter", 5)];
+  const entries = runChronicle([
+    battle(here(), { roster_snapshot: snap(null, ["Myrmidon"]) }),
+    battle(here(), { roster_snapshot: snap(["Fighter", "Brigand"]) }),
+    battle(here(), { roster_snapshot: snap(undefined, ["Myrmidon", "Mercenary"]) }),
+    battle(here(), { roster_snapshot: snap(["Fighter", "Brigand", "Warrior"], ["Myrmidon", "Mercenary"]) }),
+  ], [], name);
+  const told = entries.map((e) => e.before.filter((h) => h.kind === "mastered").map((h) => [h.name, h.classes]));
+  assert.deepEqual(told, [[], [], [["Felix", ["Mercenary"]]], [["Hilda", ["Warrior"]]]]);
+});
+
+test("a unit whose class wasn't read at first joins once, and its class isn't a change", () => {
+  n = 0;
+  const entries = runChronicle([
+    battle([unit("byleth", "Commoner", 1)]),
+    battle([unit("byleth", "Commoner", 1), unit("hilda", "", 1)]),
+    battle([unit("byleth", "Commoner", 1), unit("hilda", "Noble", 2)]),
+    battle([unit("byleth", "Commoner", 1), unit("hilda", "Fighter", 3)]),
+  ], [], name);
+  assert.deepEqual(entries.slice(1).map((e) => kinds(e.before)), [["joined"], [], ["class"]]);
+});

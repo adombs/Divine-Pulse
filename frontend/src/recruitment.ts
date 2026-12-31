@@ -76,7 +76,7 @@ const HOUSE_OF_ROUTE: Record<RunRoute, string> = {
 };
 
 /** The Part II routes a run can still end up on. */
-function routesLeft(route: RunRoute | null): RouteId[] {
+export function routesLeft(route: RunRoute | null): RouteId[] {
   switch (route) {
     case "black-eagles": return ["cf", "ss"];
     case "blue-lions": return ["am"];
