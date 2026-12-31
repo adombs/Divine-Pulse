@@ -31,7 +31,7 @@ from ..domain.units import SkillProgress
 from .emulators import EMULATORS, Emulator, MemoryLayout, names, running
 from .skills import decode_skill_progress, skill_exp_total
 from .supports import SUPPORT_POINTS_SIZE
-from ..domain.saves import SaveFingerprint
+from ..domain.saves import BYLETH, SaveFingerprint
 
 log = logging.getLogger(__name__)
 
@@ -125,8 +125,8 @@ _VICTORIES = 0x28
 _EQUIPPED = 0x2E
 EQUIPPED_WEAPON = 1
 # The slot's flags (u32 at _FLAGS), as hashcade/feth-save-editor's enmCharacterFlags names them: bit 0 "Is Available"
-# and bit 1 "Has Joined" (IN_ARMY: both set on every unit in the army), bit 3 "Is Dead". The dead bit isn't confirmed
-# live yet: no permadeath has been read with it.
+# and bit 1 "Has Joined" (IN_ARMY: both set on every unit in the army), bit 3 "Is Dead" (seen live: set after a unit fell in
+# a Classic battle, with both army bits still set).
 IN_ARMY = 0x03
 DEAD = 0x08
 
@@ -137,10 +137,10 @@ BATTLE_COPY_READ = GAMBIT_USES + 1
 # After a battle starts, look for its copies this many times, this far apart, until they're found.
 BATTLE_SCANS = 3
 BATTLE_RESCAN_S = 10.0
-NO_SCENARIO = 0xFF  # the scenario id outside a battle (seen at the title screen)
-# The story's scenarios (chapters, paralogues, Cindered Shadows) are 0-97. From this id up, no save is being played: the
-# game reads 0xFF as it starts and 210-213 while the title screen plays its cutscenes, with a stand-in Byleth in the
-# roster whose battle count even changes between them.
+NO_SCENARIO = 0xFF  # the scenario id outside a battle: as the game starts, and between battles in a loaded save
+# The story's scenarios (chapters, paralogues, Cindered Shadows) are 0-97. From this id up, none is being played: the
+# game reads 0xFF outside a battle and 210-213 while the title screen plays its cutscenes, with a stand-in Byleth in the
+# roster whose battle count even changes between them (at_title tells the title screen from a save at 0xFF).
 TITLE_SCENARIOS = 200
 QUESTS = 151  # the quest table's rows; the battle's quest field reads this (or more) when the battle is not for a quest
 
@@ -289,6 +289,15 @@ def decode_player_birthday(data: bytes) -> str | None:
     return f"{month}/{day}" if 1 <= month <= 12 and 1 <= day <= 31 else None
 
 
+def at_title(scenario: int | None, roster: bytes) -> bool:
+    """The game is at its title screen or starting, by the scenario id as the game holds it. NO_SCENARIO also reads all
+    through the monastery of a loaded save: only the army tells them apart, empty or a lone (stand-in) Byleth at the
+    title."""
+    if scenario is None or scenario < TITLE_SCENARIOS:
+        return False
+    return scenario != NO_SCENARIO or save_fingerprint(roster, b"").units.keys() <= BYLETH
+
+
 def save_fingerprint(roster: bytes, player_name: bytes) -> SaveFingerprint:
     """The save the game holds, as domain/saves.py recognises it: Byleth's name and birthday, and each army unit's
     battles started, fights, victories, level and skill experience."""
@@ -395,7 +404,7 @@ class Snapshot:
     scenario: int | None = None
     # (character ID, gambit uses left) for the units in the battle in progress that have a battalion.
     gambit_uses: tuple[tuple[int, int], ...] = ()
-    # The game is at its title screen (or starting): no save is loaded, whatever the roster holds (TITLE_SCENARIOS).
+    # The game is at its title screen (or starting): no save is loaded, whatever the roster holds (at_title).
     on_title: bool = False
     support_points: bytes = b""  # the support counters (gamemem/supports.py); empty when they couldn't be read
 
@@ -837,8 +846,9 @@ class GameMemory:
         if data is None or len(data) != ROSTER_SIZE + PLAYER_NAME_SIZE:
             return None
         raw = self._scenario_id()
-        return Snapshot(data[:ROSTER_SIZE], data[ROSTER_SIZE:], scenario=raw if raw is not None and raw < NO_SCENARIO else None,
-                        on_title=raw is not None and raw >= TITLE_SCENARIOS,
+        roster = data[:ROSTER_SIZE]
+        return Snapshot(roster, data[ROSTER_SIZE:], scenario=raw if raw is not None and raw < NO_SCENARIO else None,
+                        on_title=at_title(raw, roster),
                         support_points=p.read(self._main + v.supports_offset, SUPPORT_POINTS_SIZE) or b"")
 
     def _scenario(self) -> int | None:

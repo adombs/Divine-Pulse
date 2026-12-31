@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- The Supports page follows your run: each pair's rank and points toward the next ("C 212/300"), read from the game, on All Pairings, By Character, the pair's card and the Planner's supports. Filters' **Ready conversations only** lists the pairs with a support conversation waiting, which the matrix frames in amber. Reprocess your game files once to turn it on.
+
+## 1.6.0 (2026-12-30)
+
+- The roster syncs between battles again: level-ups, skill ranks, items and deaths reach the run while you're in the monastery. Since 1.5.3 the tracker took the monastery for the title screen and waited for the next battle, and a unit that died in Classic mode was never marked as fallen.
 - When one part of a page fails, only that part says so: a section, a battle's tab or a window shows Try again and Copy details (the version and the error, for a bug report) in its own space, and the rest of the page keeps working.
 - Export Team opens for every run again: a run with a fallen unit could replace the page with "Something went wrong".
 - Before battle, Compare units, See how they fell and Recruitment on the Roster open already filled in, without reading the run's battles again each time. If the battles can't be read, they say so with Try again instead of showing wrong figures.
@@ -35,7 +40,6 @@
 - Import plans can take them straight from another run (**From a run**), and a new run whose units have no plans yet offers the last run's on the Roster, once.
 - Pages full of linked names open without a freeze: the Archive's Weapons and Items tabs stopped the app for about a second each time, and a battle's page and the Armory for a moment. Names show as links from the start.
 - The Characters page keeps the class picked under With class between visits. A class hidden by your spoiler settings isn't kept.
-- The Supports page follows your run: each pair's rank and points toward the next ("C 212/300"), read from the game, on All Pairings, By Character, the pair's card and the Planner's supports. Filters' **Ready conversations only** lists the pairs with a support conversation waiting, which the matrix frames in amber. Reprocess your game files once to turn it on.
 - The Supports page's By character view keeps the partner sort you last chose: Rank, Name or House.
 - The Supports page marks the pairings your units' plans aim for: a green dot on All Pairings' matrix, and the planned rank beside the partner in By Character, where **Planned partners only** in Filters shows just those.
 - History has **Achievements**: goals a run reaches on its own as you play (a chapter with no one falling, one without Divine Pulse, a unit with five defeats in a battle, five battles in a row without a fall, a hundred foes, a full army, a first mastery, levels 20 and 30, and more), each with the battle that earned it, which opens it, and how far the open ones have got.
@@ -118,7 +122,6 @@
 - Battle cards in History say which of the run's rules the battle broke ("Broke No Divine Pulse"), with what broke it on hover.
 - History's All battles has two more filters: Unit (only the battles a unit fought in) and Rules (battles that broke one of the run's rules, or kept them all; shown once a battle broke one). Both are kept with the window's other filters.
 - A battle's page says in its header which of the run's rules it broke, live or recorded, with what broke it on hover.
-- With the game in a language other than English, the outlook and the at-risk marks now know how thieves, mages and monsters move over forest, sand and stairs. They all counted as infantry.
 - A rule of your own can be checked against your battles too: edit it and pick a check under Checked as (Low man for "Max four units", say). Not checked turns off the check for any rule.
 - Every chart under a battle's More stats can be read as a table: Table beside its title shows the same numbers (click it again for the chart) turn by turn or unit by unit, and the choice is kept for each chart. Screen readers hear a short summary of each chart, and each turn's column says its numbers.
 - The Outlook chart under More stats has Table too: the outlook and each side's HP at the start, at each turn and at the end. Screen readers hear where the outlook started and ended, its lowest point, and how each side's HP went, on the Overview's chart as well.
