@@ -2,9 +2,11 @@
 
 A deeper plan for the three 3DS games on Citra and its forks. #352 already plans Awakening (stages 3 and 4); this
 covers what comes with and after it: what each game needs from the app, how the Citra family could be read, what Fates
-and Echoes add, and the order. It builds on the [architecture plan](many-games-architecture.md) and the 3DS row of
-[games and emulators](games-and-emulators.md#3ds). Statements about the games and emulators are general knowledge,
-unchecked here: [Verify first](#verify-first) lists what to check before any code.
+and Echoes add, and the order. Awakening's reader is written (pull requests #618 and #624 into `release/2.0.0`), so
+what is said here about reading Awakening was seen in the running game; its memory map is
+`docs/game-memory-awakening.md` on that branch. It builds on the [architecture plan](many-games-architecture.md) and the
+3DS row of [games and emulators](games-and-emulators.md#3ds). Statements about Fates, Echoes and the emulators other than Lime3DS
+are general knowledge, unchecked here: [Verify first](#verify-first) lists what to check before any code.
 
 ## The games, and what each asks of the app
 
@@ -37,65 +39,41 @@ The architecture plan sends a capability list with each run. Beyond today's ("ro
 `domain/games.py`) and the open game by window title (`game_in_title`). Reading needs one `EmulatorLocator` for the
 family behind a `ConsoleMemory("3ds")`:
 
-- **FCRAM in the process.** The 3DS's main memory (128 MiB, more on the New 3DS) is one large host allocation in
-  Citra. `system/memory.py`'s `Region` already records whether a region is a mapped file or shared memory and its
-  size, which is how the Eden locator finds the Switch's memory; the same filter by size may find FCRAM.
-- **Citra's scripting RPC**, a local UDP server that reads memory by address, if the forks kept it and the player can
-  turn it on. It would avoid scanning, at the cost of a setup step.
-- **Addresses inside FCRAM** are not fixed the way GBA and DS ones are: the game's heap moves between sessions, so a
-  game reader searches for its unit table, the way Three Houses' battle pool is found in the heap
-  (`docs/game-memory.md` on `release/2.0.0`, "Battle pool"), rather than reading constants as for its roster.
+- **FCRAM in the process.** Tested in Lime3DS 2118.2 on Windows: one ordinary allocation, always 256 MiB (the New 3DS's
+  size), in a region a little larger, starting `0x40` bytes in. `gamemem/citra.py` finds it by that size. macOS and
+  Linux, and the other forks, haven't been tried.
+- **Addresses.** A game's heap pointers are one offset into FCRAM: `0x14000000` for Awakening. Games built for later
+  system versions are expected to use `0x30000000`, which `Fcram(linear=…)` already takes; Fates and Echoes have to
+  show which they use.
+- **Citra's scripting RPC** still answers in Lime3DS (UDP port 45987), 32 bytes at a time. It returned the same bytes
+  as reading the process, so it isn't needed. It stays the way in if FCRAM can't be found on some system.
 
-One locator serves all three games, so Fates and Echoes cost only their readers once Awakening's works.
+One locator serves all three games, so Fates and Echoes cost only their readers.
 
-### The heap search Three Houses already does, applied to a 3DS game
+### What Awakening taught, and what to try first in the next game
 
-Three Houses' battle copies sit at moving heap addresses, and `gamemem/fe3h.py` already finds them. The same pattern
-fits a 3DS unit table found inside FCRAM:
+The plan expected a table of fixed records found by a marker beside each one, as Three Houses' battle copies are. The
+game turned out differently, and the way it was found should carry over better than any address:
 
-| Step | Three Houses today (`release/1.6.0`) | A 3DS game |
-|---|---|---|
-| Where to look | `emulator.layout.heap_regions(process)`: the emulator says which regions can hold the game's heap | The Citra locator gives one region: FCRAM's host allocation |
-| What to look for | `BATTLE_MARKER`, 9 fixed bytes that sit `BATTLE_MARKER_TO_COPY` (`0x14`) before every unit record | A fixed pattern next to each unit record, found in stage 0 (a class or character ID pair at a known offset, or the record's own header) |
-| Searching | `system/memory.search()`, in `SEARCH_CHUNK` pieces, or the reader's own `search` where it has one (the macOS helper searches without copying memory over) | The same function. FCRAM is 128 MiB (256 MiB on a New 3DS), smaller than the Switch heap regions searched today |
-| Telling real records from leftovers | `is_live_copy(slot, copy)` compares each hit with the roster's slot; the best per character (highest level, then stats) wins | Without a fixed roster to compare with, check the record itself: plausible level (1 to 30), class ID in the class table, stats under the class caps |
-| Cost | Off the read loop: `_scan_in_background` runs it on a thread, and the next reads use the addresses found (`_hints`), checked again on each read | The same: search once when the game is found and after a chapter loads; read the found addresses every tick |
+| Question | Expected | Found in Awakening | For Fates and Echoes |
+|---|---|---|---|
+| How the army is kept | One table of fixed-size records | A table of 8 armies, each the first and last of a linked list of units | Look for the same table first: same studio, same console. Not checked |
+| How to find it | A byte pattern beside each unit | The table's own shape: indexes 1 to 7, 12 bytes apart. One match on both maps tried | The same search; the entry size may differ |
+| Telling a real one from leftovers | Plausible level, class and stats | Every unit points back at its army's entry, which is stricter and needs no game data | The same check |
+| Stats | Read from the record | Not stored: the character's base + the class's base + gains, read from the records the unit points at | Expect sums, and compare with the status screen before anything else |
+| Names | From the player's game files | From the text the game has loaded, in its own language | No importer needed for a roster, if the archive is there too |
+| Cost | Search once, then read each tick | About 0.5 s for the first read, under 1 ms after | The same |
 
-So the reading side of a 3DS game needs no new search machinery. The new work is the pattern and the plausibility
-check (stage 0), and deciding when to search again: Three Houses searches when a battle starts, a 3DS game would
-search when the found addresses stop passing the check (a chapter or save loaded).
+Searching again happens when a check fails (a save loaded, the emulator closed), with a longer wait after each search
+that finds nothing.
 
-Two things to confirm in stage 0, since they decide whether this works as it does on the Switch:
+### How it joins today's reader
 
-1. That Citra keeps FCRAM as one host allocation the locator can tell apart by size (it is how `Region` filtering
-   finds the Switch's memory in Eden; Citra's own allocation may be split or reserved differently on each OS).
-2. That Awakening keeps its army in one table of fixed-size records, as Three Houses keeps its roster, rather than
-   records scattered through the heap with pointers between them. If scattered, the search finds each unit's record
-   one by one, as the battle copies are found today, and costs about the same.
-
-### How the Citra family fits today's reader
-
-On `release/1.6.0`, `backend/app/gamemem/emulators.py` describes an emulator as an `Emulator` (name, executables, a
-`MemoryLayout`, a requirement shown when the game isn't found), and `readers.py`'s `READERS` maps the
-`memory_reader` setting (`auto`, `eden`, `ryujinx`, `recomp`) to tuples of them. The `MemoryLayout` protocol is the
-Switch's: `module_regions`, `main_candidates(process, header)`, `heap_regions` and `arena_candidates` (where Switch
-address 0 sits, `Fastmem` looking just past Eden's 4 GiB block). Citra answers two of those questions:
-
-| Today (Switch) | Citra family equivalent |
-|---|---|
-| `arena_candidates`: host address of Switch address 0 | `fcram_base(process)`: host address of FCRAM, the region of FCRAM's size (128 or 256 MiB) |
-| `main_candidates(process, header)`: find the game's main program by its header | Not needed to find units: the game is named by the window title (`game_in_title` on `release/2.0.0`), and its code sits outside FCRAM |
-| `heap_regions`: where the battle copies live | FCRAM itself, the one region searched |
-| `module_regions` | Not needed |
-
-As for DS, that argues for the architecture plan's smaller per-console layout rather than three empty methods.
-`release/2.0.0` already has the other half: `domain/games.py` lists the five forks as `EmulatorProgram`s with
-`console="3ds"`. Today that list only recognises the program; joining it to a reader means one `Emulator` per fork
-sharing a single `CitraLayout`, and a `citra` entry in `READERS`. `runs_here` keeps Auto honest without change: every
-fork ships for Windows, macOS and Linux, so all five are looked for everywhere.
-
-`Emulator.requirement` is the place for the one setup step the scripting RPC would need ("turn on the scripting server
-in Citra's debug settings", if stage 0 chooses it), the same way Eden's line asks for fastmem today.
+The Switch's `MemoryLayout` questions (`module_regions`, `main_candidates`, `heap_regions`, `arena_candidates`) weren't
+bent to fit: `citra.py` is a locator of its own, and `awakening.py` reads through it. The five forks come from
+`CITRA_FAMILY` in `domain/games.py`, all looked for on every system. `infrastructure/awakening_tracking.py` applies a read
+to the run. That is a second example for the architecture plan's per-console layout, drawn from code instead of
+guessed.
 
 ### Per-game unit shape
 
@@ -106,11 +84,12 @@ unit's `skills` against them. The 3DS games differ in ways that touch every page
 | | Three Houses | Awakening and Fates | Echoes |
 |---|---|---|---|
 | Stats | `hp str mag dex spd lck def res cha` | HP Str Mag Skl Spd Lck Def Res, Mov (no Charm) | HP Atk Skl Spd Lck Def Res, Mov (one attack stat, to confirm) |
-| Progress per weapon | Eleven skill ranks with points | Weapon ranks E to S per type (Fates adds A+ and its own types) | None: arts learned from weapons by use |
+| Progress per weapon | Eleven skill ranks with points | Awakening: six weapon types, E to A at 0, 15, 35, 60 and 90 points (tested). Fates: its own types and a higher rank, to confirm | None: arts learned from weapons by use |
 | Score | eBST over the nine stats | Needs its own formula; hidden until one is designed | Same |
 | Growths | Character + class | Character + class, and for children the parents' growths | Character + class |
 
-So, as the DS plan says for its games, each 3DS stage depends on the architecture plan's per-game key tables: the
+Awakening's stats, ranks and hidden pages are done in #618 and #624 (`frontend/src/games.ts` says what a game has).
+So, as the DS plan says for its games, each further 3DS stage depends on the architecture plan's per-game key tables: the
 Roster's columns, eBST and the Planner's targets read their keys from the game's description. Echoes is the first case
 with no rank table at all, which is a useful test that pages hide a section rather than show an empty one.
 
@@ -120,7 +99,9 @@ inherited class set read from the game rather than worked out by Divine Pulse.
 
 ## Data tables
 
-Names, classes, items, skills and growths from the player's own game files, as Three Houses does today through the
+Awakening's roster needs none of this: names, classes, items and skills come from the running game, so a player can
+start without importing anything. What isn't in the unit records, growths for one, and an Archive for the game, would
+still come from the player's own game files, as Three Houses does today through the
 Game files page (`backend/app/gamefiles`): a decrypted dump of the cartridge or eShop title, which 3DS players already
 make to run the game in Citra. Nothing is shipped or committed. A per-game folder under `backend/app/data/` and
 `frontend/src/reference/`, as the architecture plan says, with the Three Houses schema reused for the concepts that
@@ -144,8 +125,8 @@ asks for console keys.
 
 | Stage | What | Size | Risk |
 |---|---|---|---|
-| #352 stage 3 | FCRAM locator for the Citra family; Awakening's unit table mapped in `docs/game-memory.md` | Large | High: first non-Switch reader, needs the running game |
-| #352 stage 4 | Awakening roster, supports, pair-up, then battles | Large | Medium |
+| #352 stage 3 | FCRAM locator for the Citra family; Awakening's units mapped in `docs/game-memory-awakening.md` | Built in #618 | Left: macOS, Linux and the other forks |
+| #352 stage 4 | Awakening roster (built in #618 and #624), supports, pair-up, then battles | Large | Medium: battles need turns and deaths, neither found yet |
 | A | The `GameModule` boundary drawn from Three Houses and Awakening together (architecture plan step 1) | Medium | Medium |
 | B | Echoes: roster without ranks, weapon skills, the Turnwheel through the existing rewind handling | Medium | Medium |
 | C | Fates: one reader, three versions; My Castle left out at first | Large | Medium to high: three data sets |
@@ -164,25 +145,27 @@ rejected), and the unit decoder, with no game data in the repository.
 
 ## Stage 0: a time-boxed spike
 
-Before #352 stage 3 is built, one session with the player's own Awakening dump in Azahar answers the riskiest
-questions, with nothing merged:
+Awakening's spike passed on Windows on 2026-12-28 (steps 1 and 2 below; pairing units wasn't tried). For Echoes, then
+Fates, one session with the player's own copy in Lime3DS or Azahar, with nothing merged:
 
-1. List Azahar's process regions; keep those exactly 128 or 256 MiB. **Exit**: one region, found again after
-   restarting Azahar and the game, on at least one OS.
-2. At a unit's status screen, search that region for the unit's HP, level and Str as consecutive values, as
-   `docs/game-memory.md` records Three Houses' roster. **Exit**: a stride between units that holds for three units,
-   and the table found again at a new address after reloading the save.
-3. Pair two units, and watch which bytes change in both records. **Exit**: the field that says who carries whom.
-4. Write all of it to a `docs/game-memory-fe13.md`, with how each was confirmed and the dead ends.
-
-If step 1 fails on every OS, the locator falls back to the scripting RPC (Verify first, 2), and #352 stage 3 gains a
-setup step; the plan is revised before that stage is built.
+1. Point `citra.py` at the emulator. **Exit**: FCRAM found, again after a restart.
+2. Search for Awakening's army table shape, then for the units it leads to. If it isn't there, search for one unit's
+   level, EXP and HP as three bytes in a row, as Awakening keeps them. **Exit**: three units read, the same after
+   reloading the save.
+3. Add up base, class and gains, and compare every stat with the status screen. **Exit**: all right for three units.
+4. Look for `MESS_ARCHIVE` in memory. **Exit**: names in the game's own language, or a note that this game needs its files.
+5. Echoes only: use the Turnwheel once and see what is kept of the turns before it.
+6. Write it to `docs/game-memory-<game>.md`, with how each fact was confirmed and the dead ends.
 
 ## Verify first
 
-1. Where FCRAM sits in each fork's process on Windows, macOS and Linux, and whether it is a mapped region.
-2. Whether Azahar and Lime3DS kept Citra's scripting RPC, and whether it is on by default.
-3. Awakening's unit structure and how pair-up is stored (#352 stage 3 does this).
+Answered for Awakening by #618: where FCRAM sits (Lime3DS, Windows), that Lime3DS kept the scripting RPC, and how a unit is
+stored. Still open:
+
+1. FCRAM on macOS and Linux, and in Azahar, Mandarine and Borked3DS.
+2. Awakening: pair-up, supports, children, the convoy, the chapter and turn, how a fallen unit is marked, and what tells
+   one save from another (two saves whose avatars share a name and gender look alike today).
+3. Awakening's other regions and its update: only the USA version was read.
 4. How Echoes records a Turnwheel use, and whether the turn history is kept in memory like Three Houses' Divine Pulse
    list.
 5. Fates' version flag, so a run knows Birthright, Conquest or Revelation without asking.

@@ -7,14 +7,14 @@
 import "./battalions-section.css";
 import { useMemo } from "react";
 import { readKeptOne, useKept } from "../../keptChoices";
-import type { Battle } from "../../api";
+import type { Battle, Unit } from "../../api";
 import { useReference } from "../../reference/types";
 import { battalionReference } from "../../reference/battalions";
 import { EmptyState } from "../layout";
 import { BattalionLink, UnitLink } from "../Links";
 import { Segmented } from "../ui";
 import { battleName } from "./scenarios";
-import { battalionHistory, enduranceSummary, lowEndurance, type BattalionRun } from "./battalionHistory";
+import { battalionHistory, enduranceSummary, lowEndurance, withEnduranceNow, type BattalionRun } from "./battalionHistory";
 
 const CHART_H = 28;
 const BAR_W = 9;
@@ -81,8 +81,8 @@ function ByBattle({ runs, fullOf, onOpen }: { runs: BattalionRun[]; fullOf: (run
   );
 }
 
-export function BattalionsSection({ battles, onOpen }: { battles: Battle[]; onOpen: (battleId: string) => void }) {
-  const history = useMemo(() => battalionHistory(battles), [battles]);
+export function BattalionsSection({ battles, roster, onOpen }: { battles: Battle[]; roster: readonly Unit[]; onOpen: (battleId: string) => void }) {
+  const history = useMemo(() => withEnduranceNow(battalionHistory(battles), roster), [battles, roster]);
   const ref = useReference();
   const [asTable, setAsTable] = useKept<boolean>(KEPT_TABLE, (raw) => readKeptOne(raw, [true, false], false));
   if (!history.length) return <EmptyState title="No battalions yet">A battalion shows here once a unit has led it in a recorded battle.</EmptyState>;
@@ -104,7 +104,7 @@ export function BattalionsSection({ battles, onOpen }: { battles: Battle[]; onOp
                 <th className="left">Led by</th>
                 <th>Battles</th>
                 <th>Level</th>
-                <th>Endurance</th>
+                <th title="As last read: the roster's when a unit leads it now, or what its last battle left">Endurance</th>
                 <th className="left battalion-over" title="Endurance at the end of each battle it was in, oldest first">Over the run</th>
               </tr>
             </thead>
