@@ -505,7 +505,7 @@ export function battleSummary(battle: Battle, seconds: number): string {
       u.tiles_moved && `${u.tiles_moved} tiles`,
     ].filter(Boolean);
     lines.push(
-      `- ${u.name} (${u.class_name}), ${level}${gains.length ? `: ${gains.join(", ")}` : ""}${acts.length ? ` · ${acts.join(", ")}` : ""}${u.on_map ? "" : " · left the battle"}`,
+      `- ${u.name} (${u.class_name}), ${level}${gains.length ? `: ${gains.join(", ")}` : ""}${acts.length ? ` · ${acts.join(", ")}` : ""}${u.adjutant_of ? " · adjutant" : !u.on_map ? " · left the battle" : u.hp !== null && u.hp <= 0 ? " · fell" : ""}`,
     );
   }
   const foes = enemies(battle).filter((e) => e.combats > 0 || !e.on_map);

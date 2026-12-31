@@ -36,7 +36,9 @@
   background: linear-gradient(180deg, color-mix(in srgb, var(--blue) 92%, white), var(--blue));
   transform-origin: bottom; animation: rc-grow-y 0.42s cubic-bezier(0.16, 1, 0.3, 1) both; animation-delay: calc(min(var(--i), 20) * 18ms);
 }
-.rc-col.fell { box-shadow: inset 0 -3px 0 var(--red); }
+/* Over the foot of the damage column. */
+.rc-col.fell::after { content: ""; position: absolute; inset: auto 0 0; height: 4px; background: var(--red); }
+@media (forced-colors: active) { .rc-col.fell::after { background: Highlight; forced-color-adjust: none; } }
 .rc-col-kills {
   position: absolute; left: 50%; top: -1.1rem; transform: translateX(-50%);
   font: 700 0.7rem/1 var(--ui); color: var(--accent); font-variant-numeric: tabular-nums;
