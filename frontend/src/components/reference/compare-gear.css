@@ -1,5 +1,5 @@
 /* The Archive's Compare weapons and Compare battalions (CompareGear.tsx); the table is compare-units.css. */
-.compare-gear .compare-units-who .who-name { white-space: normal; overflow-wrap: break-word; text-align: left; }
+.compare-gear .compare-units-who :is(.who-name, .who-name button) { white-space: normal; overflow-wrap: break-word; text-align: left; }
 /* Words start under the name, as the figures do, and take the lines they need. */
 .compare-gear .compare-units-table tbody .compare-gear-text { height: auto; padding: 0.35rem 0.7rem 0.35rem 3.5rem; font: 1rem/1.35 var(--text); text-align: left; white-space: normal; vertical-align: top; }
 .compare-gear .compare-units-table tbody tr:has(> .compare-gear-text) > th { height: auto; padding-block: 0.35rem; vertical-align: top; }
