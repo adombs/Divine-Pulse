@@ -116,3 +116,5 @@ const withPlan = (key, name, supports) => ({ key, name, plan: { classes: [], ski
   assert.equal(examNow(row({ needs: { missing: [{ skill: "sword", rank: "C" }], ready: false } }), 20), "no");
   assert.equal(examNow(row({ cls: null }), 20), "no");
 }
+// A class that takes any one of several ranks is one step away, not one per alternative.
+assert.equal(teamPlanRow(unit(), plan({ classes: ["Fighter"] }), "ferdinand", undefined, [fighter], tidy).left, 1);
