@@ -1,14 +1,14 @@
 /**
  * Roster → Team plan: one table of every living unit that has a plan, with the next class each is planned for, whether it
  * can take it now (skill ranks and, from the run's last recorded battle, level), and what's missing. The checks are the
- * Planner's own (planProgress.ts). A row opens that unit in the Planner.
+ * Planner's own (planProgress.ts). A row opens that unit in the Planner. Its other view is Endings (Endings.tsx).
  */
 import "./team-plan.css";
 import { Fragment, useMemo, useState } from "react";
 import { lastLevels } from "../../classTakers";
 import { useRunBattles } from "../../runBattles";
 import { readKeptOne, useKept } from "../../keptChoices";
-import type { Unit } from "../../api";
+import type { RunRoute, Unit } from "../../api";
 import { livingUnits } from "../../roster";
 import { useRosterWindow } from "../../useRosterWindow";
 import { tidyAbility } from "../../appearance";
@@ -26,10 +26,12 @@ import type { ToastState } from "../Toasts";
 import { Segmented } from "../ui";
 import { BattlesReadError } from "../BattlesReadError";
 import { UnitCell, WindowTable } from "../rosterWindowParts";
+import { Endings } from "./Endings";
 import { PlannerWindow } from "./Planner";
 import { PlansToSettle } from "./PlanConflicts";
 
 type Order = "closest" | "roster";
+type View = "units" | "endings";
 
 /** The count of a plan's things reached, as "2/3"; a dash when the plan has none. */
 const Count = ({ reached, total }: { reached: number; total: number }) =>
@@ -68,9 +70,10 @@ function Needs({ row, level }: { row: TeamPlanRow; level: number | undefined }) 
   );
 }
 
-export function TeamPlanButton({ units, everyone, runId, part2, toasts, battleVersion }: { units: Unit[]; /** Those who left too: a plan can still count on them. */ everyone: Unit[]; runId: string; part2: boolean; toasts: ToastState; battleVersion: number }) {
+export function TeamPlanButton({ units, everyone, runId, route, part2, toasts, battleVersion }: { units: Unit[]; /** Those who left too: a plan can still count on them. */ everyone: Unit[]; runId: string; route: RunRoute | null; part2: boolean; toasts: ToastState; battleVersion: number }) {
   const [shown, setOpen] = useRosterWindow("team-plan");
   const [order, setOrder] = useKept<Order>("divine-pulse-team-plan-order", (raw) => readKeptOne<Order>(raw, ["closest", "roster"], "closest"));
+  const [view, setView] = useKept<View>("divine-pulse-team-plan-view", (raw) => readKeptOne<View>(raw, ["units", "endings"], "units"));
   const [opened, setOpened] = useState<Unit | null>(null);
   const ref = useReference();
   // The Roster's own read of the run's battles: levels as Before battle has them.
@@ -97,8 +100,12 @@ export function TeamPlanButton({ units, everyone, runId, part2, toasts, battleVe
         title="Team plan"
         wide
         className="team-plan"
-        actions={<Segmented label="Order" value={order} onChange={setOrder} options={[["closest", "Closest to done", "Fewest steps left first"], ["roster", "Roster order"]]} />}
+        actions={<>
+          {view === "units" && <Segmented label="Order" value={order} onChange={setOrder} options={[["closest", "Closest to done", "Fewest steps left first"], ["roster", "Roster order"]]} />}
+          <Segmented label="View" value={view} onChange={setView} options={[["units", "Units"], ["endings", "Endings", "Who ends the run with whom"]]} />
+        </>}
       >
+        {view === "endings" ? <Endings units={everyone} runId={runId} route={route} part2={part2} toasts={toasts} onOpen={setOpened} /> : <>
         {read.state === "error" && <BattlesReadError onRetry={read.retry} />}
         <PlansToSettle units={everyone} runId={runId} onOpen={setOpened} />
         <WindowTable className="team-plan-table" label="Team plan">
@@ -143,6 +150,7 @@ export function TeamPlanButton({ units, everyone, runId, part2, toasts, battleVe
             })}
           </tbody>
         </WindowTable>
+        </>}
       </Modal>
       <PlannerWindow open={!!opened} onClose={() => setOpened(null)} start={opened ?? units[0]} units={units} runId={runId} toasts={toasts} />
     </>

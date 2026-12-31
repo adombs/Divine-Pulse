@@ -1,0 +1,11 @@
+/* The Team plan's Endings (Endings.tsx); the table is roster-windows.css. */
+.endings-about { margin: 0 0 0.3rem; font-size: 0.95rem; }
+.endings-table { table-layout: fixed; }
+.endings-table .who-col { width: 28%; }
+.endings-table .rank-col { width: 5rem; }
+.endings-table td:nth-child(3):not([colspan]) { text-align: center; }
+.ending-rank { display: inline-grid; place-items: center; min-width: 1.9rem; height: 1.9rem; padding: 0 0.3rem; border: 1px solid var(--row-border); background: var(--paper); font: 700 0.95rem var(--ui); }
+.ending-twice { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.5rem; }
+.ending-partners { display: flex; flex-wrap: wrap; gap: 0.35rem; padding-block: 0.25rem; }
+.ending-partners .taken { color: var(--ink-soft); }
+.endings-hidden { display: grid; justify-items: center; gap: 0.4rem; padding-bottom: 1.5rem; }

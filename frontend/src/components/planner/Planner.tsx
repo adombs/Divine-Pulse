@@ -53,6 +53,21 @@ const windows = new Set<(runId: string, target: Subject, plan: UnitPlan | null) 
 /** Before a plan is put back (`plan` null): drop the edit still waiting to be saved to it. After: show it. */
 const tellWindows = (runId: string, target: Subject, plan: UnitPlan | null) => windows.forEach((tell) => tell(runId, target, plan));
 
+/** A unit's plan as last saved; for a unit without one, an empty plan or (`fresh`) what the Planner starts one from. */
+export function planOf(runId: string, unit: Unit, fresh = false): UnitPlan {
+  const plan = savedPlans.get(`${runId}:${unit.key}`) ?? unit.plan;
+  return planIsEmpty(plan) ? (fresh ? currentKit(unit) : { ...EMPTY_PLAN }) : { ...EMPTY_PLAN, ...plan };
+}
+
+/** Saves a unit's plan from outside the Planner, and shows it in the Planner windows on the page. */
+export async function savePlan(runId: string, unit: Unit, plan: UnitPlan): Promise<void> {
+  const target: Subject = { kind: "unit", key: unit.key };
+  tellWindows(runId, target, null);
+  await api.setUnitPlan(runId, unit.key, plan);
+  savedPlans.set(`${runId}:${unit.key}`, plan);
+  tellWindows(runId, target, plan);
+}
+
 /** The roster card's Planner button, and the window it opens. */
 export function PlannerButton({ unit, units, runId, toasts, shortcut = false }: { unit: Unit; units: Unit[]; runId: string; toasts: ToastState; /** p opens it (the Roster's unit card). */ shortcut?: boolean }) {
   const [open, setOpen] = useState(false);
