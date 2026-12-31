@@ -11,6 +11,7 @@
 - The outlook says the battle is lost when Byleth or a house leader is down at 0 HP and still on the map; it could read 99%. One who is an adjutant no longer counts as out.
 - Quick search (Ctrl+K) finds achievements by name or by what they ask for ("level 20" finds Seasoned), and opens History at the one you pick.
 - The Team plan opens with **Plans to settle**: a battalion or weapon planned for more than one unit, a support only one side plans or at another rank, several S supports around one unit, and plans that count on someone who fell or left. Each opens the plans that settle it or can be dismissed, and the Planner says it under the entry.
+- Team plan leaves out units that fell, as Before battle does. The Supports page no longer marks pairings planned with a unit who fell or left the army.
 - History's Achievements can be saved as a picture to post: **Picture** beside Earned shows every achievement on one card, with the battles that earned them and how far the others have got.
 - **Copy picture** puts the Chronicle, or Export Team's image when one is picked, on the clipboard to paste into Discord or a forum. Until now only a battle's picture could be copied.
 
