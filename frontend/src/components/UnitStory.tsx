@@ -51,7 +51,7 @@ function Spark({ series }: { series: StorySeries }) {
   const last = series.values[series.values.length - 1];
   const change = last - first;
   return (
-    <figure className="story-spark" aria-label={`${series.label}: ${first} to ${last} over ${plural(series.values.length, "battle")}`}>
+    <figure className="story-spark" aria-label={`${series.label}: ${first} to ${last} over ${plural(series.values.length - 1, "battle")}`}>
       <figcaption>{series.label}</figcaption>
       <svg viewBox="-2 -2 104 24" preserveAspectRatio="none" aria-hidden="true"><polyline points={sparkPoints(series.values, 100, 20)} /></svg>
       <span className="story-spark-values">{first} → <b>{last}</b>{change > 0 && <small> +{change}</small>}</span>
@@ -118,7 +118,7 @@ export function UnitStoryWindow({ unit, runId, battleVersion, part2, onClose }: 
                 <td className="num">{num(r.defeats)}</td>
                 <td className="num">{num(r.dealt)}</td>
                 <td className="num">{num(r.taken)}</td>
-                <td className="left wrap story-gains">{r.gainsText || <span className="quiet">—</span>}</td>
+                <td className="left wrap story-gains">{r.gainsText.replaceAll(" +", "\u00a0+") || <span className="quiet">—</span>}</td>
                 <td className="story-marks">
                   {r.mvp && <span className="story-mvp" title="Most kills in the battle">Top</span>}
                   {r.lost && <span className="story-lost" title="Ended the battle off the map: fell or retreated"><Icon name={CONCEPT_ICON.fell} />Fell</span>}

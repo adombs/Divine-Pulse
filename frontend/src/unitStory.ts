@@ -35,6 +35,7 @@ export interface StoryRow extends StoryBattle {
   gainsText: string;
 }
 
+/** A value as their first battle began, then at the end of each battle. */
 export interface StorySeries { key: ValueKey | "level"; label: string; values: number[] }
 
 export interface UnitStory {
@@ -72,10 +73,14 @@ export function unitStory(battles: readonly StoryBattle[]): UnitStory {
     defeats: add(t.defeats, r.defeats), dealt: add(t.dealt, r.dealt), taken: add(t.taken, r.taken),
     mvps: t.mvps + Number(r.mvp), levelUps: t.levelUps + r.levelUps, lost: t.lost + Number(r.lost),
   }), { battles: rows.length, defeats: null as number | null, dealt: null as number | null, taken: null as number | null, mvps: 0, levelUps: 0, lost: 0, classes });
-  const series: StorySeries[] = [
-    { key: "level" as const, label: "Level", values: rows.map((r) => r.level) },
-    ...STORY_STATS.map(([key, label]): StorySeries => ({ key, label, values: rows.map((r) => r.now[key]).filter((v): v is number => typeof v === "number") })),
-  ].filter((s) => s.values.length === rows.length && rows.length > 0);
+  const first = rows[0];
+  const series: StorySeries[] = !first ? [] : [
+    { key: "level" as const, label: "Level", values: [first.startLevel, ...rows.map((r) => r.level)] },
+    ...STORY_STATS.map(([key, label]): StorySeries => ({
+      key, label,
+      values: [(first.now[key] ?? NaN) - (first.gains[key] ?? 0), ...rows.map((r) => r.now[key] ?? NaN)],
+    })),
+  ].filter((s) => s.values.every(Number.isFinite));
   return { rows, totals, series };
 }
 

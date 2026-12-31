@@ -8,6 +8,13 @@
 .compare-units-who :is(.who-text, .who-name, .who-class) { overflow: hidden; text-overflow: ellipsis; }
 /* A long class name takes a second line in a narrow column (largest text size). */
 .compare-units-who .who-class { white-space: normal; }
+/* Four columns in a small window: the name needs the picture's room, and the figures start under it. */
+@media (max-width: 1100px) {
+  .compare-units-table thead th:first-child { width: 7.5rem; }
+  .compare-units-who :is(.portrait, .class-sprite) { display: none; }
+  .compare-units-who .who-name { white-space: normal; }
+  .compare-units-table.window-table tbody td:is(.num, .compare-classes-text) { padding-left: 0.7rem; }
+}
 /* Figures sit close, line by line: many rows, one number each. */
 .compare-units-table tbody :is(th[scope="row"], td) { height: 1.9rem; padding-block: 0; border-width: 0 0 1px; border-bottom: 1px solid var(--row-border); background: none; }
 .compare-units-table tbody th[scope="row"] { padding-left: 0.4rem; font-size: 1rem; }
