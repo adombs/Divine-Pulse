@@ -133,13 +133,21 @@ def test_how_a_unit_moves_sets_what_terrain_costs_it(monkeypatch):
 
     forest = TerrainInfo("Forest", "forest", 30, 1, 0, 0, "all", "Forest")
     monkeypatch.setattr(th, "terrain", lambda tile: forest)
-    data = CombatData(DATA.weapons, {}, {}, {0: GameClassInfo("Thief", {}, {}, ()), 1: GameClassInfo("Paladin", {}, {}, ())}, {})
+    data = CombatData(DATA.weapons, {}, {}, {8: GameClassInfo("Voleur", {}, {}, ()), 22: GameClassInfo("Paladin", {}, {}, ())}, {})
     grid = [[3] * 32 for _ in range(32)]  # all forest
-    thief = Fighter.from_unit(unit(10, 10, 10, 1, mv=6), data)
-    rider = Fighter.from_unit(BattleUnit(1, False, 1, 1, dict(thief.unit.raw), hp=30, x=10, y=10, slot=11, team=1), data)
-    assert (th.move_kind(thief, data), th.move_kind(rider, data)) == (th.THIEF, th.CAVALRY)
+    # By the game's class ID: the names follow the game's language (Voleur: Thief in French).
+    thief = Fighter.from_unit(replace(unit(10, 10, 10, 1, mv=6), class_id=8), data)
+    rider = Fighter.from_unit(BattleUnit(1, False, 1, 22, dict(thief.unit.raw), hp=30, x=10, y=10, slot=11, team=1), data)
+    assert (th.move_kind(thief), th.move_kind(rider)) == (th.THIEF, th.CAVALRY)
     # Forest costs a thief 1 and a horse 3: six tiles out against two.
     def reach(f, kind):
         return max(abs(x - 10) + abs(y - 10) for x, y in th._stops(f, [f.unit], grid, kind))
 
     assert (reach(thief, th.THIEF), reach(rider, th.CAVALRY)) == (6, 2)
+
+
+def test_no_class_moves_two_ways():
+    import app.gamemem.threat as th
+
+    listed = [class_id for ids in th.MOVE_CLASSES.values() for class_id in ids]
+    assert len(listed) == len(set(listed)) and max(listed) < 100

@@ -43,16 +43,18 @@ MOVE_COST: dict[str, tuple[int | None, ...]] = {
     "Stairs": (1, 1, 3, 1, 1, None),
 }
 INFANTRY, THIEF, CAVALRY, MAGE, FLIER, MONSTER = range(6)
-# Classes by how they move, as the same page groups them (armored classes move as infantry; anything not listed too).
+# Classes by how they move, as the same page groups them (armored classes move as infantry; anything not listed too). By
+# class ID: their names are in the game's language.
 MOVE_CLASSES = {
-    THIEF: {"Assassin", "Brawler", "Grappler", "Thief", "Trickster"},
-    CAVALRY: {"Bow Knight", "Cavalier", "Dark Knight", "Death Knight", "Great Knight", "Holy Knight", "Paladin", "Valkyrie"},
-    MAGE: {"Agastya", "Bishop", "Dark Bishop", "Dark Mage", "Gremory", "Mage", "Monk", "Priest", "Verrat", "War Cleric", "War Monk", "Warlock"},
-    MONSTER: {
-        "Altered Demonic Beast", "Altered Golem", "Black Beast", "Demonic Beast", "Exp. Demonic Beast", "Giant Demonic Beast",
-        "Golem", "Guardian Golem", "Hegemon Husk", "Lord of the Desert", "Lord of the Lake", "The Immaculate One", "Titanus",
-        "Umbral Beast", "Wandering Beast", "Wild Demonic Beast", "Giant Wolf", "Giant Crawler",
-    },
+    # Thief (two), Brawler, Assassin, Grappler, Trickster
+    THIEF: frozenset({8, 13, 20, 27, 49, 84}),
+    # Cavalier, Paladin (two), Great Knight, Bow Knight, Dark Knight, Holy Knight, Death Knight (two), Valkyrie
+    CAVALRY: frozenset({10, 22, 34, 35, 36, 37, 51, 59, 87, 91}),
+    # Monk, Mage, Dark Mage, Priest, Warlock, Dark Bishop, Bishop, Gremory, Agastya, War Monk and War Cleric, Verrat
+    MAGE: frozenset({5, 14, 15, 16, 28, 29, 30, 39, 41, 85, 89}),
+    # Black Beast to Giant Demonic Beast, Golem, Altered Golem, Titanus, The Immaculate One (three), Lord of the Desert and
+    # of the Lake, Giant Crawler, Giant Wolf, Hegemon Husk, Umbral Beast, Guardian Golem
+    MONSTER: frozenset({*range(60, 67), 68, 69, 70, *range(72, 77), 78, 79, 80, 88, 92}),
 }
 MAX_ATTACKERS = 8  # tiles around a unit within range 2 that can hold an attacker, at most considered
 
@@ -65,13 +67,11 @@ class Threat:
     death: float  # chance it falls (0-1)
 
 
-def move_kind(f: Fighter, data: CombatData) -> int:
+def move_kind(f: Fighter) -> int:
     """How `f` moves (INFANTRY, THIEF... for MOVE_COST)."""
     if FLYING in f.moves:
         return FLIER
-    info = data.classes.get(f.unit.class_id)
-    name = info.name if info is not None else ""
-    return next((kind for kind, names in MOVE_CLASSES.items() if name in names), CAVALRY if CAVALRY_MOVE in f.moves else INFANTRY)
+    return next((kind for kind, ids in MOVE_CLASSES.items() if f.unit.class_id in ids), CAVALRY if CAVALRY_MOVE in f.moves else INFANTRY)
 
 
 def _cost(tile_id: int | None, kind: int) -> int | None:
@@ -158,7 +158,7 @@ def threats(
         f = Fighter.from_unit(u, data)
         arm = f.equipped
         if arm is not None:
-            foes.append((f, arm, _stops(f, placed, grid, move_kind(f, data))))
+            foes.append((f, arm, _stops(f, placed, grid, move_kind(f))))
     out: dict[int, Threat] = {}
     for u in placed:
         if u.team != 0 or (targets is not None and u.slot not in targets):

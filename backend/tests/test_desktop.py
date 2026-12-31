@@ -140,6 +140,62 @@ def test_the_suffix_is_put_back_when_the_dialog_drops_it(monkeypatch, tmp_path):
     assert bridge.finish_media_save(token) == [str(tmp_path / "my replay.mp4")]
 
 
+def test_a_suffix_put_back_never_replaces_a_file_the_dialog_did_not_ask_about(monkeypatch, tmp_path):
+    import base64
+
+    (tmp_path / "my replay.mp4").write_bytes(b"old")
+    bridge, _ = _media_bridge(monkeypatch, str(tmp_path / "my replay"))
+    token = bridge.begin_media_save("mp4", ["Battle replay.mp4"])
+    bridge.write_media_chunk(token, 0, base64.b64encode(b"\x00\x00\x00\x18ftypisom").decode())
+    assert bridge.finish_media_save(token) == [str(tmp_path / "my replay (2).mp4")]
+    assert (tmp_path / "my replay.mp4").read_bytes() == b"old"
+
+
+def _refuse_replacing(monkeypatch, refused):
+    """Path.replace as Windows does it while another program has the target open."""
+    from pathlib import Path
+
+    replace = Path.replace
+
+    def fake(self, target):
+        if refused(Path(target)):
+            raise PermissionError(5, "Access is denied", str(target))
+        return replace(self, target)
+
+    monkeypatch.setattr(Path, "replace", fake)
+
+
+def test_an_export_over_a_file_open_elsewhere_is_saved_beside_it(monkeypatch, tmp_path):
+    """The finished video was lost, with its .part left behind, when a player had the chosen file open."""
+    import base64
+
+    target = tmp_path / "replay.mp4"
+    target.write_bytes(b"old")
+    bridge, _ = _media_bridge(monkeypatch, (str(target),))
+    _refuse_replacing(monkeypatch, lambda path: path == target)
+    video = b"\x00\x00\x00\x18ftypisom"
+    token = bridge.begin_media_save("mp4", ["Battle replay.mp4"])
+    bridge.write_media_chunk(token, 0, base64.b64encode(video).decode())
+    assert bridge.finish_media_save(token) == [str(tmp_path / "replay (2).mp4")]
+    assert {p.name: p.read_bytes() for p in tmp_path.iterdir()} == {"replay.mp4": b"old", "replay (2).mp4": video}
+
+
+@pytest.mark.parametrize("existing", [True, False])
+def test_an_export_that_cannot_be_put_in_place_leaves_no_part_behind(monkeypatch, tmp_path, existing):
+    import base64
+
+    target = tmp_path / "replay.mp4"
+    if existing:
+        target.write_bytes(b"old")
+    bridge, _ = _media_bridge(monkeypatch, (str(target),))
+    _refuse_replacing(monkeypatch, lambda path: True)
+    token = bridge.begin_media_save("mp4", ["Battle replay.mp4"])
+    bridge.write_media_chunk(token, 0, base64.b64encode(b"\x00\x00\x00\x18ftypisom").decode())
+    with pytest.raises(PermissionError):
+        bridge.finish_media_save(token)
+    assert [p.name for p in tmp_path.iterdir()] == (["replay.mp4"] if existing else [])
+
+
 def test_writes_to_an_unknown_save_or_file_are_refused(monkeypatch, tmp_path):
     import base64
 

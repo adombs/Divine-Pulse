@@ -3,6 +3,7 @@
 import json
 import threading
 import time
+import uuid
 from types import SimpleNamespace
 
 import pytest
@@ -198,13 +199,53 @@ def _on_windows() -> bool:
 windows_only = pytest.mark.skipif(not _on_windows(), reason="Windows named objects and registry")
 
 
-@windows_only
-def test_one_watcher_runs_and_stops_when_asked(tmp_path):
+@pytest.fixture
+def own_names(monkeypatch):
+    """Named objects of the test's own, apart from a real watcher on this PC and from other test runs."""
     from app.system.platform import windows
 
-    watch = windows.game_watch()
-    if watch.running():
-        pytest.skip("A real Launch with Game watcher is running on this PC")
+    name = rf"Local\DivinePulseTest{uuid.uuid4().hex}"
+    monkeypatch.setattr(windows.GameWatch, "MUTEX", name)
+    monkeypatch.setattr(windows.GameWatch, "STOP_EVENT", name + "Stop")
+    return windows.game_watch()
+
+
+@windows_only
+def test_a_stop_reaches_a_watcher_that_is_just_starting(own_names):
+    """Between claim()'s mutex and its event, a stop found no event to set and was lost."""
+    k32 = own_names._kernel32()
+    mutex = k32.CreateMutexW(None, False, own_names.MUTEX)
+    looked = threading.Event()
+    running = own_names.running
+    own_names.running = lambda: (running(), looked.set())[0]
+    stopping = threading.Thread(target=own_names.stop, daemon=True)
+    stopping.start()
+    assert looked.wait(5)  # it found no event yet
+    event = k32.CreateEventW(None, True, False, own_names.STOP_EVENT)
+    try:
+        stopping.join(5)
+        assert k32.WaitForSingleObject(event, 0) == 0
+    finally:
+        k32.CloseHandle(event)
+        k32.CloseHandle(mutex)
+
+
+@windows_only
+def test_a_stop_gives_up_on_a_watcher_that_never_listens(own_names, monkeypatch):
+    monkeypatch.setattr(type(own_names), "STARTING_S", 0.05)
+    own_names.stop()  # no watcher at all
+    k32 = own_names._kernel32()
+    mutex = k32.CreateMutexW(None, False, own_names.MUTEX)
+    try:
+        own_names.stop()
+        assert own_names.running()
+    finally:
+        k32.CloseHandle(mutex)
+
+
+@windows_only
+def test_one_watcher_runs_and_stops_when_asked(tmp_path, own_names):
+    watch = own_names
     path = tmp_path / "settings.json"
     path.write_text(json.dumps({"launch_with_game": True}), "utf-8")
     codes = []
@@ -225,7 +266,6 @@ def test_one_watcher_runs_and_stops_when_asked(tmp_path):
 
 @windows_only
 def test_sign_in_entry_is_written_and_removed(monkeypatch):
-    import uuid
     import winreg
 
     from app.system.platform import windows
