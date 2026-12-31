@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The DLC and Auxiliary battle labels and the numbers of a run's rules are easier to read.
+
 ## 1.6.0 (2026-12-30)
 
 - The roster syncs between battles again: level-ups, skill ranks, items and deaths reach the run while you're in the monastery. Since 1.5.3 the tracker took the monastery for the title screen and waited for the next battle, and a unit that died in Classic mode was never marked as fallen.
