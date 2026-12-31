@@ -102,8 +102,8 @@ export function chronicle(battle: Battle): Chronicle {
   const complete = branches.every((b) => (b.map_steps?.length ?? 0) > 0);
   // Where each segment's own actions begin: the history position time was turned back to.
   const starts = [0, ...branches.map((b) => b.fork)];
-  const snapshots = [...branches.map((b) => ({ steps: b.map_steps ?? [], presence: b.map_presence })), { steps: battle.map_steps ?? [], presence: battle.map_presence }];
-  const all = snapshots.map((s) => frames(s.steps, s.presence));
+  const snapshots = [...branches.map((b) => ({ steps: b.map_steps ?? [], presence: b.map_presence, fog: b.map_fog })), { steps: battle.map_steps ?? [], presence: battle.map_presence, fog: battle.map_fog }];
+  const all = snapshots.map((s) => frames(s.steps, s.presence, s.fog));
 
   // Beats, and the beat of each (segment, history position).
   let beats: Beat[] = [];

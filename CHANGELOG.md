@@ -9,6 +9,7 @@
 - The ruleset check's Low man reads the limit from the words around it ("at most six units, with 1 adjutant" is six, not one).
 - The Chronicle, Achievements, Battalions and the Team plan count right in the odd cases: masteries a unit already had aren't told as new, a battalion replenished before a hard battle is marked, and a class that takes any one of several skill ranks is one step away.
 - The DLC and Auxiliary battle labels and the numbers of a run's rules are easier to read.
+- Battles fought in fog of war now record which enemies were out of sight apart from those the story took off the map. Replays look the same for now: the enemies you couldn't see stay hidden.
 - A run's ruleset keeps every change: moving or removing a rule while another is open for editing no longer saves the edit over the wrong rule, and rules added quickly one after another all stay. Rules named in Japanese, Russian or another alphabet no longer count as the same rule.
 - The outlook says the battle is lost when Byleth or a house leader is down at 0 HP and still on the map; it could read 99%. One who is an adjutant no longer counts as out.
 - The Runs page stays put while you play: Compare runs no longer gets stuck on "Loading runs…" when the tracker saves one of the runs, and a run's totals and latest battles no longer blink out at each save. Import and Export start on the run you have selected. Import plans says when the run you picked has none, and an import that stops partway can be undone, as can a ruleset imported into a run without rules.

@@ -698,8 +698,9 @@ class BattleTracker:
         return snapshot() != before
 
     def _track_presence(self, sample: BattleSample) -> bool:
-        """Note other units coming onto the map or leaving it without being defeated (Battle.map_presence), against
-        the game's history. Returns whether anything changed."""
+        """Note other units coming onto the map or leaving it without being defeated (Battle.map_presence), and going
+        into the fog of war or coming out of it (Battle.map_fog), against the game's history. Returns whether anything
+        changed."""
         battle = self.battle
         assert battle is not None
         if not battle.map_steps:
@@ -708,21 +709,25 @@ class BattleTracker:
         at = len(battle.map_steps)
         changed = False
         # Time turned back: forget what was seen after the moment it went back to.
-        for uid, marks in list(battle.map_presence.items()):
-            kept = [m for m in marks if m[0] <= at]
-            if kept != marks:
-                changed = True
-                if kept:
-                    battle.map_presence[uid] = kept
-                else:
-                    del battle.map_presence[uid]
+        for marked in (battle.map_presence, battle.map_fog):
+            for uid, marks in list(marked.items()):
+                kept = [m for m in marks if m[0] <= at]
+                if kept != marks:
+                    changed = True
+                    if kept:
+                        marked[uid] = kept
+                    else:
+                        del marked[uid]
         on = {f"e:{u.slot}" for u in sample.units if not u.army and u.slot >= 0}
         # (A unit seen before that this read doesn't have at all is off the map too.)
         for uid in sorted(on | sample.hidden | (self._presence_seen if sample.units else set())):
-            # A unit in the fog of war is left out of the replay as if off the map, for as long as it can't be seen.
-            visible = uid in on and uid not in sample.hidden and int(uid[2:]) not in sample.fogged
+            visible = uid in on and uid not in sample.hidden
+            first = uid not in self._presence_seen
+            # The fog of war on its own: a unit in it is still on the map, just out of the player's sight.
+            if visible and self._mark_fog(uid, int(uid[2:]) in sample.fogged, 0 if first else at):
+                changed = True
             marks = battle.map_presence.get(uid, [])
-            if uid not in self._presence_seen:
+            if first:
                 self._presence_seen.add(uid)
                 if not visible and not marks:
                     # Off the map when first seen: a reinforcement still to come (or a unit gone before the tracker
@@ -745,6 +750,24 @@ class BattleTracker:
                 battle.map_presence.pop(uid, None)
             changed = True
         return changed
+
+    def _mark_fog(self, uid: str, fogged: bool, at: int) -> bool:
+        """Note that a unit on the map is (or isn't) in the fog of war from step `at` (Battle.map_fog). Returns whether
+        that changed anything."""
+        battle = self.battle
+        assert battle is not None
+        marks = battle.map_fog.get(uid, [])
+        if fogged == (marks[-1][1] if marks else False):
+            return False
+        if marks and marks[-1][0] == at:
+            marks.pop()
+        else:
+            marks.append((at, fogged))
+        if marks:
+            battle.map_fog[uid] = marks
+        else:
+            battle.map_fog.pop(uid, None)
+        return True
 
     # What a unit leaving, joining or growing looked like in a timeline that was undone: these go with its branch.
     BRANCH_EVENTS = ("left", "joined", "level_up", "stat_up", "enemies")
@@ -770,6 +793,7 @@ class BattleTracker:
             events=moved,
             map_steps=[step.model_copy(deep=True) for step in battle.map_steps],
             map_presence={uid: list(marks) for uid, marks in battle.map_presence.items()},
+            map_fog={uid: list(marks) for uid, marks in battle.map_fog.items()},
         )
         # Branches that split off the standing timeline after this point split off the one being undone now.
         for b in battle.branches:

@@ -219,8 +219,9 @@ export function boardNow(battle: Battle): Board {
 }
 
 /** Where everyone on the map stood after each step of the history: frames[i] is the map after step i. Units off the
- * map then (`presence`: reinforcements still to come, a unit the story took off it) are left out. */
-export function frames(steps: MapStep[], presence?: Battle["map_presence"]): Frame[] {
+ * map then (`presence`: reinforcements still to come, a unit the story took off it) are left out, and so are units in
+ * the fog of war (`fog`) unless `showFog` keeps them (foggedAt says which they are). */
+export function frames(steps: MapStep[], presence?: Battle["map_presence"], fog?: Battle["map_fog"], showFog = false): Frame[] {
   const out: Frame[] = [];
   let state: Frame = new Map();
   steps.forEach((s, i) => {
@@ -228,8 +229,23 @@ export function frames(steps: MapStep[], presence?: Battle["map_presence"]): Fra
     for (const [uid, at] of Object.entries(s.units)) state.set(uid, at);
     const shown = new Map(state);
     for (const [uid, marks] of Object.entries(presence ?? {})) if (!onMapAt(marks, i)) shown.delete(uid);
+    if (!showFog) for (const uid of foggedAt(fog, i)) shown.delete(uid);
     out.push(shown);
   });
+  return out;
+}
+
+/** The units in the fog of war at step i, from their fog marks (Battle.map_fog). */
+export function foggedAt(fog: Battle["map_fog"], i: number): Set<string> {
+  const out = new Set<string>();
+  for (const [uid, marks] of Object.entries(fog ?? {})) {
+    let fogged = false;
+    for (const [step, now] of marks) {
+      if (step > i) break;
+      fogged = now;
+    }
+    if (fogged) out.add(uid);
+  }
   return out;
 }
 

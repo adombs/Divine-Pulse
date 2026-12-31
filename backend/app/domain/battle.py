@@ -186,6 +186,7 @@ class Branch(BaseModel):
     # Complete pre-rewind replay, including the shared prefix. Older recordings may not have these snapshots.
     map_steps: list[MapStep] = Field(default_factory=list)
     map_presence: dict[str, list[tuple[int, bool]]] = Field(default_factory=dict)
+    map_fog: dict[str, list[tuple[int, bool]]] = Field(default_factory=dict)
 
 
 # The army another unit is in: "player" is yours though it isn't in your roster yet (the house leaders in the
@@ -427,6 +428,7 @@ def upgrade_guests(data: dict) -> dict:
     _swap_steps(steps, moved)
     data["map_steps"] = steps
     data["map_presence"] = _swap_presence(data.get("map_presence") or {}, moved)
+    data["map_fog"] = _swap_presence(data.get("map_fog") or {}, moved)
     branches = []
     for b in data.get("branches") or []:
         if isinstance(b, dict):
@@ -436,6 +438,7 @@ def upgrade_guests(data: dict) -> dict:
             b["map_steps"] = [dict(s) if isinstance(s, dict) else s for s in b.get("map_steps") or []]
             _swap_steps(b["map_steps"], moved)
             b["map_presence"] = _swap_presence(b.get("map_presence") or {}, moved)
+            b["map_fog"] = _swap_presence(b.get("map_fog") or {}, moved)
         branches.append(b)
     data["branches"] = branches
     return data
@@ -490,6 +493,10 @@ class Battle(BaseModel):
     # on the map from that step) in order. A unit not listed was on the map all along. Reinforcements start off it;
     # a unit the story swaps for another (Tomas, revealed as Solon) leaves it.
     map_presence: dict[str, list[tuple[int, bool]]] = Field(default_factory=dict)
+    # When other units went into the fog of war or came out of it, still on the map: uid -> (step, in the fog from
+    # that step) in order. A unit not listed was in sight all along. Recordings from before fog was kept apart have
+    # none: their fogged units are off the map in map_presence.
+    map_fog: dict[str, list[tuple[int, bool]]] = Field(default_factory=dict)
     # The map's terrain: a terrain ID per tile, rows from y = 0, cropped to the map's real size (None: not read), and
     # what each ID on it is.
     terrain: list[list[int]] | None = None
