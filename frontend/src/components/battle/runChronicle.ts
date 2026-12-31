@@ -45,8 +45,8 @@ const army = (b: Battle): BattleUnit[] => b.units.filter((u) => !u.guest);
  */
 export function runChronicle(battles: readonly Battle[], units: readonly Unit[], name: NameBattle): ChronicleEntry[] {
   const done = battles.filter((b) => b.ended_at && !b.active).sort((a, b) => a.started_at.localeCompare(b.started_at));
-  const seen = new Map<string, string>(); // unit key -> class in the last battle it was in
-  let mastered: Map<string, Set<string>> | null = null;
+  const seen = new Map<string, string>(); // unit key -> class in the last battle that read it ("" for none yet)
+  const mastered = new Map<string, Set<string>>(); // unit key -> its masteries as last read
   let highest = 0;
   return done.map((b, index) => {
     const before: Happening[] = [];
@@ -62,20 +62,14 @@ export function runChronicle(battles: readonly Battle[], units: readonly Unit[],
       if (was && u.class_name && was !== u.class_name) before.push({ kind: "class", name: u.name, from: was, to: u.class_name });
     }
 
-    // Masteries from the roster as it stood before this battle, against the one before the last battle that had it.
-    const snapshot = b.roster_snapshot;
-    if (snapshot) {
-      const now = new Map(Object.values(snapshot).map((u) => [u.key, new Set(u.mastered_classes ?? [])] as const));
-      if (mastered) {
-        for (const u of Object.values(snapshot)) {
-          if (!u.mastered_classes) continue;
-          const had = mastered.get(u.key);
-          if (!had) continue;
-          const added = u.mastered_classes.filter((c) => !had.has(c));
-          if (added.length) before.push({ kind: "mastered", name: u.name, classes: added });
-        }
-      }
-      mastered = now;
+    // Masteries from the roster as it stood before this battle, against the last time each unit's were read. A roster
+    // that hasn't read them (older recordings) says nothing, rather than that the unit had none.
+    for (const u of Object.values(b.roster_snapshot ?? {})) {
+      if (!u.mastered_classes) continue;
+      const had = mastered.get(u.key);
+      const added = had ? u.mastered_classes.filter((c) => !had.has(c)) : [];
+      if (added.length) before.push({ kind: "mastered", name: u.name, classes: added });
+      mastered.set(u.key, new Set(u.mastered_classes));
     }
 
     // At the first battle, the levels the army started at are where the milestones count from.
@@ -91,7 +85,7 @@ export function runChronicle(battles: readonly Battle[], units: readonly Unit[],
     }
     for (const f of battleFalls(b, units)) during.push({ kind: "fell", ...f });
 
-    for (const u of here) if (u.class_name) seen.set(u.key, u.class_name);
+    for (const u of here) seen.set(u.key, u.class_name || seen.get(u.key) || "");
     return { battle: b, title: name(b).title, before, during };
   });
 }

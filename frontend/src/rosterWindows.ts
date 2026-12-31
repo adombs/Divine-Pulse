@@ -5,7 +5,7 @@
  */
 import type { Route } from "./routes.ts";
 
-export type RosterWindow = "armory" | "before-battle" | "recruitment" | "compare-units" | "fallen" | "team-plan" | "export-team";
+export type RosterWindow = "armory" | "before-battle" | "recruitment" | "compare-units" | "fallen" | "team-plan" | "export-team" | "unit-story";
 
 /** Each window and its name, in the order quick search lists them. */
 export const ROSTER_WINDOWS: readonly { id: RosterWindow; label: string }[] = [
@@ -16,6 +16,7 @@ export const ROSTER_WINDOWS: readonly { id: RosterWindow; label: string }[] = [
   { id: "armory", label: "Armory" },
   { id: "fallen", label: "See how they fell" },
   { id: "export-team", label: "Export Team" },
+  { id: "unit-story", label: "Unit story" },
 ];
 
 /** The route with `window` open over the Roster, keeping the picked unit. */

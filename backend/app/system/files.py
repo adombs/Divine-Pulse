@@ -1,4 +1,5 @@
-"""Files the operating system adds to folders, which code that walks or compares folders ignores.
+"""Files the operating system adds to folders, which code that walks or compares folders ignores, and waiting for a
+file another program has open.
 
 macOS's Finder writes a .DS_Store into a folder it shows, a .localized or an "Icon\\r" (a custom folder icon), and on
 volumes without extended attributes (exFAT, FAT, network shares) an AppleDouble "._<name>" beside each file. Indexing
@@ -8,6 +9,8 @@ them are the user's or the game's files. They're ignored on every platform: a fo
 
 from __future__ import annotations
 
+import time
+from collections.abc import Callable
 from pathlib import Path, PurePath
 
 METADATA_FILES = frozenset({".DS_Store", ".localized", "Icon\r", ".VolumeIcon.icns"})
@@ -36,3 +39,18 @@ def user_files(root: Path, pattern: str = "*") -> list[Path]:
 def has_entries(folder: Path) -> bool:
     """A folder holds anything other than the operating system's files."""
     return any(not is_os_metadata(p.name) for p in folder.iterdir())
+
+
+#: The waits between tries for a busy file, about half a second in all.
+BUSY_WAITS_S = (0.01, 0.02, 0.04, 0.08, 0.15, 0.2)
+
+
+def when_free[T](action: Callable[[], T]) -> T:
+    """`action()`, tried again for a moment while it is denied: Windows refuses to replace a file another program has
+    open (a backup or sync tool, an antivirus, Launch with Game's watcher), and to open one being replaced."""
+    for wait in BUSY_WAITS_S:
+        try:
+            return action()
+        except PermissionError:
+            time.sleep(wait)
+    return action()
