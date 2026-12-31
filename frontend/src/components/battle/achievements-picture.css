@@ -1,0 +1,22 @@
+/* A run's achievements as a picture (AchievementsPicture.tsx). Laid out at its saved size, 1200 CSS pixels wide, in px
+   rather than rem so the picture is the same whatever the app's text size. */
+.achievements-picture { box-sizing: border-box; display: flex; flex-direction: column; gap: 17px; min-height: 675px; padding: 26px 28px; background: var(--paper); color: var(--ink); font-family: var(--text); }
+.apic-head { display: flex; align-items: baseline; justify-content: space-between; gap: 24px; }
+.apic-run { min-width: 0; margin: 0; font: 600 40px/1.15 var(--display); color: var(--head-ink, var(--ink)); overflow-wrap: anywhere; }
+.apic-count { flex: none; margin: 0; font-size: 22px; color: var(--ink-soft); }
+.apic-list { flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.apic-list li { display: grid; grid-template: "mark text" auto "foot foot" 1fr / 46px minmax(0, 1fr); gap: 0 12px; padding: 12px 14px 10px; border-radius: 6px; background: var(--row); box-shadow: inset 0 0 0 1px var(--row-border); }
+.apic-mark { grid-area: mark; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; font-size: 23px; color: var(--ink-soft); background: var(--paper-2); box-shadow: inset 0 0 0 1px var(--row-border); }
+.apic-list .earned .apic-mark { color: var(--amber); background: color-mix(in srgb, var(--amber) 14%, transparent); box-shadow: inset 0 0 0 1px var(--amber); }
+.apic-text { grid-area: text; min-width: 0; }
+.apic-text b { display: block; font: 700 20px/1.25 var(--display); color: var(--ink-soft); }
+.apic-list .earned .apic-text b { color: var(--ink); }
+.apic-text span { display: block; font-size: 16px; line-height: 1.3; color: var(--ink-soft); }
+.apic-foot { grid-area: foot; align-self: end; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; margin: 10px 0 0; padding-top: 7px; border-top: 1px solid var(--line); font-size: 16px; color: var(--ink-soft); }
+.apic-foot-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.apic-list .earned .apic-foot-text { color: var(--ink); }
+.apic-date { flex: none; font-variant-numeric: tabular-nums lining-nums; }
+.apic-meter { flex: 1; height: 7px; border-radius: 4px; overflow: hidden; background: var(--paper-2); box-shadow: inset 0 0 0 1px var(--row-border); }
+.apic-meter > span { display: block; height: 100%; background: var(--accent); }
+.apic-meter + .apic-foot-text { flex: none; font-variant-numeric: tabular-nums lining-nums; }
+.apic-brand { margin: 0; text-align: right; font-size: 18px; font-weight: 600; letter-spacing: 0.05em; color: var(--accent); }

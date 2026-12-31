@@ -99,10 +99,10 @@ function UnitCard({ unit: u, battle, items, roster, part2 }: { unit: BattleUnit;
   const gained = statGains(u);
   const nav = useNav();
   const battleNav = useBattleNav();
-  const status = !u.on_map ? (
-    <span className="form-error" title="Left the battle">Left</span>
-  ) : u.adjutant_of ? (
+  const status = u.adjutant_of ? (
     <span title={`Adjutant to ${nameOf(battle, u.adjutant_of)}`}>Adjutant</span>
+  ) : !u.on_map ? (
+    <span className="form-error" title="Left the battle">Left</span>
   ) : hasFallen(u) ? (
     // Falling comes first; what else was wrong with the unit (a broken weapon) follows it.
     <>
