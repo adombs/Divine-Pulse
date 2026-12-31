@@ -7,6 +7,7 @@
 - History's Turns adds up the battles whose turns were read, instead of showing a dash when one wasn't.
 - Save a battle's result as a picture to post: **Picture** on a finished battle's page makes a 1200 × 675 card with the map as the battle ended, its name, turns, time and kills, who fell, the MVP and four more awards, and the run's name. **Save picture…** saves it as a PNG; **Copy picture** puts it on the clipboard. The battle cards in History have it too.
 - The ruleset check's Low man reads the limit from the words around it ("at most six units, with 1 adjutant" is six, not one).
+- The Chronicle, Achievements, Battalions and the Team plan count right in the odd cases: masteries a unit already had aren't told as new, a battalion replenished before a hard battle is marked, and a class that takes any one of several skill ranks is one step away.
 - The DLC and Auxiliary battle labels and the numbers of a run's rules are easier to read.
 - A run's ruleset keeps every change: moving or removing a rule while another is open for editing no longer saves the edit over the wrong rule, and rules added quickly one after another all stay. Rules named in Japanese, Russian or another alphabet no longer count as the same rule.
 - The outlook says the battle is lost when Byleth or a house leader is down at 0 HP and still on the map; it could read 99%. One who is an adjutant no longer counts as out.
@@ -19,6 +20,7 @@
 - Team plan leaves out units that fell, as Before battle does. The Supports page no longer marks pairings planned with a unit who fell or left the army.
 - History's Achievements can be saved as a picture to post: **Picture** beside Earned shows every achievement on one card, with the battles that earned them and how far the others have got.
 - **Copy picture** puts the Chronicle, a run's ruleset, or Export Team's image when one is picked, on the clipboard to paste into Discord or a forum. Until now only a battle's picture could be copied.
+- Export Team can share your plans: **Planned builds** is a third picture, a card per unit with its class path, skill ranks to reach, abilities, combat arts, equipment, battalion and supports, with a tick on what the unit already has. **Copy as text** has the planned builds too, as plain lines or Markdown. Plan notes stay out unless you tick Include plan notes.
 
 ## 1.6.0 (2026-12-30)
 
