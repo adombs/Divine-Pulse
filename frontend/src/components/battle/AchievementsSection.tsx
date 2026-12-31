@@ -6,9 +6,12 @@
 import { useEffect, useMemo, useRef } from "react";
 import type { Battle, Unit } from "../../api";
 import { CONCEPT_ICON } from "../../icons/concepts";
-import { Icon, type IconName } from "../Icon";
+import { Icon } from "../Icon";
 import { EmptyState, Section } from "../layout";
 import { useNav } from "../../nav";
+import { ACHIEVEMENT_ICON } from "./achievementIcons";
+import { AchievementsPictureButton } from "./AchievementsPicture";
+import { inEarnedOrder } from "./achievementsCard";
 import { runAchievements, type AchievementState } from "./runAchievements";
 import { runChronicle } from "./runChronicle";
 import { battleName } from "./scenarios";
@@ -16,21 +19,7 @@ import "./achievements.css";
 
 const isChapter = (b: Battle) => battleName(b).kind === "mission";
 
-const ICON: Record<string, IconName> = {
-  flawless: CONCEPT_ICON.alive,
-  "no-pulse": CONCEPT_ICON.pulse,
-  "clean-sweep": CONCEPT_ICON.done,
-  "one-unit-army": CONCEPT_ICON.attack,
-  steady: CONCEPT_ICON.equipment,
-  careful: CONCEPT_ICON.home,
-  hundred: CONCEPT_ICON.defeat,
-  army: CONCEPT_ICON.roster,
-  mastery: CONCEPT_ICON.mastery,
-  "level-20": CONCEPT_ICON.levelUp,
-  "level-30": CONCEPT_ICON.critical,
-};
-
-export function AchievementsSection({ battles, units, onOpen }: { battles: Battle[]; units: Unit[]; onOpen: (battleId: string) => void }) {
+export function AchievementsSection({ battles, units, runName, onOpen }: { battles: Battle[]; units: Unit[]; /** For the picture. */ runName?: string; onOpen: (battleId: string) => void }) {
   const list = useMemo(() => runAchievements(runChronicle(battles, units, battleName), isChapter), [battles, units]);
   const { route } = useNav();
   const found = route.page === "history" && route.tab === "achievements" ? route.id : undefined;
@@ -44,11 +33,10 @@ export function AchievementsSection({ battles, units, onOpen }: { battles: Battl
   }, [found, shown]);
   if (!shown)
     return <EmptyState title="No achievements yet">Each one is earned by the battles this run records.</EmptyState>;
-  const earned = list.filter((a) => a.earned).sort((a, b) => a.earned!.started_at.localeCompare(b.earned!.started_at));
-  const open = list.filter((a) => !a.earned);
+  const { earned, open } = inEarnedOrder(list);
   return (
     <div ref={page} style={{ display: "contents" }}>
-      {earned.length > 0 && <Section title={`Earned (${earned.length})`}><Cards list={earned} found={found} onOpen={onOpen} /></Section>}
+      {earned.length > 0 && <Section title={`Earned (${earned.length})`} right={<AchievementsPictureButton list={list} runName={runName} />}><Cards list={earned} found={found} onOpen={onOpen} /></Section>}
       {open.length > 0 && <Section title={`To Earn (${open.length})`}><Cards list={open} found={found} onOpen={onOpen} /></Section>}
     </div>
   );
@@ -59,7 +47,7 @@ function Cards({ list, found, onOpen }: { list: AchievementState[]; /** The one 
     <ul className="achievements">
       {list.map((a) => (
         <li key={a.id} tabIndex={a.id === found ? -1 : undefined} className={`achievement${a.earned ? " earned" : ""}${a.id === found ? " found" : ""}`}>
-          <span className="achievement-mark" aria-hidden="true"><Icon name={ICON[a.id] ?? CONCEPT_ICON.star} /></span>
+          <span className="achievement-mark" aria-hidden="true"><Icon name={ACHIEVEMENT_ICON[a.id] ?? CONCEPT_ICON.star} /></span>
           <b className="achievement-title">{a.title}</b>
           <span className="achievement-goal">{a.goal}</span>
           {a.earned && (

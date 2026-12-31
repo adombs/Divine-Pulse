@@ -5,7 +5,9 @@
 - Save a battle's result as a picture to post: **Picture** on a finished battle's page makes a 1200 × 675 card with the map as the battle ended, its name, turns, time and kills, who fell, the MVP and four more awards, and the run's name. **Save picture…** saves it as a PNG; **Copy picture** puts it on the clipboard. The battle cards in History have it too.
 - The DLC and Auxiliary battle labels and the numbers of a run's rules are easier to read.
 - Quick search (Ctrl+K) finds achievements by name or by what they ask for ("level 20" finds Seasoned), and opens History at the one you pick.
-- A Byleth you renamed has level-up luck on the Roster and in History, and their facts on History's card. Units that fell are marked on their History card, on the battle's card and in the copied summary, and the Units tab lists them under Killed instead of Alive; an adjutant no longer reads as having left.
+- The Team plan opens with **Plans to settle**: a battalion or weapon planned for more than one unit, a support only one side plans or at another rank, several S supports around one unit, and plans that count on someone who fell or left. Each opens the plans that settle it or can be dismissed, and the Planner says it under the entry.
+- History's Achievements can be saved as a picture to post: **Picture** beside Earned shows every achievement on one card, with the battles that earned them and how far the others have got.
+- **Copy picture** puts the Chronicle, or Export Team's image when one is picked, on the clipboard to paste into Discord or a forum. Until now only a battle's picture could be copied.
 
 ## 1.6.0 (2026-12-30)
 
