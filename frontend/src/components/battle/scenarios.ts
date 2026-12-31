@@ -250,3 +250,6 @@ export function progressText(p: RunProgress): string {
   if (!p.routeKnown) return at;
   return p.chapter === 0 ? `Prologue · ${p.of} chapters` : `${at} of ${p.of}`;
 }
+
+/** Whether a battle is a main-story chapter, for the achievements a chapter earns (runAchievements.ts). */
+export const isChapter = (b: Battle): boolean => battleName(b).kind === "mission";

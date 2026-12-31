@@ -38,10 +38,21 @@ export function pairRoutes(p: SupportPair): RouteId[] | null {
   return null;
 }
 
-/** The pair ends with a paired ending: S with Byleth, or A+ between two other units. */
-export function hasEnding(p: SupportPair): boolean {
-  return p.ranks.includes("S") || p.ranks.includes("A+");
+/** Pairs who stop at A and have no paired ending: neither character's page on the Fire Emblem Wiki lists one. */
+const NO_ENDING = new Set(["alois|bernadetta", "alois|manuela", "alois|shamir", "cyril|seteth", "flayn|manuela"]);
+
+/**
+ * The support rank a pair's paired ending takes: S with Byleth, and A between two others, whether or not they go on to
+ * A+ (Fire Emblem Wiki, "Multiple endings" and each character's Endings). Null for a pair without one.
+ */
+export function endingRank(p: SupportPair): "S" | "A" | null {
+  if (p.ranks.includes("S")) return "S";
+  if (!p.ranks.includes("A") || isByleth(p.a) || isByleth(p.b)) return null;
+  return NO_ENDING.has([p.a, p.b].map(pairCharKey).sort().join("|")) ? null : "A";
 }
+
+/** The pair can end with a paired ending. */
+export const hasEnding = (p: SupportPair): boolean => endingRank(p) !== null;
 
 /**
  * Support mechanics (Fire Emblem Wiki, "Support" → Three Houses). Kept here rather than scraped: they are

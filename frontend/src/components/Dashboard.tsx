@@ -280,9 +280,9 @@ export function Dashboard({ run, units, flashKey, part2, onGoToRuns, toasts, bat
     };
   }, [compare.on, compare.offense, compare.defense]);
 
-  // Follow whichever unit was just scanned.
+  // Follow whichever unit was just scanned, unless one of the Roster's windows is open: going to the unit would close it.
   useEffect(() => {
-    if (flashKey) setSelected(flashKey, true);
+    if (flashKey && !nav.route.tab) setSelected(flashKey, true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [flashKey]);
   const show = (key: string) => setSelected(key);
@@ -389,7 +389,7 @@ export function Dashboard({ run, units, flashKey, part2, onGoToRuns, toasts, bat
             {units.length > 0 && (
               <>
                 <BeforeBattleButton units={planOrder} runId={run.id} part2={part2} battleVersion={battleVersion} />
-                <TeamPlanButton units={planOrder} everyone={units} runId={run.id} part2={part2} toasts={toasts} battleVersion={battleVersion} />
+                <TeamPlanButton units={planOrder} everyone={units} runId={run.id} route={run.route} part2={part2} toasts={toasts} battleVersion={battleVersion} />
                 <CompareUnitsButton
                   units={planOrder}
                   runId={run.id}

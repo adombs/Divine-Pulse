@@ -19,6 +19,7 @@ import {
   ruleError, rulesetColumns, sameRule, sanitizeRules, updateRule, type Rule, type RuleCheckId,
 } from "../ruleset";
 import { createRuleSaves } from "../ruleSaves";
+import { canCopyPicture, copyPicture } from "../exporting/clipboard";
 import { elementPng, picturePixels, pictureSize } from "../exporting/snapshot";
 import { safeFilename, saveFiles } from "../exporting/save";
 import { ExportActions, type ExportStatus } from "./ExportActions";
@@ -461,6 +462,18 @@ function RulesetShareDialog({ run, rules, onClose }: { run: RunSummary; rules: R
     }
   };
 
+  const copyImage = async () => {
+    const el = sheet.current;
+    if (!el) return;
+    setStatus({ kind: "working", done: 0, total: 1, label: "Making the image" });
+    try {
+      await copyPicture(() => elementPng(el, options.size));
+      setStatus({ kind: "copied" });
+    } catch {
+      setStatus({ kind: "error", message: "The picture couldn't be copied. Save it instead." });
+    }
+  };
+
   return (
     <Modal open wide className="team-export-modal" title="Share Ruleset" onClose={() => { if (!working) onClose(); }}>
       <div className="team-export">
@@ -495,6 +508,7 @@ function RulesetShareDialog({ run, rules, onClose }: { run: RunSummary; rules: R
             action="Save image…"
             disabled={!rules.length}
             onExport={() => void exportImage()}
+            onCopy={canCopyPicture() ? () => void copyImage() : undefined}
           />
         </aside>
       </div>
