@@ -2,38 +2,50 @@
 
 ## Unreleased
 
+- History's Turns adds up the battles whose turns were read, instead of showing a dash when one wasn't.
+
+## 1.6.0 (2026-12-30)
+
+- The roster syncs between battles again: level-ups, skill ranks, items and deaths reach the run while you're in the monastery. Since 1.5.3 the tracker took the monastery for the title screen and waited for the next battle, and a unit that died in Classic mode was never marked as fallen.
 - When one part of a page fails, only that part says so: a section, a battle's tab or a window shows Try again and Copy details (the version and the error, for a bug report) in its own space, and the rest of the page keeps working.
 - Export Team opens for every run again: a run with a fallen unit could replace the page with "Something went wrong".
 - Before battle, Compare units, See how they fell and Recruitment on the Roster open already filled in, without reading the run's battles again each time. If the battles can't be read, they say so with Try again instead of showing wrong figures.
+- Pages that show recorded battles open faster in a long run: a run's history is read from disk once and again only when it changes, and Personal bests reads only the runs that changed.
 - History, Export Team and the active run on the Runs page show its battles straight away, from the same read as the Roster, and Export Team's statistics refresh when a battle ends while it is open. If the battles can't be read, each says so with Try again instead of an empty list.
 - The live battle map shows the game's own danger zones: every enemy's range in purple while the Danger Area is on in the game (ZR), and the ranges of the enemies you've selected in the game (A) in red. Weapons and magic are counted; combat arts and gambits that change range aren't.
 - Renaming a run on the Runs page shows Undo, which puts the old name back.
+- Easier to read: the count on Filters, the stats left out of a unit's eBST on the Roster, and the names and classes of units off the map in a battle's Units tab. Moving through a table by keyboard frames the whole row, not some of its cells.
+- The icons along the bottom of a unit's card keep the same order for every unit: Since the last battle could swap places with Class history.
 - Runs can carry tags (Maddening, Ironman, Blind, or your own, up to six): add them under Tags on a run's card on the Runs page. They show on the run on Home and the Runs page, the Runs page has a **Tag** filter (kept between visits), and Compare runs can list only the runs with one tag.
 - Tags reach the rest of the app: Personal Bests' All Runs can show only the runs with one tag (kept between visits), the Chronicle shows the run's tags under its name and in its saved picture, and a new run made from another copies its tags with its rules and plans.
 - Home shows **Since you last played** as one line under the menu: the battles, falls and level-ups of your last session. It opens a window with the battles, who levelled up, joined, changed class or mastered one, and a way into History. It can be hidden until your next session.
 - The Runs page is quieter and tighter: a rule says Kept or Broken at the end of its row, with the battles that broke it behind it, and tags sit among a run's facts. Compare runs is one table that opens with two runs, where you add or remove runs.
 - Importing game files from NSP files starts filled in from the emulator you already use: prod.keys from Eden's or Ryujinx's folder, and Three Houses' base game, update and DLC from the game folders it lists, with a note saying where they came from. Only the file paths are read; check them, or clear them and choose your own.
+- Importing from NSP files finds the game in Eden's game folders whose path has a character such as & , or ' in it.
 - Settings → Game files says what your import holds: characters and classes, items and battalions, portraits, icons, map art, gifts and meals, music, its Thunder versions and text languages, each with a tick and a count. An import from an older version names what Reprocess would add ("Reprocess adds: Map art, Thunder music") instead of only asking to reprocess.
+- Settings → Game files' **Check files** says which parts have problems ("3 problems in Portraits and Map art") and what to do about them. Each part opens to its files, instead of one long list of paths.
 - Apply to all units in Settings → eBST shows Undo, which gives every unit back its own eBST setup and the playthrough its previous default.
 - A recorded battle opens on the tab you last chose there: Overview, Units or More Stats.
 - Follow one unit through a battle's log: pick it beside List and Tree, and the log shows only what it did and what was done to it, under the turn headings. Enemies with one name are numbered.
 - Copy a battle's log as text: **Copy as text** at the top of the log puts the whole log, the open turn, or the followed unit's rows on the clipboard, as plain lines or as Markdown for forums and Discord, with a heading for each turn and phase and rows a Divine Pulse turned back marked.
 - History opens on your run's numbers, battles, records and characters. **Personal Bests**, **Achievements**, **Battalions** and **Bookmarks** each have a tab of their own.
 - History's Personal Bests starts from the run you're looking at: its battles in the order it fought them, its own fewest turns beside your best in any run, with Record when this run holds it, and the next main-story chapter's best as a target. All Runs brings back the full list; the choice is kept. Battles you quit or lost don't count, and don't earn achievements.
-- History's Turns adds up the battles whose turns were read, instead of showing a dash when one wasn't.
 - Home's run card and the Runs page show how far each run has got through its story: "Chapter 7 of 22" with a thin line, "All 22 chapters" once it's finished. Before the run's route is known, it says so and counts out of the longest route.
+- More Stats: Closest Call no longer goes to a unit that fell later in the battle, and Fights per Turn and Healing per Turn count only your army, not allies and enemies fighting or healing among themselves.
 - Bookmark moments in a battle: the star at the end of a row in a recorded battle's log keeps that moment. History lists your bookmarks battle by battle, with a label you can write, and each opens the replay there.
 - A recorded battle can have a note of your own: **Add a note** beside its date ("Lost Leonie to the archer on the bridge, deploy Hilda next time"). History's battle cards show it shortened, the Chronicle shows it beside the battle, and Search Logs finds its words. Clearing a note shows Undo.
 - Compare runs on the Runs page lines up two to four runs side by side, chapter by chapter, with their totals and top units, and marks the better figure in each chapter.
 - Compare classes in the Archive: tick up to four classes in the Classes table, or press Compare on a class card, to see their growth rates, stat boosts and base stats side by side with the best figure in each row starred, plus what each requires, its abilities, what mastering it teaches and who in the run could take it now. The picks are kept per run, quick search finds Compare classes, and Back closes it.
 - A battle's replay jumps between moments: the double arrows among the replay buttons, or [ and ], go to the previous or next fall, level-up, Divine Pulse or bookmark, and a menu at the end of the timeline picks which kind. The timeline marks falls and level-ups.
 - Import plans can take them straight from another run (**From a run**), and a new run whose units have no plans yet offers the last run's on the Roster, once.
+- Pages full of linked names open without a freeze: the Archive's Weapons and Items tabs stopped the app for about a second each time, and a battle's page and the Armory for a moment. Names show as links from the start.
 - The Characters page keeps the class picked under With class between visits. A class hidden by your spoiler settings isn't kept.
 - The Supports page's By character view keeps the partner sort you last chose: Rank, Name or House.
 - The Supports page marks the pairings your units' plans aim for: a green dot on All Pairings' matrix, and the planned rank beside the partner in By Character, where **Planned partners only** in Filters shows just those.
 - History has **Achievements**: goals a run reaches on its own as you play (a chapter with no one falling, one without Divine Pulse, a unit with five defeats in a battle, five battles in a row without a fall, a hundred foes, a full army, a first mastery, levels 20 and 30, and more), each with the battle that earned it, which opens it, and how far the open ones have got.
 - History's Battalions tab lists each battalion the run used, who led it, its level (and when it's at or near the top), the endurance it has left, and a small chart of its endurance battle by battle. Battalions low on endurance come first. A bar opens that battle.
 - A unit's Battalion panel on the Roster has Over the run, which opens History's Battalions tab.
+- History's Battalions tab shows each battalion's endurance as it is now, so one replenished since its last battle is no longer marked Low.
 - Settings opens on the section you last viewed. A link to a section, such as one from a game-file alert, still opens that section.
 - Settings → Appearance → On start can be Where I left off: a restart or reload loads the run you had open and reopens its page, with the unit, tab or Roster window. If that run is gone or another run became active, Home opens as before, which stays the default.
 - The Roster's Fallen group has See how they fell: every unit the run lost, in the order they fell, with the battle, turn and who struck the blow, their class and level then, and the battles they fought before. Replay opens the battle at the fall.
@@ -45,6 +57,7 @@
 - Importing a ruleset into a run that already has rules shows Undo, which gives the run back the rules it had.
 - Show all spoilers and Hide all spoilers in Settings → Spoilers show Undo, which puts back the choice you had made for each category.
 - The Saves restored dialog in Settings → Game Saves has Undo restore, which puts your saves back as they were just before the restore.
+- Game save backups of two emulators no longer mix: with an installed and a portable Ryujinx, restoring one's snapshot could overwrite the other's saves. Each save folder now has its own snapshots.
 - Importing battles into a run shows Undo, which takes exactly the imported battles back out of its history.
 - Importing unit plans into a run shows Undo, which gives each character back the plan they had before, or none.
 - Settings → About has Copy problem report: one block of text for a bug report (the version, the computer, what the tracker found, the game files, and the log's latest warnings and errors), shown in a window to read before Copy. Your home folder and user name are hidden, and nothing is sent anywhere.
@@ -55,8 +68,10 @@
 - History and the Chronicle agree on who fell: the Chronicle tells every fall in its battle, including the ones a unit came back from (a retreat, such as in the chapter 1 mock battle), and its header counts both ("2 falls, nobody lost for good"). History's Units Lost says the same on hover.
 - The Roster has a Team plan overview: each unit with a plan, the next class planned, whether they can take it now, what is still missing, and how many skill ranks, combat arts and abilities are reached. Sort by closest to done, and click a row to open that unit in the Planner.
 - The Planner says when a unit can't lead its planned battalion yet ("Needs Authority C; Felix has D+"), and Match classes raises the Authority target to it. The Team plan lists it with what each plan still needs.
+- Copy your team as text: Export Team's **Copy as text** puts the units picked, in their order, on the clipboard as plain lines or Markdown for forums and Discord: each unit's class, BST and score, stats, skill ranks, equipment, spells, combat arts, abilities, mastered classes and battalion, under the run's name, tags and chapter.
 - Compare units on the Roster puts two to four units side by side: stats and eBST as the Roster shows them, growth rates with their class's, skill ranks and mastered classes, and their score, defeats and damage in the run, with the best figure in each row marked.
 - Compare units opens with the units you compared last in this run, even after a restart, and never with another run's. A unit's card on the Roster has Compare, which opens the window with that unit and the next one in the Roster's order.
+- A character's card in the Archive reads properly in a narrower window or with larger text: names and crests no longer break into a few letters a line, and "General" no longer sits under the button beside the name.
 - Character Stats → Records keeps the Record group you picked, along with the section and sort it already kept.
 - Armory reopens on the filter you chose (All, low on uses, below rank), Team plan on the order you chose, and the Characters page on the Byleth you last picked.
 - Wide tables in a narrow window: the name column stays in place while the numbers scroll sideways (the Roster, the Archive, History's and a battle's tables), with a soft edge once they have. The Roster has Columns: untick the stats you don't need (Mv and Cha, say), kept between visits.
@@ -65,6 +80,7 @@
 - Names in Armory, Before battle, See how they fell, Recruitment, Compare units and Compare runs are links, like on the unit cards: a class, weapon, item, battalion or character opens its Archive entry, and a unit of the run opens on the Roster.
 - History's Battalions section, the Chronicle and the Team plan link their names too: a battalion, class or foe opens the Archive, and a unit or battalion leader opens on the Roster. The Chronicle's saved picture stays plain text.
 - Quitting right after the window opens, as the uninstaller does, no longer leaves Divine Pulse running on macOS or makes it crash on Windows.
+- A battle recording that can't be written (a full disk, a folder the app may not write to) no longer interrupts the tracking: the roster keeps syncing and the page no longer says "Lost contact with the game" through the whole battle.
 - Recruitment on the Roster lists who joined the army, in the order they first fought for it, and, house by house, who isn't in it yet: Your house, Recruitable, Depends on route while the run's Part II route isn't settled, or Not on this route.
 - Recruitment follows Settings → Spoilers → Recruitment and route conditions: while it is hidden, people not in the army are listed by house without Recruitable, Depends on route or Not on this route. The eye button beside the note shows or hides them.
 - Recruitment says when it's too late: once the run has fought Chapter 12, a student of another house who never joined shows Too late. The church, faculty, Ashen Wolves and route-tied characters keep their route status. Hilda never joins on Crimson Flower and Dedue only on Azure Moon, here and in the Route filters.
@@ -73,6 +89,8 @@
 - The Archive's Combat Arts and Abilities say who in the run has learned each: a This run column, the names when you open an art, and a Learned in this run filter. A character's card, for someone in the run, ticks the arts, abilities and spells they have and names the next one each skill rank brings ("Next for Claude: Model Leader at Authority C+, now D").
 - A class's card in the Archive says who in the run could take its exam today and who is one step short, with that step ("Hilda: needs Bow C", "Claude: needs level 10 (now 8)"), and who is in the class or has mastered it. Names open the unit on the Roster.
 - The keyboard shortcut list (?) has a keyboard icon and fits on one screen, in two columns when the window is wide enough.
+- The Supports page's Gifts and Meals lists show every item's name whatever the window's size: in a narrow window most rows were only faces.
+- Searching Lost Items on the Supports page for something that is a gift or a meal says where it is ("Found in Gifts 1"), as the other two lists do.
 - Keyboard shortcuts: press ? for the list. g then a letter goes to a page (g r Roster, g h History, g b Battle, g a Archive, g s Supports, g u Runs), / searches the page, j and k step through the Roster's units and History's battles, p opens the unit's Planner, and Enter opens a battle. They never act while you type in a field.
 - Quick search (Ctrl+K) also finds the loaded run's recorded battles by name, with their turns and date (Enter opens the battle), other runs by name (Enter opens Runs with that run picked), and Settings' sections by name or what they hold ("text size" finds Appearance).
 - The Roster's windows (Before battle, Compare units, Team plan, Recruitment, Armory, See how they fell and Export Team) work with Back: Back closes the window, and after following a link out of one, Back opens it again. Quick search finds them by name, and on the Roster b opens Before battle and c Compare units.
@@ -85,6 +103,7 @@
 - Personal bests across all your runs: History lists each battle you've cleared more than once with its fewest turns and fastest clear, linked to those battles, and a battle's page says when it has the fewest turns or fastest clear, or shows the best of your other clears on hover.
 - Importing a run as a new run shows Undo, which moves it to Deleted runs. An import that overwrote a run has no Undo.
 - The replay export keeps the camera mode (Dynamic or Static) and zoom you last used. A static camera still starts in the middle of each battle's map.
+- Saving a video or picture over a file that's open in another program, such as a video player, no longer loses the export: it's saved beside it as "name (2)".
 - Settings → Appearance has Colour-blind friendly: blue and orange in place of green and red for better and worse, kept and broken, and ally and enemy units, on the map's HP bars too. Pictures and videos you export use it as well.
 - Skill icons mark a unit's aptitude in their corner as well as by colour: ▲ strength, ▼ weakness, ✦ budding talent.
 - In a window under 1,250 pixels wide, a battle's units list scrolls like the log beside it, so the Heatmap switch stays just under it instead of a screen below a long list of enemies, and the map's open legend scrolls inside the map instead of running off its bottom edge.
@@ -107,6 +126,7 @@
 - Every chart under a battle's More stats can be read as a table: Table beside its title shows the same numbers (click it again for the chart) turn by turn or unit by unit, and the choice is kept for each chart. Screen readers hear a short summary of each chart, and each turn's column says its numbers.
 - The Outlook chart under More stats has Table too: the outlook and each side's HP at the start, at each turn and at the end. Screen readers hear where the outlook started and ended, its lowest point, and how each side's HP went, on the Overview's chart as well.
 - History's Battalions tab has **By Battle** too: each battalion's endurance battle by battle, with who led it, and each battle opens from there. Screen readers hear each endurance chart as a sentence, and the Log's Tree view as a summary of its timelines: the one that stands and each one a Divine Pulse undid.
+- A unit that gets HP back as it hits back (Nosferatu, the Crest of Flames) no longer counts as having lost its whole HP: the battle log, damage dealt and taken and healing are right. The log's text took it for a monster's HP bar breaking; now it says how much the unit recovered. Battles already recorded keep their log.
 - Quitting on Windows no longer ends in a crash now and then: the app sometimes finished quitting and then stopped with an error as it closed, which the uninstaller saw as a failed exit.
 - Undo still works after you leave a page and come back to it, and never undoes newer changes to a run's rules. Undo of a deleted run no longer makes an old run the last one played, and no longer switches runs when you've loaded another since. The keyboard reaches messages above open windows, and a message stays while you point at it.
 - The Roster's windows share one look: the same tables, headings and unit cells, with less text.

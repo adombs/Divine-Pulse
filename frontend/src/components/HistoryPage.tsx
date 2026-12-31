@@ -94,7 +94,7 @@ export function HistoryPage({ runId, live, version, units, part2, route, onOpenR
             {battles === null ? <p className="muted" role="status">Loading battles…</p>
               : view === "personal-bests" ? <PersonalBestsSection version={version} runId={runId} />
               : view === "achievements" ? <AchievementsSection battles={battles} units={units} onOpen={openBattle} />
-              : view === "battalions" ? <BattalionsSection battles={battles} onOpen={openBattle} />
+              : view === "battalions" ? <BattalionsSection battles={battles} roster={units} onOpen={openBattle} />
               : <BookmarksSection battles={battles} />}
           </div>
         )}
