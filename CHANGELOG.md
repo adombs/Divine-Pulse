@@ -14,6 +14,7 @@
 - Team plan leaves out units that fell, as Before battle does. The Supports page no longer marks pairings planned with a unit who fell or left the army.
 - History's Achievements can be saved as a picture to post: **Picture** beside Earned shows every achievement on one card, with the battles that earned them and how far the others have got.
 - **Copy picture** puts the Chronicle, or Export Team's image when one is picked, on the clipboard to paste into Discord or a forum. Until now only a battle's picture could be copied.
+- Export Team can share your plans: **Planned builds** is a third picture, a card per unit with its class path, skill ranks to reach, abilities, combat arts, equipment, battalion and supports, with a tick on what the unit already has. **Copy as text** has the planned builds too, as plain lines or Markdown. Plan notes stay out unless you tick Include plan notes.
 
 ## 1.6.0 (2026-12-30)
 
