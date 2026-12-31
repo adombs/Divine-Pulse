@@ -387,7 +387,7 @@ export function Dashboard({ run, units, flashKey, part2, onGoToRuns, toasts, bat
             {units.length > 0 && (
               <>
                 <BeforeBattleButton units={planOrder} runId={run.id} part2={part2} battleVersion={battleVersion} />
-                <TeamPlanButton units={planOrder} runId={run.id} part2={part2} toasts={toasts} battleVersion={battleVersion} />
+                <TeamPlanButton units={planOrder} everyone={units} runId={run.id} part2={part2} toasts={toasts} battleVersion={battleVersion} />
                 <CompareUnitsButton
                   units={planOrder}
                   runId={run.id}

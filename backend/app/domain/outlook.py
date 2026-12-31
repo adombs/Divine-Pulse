@@ -267,7 +267,7 @@ def factors(battle: Battle) -> list[tuple[str, float, str]]:
         out.append(("Progress", PROGRESS_WEIGHT * gone / faced, f"{gone} of {faced} enemies down"))
     deployed = len(battle.units)
     lost = sum(1 for u in battle.units if u.fell)
-    critical = [u.name for u in battle.units if not u.on_map and u.key in CRITICAL]
+    critical = [u.name for u in battle.units if u.key in CRITICAL and u.fell]
     if critical:
         out.append(
             ("Defeat", -CRITICAL_WEIGHT, f"{' and '.join(critical)} {'is' if len(critical) == 1 else 'are'} out: that loses the battle")
@@ -347,7 +347,7 @@ def _death_text(r: dict) -> str:
 
 
 def _turn_outlook(battle: Battle, risks: list[dict]) -> dict:
-    critical = [u.name for u in battle.units if not u.on_map and u.key in CRITICAL and u.fell]
+    critical = [u.name for u in battle.units if u.key in CRITICAL and u.fell]
     leaders = [r for r in risks if r["critical"]]
     survive = 0.0 if critical else 1.0
     for r in leaders:

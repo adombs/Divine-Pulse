@@ -51,8 +51,12 @@ export function cleanRuleText(s: string): string {
   return s.replace(/[\u0000-\u001f\u007f-\u009f]/g, " ").replace(/\s+/g, " ").trim();
 }
 
-/** A name matched the way duplicates are found: cleaned, and case and punctuation ignored. */
-export const ruleKey = (name: string) => cleanRuleText(name).toLowerCase().replace(/[^a-z0-9]+/g, "");
+/** A name matched the way duplicates are found: cleaned, and case and punctuation ignored, in any alphabet (a name with
+ * no letters or numbers is matched as it is). */
+export const ruleKey = (name: string) => {
+  const plain = cleanRuleText(name).normalize("NFC").toLowerCase();
+  return plain.replace(/[^\p{L}\p{M}\p{N}]+/gu, "") || plain;
+};
 const key = ruleKey;
 
 const CHECK_BY_NAME = new Map<string, RuleCheckId>(RULE_CHECKS.map((c) => [ruleKey(c.rule), c.id]));
