@@ -267,7 +267,7 @@ input::placeholder { color: var(--ink-soft); opacity: 0.85; }
 
 .badge {
   display: inline-grid; place-items: center; width: 1.1rem; height: 1.1rem; margin-left: 0.45rem;
-  border-radius: 50%; font: 700 0.72rem var(--ui); vertical-align: middle; background: var(--amber); color: #fff;
+  border-radius: 50%; font: 700 0.72rem var(--ui); vertical-align: middle; background: var(--amber); color: var(--sel-ink);
 }
 .mark { font: 700 0.74rem/1 var(--ui); margin-left: 0.18rem; vertical-align: super; }
 .mark.bonus { color: var(--blue); }

@@ -53,6 +53,13 @@ def test_eden_game_dirs_skip_its_virtual_folders_and_keep_deep_scan(tmp_path):
     assert eden_game_dirs(tmp_path / "missing.ini") == []
 
 
+def test_eden_game_dirs_take_off_the_quotes_eden_adds(tmp_path):
+    # Eden quotes a value with a character such as & , or ' in it.
+    eden_config(tmp_path, ('"D:/Updates & DLCs"', False), ('""', False), ("E:/Plain", False))
+    assert eden_game_dirs(tmp_path / "config" / "qt-config.ini") == [
+        (Path("D:/Updates & DLCs"), False), (Path("E:/Plain"), False)]
+
+
 def test_ryujinx_game_dirs_read_config_json_and_survive_a_damaged_one(tmp_path):
     config = touch(tmp_path / "Config.json", json.dumps({"game_dirs": ["/games", "", 3]}))
     assert ryujinx_game_dirs(config) == [(Path("/games"), True)]

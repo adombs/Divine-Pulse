@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import struct
 import zlib
 from collections.abc import Iterator
@@ -87,13 +88,17 @@ def _frame(meta: dict, blobs: dict[str, bytes]) -> bytes:
 
 
 class BattleRecorder:
-    """Writes one recording per battle. Not thread-safe: the scanner's worker owns it."""
+    """Writes one recording per battle. Not thread-safe: the scanner's worker owns it.
+
+    A recording is an extra beside the tracking, so nothing here raises when the disk won't take it (a full disk, a
+    folder that can't be written): the rest of that battle isn't recorded, and the log says so once."""
 
     def __init__(self, folder: Path, keep: int = KEEP, max_bytes: int = MAX_BYTES):
         self.folder = folder
         self.keep = keep
         self.max_bytes = max_bytes
         self.path: Path | None = None
+        self._failed: str | None = None  # the battle whose recording couldn't be written: not tried again
         self._size = 0
         self._last: dict | None = None
         self._globals = b""
@@ -114,15 +119,20 @@ class BattleRecorder:
 
     def start(self, name: str) -> None:
         self.stop()
-        if not self.keep:
+        if not self.keep or name == self._failed:
             return
-        self.folder.mkdir(parents=True, exist_ok=True)
-        self.path = self.folder / f"{name}{SUFFIX}"
-        # The same battle again (the tracker restarted mid-battle): carry on with its recording. The first frame
-        # after that is a full one, so read_recording rebuilds it like any other.
-        self._size = self.path.stat().st_size if self.path.exists() else 0
-        if not self._size:
-            self.path.write_bytes(b"")
+        path = self.folder / f"{name}{SUFFIX}"
+        try:
+            self.folder.mkdir(parents=True, exist_ok=True)
+            # The same battle again (the tracker restarted mid-battle): carry on with its recording. The first frame
+            # after that is a full one, so read_recording rebuilds it like any other.
+            self._size = path.stat().st_size if path.exists() else 0
+            if not self._size:
+                path.write_bytes(b"")
+        except OSError:
+            self._give_up(name)
+            return
+        self.path = path
         self._last, self._globals, self._roster, self._history = None, b"", b"", b""
         self._prune()
         log.info("Recording battle memory to %s", self.path.name)
@@ -152,8 +162,11 @@ class BattleRecorder:
             with path.open("ab") as f:
                 f.write(frame)
         except OSError:
-            log.exception("Could not write the battle recording")
-            self.stop()
+            self._give_up(path.stem)
+            try:
+                os.truncate(path, self._size)  # drop a frame written in part: the ones before it stay readable
+            except OSError:
+                pass
             return False
         self._size += len(frame)
         self._last, self._globals, self._roster, self._history = capture, capture["globals"], capture["roster"], history
@@ -163,6 +176,11 @@ class BattleRecorder:
 
     def stop(self) -> None:
         self.path, self._last = None, None
+
+    def _give_up(self, name: str) -> None:
+        log.exception("Could not write the battle recording; not recording the rest of this battle")
+        self._failed = name
+        self.stop()
 
     def _prune(self) -> None:
         recordings = find_recordings(self.folder)
@@ -176,8 +194,19 @@ class BattleRecorder:
 
 def find_recordings(folder: Path) -> list[Path]:
     """The recordings in a folder, oldest first, under the current and the old file extension."""
-    found = [p for suffix in (SUFFIX, LEGACY_SUFFIX) for p in folder.glob(f"*{suffix}") if not is_os_metadata(p.name)]
-    return sorted(found, key=lambda p: p.stat().st_mtime)
+    found = []
+    try:
+        for suffix in (SUFFIX, LEGACY_SUFFIX):
+            for path in folder.glob(f"*{suffix}"):
+                if is_os_metadata(path.name):
+                    continue
+                try:
+                    found.append((path.stat().st_mtime, path))
+                except OSError:  # deleted since the folder was listed
+                    continue
+    except OSError:  # the folder itself can't be read
+        return []
+    return [path for _, path in sorted(found, key=lambda item: item[0])]
 
 
 @dataclass

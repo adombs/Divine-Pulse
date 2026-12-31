@@ -24,7 +24,12 @@ table.units { width: 100%; border-collapse: separate; border-spacing: 0 4px; fon
 .units .left { text-align: left; }
 .units tbody tr { cursor: pointer; }
 .units tbody tr:not(.selected):hover td { background: var(--row-hover); }
-.units tbody tr:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.units tbody tr:focus-visible, .ref-table tbody tr:focus-visible { outline: 2px solid transparent; outline-offset: -2px; }
+/* The cells cover the row's own outline, so they draw it: a line above and below each, closed at the row's ends. The
+   transparent outline is for contrast themes, which drop shadows and give it a colour. */
+:is(.units, .ref-table) tbody tr:focus-visible > td { box-shadow: inset 0 2px var(--accent), inset 0 -2px var(--accent); }
+:is(.units, .ref-table) tbody tr:focus-visible > td:first-child { box-shadow: inset 0 2px var(--accent), inset 0 -2px var(--accent), inset 2px 0 var(--accent); }
+:is(.units, .ref-table) tbody tr:focus-visible > td:last-child { box-shadow: inset 0 2px var(--accent), inset 0 -2px var(--accent), inset -2px 0 var(--accent); }
 .units tr.selected td { background: var(--sel); color: var(--sel-ink); border-color: var(--sel-border); }
 .units tr.selected .mark.bonus, .units tr.selected .boosted { color: var(--blue-on-sel); }
 .units .name-cell { font: 700 1.18rem var(--display); padding: 0.25rem 0.6rem 0.25rem 0.35rem; }
@@ -108,10 +113,11 @@ tr.flash td { animation: flash 1.6s ease-out; }
 /* Run score: a quiet number after eBST. */
 .units td.score-col { font-size: 1rem; color: var(--ink-soft); padding-left: 0.7rem; }
 .units tr.selected td.score-col { color: var(--sel-ink); }
-.units tr.selected td.excluded { color: color-mix(in srgb, var(--sel-ink) 35%, transparent); }
-/* Stats a unit leaves out of its eBST are dimmed in its row (text only, so the row stays solid). */
-.units td.excluded { color: color-mix(in srgb, currentColor 35%, transparent); }
-.units td.excluded > .mark { opacity: 0.4; }
+.units tr.selected td.excluded { color: color-mix(in srgb, var(--sel-ink) 65%, transparent); }
+/* Stats a unit leaves out of its eBST are dimmed in its row (text only, so the row stays solid), still
+   4.5 : 1 or more on the row. */
+.units td.excluded { color: color-mix(in srgb, currentColor 60%, transparent); }
+.units td.excluded > .mark { opacity: 0.7; }
 
 /* The stat label doubles as the eBST toggle: a small diamond, filled when counted. */
 .stat-toggle {
