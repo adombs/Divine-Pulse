@@ -139,3 +139,14 @@ test("look-alikes are offered for a typo only", () => {
   assert.deepEqual(names(findEntries(entries, "strideo")), ["Stride"]);
   assert.deepEqual(names(findEntries(entries, "stryke")), ["Strike"]);
 });
+
+test("achievements are found by name and by what they ask for, while History can be opened", () => {
+  const achievements = [{ id: "level-20", title: "Seasoned", goal: "Have a unit reach level 20." }];
+  const withHistory = { ...sources, pages: [...sources.pages, { id: "history", label: "History" }], achievements };
+  for (const query of ["seasoned", "level 20"]) {
+    const [first] = findEntries(searchEntries(withHistory), query);
+    assert.deepEqual([first.kind, first.name, first.detail, toHash(first.route)], ["Achievement", "Seasoned", "Have a unit reach level 20.", "#/history/achievements/level-20"]);
+  }
+  assert.equal(findEntries(searchEntries({ ...withHistory, data: null }), "seasoned").length, 1);
+  assert.deepEqual(findEntries(searchEntries({ ...sources, achievements }), "seasoned"), []);
+});
