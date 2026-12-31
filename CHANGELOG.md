@@ -4,6 +4,7 @@
 
 - Save a battle's result as a picture to post: **Picture** on a finished battle's page makes a 1200 × 675 card with the map as the battle ended, its name, turns, time and kills, who fell, the MVP and four more awards, and the run's name. **Save picture…** saves it as a PNG; **Copy picture** puts it on the clipboard. The battle cards in History have it too.
 - The DLC and Auxiliary battle labels and the numbers of a run's rules are easier to read.
+- The Runs page stays put while you play: Compare runs no longer gets stuck on "Loading runs…" when the tracker saves one of the runs, and a run's totals and latest battles no longer blink out at each save. Import and Export start on the run you have selected. Import plans says when the run you picked has none, and an import that stops partway can be undone, as can a ruleset imported into a run without rules.
 - Quick search (Ctrl+K) finds achievements by name or by what they ask for ("level 20" finds Seasoned), and opens History at the one you pick.
 - The Team plan opens with **Plans to settle**: a battalion or weapon planned for more than one unit, a support only one side plans or at another rank, several S supports around one unit, and plans that count on someone who fell or left. Each opens the plans that settle it or can be dismissed, and the Planner says it under the entry.
 - History's Achievements can be saved as a picture to post: **Picture** beside Earned shows every achievement on one card, with the battles that earned them and how far the others have got.
