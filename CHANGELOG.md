@@ -7,6 +7,7 @@
 - Quick search (Ctrl+K) finds achievements by name or by what they ask for ("level 20" finds Seasoned), and opens History at the one you pick.
 - The Team plan opens with **Plans to settle**: a battalion or weapon planned for more than one unit, a support only one side plans or at another rank, several S supports around one unit, and plans that count on someone who fell or left. Each opens the plans that settle it or can be dismissed, and the Planner says it under the entry.
 - History's Achievements can be saved as a picture to post: **Picture** beside Earned shows every achievement on one card, with the battles that earned them and how far the others have got.
+- The battle map's legend has the **Danger zone** under Layers: follow the game (ZR, A) or always show every enemy's range, live or at any step of a replay. That choice and the Heatmap's switch are kept between battles. With the legend taken off the map in Settings, it sits under the units list.
 - **Copy picture** puts the Chronicle, or Export Team's image when one is picked, on the clipboard to paste into Discord or a forum. Until now only a battle's picture could be copied.
 
 ## 1.6.0 (2026-12-30)
