@@ -5,6 +5,7 @@
 - Save a battle's result as a picture to post: **Picture** on a finished battle's page makes a 1200 × 675 card with the map as the battle ended, its name, turns, time and kills, who fell, the MVP and four more awards, and the run's name. **Save picture…** saves it as a PNG; **Copy picture** puts it on the clipboard. The battle cards in History have it too.
 - The DLC and Auxiliary battle labels and the numbers of a run's rules are easier to read.
 - Quick search (Ctrl+K) finds achievements by name or by what they ask for ("level 20" finds Seasoned), and opens History at the one you pick.
+- The battle map's legend has the **Danger zone** under Layers: follow the game (ZR, A) or always show every enemy's range, live or at any step of a replay. That choice and the Heatmap's switch are kept between battles. With the legend taken off the map in Settings, it sits under the units list.
 
 ## 1.6.0 (2026-12-30)
 
