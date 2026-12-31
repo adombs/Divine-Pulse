@@ -128,3 +128,18 @@ test("a run that never loaded says so, and Try again reads it once more", async 
   await settle();
   assert.deepEqual(store.get("a"), { battles: [] });
 });
+
+test("the comparison as a Markdown table: a column per run, the best figures bold, names escaped", async () => {
+  const { comparisonText } = await vite.ssrLoadModule("/src/components/battle/comparisonTable.ts");
+  const a = { id: "a", name: "Run|A", battles: [battle(7, { turn: 8, seconds: 300 })] };
+  const b = { id: "b", name: "Run B", battles: [battle(7, { turn: 6, seconds: 300 }), battle(3, { turn: null })] };
+  const lines = comparisonText(["Run|A", "Run B"], compareRuns([a, b])).trimEnd().split("\n");
+  assert.equal(lines[0], "|  | Run\\|A | Run B |");
+  assert.equal(lines[1], "| --- | --- | --- |");
+  assert.equal(lines[2], "| Battles | 1 | 2 |");
+  assert.match(lines.find((l) => l.includes("Chapter by chapter")), /turns \/ time \/ lost \/ pulses/);
+  assert.ok(lines.some((l) => l.endsWith("| 8 / 5:00 / 0 / 0 | **6** / 5:00 / 0 / 0 |")), lines.join("\n"));
+  assert.ok(lines.some((l) => l.includes(" | — | — / ")), "not in run A, and its turns weren't read in run B");
+  // Every row has the same number of columns, or the table falls apart.
+  assert.deepEqual([...new Set(lines.map((l) => l.replaceAll("\\|", "").split("|").length))], [5]);
+});
