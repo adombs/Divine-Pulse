@@ -2,7 +2,7 @@
  * The Archive's Compare classes panel: two to four classes side by side, with all three stat views at once (the best
  * figure in each row marked, not by colour alone), what each asks for, what it teaches, and who in the run could take
  * it now. Opened from the Classes table's Compare ticks or a class card's Compare button; the arithmetic is in
- * classComparison.ts, the look shared with Compare units (compare-units.css).
+ * classComparison.ts, and the table and look are Compare units' (rosterWindowParts.tsx, compare-units.css).
  */
 import { CONCEPT_ICON } from "../../icons/concepts";
 import "../compare-units.css";
@@ -13,10 +13,10 @@ import { compareClasses, MAX_COMPARED, togglePick } from "../../classComparison"
 import { characterKeyOfUnit } from "../../portraits";
 import { useRunBattles } from "../../runBattles";
 import { GameClass, ReferenceData, SKILL_LABEL } from "../../reference/types";
-import { Icon, IconButton } from "../Icon";
+import { Icon } from "../Icon";
 import { AbilityLink, ArtLink, ClassLink, UnitLink } from "../Links";
-import { EmptyState } from "../layout";
 import { Modal } from "../Modal";
+import { GroupRow, WindowEmpty, WindowTable } from "../rosterWindowParts";
 import { useSprites } from "../battle/mapIcons";
 import { ClassSprite } from "./ClassCard";
 
@@ -63,121 +63,99 @@ export function CompareClassesWindow({ picks, setPicks, classes, data, units, ru
   );
   const sprites = useSprites();
   const others = classes.filter((c) => !picks.includes(c.name));
-  const full = picks.length >= MAX_COMPARED;
-  const cols = picked.length + 1;
+  // Always room for four, as in Compare units: a place nobody fills asks for a class, so the figures don't move.
+  const free = Array.from({ length: MAX_COMPARED - picked.length }, (_, i) => i);
+  const rest = free.length > 0 && <td colSpan={free.length} />;
+  const textRow = (label: string, cell: (c: GameClass, i: number) => ReactNode, title?: string) => (
+    <tr>
+      <th scope="row" className="left" title={title}>{label}</th>
+      {picked.map((c, i) => <td key={c.name} className="compare-classes-text">{cell(c, i)}</td>)}
+      {rest}
+    </tr>
+  );
 
   return (
-    <Modal
-      open
-      onClose={onClose}
-      title="Compare classes"
-      icon={<Icon name={CONCEPT_ICON.compare} />}
-      wide
-      className="compare-units compare-classes"
-      actions={
-        <label className="compare-units-add">
-          <span>Add a class</span>
-          <select
-            value=""
-            disabled={full || !others.length}
-            title={full ? `At most ${MAX_COMPARED} classes at once` : undefined}
-            onChange={(e) => e.target.value && setPicks(togglePick(picks, e.target.value))}
-          >
-            <option value="">{full ? `${MAX_COMPARED} classes at most` : "Choose…"}</option>
-            {others.map((c) => <option key={c.name} value={c.name}>{c.name} ({c.tier})</option>)}
-          </select>
-        </label>
-      }
-    >
-      {!picked.length && <EmptyState title="Add two classes to compare">Choose one above, or tick it in the Classes table.</EmptyState>}
-      {picked.length > 0 && <div className="table-wrap">
-        <table className="compare-units-table" style={{ ["--compared" as string]: picked.length }}>
-          <thead>
-            <tr>
-              <th className="left" scope="col"><span className="sr-only">Figure</span></th>
-              {picked.map((c) => (
-                <th key={c.name} scope="col" className="compare-units-who">
-                  <div className="compare-units-face">
-                    <ClassSprite c={c} index={sprites} units={units} data={data} size={44} />
-                    <IconButton icon={CONCEPT_ICON.close} label={`Stop comparing ${c.name}`} onClick={() => setPicks(togglePick(picks, c.name))} />
-                  </div>
-                  <b><ClassLink name={c.name} /></b>
-                  <span className="muted small">{c.tier}{c.level ? ` · Lv ${c.level}` : ""} · {c.types.join(", ")}</span>
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {sections.map((section) => (
-              <Fragment key={section.id}>
-                <tr className="compare-units-section">
-                  <th colSpan={cols} scope="rowgroup">{section.title}</th>
-                </tr>
-                {section.rows.map((row) => (
-                  <tr key={row.id}>
-                    <th scope="row" className="left" title={row.title}>{row.label}</th>
-                    {row.cells.map((cell, i) => (
-                      <td key={picked[i].name} className={`num${row.best[i] ? " best" : ""}`} title={cell.title}>
-                        {cell.text}
-                        {row.best[i] && <span className="sr-only"> (best)</span>}
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </Fragment>
+    <Modal open onClose={onClose} title="Compare classes" wide className="compare-units compare-classes">
+      <WindowTable className="compare-units-table" label="Compare classes">
+        <thead>
+          <tr>
+            <th className="left" scope="col"><span className="sr-only">Figure</span></th>
+            {picked.map((c) => (
+              <th key={c.name} scope="col" className="left">
+                <span className="compare-units-who">
+                  <span className="who">
+                    <ClassSprite c={c} index={sprites} units={units} data={data} size={36} />
+                    <span className="who-text">
+                      <span className="who-name"><ClassLink name={c.name} /></span>
+                      <span className="who-class">{c.tier}{c.level ? ` · Lv ${c.level}` : ""} · {c.types.join(", ")}</span>
+                    </span>
+                  </span>
+                  <button type="button" className="icon-btn" aria-label={`Stop comparing ${c.name}`} title={`Stop comparing ${c.name}`} onClick={() => setPicks(togglePick(picks, c.name))}><Icon name={CONCEPT_ICON.close} /></button>
+                </span>
+              </th>
             ))}
-            <tr className="compare-units-section">
-              <th colSpan={cols} scope="rowgroup">What it takes and teaches</th>
-            </tr>
-            <tr>
-              <th scope="row" className="left">Requires</th>
-              {picked.map((c) => <td key={c.name} className="compare-classes-text">{requirementText(c)}{c.gender ? ` (${c.gender.toLowerCase()} only)` : ""}</td>)}
-            </tr>
-            <tr>
-              <th scope="row" className="left">Abilities</th>
-              {picked.map((c) => <td key={c.name} className="compare-classes-text">{list(c.abilities, (a) => <AbilityLink name={a} />, (a) => a)}</td>)}
-            </tr>
-            <tr>
-              <th scope="row" className="left" title="What mastering the class teaches for good">Mastery</th>
-              {picked.map((c) => (
-                <td key={c.name} className="compare-classes-text">
-                  {!c.mastery_ability && !c.mastery_art && <span className="muted">—</span>}
-                  {c.mastery_ability && <AbilityLink name={c.mastery_ability} />}
-                  {c.mastery_ability && c.mastery_art && ", "}
-                  {c.mastery_art && <ArtLink name={c.mastery_art} />}
-                </td>
-              ))}
-            </tr>
-            {takers && read.state === "loading" && (
-              <tr className="compare-units-section">
-                <th colSpan={cols} scope="rowgroup">This run<span className="muted small"> · reading the run's battles…</span></th>
+            {free.map((i) => (
+              <th key={`free-${i}`} scope="col" className="left">
+                {i === 0 && others.length > 0 && (
+                  <select aria-label="Add a class" value="" onChange={(e) => e.target.value && setPicks(togglePick(picks, e.target.value))}>
+                    <option value="">Add a class…</option>
+                    {others.map((c) => <option key={c.name} value={c.name}>{c.name} ({c.tier})</option>)}
+                  </select>
+                )}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        {picked.length > 0 && sections.map((section) => (
+          <tbody key={section.id}>
+            <GroupRow columns={MAX_COMPARED + 1}>{section.title}</GroupRow>
+            {section.rows.map((row) => (
+              <tr key={row.id}>
+                <th scope="row" className="left" title={row.title}>{row.label}</th>
+                {row.cells.map((cell, i) => (
+                  <td key={picked[i].name} className={`num${row.best[i] ? " best" : ""}`} title={cell.title}>
+                    {cell.text}
+                    {row.best[i] && <span className="sr-only"> (best)</span>}
+                  </td>
+                ))}
+                {rest}
               </tr>
-            )}
-            {takers && read.state !== "loading" && (
+            ))}
+          </tbody>
+        ))}
+        {picked.length > 0 && (
+          <tbody>
+            <GroupRow columns={MAX_COMPARED + 1}>What it takes and teaches</GroupRow>
+            {textRow("Requires", (c) => <>{requirementText(c)}{c.gender ? ` (${c.gender.toLowerCase()} only)` : ""}</>)}
+            {textRow("Abilities", (c) => list(c.abilities, (a) => <AbilityLink name={a} />, (a) => a))}
+            {textRow("Mastery", (c) => (
               <>
-                <tr className="compare-units-section">
-                  <th colSpan={cols} scope="rowgroup">
-                    This run
-                    {read.state === "error" && <span className="muted small"> · levels couldn't be read, so only skill ranks are checked</span>}
-                  </th>
-                </tr>
-                <tr>
-                  <th scope="row" className="left" title="Could take the exam today">Ready now</th>
-                  {picked.map((c, i) => <td key={c.name} className="compare-classes-text">{list(takers[i].ready, (t) => <UnitLink unitKey={t.unit.key} name={t.unit.name} />, (t) => t.unit.key)}</td>)}
-                </tr>
-                <tr>
-                  <th scope="row" className="left" title="One skill rank or the level away">One step short</th>
-                  {picked.map((c, i) => <td key={c.name} className="compare-classes-text">{list(takers[i].short, (t) => <UnitLink unitKey={t.unit.key} name={t.unit.name} />, (t) => t.unit.key)}</td>)}
-                </tr>
-                <tr>
-                  <th scope="row" className="left">In it or mastered</th>
-                  {picked.map((c, i) => <td key={c.name} className="compare-classes-text">{list(takers[i].has, (h) => <><UnitLink unitKey={h.unit.key} name={h.unit.name} />{h.mastered ? " (mastered)" : ""}</>, (h) => h.unit.key)}</td>)}
-                </tr>
+                {!c.mastery_ability && !c.mastery_art && <span className="muted">—</span>}
+                {c.mastery_ability && <AbilityLink name={c.mastery_ability} />}
+                {c.mastery_ability && c.mastery_art && ", "}
+                {c.mastery_art && <ArtLink name={c.mastery_art} />}
+              </>
+            ), "What mastering the class teaches for good")}
+          </tbody>
+        )}
+        {picked.length > 0 && takers && (
+          <tbody>
+            <GroupRow columns={MAX_COMPARED + 1}>
+              This run
+              {read.state === "loading" && <span className="compare-units-as">Reading the run's battles…</span>}
+              {read.state === "error" && <span className="compare-units-as">Levels couldn't be read, so only skill ranks are checked</span>}
+            </GroupRow>
+            {read.state !== "loading" && (
+              <>
+                {textRow("Ready now", (_, i) => list(takers[i].ready, (u) => <UnitLink unitKey={u.unit.key} name={u.unit.name} />, (u) => u.unit.key), "Could take the exam today")}
+                {textRow("One step short", (_, i) => list(takers[i].short, (u) => <UnitLink unitKey={u.unit.key} name={u.unit.name} />, (u) => u.unit.key), "One skill rank or the level away")}
+                {textRow("In it or mastered", (_, i) => list(takers[i].has, (h) => <><UnitLink unitKey={h.unit.key} name={h.unit.name} />{h.mastered ? " (mastered)" : ""}</>, (h) => h.unit.key))}
               </>
             )}
           </tbody>
-        </table>
-      </div>}
+        )}
+      </WindowTable>
+      {!picked.length && <WindowEmpty>Add two classes above, or tick them in the Classes table, to see them side by side.</WindowEmpty>}
     </Modal>
   );
 }

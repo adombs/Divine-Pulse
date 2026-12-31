@@ -816,14 +816,11 @@
 .ref-table .class-compare-col { width: 1.5rem; padding-left: 0.35rem; padding-right: 0; text-align: center; }
 .ref-table .class-compare-col input { width: 1rem; height: 1rem; accent-color: var(--accent); cursor: pointer; }
 .ref-table .class-compare-col input:disabled { cursor: not-allowed; opacity: 0.4; }
-.ref-table .class-compare-col .sr-only,
-.compare-classes .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
-.compare-classes .compare-classes-text { font: 0.88rem var(--ui); line-height: 1.35; vertical-align: top; }
-.compare-classes .compare-units-who .muted { display: block; }
-/* The names stay in view while the figures scroll under them. */
-.compare-classes thead th { position: sticky; top: -0.9rem; z-index: 2; background: var(--paper); }
-.compare-classes .table-wrap { overflow: visible; }
-.compare-classes .compare-units-face { align-items: center; }
+.ref-table .class-compare-col .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+/* Words start under the class's name, as the figures do, and take the lines they need. */
+.compare-classes .compare-units-table tbody .compare-classes-text { height: auto; padding: 0.35rem 0.7rem 0.35rem 3.5rem; font: 1rem/1.35 var(--text); text-align: left; white-space: normal; vertical-align: baseline; }
+.compare-classes .compare-units-table tbody tr:has(> .compare-classes-text) > th { height: auto; padding-block: 0.35rem; vertical-align: baseline; }
+.compare-classes .who-class { white-space: normal; }
 /* The tick column and Compare take their room from the list, not from the card, whose growth bars need theirs. */
 @media (min-width: 1151px) {
   .archive-classes .ref-layout { grid-template-columns: minmax(0, max-content) minmax(min(25.2rem, 29.8%), 1fr); }
