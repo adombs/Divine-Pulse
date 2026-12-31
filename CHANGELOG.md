@@ -4,6 +4,8 @@
 
 - Save a battle's result as a picture to post: **Picture** on a finished battle's page makes a 1200 × 675 card with the map as the battle ended, its name, turns, time and kills, who fell, the MVP and four more awards, and the run's name. **Save picture…** saves it as a PNG; **Copy picture** puts it on the clipboard. The battle cards in History have it too.
 - The DLC and Auxiliary battle labels and the numbers of a run's rules are easier to read.
+- Home's run card shows the date the run has reached in the school year, and the Roster shows it with Byleth's professor level ("Jul 26 · Professor D+"); point at the level to see how much experience the next one needs. Both are read from the game. Reprocess your game files once to turn them on.
+- The Supports page follows your run: each pair's rank and points toward the next ("C 212/300"), read from the game, on All Pairings, By Character, the pair's card and the Planner's supports. Filters' **Ready conversations only** lists the pairs with a support conversation waiting, which the matrix frames in amber. Reprocess your game files once to turn it on.
 - Quick search (Ctrl+K) finds achievements by name or by what they ask for ("level 20" finds Seasoned), and opens History at the one you pick.
 
 ## 1.6.0 (2026-12-30)
