@@ -66,7 +66,8 @@ def nsp_part(name: str) -> str | None:
 
 def eden_game_dirs(config: Path) -> list[tuple[Path, bool]]:
     """The game folders (then the external content folders) in an Eden qt-config.ini, each with whether Eden searches
-    it deeply. Eden's virtual folders (SDMC, UserNAND, SysNAND) are left out."""
+    it deeply. Eden's virtual folders (SDMC, UserNAND, SysNAND) are left out. Eden puts a value with a character such as
+    & , or ' in it between quotes, which aren't part of the path."""
     try:
         text = config.read_text(encoding="utf-8", errors="replace")
     except OSError:
@@ -78,7 +79,7 @@ def eden_game_dirs(config: Path) -> list[tuple[Path, bool]]:
         if not match:
             continue
         index = (match.group(1) != "gamedirs", int(match.group(2)))
-        key, value = match.group(3), match.group(4).strip()
+        key, value = match.group(3), match.group(4).replace('"', "").strip()
         if key == "path":
             paths[index] = value
         else:
