@@ -16,9 +16,13 @@ import { FacePortrait, Portrait } from "../ui";
 import { CheckChips, CheckList, FilterChip, FilterMenu, NoMatches, SearchBox, Segmented } from "../common";
 import { clock, plural } from "../../format";
 import { useNav } from "../../nav";
-import { Board, boardNow, hasMap } from "./map";
+import { BattlePictureWindow } from "./BattlePicture";
+import { closeUp } from "./closeUp";
+import { boardNow, hasMap } from "./map";
 import { isLost } from "./marks";
-import { Minimap, Zoom } from "./Minimap";
+import { Minimap } from "./Minimap";
+import { timeline } from "./model";
+import { pictureBlocker } from "./resultPicture";
 import { countedBattle } from "./rosterRule";
 import { battleName, KINDS, KIND_LABEL, KIND_PLURAL, routeOf, searchText, type Kind } from "./scenarios";
 import { NO_BATTLE_FILTERS, passesUnitAndRules, readBattleListView, type BattleFilters as SavedFilters, type BattleListView, type BattleSort } from "../../battleListView";
@@ -75,6 +79,8 @@ interface Props {
   live: Battle | null;
   roster: Map<string, Unit>;
   part2: boolean;
+  /** The run's name, for a battle's picture. */
+  runName?: string;
   /** The run's rules each battle broke, by battle id (ruleCheck.ts), or null while unknown. */
   broke?: ReadonlyMap<string, readonly BrokeRule[]> | null;
   /** Lets the app retain a selected recording while the user visits other pages. */
@@ -82,7 +88,7 @@ interface Props {
   onStats?: () => void;
 }
 
-export function BattleCards({ history, live, roster, part2, broke = null, onOpenRecording, onStats }: Props) {
+export function BattleCards({ history, live, roster, part2, runName, broke = null, onOpenRecording, onStats }: Props) {
   const rosterKeys = useMemo(() => new Set(roster.keys()), [roster]);
   const [query, setQuery] = useState("");
   // The sort and filters are kept between visits and sessions; the search starts empty.
@@ -93,6 +99,8 @@ export function BattleCards({ history, live, roster, part2, broke = null, onOpen
   const setFilters = (next: BattleFilters) => setView({ ...newest.current, filters: next });
   const setSort = (next: Sort) => setView({ ...newest.current, sort: next });
   const [open, setOpen] = useState(false);
+  // The battle whose picture is open, over the page or over All Battles.
+  const [pictured, setPictured] = useState<Battle | null>(null);
   // Stable, so the window doesn't take focus back from its search box on every keystroke.
   const close = useCallback(() => setOpen(false), []);
   const heading = <span className="history-stats-heading">Battles{onStats && <button type="button" className="btn small" onClick={onStats} aria-label="Run battle statistics"><Icon name={CONCEPT_ICON.growth} /> Stats</button>}</span>;
@@ -122,7 +130,7 @@ export function BattleCards({ history, live, roster, part2, broke = null, onOpen
   const set = (patch: Partial<BattleFilters>) => setFilters({ ...filters, ...patch });
   const latest = history.slice(0, LATEST - (live ? 1 : 0));
   const card = (b: Battle, onOpened?: () => void) => (
-    <BattleCard key={b.id} battle={b} roster={roster} part2={part2} broke={broke?.get(b.id)} onOpened={onOpened} onOpenRecording={onOpenRecording} />
+    <BattleCard key={b.id} battle={b} roster={roster} part2={part2} broke={broke?.get(b.id)} onOpened={onOpened} onOpenRecording={onOpenRecording} onPicture={setPictured} />
   );
   return (
     <Section
@@ -226,8 +234,16 @@ export function BattleCards({ history, live, roster, part2, broke = null, onOpen
           />
         )}
       </Modal>
+      {pictured && <CardPicture battle={pictured} rosterKeys={rosterKeys} part2={part2} runName={runName} onClose={() => setPictured(null)} />}
     </Section>
   );
+}
+
+/** A card's battle as a picture to post: the window its own page opens, with the same figures. */
+function CardPicture({ battle, rosterKeys, part2, runName, onClose }: { battle: Battle; rosterKeys: ReadonlySet<string>; part2: boolean; runName?: string; onClose: () => void }) {
+  const counted = useMemo(() => countedBattle(battle, rosterKeys), [battle, rosterKeys]);
+  const items = useMemo(() => timeline(counted), [counted]);
+  return <BattlePictureWindow battle={counted} items={items} seconds={battle.seconds} runName={runName} part2={part2} onClose={onClose} />;
 }
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
@@ -247,6 +263,7 @@ function BattleCard({
   broke,
   onOpened,
   onOpenRecording,
+  onPicture,
 }: {
   battle: Battle;
   live?: boolean;
@@ -257,6 +274,8 @@ function BattleCard({
   /** Called as the card opens its battle (closes the window it's in). */
   onOpened?: () => void;
   onOpenRecording?: (battle: Battle) => void;
+  /** Opens the battle's result as a picture; a battle still going has none. */
+  onPicture?: (battle: Battle) => void;
 }) {
   const nav = useNav();
   const name = battleName(b);
@@ -322,7 +341,14 @@ function BattleCard({
             })}
             {deployed.length > FACES && <span className="bc-face more">+{deployed.length - FACES}</span>}
           </span>
-          {name.kind && <span className="bc-kind" title={KIND_LABEL[name.kind]}>{KIND_LABEL[name.kind].replace(/ Battle$/, "")}</span>}
+          <span className="bc-foot-end">
+            {name.kind && <span className="bc-kind" title={KIND_LABEL[name.kind]}>{KIND_LABEL[name.kind].replace(/ Battle$/, "")}</span>}
+            {onPicture && !live && !pictureBlocker(b) && (
+              <button type="button" className="icon-btn bc-picture" onClick={() => onPicture(b)} aria-label={`Picture of ${name.title}`} title="Save the battle's result as a picture to post">
+                <Icon name={CONCEPT_ICON.camera} />
+              </button>
+            )}
+          </span>
         </div>
       </div>
     </li>
@@ -356,33 +382,6 @@ function Thumb({ battle, part2 }: { battle: Battle; part2: boolean }) {
       <Minimap board={board} size="compact" part2={part2} label="" zoom={zoom} />
     </div>
   );
-}
-
-/** The thumbnail's shape, square like its frame, and the fewest tiles across it shows. */
-const ASPECT = 1;
-const MIN_TILES = 10;
-
-/** The part of the map around the units still standing (all of them when none are), in the thumbnail's shape. */
-function closeUp(board: Board): Zoom | null {
-  const standing = board.pieces.filter((p) => !p.down);
-  const pieces = standing.length ? standing : board.pieces;
-  if (!pieces.length) return null;
-  const xs = pieces.map((p) => p.x);
-  const ys = pieces.map((p) => p.y);
-  const pad = 1.5;
-  const x0 = Math.min(...xs) - pad;
-  const y0 = Math.min(...ys) - pad;
-  let w = Math.max(...xs) + 1 + pad - x0;
-  let h = Math.max(...ys) + 1 + pad - y0;
-  w = Math.max(w, h * ASPECT, MIN_TILES);
-  h = w / ASPECT;
-  w = Math.min(w, board.w);
-  h = Math.min(h, board.h);
-  if (w >= board.w && h >= board.h) return null;
-  const cx = (Math.min(...xs) + Math.max(...xs) + 1) / 2;
-  const cy = (Math.min(...ys) + Math.max(...ys) + 1) / 2;
-  const clamp = (v: number, hi: number) => Math.max(0, Math.min(hi, v));
-  return { w, h, x0: clamp(cx - w / 2, board.w - w), y0: clamp(cy - h / 2, board.h - h) };
 }
 
 /** When the battle started: mm/dd/yyyy and the time ("11/09/2026 2:33 AM"). */
