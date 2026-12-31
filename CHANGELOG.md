@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- The DLC and Auxiliary battle labels and the numbers of a run's rules are easier to read.
+
+## 1.6.0 (2026-12-30)
+
+- The roster syncs between battles again: level-ups, skill ranks, items and deaths reach the run while you're in the monastery. Since 1.5.3 the tracker took the monastery for the title screen and waited for the next battle, and a unit that died in Classic mode was never marked as fallen.
 - When one part of a page fails, only that part says so: a section, a battle's tab or a window shows Try again and Copy details (the version and the error, for a bug report) in its own space, and the rest of the page keeps working.
 - Export Team opens for every run again: a run with a fallen unit could replace the page with "Something went wrong".
 - Before battle, Compare units, See how they fell and Recruitment on the Roster open already filled in, without reading the run's battles again each time. If the battles can't be read, they say so with Try again instead of showing wrong figures.
@@ -26,7 +31,6 @@
 - History opens on your run's numbers, battles, records and characters. **Personal Bests**, **Achievements**, **Battalions** and **Bookmarks** each have a tab of their own.
 - History's Personal Bests starts from the run you're looking at: its battles in the order it fought them, its own fewest turns beside your best in any run, with Record when this run holds it, and the next main-story chapter's best as a target. All Runs brings back the full list; the choice is kept. Battles you quit or lost don't count, and don't earn achievements.
 - Home's run card and the Runs page show how far each run has got through its story: "Chapter 7 of 22" with a thin line, "All 22 chapters" once it's finished. Before the run's route is known, it says so and counts out of the longest route.
-- The DLC and Auxiliary battle labels and the numbers of a run's rules are easier to read.
 - More Stats: Closest Call no longer goes to a unit that fell later in the battle, and Fights per Turn and Healing per Turn count only your army, not allies and enemies fighting or healing among themselves.
 - Bookmark moments in a battle: the star at the end of a row in a recorded battle's log keeps that moment. History lists your bookmarks battle by battle, with a label you can write, and each opens the replay there.
 - A recorded battle can have a note of your own: **Add a note** beside its date ("Lost Leonie to the archer on the bridge, deploy Hilda next time"). History's battle cards show it shortened, the Chronicle shows it beside the battle, and Search Logs finds its words. Clearing a note shows Undo.
@@ -118,7 +122,6 @@
 - Battle cards in History say which of the run's rules the battle broke ("Broke No Divine Pulse"), with what broke it on hover.
 - History's All battles has two more filters: Unit (only the battles a unit fought in) and Rules (battles that broke one of the run's rules, or kept them all; shown once a battle broke one). Both are kept with the window's other filters.
 - A battle's page says in its header which of the run's rules it broke, live or recorded, with what broke it on hover.
-- With the game in a language other than English, the outlook and the at-risk marks now know how thieves, mages and monsters move over forest, sand and stairs. They all counted as infantry.
 - A rule of your own can be checked against your battles too: edit it and pick a check under Checked as (Low man for "Max four units", say). Not checked turns off the check for any rule.
 - Every chart under a battle's More stats can be read as a table: Table beside its title shows the same numbers (click it again for the chart) turn by turn or unit by unit, and the choice is kept for each chart. Screen readers hear a short summary of each chart, and each turn's column says its numbers.
 - The Outlook chart under More stats has Table too: the outlook and each side's HP at the start, at each turn and at the end. Screen readers hear where the outlook started and ended, its lowest point, and how each side's HP went, on the Overview's chart as well.
