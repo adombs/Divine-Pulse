@@ -45,7 +45,8 @@ export function Modal(p) { return h("div", null, p.actions, p.children, p.footer
     const { NavProvider } = await server.ssrLoadModule("/src/nav.tsx");
     const nav = { route: { page: "roster" }, go() {}, back() {}, canBack: false };
     const render = (el) => renderToStaticMarkup(h(NavProvider, { nav }, el));
-    const textOf = (markup) => markup.replace(/<[^>]*>/g, "");
+    // What is left outside the tags: each piece after a "<" counts from its ">".
+    const textOf = (markup) => markup.split("<").map((piece, i) => (i ? piece.slice(piece.indexOf(">") + 1) : piece)).join("");
     const links = (html) => [...html.matchAll(/<button type="button" class="ref-link"[^>]*>(.*?)<\/button>/g)].map((m) => textOf(m[1]));
     const noop = () => {};
 
