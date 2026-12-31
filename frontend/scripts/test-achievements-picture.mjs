@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { achievementsFilename, achievementsPicture } from "../src/components/battle/achievementsCard.ts";
+import { achievementsByBattle, achievementsFilename, achievementsPicture } from "../src/components/battle/achievementsCard.ts";
 import { copyPicture } from "../src/exporting/clipboard.ts";
 
 const battle = (title, started_at) => ({ title, started_at });
@@ -51,4 +51,11 @@ test("the clipboard is asked at once, before the picture is ready, and passes on
   ready(new Blob(["png"]));
   await copying;
   await assert.rejects(copyPicture(async () => { throw new Error("no picture"); }), /no picture/);
+});
+
+test("each battle gets the achievements it earned, several together, and none for the open ones", () => {
+  const a = { id: "a", ...battle("Gronder", "2026-12-20T10:00:00Z") };
+  const b = { id: "b", ...battle("Red Canyon", "2026-12-01T10:00:00Z") };
+  const by = achievementsByBattle([state("one", { earned: a }), state("open"), state("two", { earned: b }), state("three", { earned: a })]);
+  assert.deepEqual([...by].map(([id, list]) => [id, list.map((x) => x.id)]), [["a", ["one", "three"]], ["b", ["two"]]]);
 });

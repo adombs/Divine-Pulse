@@ -8,7 +8,7 @@ import type { Unit } from "../../../api";
 import { characterPortraitKey, deadCharacterKeys, runCharacterKeys } from "../../../portraits";
 import { AFFILIATIONS, PeopleFilters, passes, routesOf } from "../../../filters";
 import { RouteId, SupportPair, SupportRank, pairRoutes } from "../../../reference/supports";
-import { attackPair } from "../../../reference/supportRules";
+import { attackPair, endingRank } from "../../../reference/supportRules";
 import { progressText, type PairProgress } from "../../../reference/supportProgress";
 
 // The pure rules each view shares live in reference/supportRules.ts (tested on their own).
@@ -132,13 +132,13 @@ export function NoteChip({ note }: { note: { text: string; title: string; kind: 
 /** Paired ending and Linked Attack marks, in that order. */
 export function PairMarks({ pair, a, b }: { pair: SupportPair; a: string; b: string }) {
   const [shown] = useSpoiler("supports");
-  const ending = shown && (pair.ranks.includes("S") || pair.ranks.includes("A+"));
+  const ending = shown ? endingRank(pair) : null;
   return (
     <>
       {ending && (
         <span
           className="ending"
-          title={pair.ranks.includes("S") ? "S support: Byleth's paired ending" : "A+ support: paired ending"}
+          title={ending === "S" ? "S support: Byleth's paired ending" : "A support: paired ending"}
         >
           <Icon name={CONCEPT_ICON.ending} weight="fill" />
         </span>
@@ -162,9 +162,6 @@ export function Legend({ ranks, planned, ready }: { ranks?: boolean; /** Explain
         <>
           <span className="sup-key">
             <span className="sup-rank r-s">S</span> Byleth&rsquo;s ending
-          </span>
-          <span className="sup-key">
-            <span className="sup-rank r-ap">A+</span> paired ending
           </span>
         </>
       )}

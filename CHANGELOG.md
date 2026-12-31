@@ -13,14 +13,19 @@
 - The DLC and Auxiliary battle labels and the numbers of a run's rules are easier to read.
 - A run's ruleset keeps every change: moving or removing a rule while another is open for editing no longer saves the edit over the wrong rule, and rules added quickly one after another all stay. Rules named in Japanese, Russian or another alphabet no longer count as the same rule.
 - The outlook says the battle is lost when Byleth or a house leader is down at 0 HP and still on the map; it could read 99%. One who is an adjutant no longer counts as out.
+- Compare runs can be shared: **Picture** saves or copies the runs side by side as one card, chapter by chapter with the best figures marked, and **Copy as text** gives the same as a table for a forum post.
 - The Runs page stays put while you play: Compare runs no longer gets stuck on "Loading runs…" when the tracker saves one of the runs, and a run's totals and latest battles no longer blink out at each save. Import and Export start on the run you have selected. Import plans says when the run you picked has none, and an import that stops partway can be undone, as can a ruleset imported into a run without rules.
+- The Chronicle shows the achievements each battle earned, on the page and in its picture.
 - Quick search (Ctrl+K) finds achievements by name or by what they ask for ("level 20" finds Seasoned), and opens History at the one you pick.
 - Copy problem report keeps the whole of an error that followed another. Saving waits a moment for a file another program has open (a backup or sync tool, an antivirus) instead of failing, a file that is only busy is no longer taken for a damaged one, and Launch with Game no longer stops by itself when it checks its setting during a save.
 - When a run or its battles can't be read and the last backup is loaded instead, the app says so, naming the file. It was only written to the log.
 - The Team plan opens with **Plans to settle**: a battalion or weapon planned for more than one unit, a support only one side plans or at another rank, several S supports around one unit, and plans that count on someone who fell or left. Each opens the plans that settle it or can be dismissed, and the Planner says it under the entry.
 - Team plan leaves out units that fell, as Before battle does. The Supports page no longer marks pairings planned with a unit who fell or left the army.
 - History's Achievements can be saved as a picture to post: **Picture** beside Earned shows every achievement on one card, with the battles that earned them and how far the others have got.
-- **Copy picture** puts the Chronicle, or Export Team's image when one is picked, on the clipboard to paste into Discord or a forum. Until now only a battle's picture could be copied.
+- The Team plan has **Endings**: the pairs your plans take to a paired ending, anyone planned into two, pairs planned one rank short of theirs, and who has none planned, with the partners in your army they could still have one with. One click plans a pair for both. It follows your spoiler setting for support endings.
+- The Supports page marks every pair with a paired ending: between two units other than Byleth an A support is enough, and only those who go on to A+ were marked. Its Paired endings only filter and counts follow.
+- A window open over the Roster (Team plan, Compare units, Armory and the others) stays open when the tracker saves a unit.
+- **Copy picture** puts the Chronicle, a run's ruleset, or Export Team's image when one is picked, on the clipboard to paste into Discord or a forum. Until now only a battle's picture could be copied.
 - Export Team can share your plans: **Planned builds** is a third picture, a card per unit with its class path, skill ranks to reach, abilities, combat arts, equipment, battalion and supports, with a tick on what the unit already has. **Copy as text** has the planned builds too, as plain lines or Markdown. Plan notes stay out unless you tick Include plan notes.
 
 ## 1.6.0 (2026-12-30)
