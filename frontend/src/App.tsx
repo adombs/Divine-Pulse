@@ -546,6 +546,7 @@ export default function App() {
                 version={battleVersion}
                 units={units}
                 part2={part2}
+                runName={activeRun?.name}
                 route={iconRoute}
                 onOpenRecording={openRecording}
               />
