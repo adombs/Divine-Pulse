@@ -41,7 +41,8 @@
 .run-more { margin-left: 0.3rem; }
 /* A small window: names and who has them take a second line rather than pushing the last columns out of sight. */
 @media (max-width: 1150px) {
-  .archive-page .ref-table.plain .name-cell { white-space: normal; }
+  /* The second line starts under the first, not under the icon. */
+  .archive-page .ref-table.plain .name-cell { white-space: normal; padding-left: 2rem; text-indent: -1.7rem; }
   .archive-page .ref-table.plain :is(td.num, th:not(.left)) { padding-left: 0.15rem; padding-right: 0.25rem; }
   .ref-table .run-cell { padding-left: 0.5rem; padding-right: 0.3rem; white-space: normal; }
   .archive-arts .ref-table.plain .name-cell { white-space: nowrap; }
