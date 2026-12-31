@@ -13,6 +13,7 @@
 - The outlook says the battle is lost when Byleth or a house leader is down at 0 HP and still on the map; it could read 99%. One who is an adjutant no longer counts as out.
 - Compare runs can be shared: **Picture** saves or copies the runs side by side as one card, chapter by chapter with the best figures marked, and **Copy as text** gives the same as a table for a forum post.
 - The Runs page stays put while you play: Compare runs no longer gets stuck on "Loading runs…" when the tracker saves one of the runs, and a run's totals and latest battles no longer blink out at each save. Import and Export start on the run you have selected. Import plans says when the run you picked has none, and an import that stops partway can be undone, as can a ruleset imported into a run without rules.
+- The Chronicle shows the achievements each battle earned, on the page and in its picture.
 - Quick search (Ctrl+K) finds achievements by name or by what they ask for ("level 20" finds Seasoned), and opens History at the one you pick.
 - Copy problem report keeps the whole of an error that followed another. Saving waits a moment for a file another program has open (a backup or sync tool, an antivirus) instead of failing, a file that is only busy is no longer taken for a damaged one, and Launch with Game no longer stops by itself when it checks its setting during a save.
 - When a run or its battles can't be read and the last backup is loaded instead, the app says so, naming the file. It was only written to the log.
