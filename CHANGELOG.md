@@ -2,8 +2,9 @@
 
 ## Unreleased
 
-- A run's ruleset keeps every change: moving or removing a rule while another is open for editing no longer saves the edit over the wrong rule, and rules added quickly one after another all stay. Rules named in Japanese, Russian or another alphabet no longer count as the same rule.
-- The outlook says the battle is lost when Byleth or a house leader is down at 0 HP and still on the map; it could read 99%. One who is an adjutant no longer counts as out.
+- Save a battle's result as a picture to post: **Picture** on a finished battle's page makes a 1200 × 675 card with the map as the battle ended, its name, turns, time and kills, who fell, the MVP and four more awards, and the run's name. **Save picture…** saves it as a PNG; **Copy picture** puts it on the clipboard. The battle cards in History have it too.
+- The DLC and Auxiliary battle labels and the numbers of a run's rules are easier to read.
+- Quick search (Ctrl+K) finds achievements by name or by what they ask for ("level 20" finds Seasoned), and opens History at the one you pick.
 
 ## 1.6.0 (2026-12-30)
 
