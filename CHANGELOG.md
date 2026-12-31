@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Battles fought in fog of war now record which enemies were out of sight apart from those the story took off the map. Replays look the same for now: the enemies you couldn't see stay hidden.
 - Save a battle's result as a picture to post: **Picture** on a finished battle's page makes a 1200 × 675 card with the map as the battle ended, its name, turns, time and kills, who fell, the MVP and four more awards, and the run's name. **Save picture…** saves it as a PNG; **Copy picture** puts it on the clipboard. The battle cards in History have it too.
 - The DLC and Auxiliary battle labels and the numbers of a run's rules are easier to read.
 - Quick search (Ctrl+K) finds achievements by name or by what they ask for ("level 20" finds Seasoned), and opens History at the one you pick.
