@@ -11,6 +11,11 @@ import { CharLink, ClassLink, ItemLink, LinkedDescription, UnitLink } from "../L
 import { carriersByName, carriersText, carrierUses, learnersByName } from "../../archiveRun";
 import { tidyAbility } from "../../appearance";
 import { RunNames, RunWhoCell } from "./RunWho";
+import { COMPARE_QUERY } from "../../classComparison";
+import { gearPicksKey } from "../../gearComparison";
+import { CompareWeaponsWindow } from "./CompareGear";
+import { CompareButton, CompareHead, compareLabel, CompareTick, useComparing } from "./compareControls";
+import { Icon } from "../Icon";
 import { SkillIcon } from "../SkillIcon";
 import { RankIcon } from "../RankIcon";
 import { FilterLabel, SkillFilterLabel } from "../FilterLabel";
@@ -356,7 +361,12 @@ export function MagicTable({ data, initial }: { data: ReferenceData; initial: st
   </>;
 }
 
-export function InventoryTable({ data, units, initial, weapons = false }: { data: ReferenceData; units: Unit[]; initial: string; weapons?: boolean }) {
+export function InventoryTable({ data, units, initial, runId = null, weapons = false }: { data: ReferenceData; units: Unit[]; initial: string; runId?: string | null; weapons?: boolean }) {
+  const nav = useNav();
+  // The window's address is the table's with an id, which no link to a weapon uses, so the search stays as it was.
+  const at = { page: "archive" as const, tab: "weapons", ...(nav.route.q ? { q: nav.route.q } : {}) };
+  const allWeapons = useMemo(() => data.items.filter((i) => i.kind === "Weapon"), [data.items]);
+  const comparing = useComparing(gearPicksKey("weapons", runId), allWeapons.map((w) => w.name), { ...at, id: COMPARE_QUERY }, at);
   const [filter, setFilter] = useState(initial);
   // Who in the run carries each one; the column and filter only show while a run with inventories is loaded.
   const carried = useMemo(() => carriersByName(units), [units]);
@@ -409,23 +419,27 @@ export function InventoryTable({ data, units, initial, weapons = false }: { data
           <output className="rank-threshold" aria-live="polite">{maximumRank === null ? "Any rank" : `Up to rank ${maximumRank}`}</output>
         </fieldset></> : <CheckList label="Kind" options={kindOptions} value={kinds} onChange={setKinds} />}
         {runRead && <CheckList label="This run" options={runOptions} value={inRun ? ["run"] : []} onChange={setInRun} />}
-      </FilterMenu><span className="muted small">{rows.length} {weapons ? "weapons" : "items"}</span>
+      </FilterMenu>{weapons && <CompareButton comparing={comparing} title="The ticked weapons side by side" />}<span className="muted small">{rows.length} {weapons ? "weapons" : "items"}</span>
     </div>
     <div className="table-wrap"><table className="units ref-table plain"><thead><tr>
+      {weapons && <CompareHead />}
       {header("name", weapons ? "Weapon" : "Item", { className: "left" })}
       {weapons ? <>{header("weapon_type", "Type", { className: "left" })}{header("rank", "Rank")}{header("might", "Mt")}{header("hit", "Hit")}{header("crit", "Crit")}{header("weight", "Wt")}{header("range", "Range")}{header("uses", "Uses")}</> : header("kind", "Kind", { className: "left" })}
       {runRead && <th className="left" title="The run's living units who carry it, as the game was last read">This run</th>}
       <th aria-label="Expand" />
     </tr></thead><tbody>{rows.map((item) => { const expanded = open === item.name; return <Fragment key={item.name}>
       <tr {...expandableRow(expanded, () => setOpen(expanded ? null : item.name))}>
+        {weapons && <CompareTick comparing={comparing} pick={item.name} name={item.name} what="weapons" />}
         <td className="left name-cell"><ItemIcon name={item.name} /><ItemLink name={item.name} /></td>
         {weapons ? <><td className="left">{item.weapon_type}</td><td>{item.rank ? <RankIcon rank={item.rank} /> : "—"}</td><td className="num">{item.might}</td><td className="num">{item.hit}</td><td className="num">{item.crit ?? "—"}</td><td className="num">{item.weight ?? "—"}</td><td>{item.range}</td><td className="num">{item.uses}</td></> : <td className="left">{item.kind}</td>}
         {runRead && <RunWhoCell who={carried.get(item.name)?.map((c) => c.unit)} title={carried.has(item.name) ? carriersText(carried.get(item.name)!) : undefined} />}
         <td className="chevron"><RowCaret open={expanded} /></td>
       </tr>
-      {expanded && <tr className="expand-row"><td colSpan={(weapons ? 10 : 3) + Number(runRead)}><span className="expand-label">Details</span><span><LinkedDescription text={item.effect || item.description || item.kind} /></span>
+      {expanded && <tr className="expand-row"><td colSpan={(weapons ? 11 : 3) + Number(runRead)}><span className="expand-label">Details</span><span><LinkedDescription text={item.effect || item.description || item.kind} /></span>
         {carried.has(item.name) && <div className="archive-run-line"><span className="expand-label">This run</span><span>{carried.get(item.name)!.map((c, i) => { const uses = carrierUses(c); return <Fragment key={c.unit.key}>{i > 0 && ", "}<UnitLink unitKey={c.unit.key} name={c.unit.name} />{uses && <span className="muted"> ({uses})</span>}</Fragment>; })}</span></div>}
+        {weapons && <div className="archive-run-line"><button type="button" className="btn small" disabled={comparing.blocked(item.name)} title={compareLabel(comparing, item.name, item.name, "weapons")} onClick={() => comparing.open(item.name)}><Icon name={CONCEPT_ICON.compare} /> Compare</button></div>}
       </td></tr>}
     </Fragment>; })}</tbody></table>{rows.length === 0 && <NoMatches what={weapons ? "weapons" : "items"} onReset={() => { setFilter(""); clearFilters(); }} />}</div>
+    {weapons && nav.route.id === COMPARE_QUERY && <CompareWeaponsWindow comparing={comparing} weapons={allWeapons} units={units} />}
   </>;
 }
