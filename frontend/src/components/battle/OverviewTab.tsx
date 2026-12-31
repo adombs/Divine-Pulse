@@ -6,7 +6,8 @@ import { api, type Battle, type BattleBookmark } from "../../api";
 import { currentBookmarks, putBackBookmark, rememberBookmarks, toggleBookmark } from "../../bookmarks";
 import { ToastContext } from "../Toasts";
 import { chronicle, fallBeat } from "./chronicle";
-import { HeatmapOptions, OverviewMap, useMapLayers } from "./Minimap";
+import { OverviewMap } from "./Minimap";
+import { DangerZoneControl, HeatmapOptions, legendOnMap, useMapLayers } from "./MapLayers";
 import type { Item } from "./model";
 import { LogView } from "./LogTab";
 import { KeyStats, OutlookCard, TrendChart } from "./parts";
@@ -58,6 +59,8 @@ export function OverviewTab({ battle, items, seconds, fell = null, moment = null
     if (gone) toasts?.push({ kind: "ok", title: "Removed the bookmark", body: gone.label ? `“${gone.label}”` : undefined, ttl: 9000, action: { label: "Undo", run: () => saveMarks(putBackBookmark(marksNow.current, gone)) } });
   };
   const layers = useMapLayers(battle, items);
+  // The layers are chosen in the map's legend; with the legend off the map (Settings), under the units list.
+  const [onMap] = useState(legendOnMap);
   const stats = replayStats(battle, replay, seconds);
   const chance = stats.chance;
   // The history position the replay is at, when that is on the timeline that stands (the last segment).
@@ -68,12 +71,14 @@ export function OverviewTab({ battle, items, seconds, fell = null, moment = null
       <div className="overview-map">
         <OverviewMap battle={battle} replay={replay} layers={layers} />
       </div>
-      {/* The units list, with the heatmap's options under it while it is on (its switch is with the map's tools). */}
+      {/* The units list, with the heatmap's options under it while it is on (its switch is with the map's tools), and the
+          danger zone when the legend isn't over the map. */}
       <div className="overview-units">
         <div className="overview-units-list">
           <UnitStatus battle={battle} replay={replay} />
         </div>
         <HeatmapOptions battle={battle} layers={layers} />
+        {!onMap && <DangerZoneControl battle={battle} layers={layers} live={replay.at === null && !!battle.active} />}
       </div>
       <div className="overview-log log-scroll">
         <LogView

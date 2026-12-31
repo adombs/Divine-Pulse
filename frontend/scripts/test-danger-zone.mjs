@@ -5,7 +5,7 @@ import { createServer } from "vite";
 // Load the real module through the project's TS resolver.
 const vite = await createServer({ configFile: false, optimizeDeps: { noDiscovery: true, entries: [] }, server: { middlewareMode: true }, appType: "custom" });
 after(() => vite.close());
-const { dangerZones, dangerCells, moveKind } = await vite.ssrLoadModule("/src/components/battle/dangerZone.ts");
+const { dangerZones, dangerCells, dangerLayer, moveKind } = await vite.ssrLoadModule("/src/components/battle/dangerZone.ts");
 
 const piece = (id, x, y, extra = {}) => ({ id, name: id, army: id.startsWith("a:"), x, y, span: 1, hp: 20, max: 20, down: false, class_name: "Soldier", weapon: "lance", sprite: {}, object: false, ...extra });
 const tile = (effect, enter = "all") => ({ name: effect, kind: "plain", effect, avo: 0, defense: 0, res: 0, heal: 0, enter, wall_hp: 0 });
@@ -106,4 +106,23 @@ test("the marked enemies' zones alone; no marks is everyone's", () => {
   assert.deepEqual(tiles(dangerCells(zones, new Set(["e:2"]))), ["2,1:1"]);
   assert.deepEqual(tiles(dangerCells(zones, new Set())), tiles(dangerCells(zones)));
   assert.deepEqual(tiles(dangerCells(zones, new Set(["e:9"]))), []); // a picked unit that has no zone (it fell) adds nothing
+});
+
+test("which zones the map shades: as in the game live, every enemy's on Always, none in a replay unless asked", () => {
+  const b = board(["00000", "00000"], [piece("e:1", 0, 0), piece("e:2", 4, 1), piece("a:me", 2, 1)]);
+  const stats = { 1: { slot: 1, side: "enemy", movement: 1 }, 2: { slot: 2, side: "enemy", movement: 1 } };
+  // Live: what the game shows. Nothing on, nothing shaded; Danger Area on, everyone's; marked with A, red.
+  assert.equal(dangerLayer(b, { enemy_stats: stats }, true, "game"), null);
+  assert.equal(dangerLayer(b, { enemy_stats: stats, danger_area: true }, true, "game").all, true);
+  const marked = dangerLayer(b, { enemy_stats: stats, danger_marked: [2] }, true, "game");
+  assert.equal(marked.all, false);
+  assert.deepEqual([...marked.marked], ["e:2"]);
+  // Always: every enemy's, whatever the game shows.
+  assert.equal(dangerLayer(b, { enemy_stats: stats }, true, "always").all, true);
+  // A replayed board: none as in the game (it isn't known), every enemy's on Always, and nothing marked.
+  assert.equal(dangerLayer(b, { enemy_stats: stats, danger_area: true, danger_marked: [1] }, false, "game"), null);
+  const replay = dangerLayer(b, { enemy_stats: stats, danger_marked: [1] }, false, "always");
+  assert.equal(replay.all, true);
+  assert.equal(replay.marked.size, 0);
+  assert.deepEqual([...replay.zones.keys()].sort(), ["e:1", "e:2"]);
 });

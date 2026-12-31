@@ -1,0 +1,4 @@
+/* The danger zone's choice (MapLayers.tsx), in the map's legend or, with the legend off the map, under the units list. */
+.map-layers { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; padding: 0.5rem 0 0.1rem; border-top: 1px solid var(--line); }
+.map-layers-label { font-size: 0.85rem; color: var(--ink-soft); }
+.map-key-panel .map-layers { padding: 0.1rem 0 0.2rem; border-top: 0; color: var(--ink); }
