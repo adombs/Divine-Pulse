@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { api, type GameAssetsJob, type GameFilesScan, type GameFilesStatus, type GameFilesSuggestions, type GameFilesVerify } from "../../api";
+import { api, type GameAssetsJob, type GameFilesScan, type GameFilesStatus, type GameFilesSuggestions } from "../../api";
 import { loadGameAssetsStatus } from "../../gameAssets";
 import { useEvents } from "../../useEvents";
 import { CONCEPT_ICON } from "../../icons/concepts";
@@ -10,6 +10,8 @@ import { Group, Row } from "../settings/SettingsRows";
 import { cleanPath, mergeNspPaths, splitPath, suggestedStart } from "./selection";
 import { formatElapsed, importSteps } from "./progress";
 import { ImportContents } from "./ImportContents";
+import { CheckResult } from "./CheckResult";
+import type { CheckedFiles } from "./contents";
 import "../settings-game-files.css";
 
 const DLC_NAMES: Record<string, string> = {
@@ -56,7 +58,7 @@ export function GameFilesSection({ desktop, heading = true }: { desktop: boolean
   const [scanning, setScanning] = useState(false);
   const [keepDumps, setKeepDumps] = useState(false);
   const [destination, setDestination] = useState("");
-  const [verification, setVerification] = useState<GameFilesVerify | null>(null);
+  const [verification, setVerification] = useState<CheckedFiles | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState(false);
@@ -91,6 +93,7 @@ export function GameFilesSection({ desktop, heading = true }: { desktop: boolean
   }, [suggestions, nsps, keys]);
   useEffect(() => {
     if (!running) return;
+    setVerification(null); // what the last check found was about the files being replaced
     const timer = window.setInterval(() => {
       void api.gameFilesStatus().then((result) => {
         setStatus(result);
@@ -135,7 +138,7 @@ export function GameFilesSection({ desktop, heading = true }: { desktop: boolean
           <span className="set-hint game-files-when">{[`${(status.files ?? 0).toLocaleString()} files`, status.created && `imported ${new Date(status.created).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}`].filter(Boolean).join(" \u00b7 ")}</span>
         </Row>
         <ImportContents status={status} />
-        {verification && <div className="set-row wide" role="status"><div className="set-text"><span className="set-label">{verification.ok ? "All files are in order" : "Some files are damaged or missing"}</span><span className="set-hint">{verification.checked.toLocaleString()} files checked{verification.ok ? "" : ". Reprocess to repair them."}</span>{(verification.errors.length > 0 || verification.warnings.length > 0) && <details className="set-hint"><summary>Details</summary><ul>{[...verification.errors, ...verification.warnings].map((item, i) => <li key={i}>{item}</li>)}</ul></details>}</div></div>}
+        {verification && <CheckResult result={verification} />}
       </Group>}
       {showFlow && !running && status && <div className="game-files-flow">
         <h2 ref={flowHead}>Choose your game files</h2>

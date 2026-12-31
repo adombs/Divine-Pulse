@@ -3,7 +3,7 @@
  * what Divine Pulse undid. Pure functions over the battle and its timeline (model.ts), like the rest of the page.
  */
 import type { Battle } from "../../api";
-import { armyId, armyTotals, battleUnitStats, Item, mergeHits, statGains, tally } from "./model";
+import { armyId, armyTotals, battleUnitStats, Item, mergeHits, statGains, tally, timeline } from "./model";
 
 /** All existing Awards, shared by the battle cards and run table. Order is also the table's column order. */
 export const AWARDS = [
@@ -109,7 +109,7 @@ export interface MoreStats {
   carry: UnitRecord | null;
   /** Damage your units dealt and took, and defeats, each turn. */
   perTurn: { turn: number; dealt: number; taken: number; defeats: number }[];
-  /** Fights and HP restored each turn. */
+  /** Your units' fights and the HP they restored to others, each turn. */
   activity: { turn: number; fights: number; healed: number }[];
   /** Where each side stood when each turn ended (the last step of the turn): units standing and the HP they had. */
   board: { turn: number; army: number; foes: number; armyHp: number; foeHp: number }[];
@@ -206,13 +206,14 @@ export function rampage(items: Item[], isFoe: (id: string | null) => boolean): U
 
 /** Lowest share of max HP one of your units got down to without falling (half or less), from where everyone stood after
  * each step. */
-export function closestCall(battle: Battle): (UnitRecord & { max: number }) | null {
+export function closestCall(battle: Battle, items: Item[] = timeline(battle)): (UnitRecord & { max: number }) | null {
+  const fell = new Set(items.filter((i) => i.kind === "fell").map((i) => i.actor));
   const max = new Map(battle.units.map((u) => [armyId(u.key), u.now.hp || u.start.hp]));
   let out: (UnitRecord & { max: number }) | null = null;
   for (const s of battle.map_steps ?? []) {
     for (const [id, [, , hp]] of Object.entries(s.units)) {
       const full = max.get(id);
-      if (!full || hp <= 0 || hp > full / 2) continue;
+      if (!full || fell.has(id) || hp <= 0 || hp > full / 2) continue;
       // Lowest share of max HP; ties go to the lowest HP, then the earliest.
       if (!out || hp / full < out.value / out.max || (hp / full === out.value / out.max && hp < out.value)) {
         out = { id, value: hp, max: full, turn: s.turn };
@@ -269,7 +270,7 @@ export function moreStats(battle: Battle, items: Item[]): MoreStats {
     mvp: kills.size === rows.length ? best(kills) : null,
     biggestHit: hit.dealt,
     biggestTaken: hit.taken,
-    closestCall: closestCall(battle),
+    closestCall: closestCall(battle, items),
     rampage: rampage(items, isFoe),
     oneRound: best(oneRoundDefeats(items, isFoe), 2),
     mostWanted: best(targeted, 2),
@@ -314,14 +315,14 @@ export function unitRows(battle: Battle, items: Item[]): UnitRow[] {
     });
 }
 
-/** Fights and HP restored by turn. */
+/** Your units' fights and the HP they restored, by turn: allies and enemies fighting or healing among themselves aren't yours. */
 export function activity(items: Item[], turns: number | null = null): MoreStats["activity"] {
   const rows = new Map<number, MoreStats["activity"][number]>();
   const row = (turn: number) => rows.get(turn) ?? rows.set(turn, { turn, fights: 0, healed: 0 }).get(turn)!;
   for (const i of items) {
     if (i.turn === null) continue;
-    if (i.kind === "attack") row(i.turn).fights += 1;
-    else if (i.kind === "heal") row(i.turn).healed += i.restored ?? 0;
+    if (i.kind === "attack" && (isArmy(i.actor) || isArmy(i.target))) row(i.turn).fights += 1;
+    else if (i.kind === "heal" && isArmy(i.actor)) row(i.turn).healed += i.restored ?? 0;
   }
   const last = Math.max(turns ?? 0, ...rows.keys());
   return Array.from({ length: last }, (_, n) => rows.get(n + 1) ?? { turn: n + 1, fights: 0, healed: 0 });

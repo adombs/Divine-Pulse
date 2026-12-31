@@ -33,6 +33,7 @@ import { isByleth } from "../portraits";
 import { buildRunLedger, type LedgerRow } from "./battle/runStatsLedger";
 import { countedBattles } from "./battle/rosterRule";
 import { ExportActions, type ExportStatus } from "./ExportActions";
+import { TeamCopyText } from "./TeamCopyText";
 import { Icon } from "./Icon";
 import { Modal } from "./Modal";
 import { CardBanner, Portrait, RunIcon, Segmented } from "./ui";
@@ -350,6 +351,10 @@ function TeamExportDialog({ run, units, part2, battleVersion, onClose }: { run: 
                 <Segmented<ExportFace> label="Faces" value={options.face} onChange={(v) => setOption("face", v)} options={FACES} />
               </div>
             </div>
+          </fieldset>
+          <fieldset className="export-group" disabled={working}>
+            <legend>Text</legend>
+            <TeamCopyText run={run} units={chosen} disabled={!chosen.length} />
           </fieldset>
           <ExportActions
             facts={[plural(chosen.length, "unit"), wanted.length ? plural(wanted.length, "PNG image") : "No images picked"]}

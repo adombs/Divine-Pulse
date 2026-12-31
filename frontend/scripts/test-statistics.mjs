@@ -124,6 +124,25 @@ test("a live battle excludes its stale history copy and large histories retain c
   assert.equal(activeStats.no_pulse, 0);
 });
 
+test("fights and healing per turn are your army's, not the allies' and enemies' own", () => {
+  const heal = (actor_id, target_id, restored, step) => attack({ kind: "heal", actor_id, target_id, dealt: null, taken: null, restored, step, t: step });
+  const b = battle({ units: [unit(), unit("beta")], log: [
+    attack(), attack({ actor_id: "e:4", target_id: "a:beta", step: 2, t: 2 }), attack({ actor_id: "e:7", target_id: "e:4", step: 3, t: 3 }),
+    heal("a:beta", "a:alpha", 10, 4), heal("e:4", "e:5", 16, 5),
+  ] });
+  assert.deepEqual(moreStats(b, timeline(b)).activity, [{ turn: 1, fights: 2, healed: 10 }, { turn: 2, fights: 0, healed: 0 }]);
+});
+
+test("a unit that fell in the battle has no closest call; one whose fall was undone still can", () => {
+  const units = [unit("alpha", { now: { hp: 20 } }), unit("beta", { now: { hp: 20 } })];
+  const map_steps = [{ step: 1, turn: 1, units: { "a:alpha": [0, 0, 1], "a:beta": [1, 0, 5] } }];
+  const fell = attack({ kind: "fell", actor_id: "a:alpha", target_id: "e:4", step: 2, t: 2 });
+  const closest = (extra) => { const b = battle({ units, map_steps, ...extra }); return moreStats(b, timeline(b, "all")).closestCall?.id; };
+  assert.equal(closest({}), "a:alpha");
+  assert.equal(closest({ log: [attack(), fell] }), "a:beta");
+  assert.equal(closest({ branches: [{ id: 1, parent: 0, fork: 1, at: 9, log: [fell], events: [] }] }), "a:alpha");
+});
+
 // Every award uses the same real battle selector as More Stats, including timeline thresholds and tie rules.
 function decoratedBattle(overrides = {}) {
   const kill = (step, actor, target) => ({ t: step, step, turn: 1, phase: 0, kind: "defeat", text: "Synthetic defeat",
