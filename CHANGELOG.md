@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Save a battle's result as a picture to post: **Picture** on a finished battle's page makes a 1200 × 675 card with the map as the battle ended, its name, turns, time and kills, who fell, the MVP and four more awards, and the run's name. **Save picture…** saves it as a PNG; **Copy picture** puts it on the clipboard. The battle cards in History have it too.
+- The Chronicle, Achievements, Battalions and the Team plan count right in the odd cases: masteries a unit already had aren't told as new, a battalion replenished before a hard battle is marked, and a class that takes any one of several skill ranks is one step away.
 - The DLC and Auxiliary battle labels and the numbers of a run's rules are easier to read.
 - Quick search (Ctrl+K) finds achievements by name or by what they ask for ("level 20" finds Seasoned), and opens History at the one you pick.
 
