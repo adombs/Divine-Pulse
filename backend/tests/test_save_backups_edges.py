@@ -284,3 +284,57 @@ def test_stopping_before_starting_only_erases(tmp_path):
     backups.delete(source, snap["id"])
     backups.stop()
     assert not (dest / DELETED_FOLDER / snap["id"]).exists()
+
+
+# Two save folders with the same last names
+
+
+def two_ryujinx(tmp_path):
+    """An installed and a portable Ryujinx, each with FE3H as its save number 1."""
+    installed = ryujinx_save(tmp_path / "Roaming/Ryujinx", 1)
+    portable = ryujinx_save(tmp_path / "Games/Ryujinx/portable", 1)
+    write(installed / "slot00", b"installed", 1_000)
+    write(portable / "slot00", b"portable", 1_000)
+    return installed, portable
+
+
+def test_two_emulators_with_the_same_save_number_keep_their_snapshots_apart(tmp_path):
+    """Both were "Ryujinx - 0000000000000001": restoring the portable one's snapshot overwrote the installed saves."""
+    installed, portable = two_ryujinx(tmp_path)
+    backups = SaveBackups(FakeSettings(), tmp_path / "backups", find_sources=lambda: [installed, portable],
+                          game_running=lambda: False)
+    assert backups.back_up() == 2
+    first, second = backups.status()["saves"]
+    assert first["id"] == "Ryujinx - 0000000000000001"  # as before, so its older snapshots stay with it
+    assert second["id"].startswith("Ryujinx - 0000000000000001 (") and second["path"] == str(portable)
+    assert [len(s["snapshots"]) for s in (first, second)] == [1, 1]
+
+    write(portable / "slot00", b"portable, later", 2_000)
+    backups.restore(second["id"], second["snapshots"][0]["id"])
+    assert (portable / "slot00").read_bytes() == b"portable"
+    assert (installed / "slot00").read_bytes() == b"installed"
+
+
+def test_a_save_folder_keeps_its_backups_name_between_starts(tmp_path):
+    installed, portable = two_ryujinx(tmp_path)
+
+    def ids(found, **settings):
+        backups = SaveBackups(FakeSettings(**settings), tmp_path / "backups", find_sources=lambda: found,
+                              game_running=lambda: False)
+        backups.back_up()
+        return {s["path"]: s["id"] for s in backups.status()["saves"]}
+
+    before = ids([installed, portable])
+    assert ids([portable, installed]) == before
+    assert ids([portable]) == before
+    # The portable folder chosen in Settings: still its own backups, not the installed one's.
+    assert ids([], save_folder=str(portable)) == {str(portable): before[str(portable)]}
+
+
+def test_one_folder_found_by_two_paths_shares_its_backups(tmp_path):
+    installed, _ = two_ryujinx(tmp_path)
+    again = tmp_path / "Games" / ".." / installed.relative_to(tmp_path)
+    backups = SaveBackups(FakeSettings(), tmp_path / "backups", find_sources=lambda: [installed, again],
+                          game_running=lambda: False)
+    assert backups.back_up() == 1
+    assert {s["id"] for s in backups.status()["saves"]} == {"Ryujinx - 0000000000000001"}
