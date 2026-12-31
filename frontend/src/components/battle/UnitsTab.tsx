@@ -11,7 +11,7 @@ import type { Battle, BattleUnit, EnemyStats, Unit } from "../../api";
 import { CheckChips, CheckList, compareValues, FilterMenu, NoMatches, SearchBox, useSort } from "../common";
 import { EmptyState, MasterDetail } from "../layout";
 import { searchMatches } from "../../fuzzy";
-import { armyFlags, Flag, Flags, lowHpFlag, Team, TeamTag, teamOf } from "./marks";
+import { armyFlags, Flag, Flags, isLost, lowHpFlag, Team, TeamTag, teamOf } from "./marks";
 import { isObject } from "./map";
 import { countsForRun } from "./rosterRule";
 import { armyId, enemyId, hpShare, Item, seenEnemies, tally } from "./model";
@@ -99,7 +99,8 @@ export function UnitsTab({ battle, items, selected, onSelect, roster, part2 }: P
         levelUps: u.level_ups,
         hp: u.hp,
         max: u.now.hp,
-        onMap: u.on_map,
+        // A unit that fell stays on the map at 0 HP in the game's record; an adjutant is in the battle without being on it.
+        onMap: !isLost(u),
         team: "player" as Team,
         flags: diedHere(u.key)
           ? [{ icon: CONCEPT_ICON.dead, title: `Died here: ${deathText(diedHere(u.key)!)}`, tone: "bad" as const }]
