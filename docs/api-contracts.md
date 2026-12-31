@@ -36,7 +36,7 @@ unknown fields); 409 when a run name is taken.
 | `GET /api/settings` | The settings |
 | `PUT /api/settings` | Changes the settings named in the body and returns them all |
 | `GET /api/update` | The update check (see [Update check](#update-check)) |
-| `GET /api/events` | The event stream (SSE): `hello` with pending notices first, then every event, with a keep-alive every 15 s |
+| `GET /api/events` | The event stream (SSE): `hello` with pending notices first, then every event (`notices` for a damaged save found later), with a keep-alive every 15 s |
 | `POST /api/window/show` | Brings the desktop window forward (a second launch uses it); 404 without a window |
 | `POST /api/quit` | Quits the app after answering with its `pid`, for the uninstaller's `--quit`; 404 without a window |
 | `GET /api/auto` | The tracker's state and message, the battle it is watching, and a held-back save waiting for "Sync with this Run" |
