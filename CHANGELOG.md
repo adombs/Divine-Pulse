@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Save a battle's result as a picture to post: **Picture** on a finished battle's page makes a 1200 × 675 card with the map as the battle ended, its name, turns, time and kills, who fell, the MVP and four more awards, and the run's name. **Save picture…** saves it as a PNG; **Copy picture** puts it on the clipboard. The battle cards in History have it too.
+- The DLC and Auxiliary battle labels and the numbers of a run's rules are easier to read.
 
 ## 1.6.0 (2026-12-30)
 
