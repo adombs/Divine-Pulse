@@ -9,12 +9,12 @@ from app.config import BONUSES_FILE, SettingsStore
 from app.domain.saves import SaveFingerprint, SaveLineage, compare, decode_units, encode_units, locate, record
 from app.domain.units import UnitPlan
 from app.events import EventBus
-from app.gamemem.fe3h import ROSTER_SIZE, SLOT_SIZE, Snapshot, save_fingerprint
+from app.gamemem.fe3h import DEAD, NO_SCENARIO, ROSTER_SIZE, SLOT_SIZE, Snapshot, at_title, save_fingerprint
 from app.infrastructure.polling import Scanner
 from app.storage import RunStore
 from helpers.synthetic_roster import DATA, SLOT_OF
 
-BATTLES, COMBATS, CHARACTER = 0xBC, 0x26, 0x24
+BATTLES, COMBATS, CHARACTER, FLAGS = 0xBC, 0x26, 0x24, 0xAC
 
 
 def fp(**units):
@@ -351,3 +351,50 @@ def test_a_question_about_a_save_goes_once_the_game_is_back_at_its_title(scanner
     sync(scanner, 3)
     assert scanner.auto_status()["save_prompt"] is None and scanner.auto_status()["state"] == "watching"
     assert scanner.store.get(a).units
+
+
+# Between battles the game holds the same scenario id (0xFF) as while it starts: a save in the monastery isn't the title.
+
+
+@pytest.mark.parametrize("scenario", [None, 0, 26, 97])
+def test_a_story_scenario_is_never_the_title(scenario):
+    assert not at_title(scenario, DATA[:ROSTER_SIZE])
+
+
+@pytest.mark.parametrize("scenario", [210, 213])
+def test_the_titles_cutscenes_are_the_title_whatever_the_army(scenario):
+    assert at_title(scenario, DATA[:ROSTER_SIZE])
+
+
+@pytest.mark.parametrize("byleth", [True, False])
+def test_no_scenario_is_the_title_only_without_an_army(byleth):
+    memory = FakeMemory()
+    assert not at_title(NO_SCENARIO, bytes(memory.roster))  # a save, between battles
+    no_save_loaded(memory, byleth=byleth)
+    assert at_title(NO_SCENARIO, bytes(memory.roster))
+    if byleth:  # the stand-in's battle count changes as the title plays its cutscenes
+        memory.set_counts(0, 1, 0)
+        assert at_title(NO_SCENARIO, bytes(memory.roster))
+
+
+def test_the_roster_syncs_between_battles(scanner):
+    """Level-ups, new items and deaths reach the run in the monastery, without waiting for the next battle."""
+    memory = scanner.memory
+    memory.set_counts(22, 3, 5)
+    sync(scanner)
+    a = scanner.settings.get().active_run_id
+    lysithea = next(u for u in scanner.store.get(a).units.values() if u.game_id == 22)
+    assert lysithea.death is None
+    flags = SLOT_OF[22] * SLOT_SIZE + FLAGS
+    struct.pack_into("<I", memory.roster, flags, struct.unpack_from("<I", memory.roster, flags)[0] | DEAD)
+    memory.on_title = at_title(NO_SCENARIO, bytes(memory.roster))
+    sync(scanner)
+    status = scanner.auto_status()
+    assert status["state"] == "watching" and status["seeing"] and not status["message"]
+    assert next(u for u in scanner.store.get(a).units.values() if u.game_id == 22).death is not None
+    # Quitting to the title without a save loaded leaves the run as it is.
+    units = scanner.store.get(a).units
+    title_screen(memory)
+    memory.on_title = at_title(NO_SCENARIO, bytes(memory.roster))
+    sync(scanner, 3)
+    assert scanner.auto_status()["message"] and scanner.store.get(a).units == units
