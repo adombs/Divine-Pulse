@@ -85,10 +85,17 @@ Windows, macOS and Linux in turn. Without `dry_run=false` it only builds and che
    `SHA256SUMS.txt`. Each downloads their uploaded files back and checks they are the ones built. Running `finalize`
    again on a computer replaces its files on the draft. It never publishes the draft or pushes to `main`.
 
+   **Running draft.** Every open `release/x.y.z` branch has a draft release for `vx.y.z` from the day the branch is
+   made: notes only, no files and no tag yet, so its changes can be followed as they land. Its notes are written as
+   they will be published (below) and are brought up to date after each pull request that merges into the branch. When
+   `finalize` finds such a draft, it keeps its notes, tags the merged commit, points the draft at the tag and adds its
+   files to it, instead of making a new draft.
+
    **Release notes.** An `x.y.0` release's draft gets its `CHANGELOG.md` section; rewrite it on GitHub as needed
    before publishing. A patch version `x.y.z` gets the published notes of `x.y.(z-1)`, which are `x.y.0`'s notes with
    each earlier version appended, plus its own changelog bullets under `## Version x.y.z`. So publish each release before
    finalizing the next patch, and edit that version's bullets on its draft: later releases carry them as published.
+   While `x.y.(z-1)` is still a draft, a running draft builds on that draft's notes.
 
    A patch number does not make a release a hotfix. Use neutral version headings; reserve “hotfix” for releases that only fix defects.
 
