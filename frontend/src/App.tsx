@@ -359,6 +359,15 @@ export default function App() {
     if (recording?.id !== id) void loadRecording(id, activeRunId);
   }, [activeRunId, battleActive, goNav, loadRecording, loaded, page, recording?.id, routeId]);
 
+  // The Battle page's own address is the battle in progress. Reopened after it ended (On start: Where I left off, or
+  // Back), there is none to wait for, so it goes to History.
+  useEffect(() => {
+    if (!loaded || page !== "battle" || routeId || battle || recording) return;
+    let left = false;
+    void loadBattle().then((shown) => { if (!shown && !left) goNav({ page: "history" }, { replace: true }); });
+    return () => { left = true; };
+  }, [battle, goNav, loadBattle, loaded, page, recording, routeId]);
+
   const [reopenSavePrompt, setReopenSavePrompt] = useState(0);
   const [searching, setSearching] = useState(false);
   const openSearch = useCallback(() => setSearching(true), []);

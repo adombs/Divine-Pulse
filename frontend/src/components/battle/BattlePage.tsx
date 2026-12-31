@@ -248,7 +248,7 @@ export function BattleView(p: ViewProps) {
               {name.kind && <StatusChip>{KIND_LABEL[name.kind]}</StatusChip>}
               {!!p.broke?.length && <StatusChip tone="warn" title={brokeDetail(p.broke)}>{brokeLabel(p.broke)}</StatusChip>}
               <PersonalBestChip battle={battle} />
-              {name.place && <span className="battle-place">{name.place}</span>}
+              {name.place && <span className="battle-place" title={name.place}>{name.place}</span>}
               {recording && <span className="battle-date">{new Date(battle.started_at).toLocaleString(undefined, { dateStyle: "short", timeStyle: "short" })}</span>}
               {recording && <BattleNote battle={battle} />}
             </span>

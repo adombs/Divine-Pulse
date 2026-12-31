@@ -826,9 +826,14 @@
   .archive-classes .ref-layout { grid-template-columns: minmax(0, max-content) minmax(min(25.2rem, 29.8%), 1fr); }
   .archive-classes .master .toolbar .search-box { flex: 1 1 9rem; min-width: 0; max-width: 17.5rem; }
   .archive-classes .master .toolbar .search { width: 100%; }
-  .archive-classes .units td.num, .archive-classes .units th:not(.left) { padding-right: 0.2rem; }
-  .archive-classes .units td.num { font-size: 1.06rem; }
-  .archive-classes .units td.bst-col { padding-right: 0.5rem; }
-  .archive-classes .units td.num, .archive-classes .units th:not(.left) { padding-left: 0.1rem; }
-  .archive-classes .class-lead { gap: 0.3rem; }
+}
+.archive-classes .units td.num, .archive-classes .units th:not(.left) { padding-right: 0.2rem; padding-left: 0.1rem; }
+.archive-classes .units td.num { font-size: 1.06rem; }
+.archive-classes .units td.bst-col { padding-right: 0.5rem; }
+.archive-classes .class-lead { gap: 0.3rem; }
+/* A narrow card keeps a whole class name beside its button. */
+.archive-classes .unit-card { container-type: inline-size; }
+@container (max-width: 18rem) {
+  .archive-classes .ref-card > .name-banner { gap: 0.45rem; padding-right: 2rem; }
+  .archive-classes .ref-card > .name-banner .banner-title { font-size: 1.1rem; }
 }

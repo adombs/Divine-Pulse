@@ -9,6 +9,11 @@
 - History's Achievements can be saved as a picture to post: **Picture** beside Earned shows every achievement on one card, with the battles that earned them and how far the others have got.
 - **Copy picture** puts the Chronicle, or Export Team's image when one is picked, on the clipboard to paste into Discord or a forum. Until now only a battle's picture could be copied.
 
+- Compare classes lines up again: every class has its own column with its figures and text under its name, like Compare units, and the names stay on top while you scroll.
+- Small windows and laptops show more: Home fits without scrolling, the Roster, a battle's Units and the Archive's tables keep their last columns in sight, and an Archive character's card leaves more room for stats and skills.
+- Long titles and names on cards take a second line instead of being cut, support pairs read on one line, and scroll bars no longer cover figures.
+- Reopening the app where you left off, when that was a battle that has since ended, goes to History instead of staying on "Loading battle…".
+
 ## 1.6.0 (2026-12-30)
 
 - The roster syncs between battles again: level-ups, skill ranks, items and deaths reach the run while you're in the monastery. Since 1.5.3 the tracker took the monastery for the title screen and waited for the next battle, and a unit that died in Classic mode was never marked as fallen.

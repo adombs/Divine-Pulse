@@ -46,7 +46,7 @@
 @media (min-width: 1251px) {
 .battle-page .overview { gap: 0.5rem 1rem; grid-template-rows: minmax(0, 1fr) auto; }
 .battle-page .overview-cards { grid-auto-flow: row; grid-auto-columns: auto; grid-template-columns: minmax(0, 1fr); gap: 0.4rem; }
-.battle-page .overview-cards .stat-cards { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-template-columns: none; gap: 0.3rem; }
+.battle-page .overview-cards .stat-cards { grid-auto-flow: column; grid-auto-columns: minmax(min-content, 1fr); grid-template-columns: none; gap: 0.3rem; }
 .battle-page .overview-cards .stat-card { padding: 0.12rem 0.4rem 0.15rem; border-top-width: 2px; }
 .battle-page .overview-cards .stat-card-label { font-size: 0.6rem; letter-spacing: 0.02em; }
 .battle-page .overview-cards .stat-card-value { font-size: 1.05rem; }
@@ -127,6 +127,16 @@
 
 /* Both Units columns can shrink; the table scrolls inside its own column. */
 .battle-page .units-view .roster-layout { grid-template-columns: minmax(0, 1fr) minmax(0, 25rem); }
+/* Every column in sight on a middling window: the card gives some width, and only the sorted column keeps an arrow's room. */
+@media (max-width: 1500px) {
+  .battle-page .units-view .roster-layout { grid-template-columns: minmax(0, 1fr) minmax(0, 19.3rem); }
+  .battle-page .units-view .sort-arrow:empty { display: none; }
+  .battle-page .units-view .units :is(td.num, th:not(.left)) { padding-left: 0.1rem; padding-right: 0.35rem; }
+  /* The level keeps the room its level-ups are marked in. */
+  .battle-page .units-view .units :is(td, th):nth-child(2) { padding-right: 1.3rem; }
+  .battle-page .units-view .units .hp-bar { min-width: 0; }
+  .battle-page .units-view .units .hp-bar .meter { flex-basis: 1.6rem; min-width: 1.6rem; }
+}
 @media (max-width: 1150px) { .battle-page .units-view .roster-layout { grid-template-columns: minmax(0, 1fr); } }
 
 /* History: the records as one scrolling row and shorter battle cards, so the characters table keeps the room. */

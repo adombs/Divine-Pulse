@@ -1,7 +1,7 @@
 /* What the export windows share (ExportActions.tsx): the options down the right, in groups, and the foot with the
    export's facts, its progress, where it went and the button that makes it. */
 :root { --export-side: 19.5rem; --export-label: 5.4rem; }
-.export-side { display: flex; flex-direction: column; gap: 0.95rem; min-height: 0; overflow: auto; scrollbar-width: thin; }
+.export-side { display: flex; flex-direction: column; gap: 0.95rem; min-height: 0; padding-right: 0.7rem; overflow: auto; scrollbar-width: thin; }
 .export-group { display: grid; gap: 0.55rem; margin: 0; padding: 0; border: 0; min-width: 0; }
 .export-group legend { padding: 0 0 0.45rem; font: 600 0.92rem var(--display); color: var(--ink-soft); }
 .export-group .segmented { width: 100%; }
@@ -50,7 +50,7 @@
 
 /* The video window's options panel (ReplayExport.tsx ExportTabs): tabs across the top, the open group under them, and the
    summary and export button always at the foot. The panel never scrolls; a group that is long (the unit list) scrolls in itself. */
-.export-side.export-tabbed { overflow: hidden; gap: 0.7rem; }
+.export-side.export-tabbed { padding-right: 0; overflow: hidden; gap: 0.7rem; }
 .export-tabs { flex: none; display: flex; gap: 0.1rem; border-bottom: 1px solid var(--line); }
 .export-tabs button {
   position: relative; flex: 1 1 0; min-width: 0; cursor: pointer; border: 0; background: none; padding: 0.4rem 0.3rem 0.5rem;
