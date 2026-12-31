@@ -566,11 +566,13 @@ async def events(request: Request) -> StreamingResponse:
                 try:
                     message = await asyncio.wait_for(q.get(), timeout=15)
                 except TimeoutError:
-                    yield ": keep-alive\n\n"
-                    continue
+                    message = ": keep-alive\n\n"
                 if message is None:
                     break
                 yield message
+                # A damaged save is often found after the window connected, when a page first reads it.
+                if notices := runtime.take_notices():
+                    yield f"event: notices\ndata: {json.dumps({'notices': notices})}\n\n"
         finally:
             bus.unsubscribe(q)
 

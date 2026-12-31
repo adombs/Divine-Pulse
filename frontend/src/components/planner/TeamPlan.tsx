@@ -1,7 +1,7 @@
 /**
- * Roster → Team plan: one table of every unit that has a plan, with the next class each is planned for, whether it can take
- * it now (skill ranks and, from the run's last recorded battle, level), and what's missing. The checks are the Planner's
- * own (planProgress.ts). A row opens that unit in the Planner.
+ * Roster → Team plan: one table of every living unit that has a plan, with the next class each is planned for, whether it
+ * can take it now (skill ranks and, from the run's last recorded battle, level), and what's missing. The checks are the
+ * Planner's own (planProgress.ts). A row opens that unit in the Planner.
  */
 import "./team-plan.css";
 import { Fragment, useMemo, useState } from "react";
@@ -9,6 +9,7 @@ import { lastLevels } from "../../classTakers";
 import { useRunBattles } from "../../runBattles";
 import { readKeptOne, useKept } from "../../keptChoices";
 import type { Unit } from "../../api";
+import { livingUnits } from "../../roster";
 import { useRosterWindow } from "../../useRosterWindow";
 import { tidyAbility } from "../../appearance";
 import { CONCEPT_ICON } from "../../icons/concepts";
@@ -76,18 +77,18 @@ export function TeamPlanButton({ units, everyone, runId, part2, toasts, battleVe
   const read = useRunBattles(runId, battleVersion);
   const levels = useMemo(() => (read.state === "ready" ? lastLevels(read.battles) : null), [read]);
   const rows = useMemo(() => {
-    const planned = units.filter((u) => u.on_roster !== false && !planIsEmpty(u.plan));
+    const planned = livingUnits(units).filter((u) => !planIsEmpty(u.plan));
     const all = planned.map((u) => teamPlanRow(u, u.plan!, characterKeyOfUnit(u), ref?.characters.find((c) => c.key === characterKeyOfUnit(u)), ref?.classes ?? [], tidyAbility, ref?.battalions));
     if (order !== "closest") return all;
     // Closest to done, with those who can take their exam now (ranks and level) first.
     const now = (r: TeamPlanRow) => (examNow(r, levels?.get(r.unit.key)) === "yes" ? 0 : 1);
     return closestToDone(all).map((r, i) => [r, i] as const).sort((a, b) => now(a[0]) - now(b[0]) || a[1] - b[1]).map(([r]) => r);
   }, [units, ref, order, levels]);
-  const anyPlan = units.some((u) => !planIsEmpty(u.plan));
+  const anyPlan = livingUnits(units).some((u) => !planIsEmpty(u.plan));
   const open = shown && anyPlan;
   return (
     <>
-      <button type="button" className="btn small team-plan-open" onClick={() => setOpen(true)} disabled={!anyPlan} title={anyPlan ? "What every unit's plan still needs" : "No unit has a plan yet"}>
+      <button type="button" className="btn small team-plan-open" onClick={() => setOpen(true)} disabled={!anyPlan} title={anyPlan ? "What every unit's plan still needs" : "No living unit has a plan yet"}>
         <Icon name={CONCEPT_ICON.plan} /> Team plan
       </button>
       <Modal

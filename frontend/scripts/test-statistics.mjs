@@ -118,6 +118,9 @@ test("a live battle excludes its stale history copy and large histories retain c
   assert.equal(total.damage_dealt, 12000);
   assert.equal(total.fights, 2000);
   assert.equal(runStats([battle({ turn: null })], characterStats([battle({ turn: null })])).turns, null);
+  const partly = [battle({ id: "read", turn: 8 }), battle({ id: "unread", turn: null })];
+  const read = runStats(partly, characterStats(partly));
+  assert.deepEqual([read.turns, read.turn_battles], [8, 1], "a battle whose turns weren't read doesn't blank the run's");
   const active = battle({ active: true, divine_pulses: 0 });
   const activeStats = runStats([active], characterStats([active]));
   assert.equal(activeStats.flawless, 0, "a live battle is not a finished flawless result");

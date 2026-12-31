@@ -52,7 +52,7 @@ test("streaks: five in a row without a fall, ten without a loss for good", () =>
   assert.deepEqual([lost.careful.progress, lost.careful.missed], [null, true]);
 });
 
-test("army size, masteries and level milestones come from the chronicle", () => {
+test("army size and levels come from the units, masteries from the chronicle", () => {
   const units = Array.from({ length: 15 }, (_, i) => ({ key: `u${i}` }));
   const first = battle({ units: units.slice(0, 10).concat([{ key: "guest", guest: true }]) });
   const second = battle({ units: units.slice(5).map((u, i) => ({ ...u, level: i ? 12 : 20 })) });
@@ -91,4 +91,12 @@ test("which recordings are clears", () => {
   assert.equal(wasCleared(b(82, 20, 16, 4, "defeat")), false);
   assert.equal(wasCleared(b(83, 20, 1, 19, "fell")), false);
   assert.equal(wasCleared(b(3, 20, 20, 0)), false);
+});
+
+test("a run first tracked with its army past a level earns it at once; a guest's level doesn't count", () => {
+  const first = battle({ units: [{ key: "felix", level: 24 }, { key: "guest", guest: true, level: 40 }] });
+  const second = battle({ units: [{ key: "felix", level: 30 }] });
+  const a = byId(runAchievements([entry(first), entry(second)], chapter));
+  assert.equal(a["level-20"].earned, first);
+  assert.equal(a["level-30"].earned, second);
 });
