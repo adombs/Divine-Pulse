@@ -4,6 +4,7 @@
 
 - A unit's story on the Roster: the book button on a unit's card (or s) opens their whole run battle by battle, with their kills, damage dealt and taken, levels and stats gained, class changes and falls, totals at the top and small charts of their level and stats over the run. A battle opens its replay, at the fall when they fell there.
 - A Byleth you renamed has level-up luck on the Roster and in History, and their facts on History's card. Units that fell are marked on their History card, on the battle's card and in the copied summary, and the Units tab lists them under Killed instead of Alive; an adjutant no longer reads as having left.
+- History's Turns adds up the battles whose turns were read, instead of showing a dash when one wasn't.
 - Save a battle's result as a picture to post: **Picture** on a finished battle's page makes a 1200 × 675 card with the map as the battle ended, its name, turns, time and kills, who fell, the MVP and four more awards, and the run's name. **Save picture…** saves it as a PNG; **Copy picture** puts it on the clipboard. The battle cards in History have it too.
 - The ruleset check's Low man reads the limit from the words around it ("at most six units, with 1 adjutant" is six, not one).
 - The DLC and Auxiliary battle labels and the numbers of a run's rules are easier to read.
