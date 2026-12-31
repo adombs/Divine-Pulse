@@ -40,7 +40,8 @@ Citra and its forks keep the same internals, so one locator should serve the fam
 server that reads and writes memory) may avoid scanning the process; check whether each fork kept it and whether it is
 on by default.
 
-**Verify first:** the RPC in Azahar and Lime3DS; FCRAM's position in the process on each OS; Awakening's unit table.
+**Seen in the running game (#618):** FCRAM in Lime3DS on Windows, its RPC, and Awakening's units. **Verify first:** FCRAM on
+macOS and Linux and in the other forks.
 
 ## GBA
 
