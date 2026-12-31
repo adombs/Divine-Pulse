@@ -1,8 +1,10 @@
-/** Export Team's Copy as text (#593): the units picked, in their order, as plain text or Markdown on the clipboard. */
+/** Export Team's Copy as text (#593): the units picked, in their order, as plain text or Markdown on the clipboard:
+ * what they have now, or their planned builds. */
 import { useEffect, useRef, useState } from "react";
 import { LABELS, type RunSummary, type Unit } from "../api";
 import { tidyAbility } from "../appearance";
 import { deathText } from "../deaths";
+import { buildsAsText, type PlannedBuild } from "../plannedBuild";
 import { SKILL_KEYS, SKILL_LABEL } from "../reference/types";
 import { fmtScore } from "../score";
 import { teamAsText, type TeamTextFormat, type TextUnit } from "../teamText";
@@ -35,12 +37,13 @@ export function textUnit(unit: Unit): TextUnit {
   };
 }
 
-export function TeamCopyText({ run, units, disabled }: { run: RunSummary; units: Unit[]; disabled: boolean }) {
+export function TeamCopyText({ run, units, builds, disabled }: { run: RunSummary; units: Unit[]; builds: readonly PlannedBuild[]; disabled: boolean }) {
   const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
   const timer = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(timer.current), []);
-  const copy = async (format: TeamTextFormat) => {
-    const text = teamAsText({ run: run.name, tags: run.tags, chapter: run.last_chapter?.name || null }, units.map(textUnit), format);
+  const copy = async (what: "team" | "builds", format: TeamTextFormat) => {
+    const heading = { run: run.name, tags: run.tags, chapter: run.last_chapter?.name || null };
+    const text = what === "builds" ? buildsAsText(heading, builds, format) : teamAsText(heading, units.map(textUnit), format);
     try {
       await navigator.clipboard.writeText(text);
       setState("copied");
@@ -57,11 +60,22 @@ export function TeamCopyText({ run, units, disabled }: { run: RunSummary; units:
       title="The units picked, in their order, to paste in a forum post or a chat"
       value=""
       disabled={disabled}
-      onChange={(e) => { if (e.target.value) void copy(e.target.value as TeamTextFormat); }}
+      onChange={(e) => {
+        const [what, format] = e.target.value.split(":") as ["team" | "builds", TeamTextFormat | undefined];
+        if (format) void copy(what, format);
+      }}
     >
       <option value="">{state === "copied" ? "Copied" : state === "failed" ? "Couldn't copy" : "Copy as text…"}</option>
-      <option value="text">Plain text</option>
-      <option value="markdown">Markdown, for forums and Discord</option>
+      <optgroup label="The team now">
+        <option value="team:text">Plain text</option>
+        <option value="team:markdown">Markdown, for forums and Discord</option>
+      </optgroup>
+      {builds.length > 0 && (
+        <optgroup label="Planned builds">
+          <option value="builds:text">Plain text</option>
+          <option value="builds:markdown">Markdown, for forums and Discord</option>
+        </optgroup>
+      )}
     </select>
   );
 }

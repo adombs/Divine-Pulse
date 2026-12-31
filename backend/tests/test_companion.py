@@ -7,6 +7,7 @@ import pytest
 from fastapi import Request
 from fastapi.testclient import TestClient
 
+from app.infrastructure import json_files
 from app.infrastructure.companion import CODE_SECONDS, CODE_TRIES, Companion, is_private_lan, lan_address
 from app.infrastructure.settings import SettingsStore
 from app.interface import security
@@ -259,7 +260,8 @@ def test_a_phone_gets_events_without_the_pc():
     assert phone_event("event: something_new\ndata: {}\n\n") is None
 
 
-def test_the_stream_keeps_the_pcs_events_from_a_phone(app, local, phone):
+def test_the_stream_keeps_the_pcs_events_from_a_phone(app, local, phone, monkeypatch):
+    monkeypatch.setattr(json_files, "NOTICES", [])
     token = paired(local, phone)["x-divine-pulse-token"]
 
     async def silent():
@@ -270,12 +272,13 @@ def test_the_stream_keeps_the_pcs_events_from_a_phone(app, local, phone):
                  "headers": [(b"x-divine-pulse-token", token.encode())] if companion else [], "companion": companion}
         stream = (await events(Request(scope, silent))).body_iterator
         await anext(stream)
+        json_files._notify("battles/b.json")  # a backup stood in for a damaged file: told on the PC only
         for message in ("event: update\ndata: {}\n\n", "event: runs_changed\ndata: null\n\n", None):
             app.state.runtime.events._deliver(message)
         return [message.split("\n")[0] async for message in stream]
 
     assert asyncio.run(read(True)) == ["event: runs_changed"]
-    assert asyncio.run(read(False)) == ["event: update", "event: runs_changed"]
+    assert asyncio.run(read(False)) == ["event: update", "event: notices", "event: runs_changed"]
 
 
 def test_pairing_answers(local, phone):

@@ -9,6 +9,8 @@ import tempfile
 from collections.abc import Callable
 from pathlib import Path
 
+from ..system.files import when_free
+
 log = logging.getLogger(__name__)
 _warned: set[Path] = set()
 _damaged: set[Path] = set()
@@ -19,9 +21,14 @@ NOTICES: list[str] = []
 
 
 def _notify(message: str) -> None:
-    log.warning(message)
     if message not in NOTICES:
         NOTICES.append(message)
+
+
+def _unreadable(path: Path, what_now: str) -> None:
+    """The whole path for the log; the window gets the file and its folder, short enough for a message."""
+    log.warning("Could not read %s. %s", path, what_now)
+    _notify(f"{path.parent.name}/{path.name} couldn't be read. {what_now}")
 
 
 def take_notices() -> list[str]:
@@ -34,7 +41,8 @@ def take_notices() -> list[str]:
 def read_with_backup[T](path: Path, decode: Callable[[str], T]) -> T:
     """Decode a save, recovering from its last good backup when necessary."""
     try:
-        return decode(path.read_text(encoding="utf-8"))
+        # A file that is only busy isn't damaged: its backup is older.
+        return decode(when_free(lambda: path.read_text(encoding="utf-8")))
     except (OSError, ValueError, TypeError) as error:
         _damaged.add(path)
         backup = path.with_suffix(path.suffix + ".bak")
@@ -43,11 +51,11 @@ def read_with_backup[T](path: Path, decode: Callable[[str], T]) -> T:
         except (OSError, ValueError, TypeError):
             if path not in _warned:
                 _warned.add(path)
-                _notify(f"Could not read {path}. The file has been kept for recovery.")
+                _unreadable(path, "The file has been kept for recovery.")
             raise error
         if path not in _warned:
             _warned.add(path)
-            _notify(f"Could not read {path}. The last backup was loaded instead.")
+            _unreadable(path, "The last backup was loaded instead.")
         return result
 
 
@@ -80,7 +88,7 @@ def atomic_write_bytes(path: Path, contents: bytes, *, backup: bool = False) -> 
     backup = path.with_suffix(path.suffix + ".bak")
     if path.exists() and path not in _damaged:
         try:
-            previous = path.read_bytes()
+            previous = when_free(path.read_bytes)
             json.loads(previous)
         except (OSError, ValueError):
             pass  # Never replace a good backup with damaged data.
@@ -104,6 +112,6 @@ def _replace_bytes(path: Path, contents: bytes) -> None:
             Path(name).unlink(missing_ok=True)
             raise
     try:
-        os.replace(name, path)
+        when_free(lambda: os.replace(name, path))
     finally:
         Path(name).unlink(missing_ok=True)

@@ -3,7 +3,7 @@
  * were in. Pure functions over recorded battles (using the standing timeline of completed battles), like model.ts.
  */
 import type { Battle, BattleUnit, Usage, ValueKey } from "../../api";
-import { battleUnitStats, Item, partialSum, statGains, timeline, recordedSum } from "./model";
+import { battleUnitStats, Item, partialSum, statGains, timeline } from "./model";
 import { isLost } from "./marks";
 import { AWARDS, type AwardKey, battleAwards } from "./moreStats";
 
@@ -247,7 +247,7 @@ export function runStats(battles: Battle[], characters: CharacterStats[], items:
     seconds: battles.reduce((n, b) => n + b.seconds, 0),
     longest: most((b) => b.seconds),
     shortest: most((b) => b.seconds, true),
-    turns: recordedSum(battles.map((b) => b.turn)),
+    turns: partialSum(battles.map((b) => b.turn)).value,
     turn_battles: withTurns.length,
     most_turns: most((b) => b.turn),
     divine_pulses: battles.reduce((n, b) => n + b.divine_pulses, 0),

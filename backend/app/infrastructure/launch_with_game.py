@@ -18,6 +18,7 @@ from pathlib import Path
 
 from ..gamemem.readers import ALL_EMULATORS
 from ..system import platform
+from ..system.files import when_free
 from .paths import FROZEN
 
 log = logging.getLogger(__name__)
@@ -46,9 +47,10 @@ def _cwd() -> Path | None:
 
 
 def enabled_in(settings_path: Path) -> bool:
-    """The setting as saved, read without SettingsStore (which would write a missing file back)."""
+    """The setting as saved, read without SettingsStore (which would write a missing file back). The app may be saving
+    it right now: that isn't the setting going off, which would end the watcher for good."""
     try:
-        return json.loads(settings_path.read_text("utf-8")).get("launch_with_game") is True
+        return json.loads(when_free(lambda: settings_path.read_text("utf-8"))).get("launch_with_game") is True
     except (OSError, ValueError, AttributeError):
         return False
 
