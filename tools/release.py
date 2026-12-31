@@ -117,7 +117,7 @@ def preflight(tag: str) -> list[str] | None:
     found = subprocess.run(["gh", "release", "view", tag, "--json", "isDraft,assets"], cwd=ROOT,
                            capture_output=True, text=True, encoding="utf-8")
     if remote_tag.returncode == 2:
-        if found.returncode == 0:
+        if found.returncode == 0 and not is_running_draft(json.loads(found.stdout)):
             fail(f"a GitHub release for {tag} already exists")
         if git("tag", "--list", tag):
             fail(f"{tag} already exists locally")
@@ -170,6 +170,21 @@ def release_files(version: str) -> list[Path]:
         if found[name] != actual:
             raise RuntimeError(f"SHA256 mismatch for {name} in release/SHA256SUMS.txt")
     return expected
+
+
+def is_running_draft(release: dict) -> bool:
+    """A draft kept while the release branch is open: notes only, no files, and no tag on origin yet."""
+    return bool(release.get("isDraft")) and not release.get("assets")
+
+
+def running_draft_notes(tag: str) -> str | None:
+    """The notes of the version's running draft (empty if it has none yet); None when there is no running draft."""
+    found = subprocess.run(["gh", "release", "view", tag, "--json", "isDraft,assets,body"], cwd=ROOT,
+                           capture_output=True, text=True, encoding="utf-8")
+    if found.returncode:
+        return None
+    release = json.loads(found.stdout)
+    return (release.get("body") or "").strip() if is_running_draft(release) else None
 
 
 def changelog_notes(version: str) -> str:
@@ -232,13 +247,20 @@ def check_release(version: str) -> list[Path]:
     return files
 
 
-def create_draft(tag: str, version: str, files: list[Path], text: str) -> None:
+def create_draft(tag: str, version: str, files: list[Path], text: str, running: bool = False) -> None:
+    """The version's draft with this computer's files. A running draft (notes only, made with the release branch)
+    gets the files and is pointed at the tag; otherwise a new draft is made."""
     with tempfile.NamedTemporaryFile("w", encoding="utf-8", suffix=".md", delete=False) as notes_file:
         notes = Path(notes_file.name)
         notes_file.write(text + "\n")
     try:
-        run("gh", "release", "create", tag, *files, "--draft", "--verify-tag", "--title", f"Divine Pulse {version}",
-            "--notes-file", notes)
+        if running:
+            run("gh", "release", "edit", tag, "--draft", "--tag", tag, "--target", git("rev-parse", "HEAD"),
+                "--title", f"Divine Pulse {version}", "--notes-file", notes)
+            run("gh", "release", "upload", tag, *files, "--clobber")
+        else:
+            run("gh", "release", "create", tag, *files, "--draft", "--verify-tag", "--title",
+                f"Divine Pulse {version}", "--notes-file", notes)
         url = subprocess.run(["gh", "release", "view", tag, "--json", "url", "--jq", ".url"], cwd=ROOT,
                              check=True, capture_output=True, text=True).stdout.strip()
         print(f"Draft release: {url}")
@@ -303,8 +325,10 @@ def finalize(version: str) -> None:
     check_current_main()
     check_versions(version)
     existing = preflight(tag)
-    # Before the build and tag: a patch version's notes need the previous release's.
-    notes = release_notes(version) if existing is None else ""
+    # Before the build and tag: a running draft keeps the notes written on it while the branch was open; otherwise a
+    # patch version's notes need the previous release's.
+    running = running_draft_notes(tag) if existing is None else None
+    notes = running or (release_notes(version) if existing is None else "")
     try:
         files = build_and_check(version)
     except (subprocess.CalledProcessError, RuntimeError) as error:
@@ -323,7 +347,7 @@ def finalize(version: str) -> None:
     except subprocess.CalledProcessError:
         fail(f"tag {tag} exists locally but push failed; inspect remote and local state before retrying")
     try:
-        create_draft(tag, version, files, notes)
+        create_draft(tag, version, files, notes, running=running is not None)
         check_uploaded(tag, files[:-1])
     except (subprocess.CalledProcessError, RuntimeError):
         fail(f"tag {tag} was pushed, but the draft wasn't created or its files don't match; follow docs/releasing.md")

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- The Runs page stays put while you play: Compare runs no longer gets stuck on "Loading runs…" when the tracker saves one of the runs, and a run's totals and latest battles no longer blink out at each save. Import and Export start on the run you have selected. Import plans says when the run you picked has none, and an import that stops partway can be undone, as can a ruleset imported into a run without rules.
+
+## 1.6.0 (2026-12-30)
+
+- The roster syncs between battles again: level-ups, skill ranks, items and deaths reach the run while you're in the monastery. Since 1.5.3 the tracker took the monastery for the title screen and waited for the next battle, and a unit that died in Classic mode was never marked as fallen.
 - When one part of a page fails, only that part says so: a section, a battle's tab or a window shows Try again and Copy details (the version and the error, for a bug report) in its own space, and the rest of the page keeps working.
 - Export Team opens for every run again: a run with a fallen unit could replace the page with "Something went wrong".
 - Before battle, Compare units, See how they fell and Recruitment on the Roster open already filled in, without reading the run's battles again each time. If the battles can't be read, they say so with Try again instead of showing wrong figures.
@@ -9,7 +14,6 @@
 - History, Export Team and the active run on the Runs page show its battles straight away, from the same read as the Roster, and Export Team's statistics refresh when a battle ends while it is open. If the battles can't be read, each says so with Try again instead of an empty list.
 - The live battle map shows the game's own danger zones: every enemy's range in purple while the Danger Area is on in the game (ZR), and the ranges of the enemies you've selected in the game (A) in red. Weapons and magic are counted; combat arts and gambits that change range aren't.
 - Renaming a run on the Runs page shows Undo, which puts the old name back.
-- The Runs page stays put while you play: Compare runs no longer gets stuck on "Loading runs…" when the tracker saves one of the runs, and a run's totals and latest battles no longer blink out at each save. Import and Export start on the run you have selected. Import plans says when the run you picked has none, and an import that stops partway can be undone, as can a ruleset imported into a run without rules.
 - Easier to read: the count on Filters, the stats left out of a unit's eBST on the Roster, and the names and classes of units off the map in a battle's Units tab. Moving through a table by keyboard frames the whole row, not some of its cells.
 - The icons along the bottom of a unit's card keep the same order for every unit: Since the last battle could swap places with Class history.
 - Runs can carry tags (Maddening, Ironman, Blind, or your own, up to six): add them under Tags on a run's card on the Runs page. They show on the run on Home and the Runs page, the Runs page has a **Tag** filter (kept between visits), and Compare runs can list only the runs with one tag.
@@ -118,7 +122,6 @@
 - Battle cards in History say which of the run's rules the battle broke ("Broke No Divine Pulse"), with what broke it on hover.
 - History's All battles has two more filters: Unit (only the battles a unit fought in) and Rules (battles that broke one of the run's rules, or kept them all; shown once a battle broke one). Both are kept with the window's other filters.
 - A battle's page says in its header which of the run's rules it broke, live or recorded, with what broke it on hover.
-- With the game in a language other than English, the outlook and the at-risk marks now know how thieves, mages and monsters move over forest, sand and stairs. They all counted as infantry.
 - A rule of your own can be checked against your battles too: edit it and pick a check under Checked as (Low man for "Max four units", say). Not checked turns off the check for any rule.
 - Every chart under a battle's More stats can be read as a table: Table beside its title shows the same numbers (click it again for the chart) turn by turn or unit by unit, and the choice is kept for each chart. Screen readers hear a short summary of each chart, and each turn's column says its numbers.
 - The Outlook chart under More stats has Table too: the outlook and each side's HP at the start, at each turn and at the end. Screen readers hear where the outlook started and ended, its lowest point, and how each side's HP went, on the Overview's chart as well.
