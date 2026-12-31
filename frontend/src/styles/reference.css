@@ -32,7 +32,7 @@
 .ref-table tr.selected td, .roster-page .units tr.selected td { background: var(--row-hover); color: var(--ink); border-color: var(--sel-border); }
 .ref-table tr.selected .mark.bonus, .ref-table tr.selected .boosted, .roster-page .units tr.selected .mark.bonus, .roster-page .units tr.selected .boosted { color: var(--blue); }
 .ref-table tr.selected td.ebst-col, .roster-page .units tr.selected td.ebst-col { color: var(--accent); }
-.ref-table tr.selected td.excluded, .roster-page .units tr.selected td.excluded { color: color-mix(in srgb, var(--ink) 35%, transparent); }
+.ref-table tr.selected td.excluded, .roster-page .units tr.selected td.excluded { color: color-mix(in srgb, var(--ink) 60%, transparent); }
 .ref-facts { display: grid; grid-template-columns: auto 1fr; margin: 0 0 0.2rem; }
 .ref-facts dt, .ref-facts dd { margin: 0; padding: 0.25rem 0; border-bottom: 1px solid var(--line); }
 .ref-facts dt { font: 600 1rem var(--display); color: var(--ink-soft); padding-right: 0.9rem; white-space: nowrap; }

@@ -45,7 +45,8 @@ export function Modal(p) { return h("div", null, p.actions, p.children, p.footer
     const { NavProvider } = await server.ssrLoadModule("/src/nav.tsx");
     const nav = { route: { page: "roster" }, go() {}, back() {}, canBack: false };
     const render = (el) => renderToStaticMarkup(h(NavProvider, { nav }, el));
-    const textOf = (markup) => markup.replace(/<[^>]*>/g, "");
+    // What is left outside the tags: each piece after a "<" counts from its ">".
+    const textOf = (markup) => markup.split("<").map((piece, i) => (i ? piece.slice(piece.indexOf(">") + 1) : piece)).join("");
     const links = (html) => [...html.matchAll(/<button type="button" class="ref-link"[^>]*>(.*?)<\/button>/g)].map((m) => textOf(m[1]));
     const noop = () => {};
 
@@ -153,7 +154,7 @@ export function Modal(p) { return h("div", null, p.actions, p.children, p.footer
       const battles = [
         { id: "b1", started_at: "2026-01-01T10:00:00Z", ended_at: "2026-01-01T10:30:00Z", active: false, units: [led("lysithea", "Lysithea", "Alpha Company", 2), led("lorenz", "Lorenz", "Odd Band", 10)] },
       ];
-      const html = render(h(BattalionsSection, { battles, onOpen: noop }));
+      const html = render(h(BattalionsSection, { battles, roster: [], onOpen: noop }));
       const shown = links(html);
       assert.ok(shown.includes("Alpha Company") && shown.includes("Lysithea") && shown.includes("Lorenz"), shown.join(", "));
       assert.ok(!shown.includes("Odd Band"));
