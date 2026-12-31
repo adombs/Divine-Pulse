@@ -55,8 +55,11 @@ test("a battle link can open the replay at a log row (a log search's result)", (
 });
 
 test("the Roster's windows have addresses that keep the picked unit", async () => {
-  const { ROSTER_WINDOWS, windowOpen, windowRoute, withoutWindow } = await import("../src/rosterWindows.ts");
+  const { ROSTER_WINDOWS, rosterWindows, windowOpen, windowRoute, withoutWindow } = await import("../src/rosterWindows.ts");
   assert.equal(ROSTER_WINDOWS.length, 7);
+  // A paired phone has them all but Export Team; the PC has every one.
+  assert.deepEqual(rosterWindows(false), ROSTER_WINDOWS);
+  assert.deepEqual(rosterWindows(true).map((w) => w.id), ROSTER_WINDOWS.map((w) => w.id).filter((id) => id !== "export-team"));
   for (const { id } of ROSTER_WINDOWS) {
     const open = windowRoute({ page: "roster", id: "claude" }, id);
     assert.equal(toHash(open), `#/roster/${id}/claude`);

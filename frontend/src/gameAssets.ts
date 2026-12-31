@@ -1,6 +1,7 @@
 // Assets extracted from the user's own game dump, served by the backend under /game-assets/ (see
 // docs/api-contracts.md "Game assets"). Missing content is an explicit sentinel,
 // also reported to the application's game-file alert. It never selects substitute art.
+import { companionHeaders } from "./companion.ts";
 import { assertAssetPath, clearAssetIssues, reportAssetIssue, RequiredGameAssetError } from "./requiredAssets.ts";
 
 export interface GameAssetsStatus {
@@ -30,7 +31,7 @@ export function gameAssetsAvailable(): boolean {
 export function loadGameAssetsStatus(refresh = false): Promise<GameAssetsStatus> {
   if (statusRequest && !refresh) return statusRequest;
   const request = ++statusGeneration;
-  statusRequest = fetch("/api/game-assets/status")
+  statusRequest = fetch("/api/game-assets/status", { headers: companionHeaders() })
     .then((response) => (response.ok ? response.json() : null))
     .catch(() => null)
     .then((loaded: GameAssetsStatus | null) => {

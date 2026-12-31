@@ -3,6 +3,8 @@
 ## Unreleased
 
 - Save a battle's result as a picture to post: **Picture** on a finished battle's page makes a 1200 × 675 card with the map as the battle ended, its name, turns, time and kills, who fell, the MVP and four more awards, and the run's name. **Save picture…** saves it as a PNG; **Copy picture** puts it on the clipboard. The battle cards in History have it too.
+- **Phone companion**: Settings → General → Phone companion lets a phone or tablet on the same Wi-Fi open Divine Pulse beside the game. It is off until you turn it on and listens on your network after a restart; a phone pairs with a six-digit code from the PC, then can look at your runs, units and the live battle, while changes stay on the PC. Paired devices can be unpaired there.
+- On a paired phone, the page bar fits the screen with every page in reach, Settings shows what the phone keeps for itself (Spoilers, Battle Replay and Appearance), and buttons that change things on the PC are left out, as is Export Team. The Roster's and History's windows fit a phone and a tablet: wide tables show a card for each row.
 - The DLC and Auxiliary battle labels and the numbers of a run's rules are easier to read.
 - Quick search (Ctrl+K) finds achievements by name or by what they ask for ("level 20" finds Seasoned), and opens History at the one you pick.
 

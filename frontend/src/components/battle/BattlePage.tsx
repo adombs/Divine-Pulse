@@ -6,6 +6,7 @@
 import { CONCEPT_ICON } from "../../icons/concepts";
 import { useContext, useEffect, useMemo, useState } from "react";
 import type { Battle, RunRoute, Unit } from "../../api";
+import { isCompanion } from "../../companion";
 import { useRunBattles } from "../../runBattles";
 import { ErrorBoundary } from "../ErrorBoundary";
 import { PageHeader, StatusChip, Tab } from "../layout";
@@ -260,10 +261,10 @@ export function BattleView(p: ViewProps) {
                   Live Battle
                 </button>
               )}
-              <ReplayExportButton battle={battle} route={p.route} runName={p.runName} units={p.roster} part2={p.part2} history={p.history} />
+              {!isCompanion() && <ReplayExportButton battle={battle} route={p.route} runName={p.runName} units={p.roster} part2={p.part2} history={p.history} />}
               <BattlePictureButton battle={counted} items={countedItems} seconds={seconds} runName={p.runName} part2={p.part2} />
               <CopySummary battle={counted} seconds={seconds} />
-              {recording && (
+              {recording && !isCompanion() && (
                 <button type="button" className="btn small danger" onClick={recording.onDelete} title="Delete this battle from the history">
                   <Icon name={CONCEPT_ICON.delete} /> Delete
                 </button>

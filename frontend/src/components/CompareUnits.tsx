@@ -15,6 +15,7 @@ import { useReference } from "../reference/types";
 import { characterKeyOfUnit } from "../portraits";
 import { comparePicksKey, compareUnits, initialPicks, MAX_COMPARED, MIN_COMPARED, picksFrom, readKeptPicks, togglePick, type ComparedUnit } from "../unitComparison";
 import { keepChoice, storedRaw } from "../keptChoices";
+import { isCompanion } from "../companion";
 import { useNav } from "../nav";
 import { fmtScore } from "../score";
 import { Icon, IconButton } from "./Icon";
@@ -138,7 +139,7 @@ export function CompareUnitsWindow({ units, runId, current, part2, valuesOf, ebs
               <th key={`free-${i}`} scope="col" className="left">
                 {i === 0 && others.length > 0 && (
                   <select aria-label="Add a unit" value="" onChange={(e) => e.target.value && setPicks(togglePick(picks, e.target.value))}>
-                    <option value="">Add a unit…</option>
+                    <option value="">{isCompanion() ? "Add" : "Add a unit…"}</option>
                     {others.map((u) => <option key={u.key} value={u.key}>{u.name}{u.class_name ? ` (${u.class_name})` : ""}</option>)}
                   </select>
                 )}

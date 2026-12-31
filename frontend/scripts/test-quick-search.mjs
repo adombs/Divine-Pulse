@@ -107,6 +107,15 @@ test("runs and Settings sections are found only while their page can be opened",
   assert.equal(kinds.has("Settings"), false);
 });
 
+test("a paired phone finds only the Settings sections it keeps itself", () => {
+  const settings = () => searchEntries({ ...sources, pages: [{ id: "settings", label: "Settings" }] }).filter((e) => e.kind === "Settings").map((e) => e.route.tab);
+  assert.equal(settings().length, 9);
+  globalThis.location = { hostname: "192.168.1.50" };
+  try {
+    assert.deepEqual(settings(), ["spoilers", "battle-replay", "appearance"]);
+  } finally { delete globalThis.location; }
+});
+
 test("quick search opens Compare classes in the Archive", () => {
   assert.equal(hash("compare classes"), "#/archive/classes?q=compare");
   assert.deepEqual(names(findEntries(searchEntries({ ...sources, pages: [{ id: "home", label: "Home" }] }), "compare classes")), []);

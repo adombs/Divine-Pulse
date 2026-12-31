@@ -43,6 +43,7 @@ import { ClassMasteryPanel } from "./character/ClassMastery";
 import { tidyAbility } from "../appearance";
 import { TeamExportButton } from "./TeamExport";
 import { PlansFromRunNote } from "./PlansFromRunNote";
+import { isCompanion } from "../companion";
 import { plural } from "../format";
 import { PlannerButton } from "./planner/Planner";
 import { TeamPlanButton } from "./planner/TeamPlan";
@@ -409,7 +410,7 @@ export function Dashboard({ run, units, flashKey, part2, onGoToRuns, toasts, bat
               </>
             )}
             <span className={units.length > 0 ? "roster-fold" : undefined}>
-              <TeamExportButton run={run} units={[...sorted, ...units.filter((u) => !sorted.includes(u))]} part2={part2} battleVersion={battleVersion} />
+              {!isCompanion() && <TeamExportButton run={run} units={[...sorted, ...units.filter((u) => !sorted.includes(u))]} part2={part2} battleVersion={battleVersion} />}
             </span>
             {units.length > 0 && <RosterMore />}
             <FallenWindowAtRoute units={units} runId={run.id} part2={part2} battleVersion={battleVersion} />

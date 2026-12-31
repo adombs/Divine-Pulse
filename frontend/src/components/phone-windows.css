@@ -1,0 +1,171 @@
+/* The app's windows (Modal.tsx) and History's tables on a tablet's and a phone's width (the phone companion): as wide as the screen allows,
+   and nothing in them cut, on top of each other or off to the side. `:root` puts these over the windows' own styles,
+   which can load later. */
+
+/* ---- A tablet held upright, and narrower ---- */
+@media (max-width: 900px) {
+  :root .modal-backdrop { grid-template-columns: minmax(0, 1fr); padding-inline: 0.75rem; }
+  :root .modal:not(.character-popup) > .modal-body { padding-inline: 0.8rem; }
+  :root .modal.wide.run-stats-popup { width: 100%; }
+  /* Headings that stay while the window scrolls reach its top, so no row shows above them. */
+  :root .modal > .modal-body:has(> :is(.compare-units-table, .recruitment-sides)) { padding-top: 0; }
+  :root :is(.team-plan-table, .armory-table) :is(th, td) { padding-inline: 0.4rem; }
+  :root .armory-table :is(th, td):last-child { padding-left: 0.8rem; }
+
+  /* Compare units: each name under its portrait, the close button beside it. */
+  :root .compare-units-table thead th { padding-inline: 0.3rem; vertical-align: top; }
+  :root .compare-units-table thead th:first-child { width: 8.2rem; }
+  :root .compare-units-table tbody td.num { padding-left: 0.4rem; }
+  :root .compare-units-who { position: relative; }
+  :root .compare-units-who .who { flex-direction: column; align-items: flex-start; gap: 0.2rem; }
+  :root .compare-units-who .ref-link { text-align: left; }
+  :root .compare-units-who .who-name { white-space: normal; overflow-wrap: anywhere; }
+  :root .compare-units-who > .icon-btn { position: absolute; top: 0; right: 0; }
+
+  /* The run's figures under "Entire run", each with room for its name. */
+  :root .run-stats-overview { grid-template-columns: minmax(0, 1fr); gap: 0.8rem; padding-bottom: 0.8rem; }
+  :root .run-stats-totals dd { font-size: 1.7rem; overflow-wrap: normal; }
+  :root .run-stats-totals > div:first-child { padding-left: 0; border-left: 0; }
+
+  /* History's Personal Bests and Battalions: a card for each row too, its figures under its name. */
+  :root :is(.personal-bests-table, .battalions-table:has(.battalion-over)),
+  :root :is(.personal-bests-table, .battalions-table:has(.battalion-over)) tbody { display: block; }
+  :root :is(.personal-bests-table, .battalions-table:has(.battalion-over)) thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  :root :is(.personal-bests-table, .battalions-table:has(.battalion-over)) tbody tr {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.35rem 0.8rem; margin-bottom: 0.4rem; padding: 0.5rem 0.7rem;
+    background: var(--row); border: 1px solid var(--row-border);
+  }
+  :root :is(.personal-bests-table, .battalions-table:has(.battalion-over)) tbody td { position: static; width: auto; height: auto; min-width: 0; padding: 0; border: 0; background: none; box-shadow: none; text-align: left; white-space: normal; }
+  :root .units:is(.personal-bests-table, .battalions-table:has(.battalion-over)) tbody tr:hover td { background: none; }
+  :root :is(.personal-bests-table, .battalions-table:has(.battalion-over)) tbody td:not(:first-child)::before { display: block; color: var(--ink-soft); font: 0.82rem var(--ui); }
+  :root .table-wrap:has(> :is(.personal-bests-table, .battalions-table)) { scrollbar-gutter: auto; }
+  :root .battalions-table:has(.battalion-over) tbody tr { grid-template-columns: 1fr 1fr 1.7fr; }
+  :root .personal-bests-table td:first-child { grid-column: span 2; }
+  :root .personal-bests-table td:last-child { grid-area: 1 / 3; }
+  :root .personal-bests-table td:nth-last-child(4):not(:first-child)::before { content: "This run"; }
+  :root .personal-bests-table td:nth-last-child(3)::before { content: "Fewest turns"; }
+  :root .personal-bests-table td:nth-last-child(2)::before { content: "Fastest"; }
+  :root .personal-bests-table td:last-child::before { content: "Clears"; }
+  :root .battalions-table td:is(.battalion-name, .battalion-over, :nth-child(2)) { grid-column: 1 / -1; }
+  :root .battalions-table td:has(+ td + .battalion-over)::before { content: "Level"; }
+  :root .battalions-table td:has(+ td + td + .battalion-over)::before { content: "Battles"; }
+  :root .battalions-table td:has(+ .battalion-over)::before { content: "Endurance"; }
+  :root .battalions-table td:has(+ td + td + td + .battalion-over)::before { content: "Led by"; }
+  :root .battalions-table td.battalion-over::before { content: "Over the run"; }
+  :root .battalion-chart { max-width: 100%; }
+
+  /* By Battle keeps its names in view beside the battalions: narrow enough to leave them room. */
+  :root .battalions-table:not(:has(.battalion-over)) :is(th, td):first-child { width: 12rem; min-width: 12rem; white-space: normal; }
+  :root .battalions-table:not(:has(.battalion-over)) .link-btn { text-align: left; white-space: normal; }
+  :root .battalions-table .battalion-date { display: block; margin-left: 0; }
+  /* All five of History's tabs in view. */
+  :root .history-page .sub-tabs button { padding-right: 0.6rem; }
+
+  /* A battle's note in full: there is no pointer to hover it with. */
+  :root :is(.bc-note, .chronicle-note) { white-space: normal; overflow-wrap: anywhere; }
+}
+
+/* ---- A phone ---- */
+@media (max-width: 560px) {
+  :root .modal-backdrop { padding: 0.6rem 0.4rem; }
+  :root .modal { max-height: calc(100dvh - 1.2rem); }
+  :root .modal:is(.wide, .planner) { height: calc(100dvh - 1.2rem); }
+  :root .modal.wide.run-stats-popup { max-height: calc(100dvh - 1.2rem); }
+  :root .modal:not(.character-popup) > .modal-body { padding-inline: 0.6rem; }
+  :root .modal.before-battle .modal-head .name-banner { flex: 0 1 auto; }
+  :root .modal-actions .btn { white-space: nowrap; }
+  :root .modal:not(.character-popup) .modal-head > .name-banner.small { gap: 0.7rem; padding-right: 2.1rem; }
+  :root .modal.before-battle > .modal-foot { padding-inline: 0.8rem; }
+
+  /* A window's choice has a line of its own under the title. */
+  :root .modal-head:has(> .modal-actions > :is(.segmented, .before-battle-next, .chronicle-save, .plan-nav)) { flex-wrap: wrap; row-gap: 0.5rem; }
+  :root .modal-head > .modal-actions:has(> :is(.segmented, .before-battle-next, .chronicle-save, .plan-nav)) { display: contents; }
+  :root .modal:not(.character-popup) .modal-head:has(> .modal-actions > :is(.segmented, .before-battle-next, .chronicle-save, .plan-nav)) > .name-banner { flex: 1 1 0; }
+  :root .modal-head > .modal-actions > .segmented { order: 1; flex: 1 1 100%; flex-wrap: nowrap; margin-left: 0.7rem; }
+  :root .modal-head > .modal-actions > .segmented button { flex: 1 1 auto; padding-inline: 0.3rem; font-size: 0.95rem; }
+  :root .chronicle-save { order: 1; flex: 1 1 100%; margin-left: 0.7rem; }
+  :root .modal.planner .plan-nav { order: 1; flex: 1 1 100%; margin-inline: 0.7rem; }
+  :root .modal.planner .plan-find { flex: 1 1 0; width: auto; min-width: 0; }
+  :root .modal.planner .plan-find input { width: 100%; min-width: 0; }
+  :root .before-battle-next { order: 1; flex: 1 1 100%; justify-content: flex-start; margin: 0.3rem 0.7rem 0; }
+
+  /* The Roster windows' wide tables: each row a card, its unit or item first and the rest under it, with the column's
+     name before a bare number. */
+  :root :is(.armory-table, .team-plan-table, .before-battle-table, .fallen-table),
+  :root :is(.armory-table, .team-plan-table, .before-battle-table, .fallen-table) :is(tbody, .window-group, .window-group th) { display: block; }
+  :root :is(.armory-table, .team-plan-table, .before-battle-table, .fallen-table) thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  :root :is(.armory-table, .team-plan-table, .before-battle-table, .fallen-table) tbody tr:not(.window-group) {
+    display: grid; align-items: center; gap: 0.35rem 0.8rem; margin-bottom: 0.3rem; padding: 0.45rem 0.6rem;
+    background: var(--row); border: 1px solid var(--row-border);
+  }
+  :root :is(.armory-table, .team-plan-table, .before-battle-table, .fallen-table) tbody td { height: auto; min-width: 0; padding: 0; border: 0; background: none; text-align: left; white-space: normal; }
+  :root :is(.armory-table, .team-plan-table, .fallen-table) td.num::before { margin-right: 0.35rem; color: var(--ink-soft); font: 0.88rem var(--ui); }
+
+  :root .armory-table tbody tr:not(.window-group) { grid-template-columns: auto auto 1fr; }
+  :root .armory-table td:is(:first-child, :last-child) { grid-column: 1 / -1; }
+  :root .armory-table td:nth-child(2)::before { content: "Rank"; }
+  :root .armory-table td:nth-child(3)::before { content: "Carried"; }
+  :root .armory-table td:nth-child(4)::before { content: "Uses left"; }
+  :root .armory-carriers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+  :root .team-plan-table tbody tr { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  :root .team-plan-table td:nth-child(-n + 2) { grid-column: span 3; }
+  :root .team-plan-table td:nth-child(n + 3) { grid-column: span 2; }
+  :root .team-plan-table td:nth-child(4) { grid-column: span 4; }
+  :root .team-plan-table td:nth-child(4):has(> .quiet:only-child) { display: none; }
+  :root .team-plan-table td:nth-child(5) { grid-column: 1 / span 2; }
+  :root .team-plan-table td:nth-child(5)::before { content: "Skills"; }
+  :root .team-plan-table td:nth-child(6)::before { content: "Arts"; }
+  :root .team-plan-table td:nth-child(7)::before { content: "Abilities"; }
+
+  :root .fallen-table tbody tr { grid-template-columns: repeat(3, auto) 1fr; }
+  :root .fallen-table td:first-child { grid-area: 1 / 1 / auto / span 3; }
+  :root .fallen-table td:last-child { grid-area: 1 / 4; justify-self: end; }
+  :root .fallen-table td.wrap { grid-column: 1 / -1; }
+  :root .fallen-table td:nth-child(4) { grid-row: 3; }
+  :root .fallen-table td:nth-child(6) { grid-row: 4; }
+  :root .fallen-table td:nth-child(2)::before { content: "Level"; }
+  :root .fallen-table td:nth-child(3)::before { content: "Battles before"; }
+  :root .fallen-table td:nth-child(5)::before { content: "Turn"; }
+  :root .fallen-table td.wrap::before { margin-right: 0.35rem; color: var(--ink-soft); font: 0.88rem var(--ui); }
+  :root .fallen-table td:nth-child(4)::before { content: "Fell in"; }
+  :root .fallen-table td:nth-child(6)::before { content: "Fell to"; }
+
+  :root .before-battle-table tbody tr { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+  :root .before-battle-table td:first-child { grid-row: span 2; }
+  :root .before-battle-table td:not(:first-child) { grid-column: 2; }
+  :root .before-battle-table td:not(:first-child):not(:has(.before-battle-line, .before-battle-since)) { display: none; }
+  :root .before-battle-since { display: block; }
+
+  :root .recruitment-sides { grid-template-columns: minmax(0, 1fr); }
+
+  :root .battalions-table:not(:has(.battalion-over)) :is(th, td):first-child { width: 9rem; min-width: 9rem; }
+
+  /* Four units fit side by side. */
+  :root .compare-units-table thead th:first-child { width: 4.4rem; }
+  :root .compare-units-table thead th { padding-inline: 0.1rem; }
+  :root .compare-units-table select { padding-inline: 0.2rem; font-size: 0.9rem; }
+  :root .compare-units-table tbody th[scope="row"] { padding: 0.2rem 0.2rem 0.2rem 0; font-size: 0.9rem; line-height: 1.15; white-space: normal; }
+  :root .compare-units-table tbody td.num { padding-inline: 0.1rem; font-size: 1rem; }
+  :root .compare-units-who .who-name { font-size: 0.82rem; }
+  :root .compare-units-who .who-class { font-size: 0.76rem; }
+  :root .compare-units-who > .icon-btn { width: 1.5rem; min-width: 0; height: 1.5rem; padding: 0; }
+
+  :root .all-battles .toolbar > .battle-count { flex: 1 1 100%; }
+  :root .all-battles .toolbar > .search-box { flex: 1 1 0; min-width: 0; }
+  :root .all-battles .toolbar > .search-box .search { width: 100%; min-width: 0; }
+  /* A battle's card beside a narrower map. */
+  :root .all-battles .battle-card { grid-template-columns: 5rem minmax(0, 1fr); }
+
+  :root .run-stats-ledger { gap: 0.7rem; }
+  :root .run-stats-scope { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.8rem; }
+  :root .run-stats-totals { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem 0; }
+  :root .run-stats-totals > div:nth-child(odd) { padding-left: 0; border-left: 0; }
+  :root .run-stats-totals dd { margin-top: 0.1rem; font-size: 1.4rem; }
+  :root .run-stats-topics { flex: 1 1 100%; }
+  :root .run-stats-topics button { flex: 1 1 auto; padding: 0.5rem 0.3rem; font-size: 0.95rem; }
+  :root .run-stats-topics button .icon { display: none; }
+  :root .run-stats-search { width: 100%; }
+  :root .run-stats-table th:first-child { min-width: 8.5rem; max-width: 9.5rem; }
+  :root .run-stats-table tbody th > .run-stats-identity { gap: 0.4rem; }
+}

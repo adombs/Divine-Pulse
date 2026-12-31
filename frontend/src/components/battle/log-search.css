@@ -25,3 +25,7 @@ button.moment:focus-visible { outline: 2px solid var(--accent); outline-offset: 
 .bookmarks .moments > li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(8rem, 18rem) auto; align-items: center; gap: 0.5rem; padding-right: 0.5rem; }
 .bookmark-label { width: 100%; padding: 0.2rem 0.5rem; border: 1px solid var(--row-border); background: var(--paper); color: var(--ink); font: inherit; font-size: 0.95rem; }
 .bookmark-label::placeholder { color: var(--ink-soft); }
+/* On a paired phone the label is text, and there is nothing to remove. */
+.bookmarks .moments > li:not(:has(> .icon-btn)) { grid-template-columns: minmax(0, 1fr) fit-content(18rem); }
+.bookmark-label-text { padding: 0.35rem 0.2rem; color: var(--ink-soft); font-size: 0.95rem; overflow-wrap: anywhere; }
+@media (max-width: 560px) { .bookmark-label-text { grid-column: 1 / -1; padding: 0 0.7rem 0.4rem; } }

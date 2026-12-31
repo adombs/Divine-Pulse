@@ -5,6 +5,10 @@
 .battle-note:hover, .battle-note:focus-visible { color: var(--accent); }
 .battle-note > .icon { flex: none; font-size: 1.05rem; }
 .battle-note-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* On a paired phone: the whole note, as text. */
+.battle-note.read, .battle-note.read:hover { color: var(--ink); cursor: default; }
+.battle-note.read { flex: 1 1 100%; align-items: baseline; }
+.battle-note.read .battle-note-text { white-space: pre-line; overflow-wrap: anywhere; }
 .modal.battle-note-window { width: min(34rem, 100%); }
 .battle-note-window textarea { display: block; padding: 0.5rem 0.65rem; background: var(--row); color: var(--ink); border: 1px solid var(--row-border); border-radius: 3px; width: 100%; min-height: 7rem; resize: vertical; font: inherit; }
 .battle-note-window .modal-foot { display: flex; padding: 0 1.1rem 0.9rem; align-items: center; justify-content: flex-end; gap: 0.5rem; }
@@ -16,6 +20,9 @@
   .battle-page .battle-meta > .status-chip:not(:first-child) { flex: 0 1 auto; display: block; min-width: 3rem; overflow: hidden; text-overflow: ellipsis; }
   .battle-page .battle-meta > .battle-place { flex: 0 20 auto; min-width: 4rem; overflow: hidden; text-overflow: ellipsis; }
   .battle-page .battle-meta > .battle-note { flex: 0 2000 auto; }
+  .battle-page > .page-header > .page-status:has(.battle-note.read) { grid-column: 1 / -1; }
+  .battle-page .battle-meta:has(> .battle-note.read) { flex-wrap: wrap; }
+  .battle-page .battle-meta > .battle-note.read { flex: 1 1 100%; }
 }
 /* No room for "Add a note", in a narrow window or with large text: the words wrap below the button's one line, out of
    sight, and leave its icon alone (the button keeps its name), not a cut word. */

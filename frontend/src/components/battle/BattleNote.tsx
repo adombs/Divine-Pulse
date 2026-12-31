@@ -5,6 +5,7 @@
 import "./battle-note.css";
 import { useContext, useEffect, useState } from "react";
 import { api, type Battle } from "../../api";
+import { isCompanion } from "../../companion";
 import { CONCEPT_ICON } from "../../icons/concepts";
 import { Icon } from "../Icon";
 import { Modal } from "../Modal";
@@ -42,6 +43,8 @@ export function BattleNote({ battle }: { battle: Battle }) {
     ).finally(() => setBusy(false));
   };
 
+  // A phone shows the whole note where it stands: it is written on the PC.
+  if (isCompanion()) return note ? <span className="battle-note read"><Icon name={CONCEPT_ICON.notes} /><span className="battle-note-text">{note}</span></span> : null;
   return (
     <>
       <button type="button" className={`battle-note${note ? "" : " empty"}`} onClick={() => setDraft(note ?? "")} title={note ?? undefined} aria-label={note ? `Edit the note: ${note}` : "Add a note"}>

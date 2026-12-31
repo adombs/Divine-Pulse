@@ -5,6 +5,7 @@
  */
 import { useState, type CSSProperties } from "react";
 import type { Unit } from "../api";
+import { isCompanion } from "../companion";
 import { MARK_COLORS, MARK_ICON, MARK_SHAPES, MAX_MARKS, markLabel, parseMark, validMarks, type Mark } from "../marks";
 import { CONCEPT_ICON } from "../icons/concepts";
 import { Dropdown } from "./common";
@@ -94,6 +95,7 @@ export function MarkMenu({ units, marksOf, part2, onChange, onClearAll }: Props)
     }
   };
 
+  if (isCompanion()) return null;  // a phone shows the marks; they are changed on the PC
   return (
     <Dropdown label="Mark">
       <div className="mark-menu">
