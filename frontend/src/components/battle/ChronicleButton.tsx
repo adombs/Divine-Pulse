@@ -8,11 +8,11 @@ import "./run-chronicle.css";
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { api, type Battle, type Unit } from "../../api";
 import { elementPng, pictureSize } from "../../exporting/snapshot";
-import { safeFilename, saveFiles } from "../../exporting/save";
 import { clock, plural } from "../../format";
 import { Icon, type IconName } from "../Icon";
 import { CharNameLink, ClassLink, UnitLink } from "../Links";
 import { Modal } from "../Modal";
+import { PictureActions, usePicture } from "../PictureActions";
 import { BattleFacts, BattleKindChip } from "./BattleList";
 import { TagChips } from "../RunTags";
 import { battleName } from "./scenarios";
@@ -92,8 +92,6 @@ function ChronicleWindow({ battles, units, onOpen, onClose }: Props & { battles:
   const sheet = useRef<HTMLDivElement>(null);
   const [runName, setRunName] = useState("");
   const [runTags, setRunTags] = useState<string[]>([]);
-  const [saving, setSaving] = useState<"idle" | "working" | "error">("idle");
-  const [savedTo, setSavedTo] = useState<string[] | null>(null);
   const runId = battles[0]?.run_id ?? "";
   const unit = useMemo(() => {
     const byName = new Map(units.map((u) => [u.name, u.key] as const));
@@ -113,40 +111,24 @@ function ChronicleWindow({ battles, units, onOpen, onClose }: Props & { battles:
     return () => { live = false; };
   }, [runId]);
 
-  const saveImage = async () => {
-    if (!sheet.current) return;
-    setSaving("working");
-    setSavedTo(null);
-    try {
-      const [, height] = pictureSize(sheet.current);
-      // The picture shows the links as plain text.
-      sheet.current.classList.add("as-picture");
-      const blob = await elementPng(sheet.current, chronicleScale(height)).finally(() => sheet.current?.classList.remove("as-picture"));
-      const saved = await saveFiles("png", [{ name: `${safeFilename(runName || "Run")} chronicle.png`, blob }]);
-      setSavedTo(saved);
-      setSaving("idle");
-    } catch {
-      setSaving("error");
-    }
-  };
+  const picture = usePicture(async () => {
+    const el = sheet.current;
+    if (!el) throw new Error("No chronicle");
+    const [, height] = pictureSize(el);
+    // The picture shows the links as plain text.
+    el.classList.add("as-picture");
+    return elementPng(el, chronicleScale(height)).finally(() => el.classList.remove("as-picture"));
+  }, `${runName || "Run"} chronicle.png`);
 
   return (
     <Modal
       open
-      onClose={() => { if (saving !== "working") onClose(); }}
+      onClose={() => { if (!picture.working) onClose(); }}
       title="Chronicle"
       icon={<Icon name={CONCEPT_ICON.chronicle} />}
       wide
       className="run-chronicle"
-      actions={
-        <span className="chronicle-save">
-          {saving === "error" && <span className="field-hint error" role="alert">The image couldn't be made.</span>}
-          {savedTo && <span className="field-hint" role="status">Saved</span>}
-          <button type="button" className="btn small" onClick={() => void saveImage()} disabled={saving === "working" || !entries.length}>
-            <Icon name={CONCEPT_ICON.share} /> {saving === "working" ? "Making the image…" : "Save image…"}
-          </button>
-        </span>
-      }
+      actions={<PictureActions picture={picture} disabled={!entries.length} />}
     >
       <div className="chronicle-sheet" ref={sheet}>
         {runName && <h2 className="chronicle-run">{runName}</h2>}
