@@ -7,12 +7,12 @@
  */
 import { CONCEPT_ICON } from "../../icons/concepts";
 import "./battle-picture.css";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Battle } from "../../api";
 import { elementPng } from "../../exporting/snapshot";
-import { safeFilename, saveFiles } from "../../exporting/save";
 import { Icon } from "../Icon";
 import { Modal } from "../Modal";
+import { PictureActions, PicturePreview, usePicture } from "../PictureActions";
 import { closeUp } from "./closeUp";
 import { boardNow, hasMap } from "./map";
 import { isLost } from "./marks";
@@ -30,9 +30,6 @@ interface Props {
   runName?: string | null;
   part2: boolean;
 }
-
-/** Whether the clipboard takes pictures here. */
-const canCopyPicture = () => typeof ClipboardItem !== "undefined" && !!navigator.clipboard?.write;
 
 export function BattlePictureButton(props: Props) {
   const [open, setOpen] = useState(false);
@@ -68,81 +65,26 @@ export function BattlePictureWindow({ battle, items, seconds, runName, part2, on
     });
   }, [battle, items, seconds, runName]);
   const card = useRef<HTMLDivElement>(null);
-  const [state, setState] = useState<"idle" | "working" | "saved" | "copied" | "error">("idle");
-
-  const picture = async () => {
+  const picture = usePicture(async () => {
     if (!card.current) throw new Error("No card");
     return elementPng(card.current, 1);
-  };
-  const save = async () => {
-    setState("working");
-    try {
-      const saved = await saveFiles("png", [{ name: safeFilename(pictureFilename(facts.title, runName)).replace(/(\.png)?$/i, ".png"), blob: await picture() }]);
-      setState(saved ? "saved" : "idle");
-    } catch {
-      setState("error");
-    }
-  };
-  const copy = async () => {
-    setState("working");
-    try {
-      const blob = await picture();
-      await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
-      setState("copied");
-    } catch {
-      setState("error");
-    }
-  };
+  }, pictureFilename(facts.title, runName));
 
   return (
     <Modal
       open
-      onClose={() => { if (state !== "working") onClose(); }}
+      onClose={() => { if (!picture.working) onClose(); }}
       title="Battle picture"
       icon={<Icon name={CONCEPT_ICON.camera} />}
       wide
       className="battle-picture-window"
-      actions={
-        <span className="battle-picture-actions">
-          {state === "error" && <span className="field-hint error" role="alert">The picture couldn't be made.</span>}
-          {state === "saved" && <span className="field-hint" role="status">Saved</span>}
-          {state === "copied" && <span className="field-hint" role="status">Copied</span>}
-          {canCopyPicture() && (
-            <button type="button" className="btn small" onClick={() => void copy()} disabled={state === "working"}>
-              Copy picture
-            </button>
-          )}
-          <button type="button" className="btn small primary" onClick={() => void save()} disabled={state === "working"}>
-            <Icon name={CONCEPT_ICON.share} /> {state === "working" ? "Making the picture…" : "Save picture…"}
-          </button>
-        </span>
-      }
+      actions={<PictureActions picture={picture} />}
     >
-      <ScaledCard>
+      <PicturePreview width={PICTURE_W}>
         <PictureCard ref={card} battle={battle} facts={facts} part2={part2} />
-      </ScaledCard>
+      </PicturePreview>
       <p className="muted small">{PICTURE_W} × {PICTURE_H}, the size Discord and forums show whole.</p>
     </Modal>
-  );
-}
-
-/** The card at its real size, scaled down to the window's width. */
-function ScaledCard({ children }: { children: React.ReactNode }) {
-  const box = useRef<HTMLDivElement>(null);
-  const [k, setK] = useState(0.6);
-  useEffect(() => {
-    const el = box.current;
-    if (!el) return;
-    const measure = () => setK(Math.min(1, el.clientWidth / PICTURE_W));
-    const observer = new ResizeObserver(measure);
-    observer.observe(el);
-    measure();
-    return () => observer.disconnect();
-  }, []);
-  return (
-    <div className="battle-picture-preview" ref={box} style={{ height: PICTURE_H * k }}>
-      <div style={{ width: PICTURE_W, height: PICTURE_H, transform: `scale(${k})`, transformOrigin: "0 0" }}>{children}</div>
-    </div>
   );
 }
 

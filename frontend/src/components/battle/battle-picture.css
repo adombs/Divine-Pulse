@@ -1,7 +1,5 @@
 /* A battle's result as a picture (BattlePicture.tsx). The card is laid out at its saved size, 1200 × 675 CSS pixels,
    in px rather than rem so the picture is the same whatever the app's text size. */
-.battle-picture-preview { width: 100%; min-width: 0; contain: inline-size; overflow: hidden; border-radius: 6px; box-shadow: 0 0 0 1px var(--line); }
-.battle-picture-actions { display: inline-flex; align-items: center; gap: 0.5rem; }
 /* In a narrow window the battle's title needs the room more: the button is its icon alone. */
 @media (max-width: 1100px) { .battle-picture-open > span { display: none; } }
 
