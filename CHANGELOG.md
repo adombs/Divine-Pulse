@@ -4,6 +4,7 @@
 
 - A Byleth you renamed has level-up luck on the Roster and in History, and their facts on History's card. Units that fell are marked on their History card, on the battle's card and in the copied summary, and the Units tab lists them under Killed instead of Alive; an adjutant no longer reads as having left.
 - Save a battle's result as a picture to post: **Picture** on a finished battle's page makes a 1200 × 675 card with the map as the battle ended, its name, turns, time and kills, who fell, the MVP and four more awards, and the run's name. **Save picture…** saves it as a PNG; **Copy picture** puts it on the clipboard. The battle cards in History have it too.
+- The ruleset check's Low man reads the limit from the words around it ("at most six units, with 1 adjutant" is six, not one).
 - The DLC and Auxiliary battle labels and the numbers of a run's rules are easier to read.
 - A run's ruleset keeps every change: moving or removing a rule while another is open for editing no longer saves the edit over the wrong rule, and rules added quickly one after another all stay. Rules named in Japanese, Russian or another alphabet no longer count as the same rule.
 - The outlook says the battle is lost when Byleth or a house leader is down at 0 HP and still on the map; it could read 99%. One who is an adjutant no longer counts as out.

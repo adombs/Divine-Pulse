@@ -49,6 +49,13 @@ test("Low man: deployed army units over the limit, adjutants and guests aside", 
   assert.equal(lowManLimit(r("Low man", "At most 4 units")), 4);
   assert.equal(lowManLimit(r("Low man", "three units")), 3);
   assert.equal(lowManLimit(r("Low man")), 6);
+  // The limit, not whichever number comes first or is written as a digit.
+  assert.equal(lowManLimit(r("Low man", "Deploy at most six units, with 1 adjutant.")), 6);
+  assert.equal(lowManLimit(r("Low man", "From Part 2 on, at most 8 units")), 8);
+  assert.equal(lowManLimit(r("Low man", "No one else joins: deploy only five")), 5);
+  assert.equal(lowManLimit(r("Four-man army", "No recruits before chapter 6")), 4);
+  assert.equal(lowManLimit(r("Low man", "Max 3")), 3);
+  assert.equal(lowManLimit(r("Low man 7")), 7);
   const team = (n) => Array.from({ length: n }, (_, i) => unit(`u${i}`));
   const battles = [
     battle("a", 1, { units: team(6) }),
