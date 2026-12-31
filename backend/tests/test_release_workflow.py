@@ -20,6 +20,12 @@ def repo_git(root: Path, *args: str) -> str:
     return subprocess.run(["git", *args], cwd=root, check=True, capture_output=True, text=True).stdout.strip()
 
 
+@pytest.fixture(autouse=True)
+def no_running_draft(monkeypatch: pytest.MonkeyPatch) -> None:
+    """finalize looks for a running draft on GitHub; these tests have none unless they say so."""
+    monkeypatch.setattr(release, "running_draft_notes", lambda tag: None)
+
+
 @pytest.fixture
 def release_repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     repo_git(tmp_path, "init", "-q", "-b", "main")
@@ -111,7 +117,7 @@ def test_finalize_checks_remote_main_and_pushes_only_the_tag(
     monkeypatch.setattr(release, "git", stub_git)
     monkeypatch.setattr(release, "preflight", lambda tag: None)
     monkeypatch.setattr(release, "build_and_check", lambda version: artifacts)
-    monkeypatch.setattr(release, "create_draft", lambda *args: drafts.append(args))
+    monkeypatch.setattr(release, "create_draft", lambda *args, running=False: drafts.append((*args, running)))
     monkeypatch.setattr(release, "check_uploaded", lambda tag, files: None)
     monkeypatch.setattr(release, "published_notes", lambda version: f"Notes of {version}.")
     release.finalize("1.2.10")
@@ -119,7 +125,28 @@ def test_finalize_checks_remote_main_and_pushes_only_the_tag(
     assert [call for call in calls if call[0] == "push"] == [("push", "origin", "refs/tags/v1.2.10")]
     assert len([call for call in calls if call[0] == "ls-remote"]) == 2
     assert repo_git(release_repo, "rev-parse", "v1.2.10^{commit}") == head
-    assert drafts == [("v1.2.10", "1.2.10", artifacts, "Notes of 1.2.9.\n\n## Version 1.2.10\n\n- A change.")]
+    assert drafts == [("v1.2.10", "1.2.10", artifacts, "Notes of 1.2.9.\n\n## Version 1.2.10\n\n- A change.", False)]
+
+
+def test_finalize_keeps_the_running_drafts_notes_and_adds_its_files_to_it(
+    release_repo: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The draft kept while the release branch was open is the one released: its notes stay, it gets the tag."""
+    _prepared_main(release_repo)
+    head = repo_git(release_repo, "rev-parse", "HEAD")
+    real_git = release.git
+    artifacts = [release_repo / "artifact.zip"]
+    drafts = []
+    monkeypatch.setattr(release, "git", lambda *args: f"{head}\trefs/heads/main" if args[0] == "ls-remote"
+                        else "" if args[0] == "push" else real_git(*args))
+    monkeypatch.setattr(release, "preflight", lambda tag: None)
+    monkeypatch.setattr(release, "running_draft_notes", lambda tag: "Notes written on the draft.")
+    monkeypatch.setattr(release, "build_and_check", lambda version: artifacts)
+    monkeypatch.setattr(release, "create_draft", lambda *args, running=False: drafts.append((*args, running)))
+    monkeypatch.setattr(release, "check_uploaded", lambda tag, files: None)
+    monkeypatch.setattr(release, "published_notes", lambda version: pytest.fail("the draft's notes are kept"))
+    release.finalize("1.2.10")
+    assert drafts == [("v1.2.10", "1.2.10", artifacts, "Notes written on the draft.", True)]
 
 
 def test_finalize_stops_before_building_when_the_previous_notes_cannot_be_read(
@@ -213,7 +240,9 @@ def test_finalize_adds_its_files_to_the_draft_the_other_computer_made(
     ("HEAD", {"isDraft": False, "assets": []}, "already published"),
     ("0" * 40, {"isDraft": True, "assets": []}, "isn't this commit"),
     ("HEAD", None, "has no GitHub release"),
-    (None, {"isDraft": True, "assets": []}, "already exists"),
+    (None, {"isDraft": True, "assets": []}, None),  # the running draft kept while the branch was open
+    (None, {"isDraft": True, "assets": [{"name": "SHA256SUMS.txt"}]}, "already exists"),
+    (None, {"isDraft": False, "assets": []}, "already exists"),
 ])
 def test_preflight_tells_a_new_release_from_the_other_computers_draft(
     release_repo: Path, monkeypatch: pytest.MonkeyPatch, tag_commit, draft, expected,

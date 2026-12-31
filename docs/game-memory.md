@@ -61,7 +61,7 @@ works on copies of the deployed units (the battle pool, below) and writes them b
 | `0x84` | 3 × u8 | Equipped combat arts (80+ = empty) |
 | `0x88` | 11 × u8 | Skill ranks (`gamemem/skills.py`) |
 | `0x94` / `0xA0` | 12 × u8 / 12 × u8 | Spell uses left / spell IDs (38 = empty) |
-| `0xAC` | u32 | Flags: bit 0 available, bit 1 joined (both = in the army), bit 3 dead (not yet confirmed live) |
+| `0xAC` | u32 | Flags: bit 0 available, bit 1 joined (both = in the army), bit 3 dead (seen live: set after a fall in a Classic battle, the army bits stay set) |
 | `0xBC` | u16 | Battle counter (the roster counts a battle when it starts; the battle copy doesn't) |
 | `0x112` | u16 per class | Progress toward each class's mastery |
 | `0x1E7` | 100 × u8 | Class mastered (1) per class ID |
@@ -269,7 +269,7 @@ ambush's reinforcements.
 | `0xDE228` | u64 array | Switch address of each turn's first history entry |
 | `0x1536FF` | u8 | Quest the battle is for (151 or more = none) |
 | `0x16312C` | u16 | Map ID (`data/maps.json`) |
-| `0x163130` | u16 | Scenario, named by the import's `scenario_title` text (`game_tables.scenario_names()`); `0xFF` outside a battle |
+| `0x163130` | u16 | Scenario, named by the import's `scenario_title` text (`game_tables.scenario_names()`); `0xFF` outside a battle: while the game starts, and all through the monastery of a loaded save (seen live: `fe3h.at_title` tells them apart by the army) |
 
 Battle history entry layout (the Divine Pulse list): see the module docstring and constants in `gamemem/history.py`.
 

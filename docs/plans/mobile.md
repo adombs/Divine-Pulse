@@ -22,7 +22,7 @@ is a second screen for the desktop app, not a separate app.
 
 ## Where it stands (December 2026)
 
-Stages 1 to 3 of option 1 are pull request #555 (issue #550), waiting on a test with the game. What it settled, beyond
+Stages 1 to 3 of option 1 are pull request #555 (issue #550), waiting on review and a test with the game. What it settled, beyond
 the plan below:
 
 - **The socket decides, not Host.** A request is a phone's when it arrived on the network socket (ASGI `server` equals
@@ -37,19 +37,32 @@ the plan below:
 - **The event stream** on a phone is read with `fetch` (`fetchEventSource.ts`), reconnecting after 3 s; a 401 sends
   the phone back to the pairing page. A phone doesn't take the PC window's start-up notices.
 
-Left for stage 4, checked at 375 px in the running app with scratch data:
+- **A phone follows the PC's run.** Opening a run in the app means telling the PC to load it, which a phone may not do.
+  Until 25 December that left a paired phone on Home for good. Now the PC's active run counts as open on a phone, and
+  the phone changes with it. No check of single routes showed this; only pairing a browser and opening the run did, so
+  each new page should be tried that way: serve the app on `127.0.0.1` and `127.0.0.2`, with the second as the
+  companion's address, and nothing reaches the network.
 
-| Page | At 375 px | What it needs |
+Stage 4, the pages, is pull request #617, and option 2 is #616 (issue #559). Both contain #555. At 390 px:
+
+| Page | Now | Still to do |
 |---|---|---|
-| Home | Fine: the run card, Load and New stack | Nothing |
-| Navigation | The rail becomes a top bar that runs off the right edge ("Battl…") | Scroll the active item into view, or icons only below 420 px |
-| Roster | Usable: the name column stays put and the stats scroll sideways (#446) | Header buttons take three rows; fold them into More below 420 px |
-| Battle | The map's legend panel covers the map; the camera and zoom row runs off the edge; the header's four buttons wrap | Legend closed by default below 600 px; camera and zoom in one menu; Export Video and Delete hidden on a phone (it can't write) |
-| Unit card | Not checked yet | — |
+| Navigation | Every page's icon in reach (#617) | Nothing |
+| Home | The PC's run; nothing to load or start | Nothing |
+| Settings | Spoilers, Battle Replay and Appearance, which the browser keeps itself (#617) | Nothing |
+| History, Archive | Fine | Nothing |
+| Roster | The table scrolls sideways under a fixed name column | The header's buttons take three rows: fold them into More. After #597 and #613, which change the same file |
+| Battle | Export Video, Delete, notes and bookmark stars are left out (#617) | The legend covers part of the map and the camera and zoom row runs off the edge: start the legend closed, and put camera and zoom in one menu. After #540, which changes the same file |
+| Planner, ruleset, a unit's eBST | Readable; a change is refused with the PC's message | Hide the editing. After #612 and #613 for the Planner |
 
-The Battle page's fixes are in `Minimap.tsx` and `styles.css`, which pull request #540 also changes, so they follow
-once #540 merges. On a phone, actions the server refuses (Delete, Add a note, Export Video's save) should be hidden
-rather than failing: `isCompanion()` in `companion.ts` tells the page.
+What installing from the home screen can't settle here, and needs a real phone:
+
+- **Android** installs a web app fully only from a secure address, and the companion is plain HTTP. The icon may open an
+  ordinary browser tab there. HTTPS on a home network needs a certificate the phone trusts, so this stays a limit to
+  state, not to work around.
+- **iPhone** may keep the home-screen app's storage apart from Safari's, so it may need pairing once more.
+- **Sleep**: a connection cut by sleep can stay dead without an error. #616 counts 40 seconds without the PC's
+  15-second keep-alive as a drop, and reconnects at once when the page is shown again.
 
 ## Option 1 in detail
 
