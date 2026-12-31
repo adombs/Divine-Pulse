@@ -1,7 +1,7 @@
 /**
- * Roster → Team plan: one table of every unit that has a plan, with the next class each is planned for, whether it can take
- * it now (skill ranks and, from the run's last recorded battle, level), and what's missing. The checks are the Planner's
- * own (planProgress.ts). A row opens that unit in the Planner.
+ * Roster → Team plan: one table of every living unit that has a plan, with the next class each is planned for, whether it
+ * can take it now (skill ranks and, from the run's last recorded battle, level), and what's missing. The checks are the
+ * Planner's own (planProgress.ts). A row opens that unit in the Planner.
  */
 import "./team-plan.css";
 import { Fragment, useMemo, useState } from "react";
@@ -9,6 +9,7 @@ import { lastLevels } from "../../classTakers";
 import { useRunBattles } from "../../runBattles";
 import { readKeptOne, useKept } from "../../keptChoices";
 import type { Unit } from "../../api";
+import { livingUnits } from "../../roster";
 import { useRosterWindow } from "../../useRosterWindow";
 import { tidyAbility } from "../../appearance";
 import { CONCEPT_ICON } from "../../icons/concepts";
@@ -26,6 +27,7 @@ import { Segmented } from "../ui";
 import { BattlesReadError } from "../BattlesReadError";
 import { UnitCell, WindowTable } from "../rosterWindowParts";
 import { PlannerWindow } from "./Planner";
+import { PlansToSettle } from "./PlanConflicts";
 
 type Order = "closest" | "roster";
 
@@ -66,7 +68,7 @@ function Needs({ row, level }: { row: TeamPlanRow; level: number | undefined }) 
   );
 }
 
-export function TeamPlanButton({ units, runId, part2, toasts, battleVersion }: { units: Unit[]; runId: string; part2: boolean; toasts: ToastState; battleVersion: number }) {
+export function TeamPlanButton({ units, everyone, runId, part2, toasts, battleVersion }: { units: Unit[]; /** Those who left too: a plan can still count on them. */ everyone: Unit[]; runId: string; part2: boolean; toasts: ToastState; battleVersion: number }) {
   const [shown, setOpen] = useRosterWindow("team-plan");
   const [order, setOrder] = useKept<Order>("divine-pulse-team-plan-order", (raw) => readKeptOne<Order>(raw, ["closest", "roster"], "closest"));
   const [opened, setOpened] = useState<Unit | null>(null);
@@ -75,18 +77,18 @@ export function TeamPlanButton({ units, runId, part2, toasts, battleVersion }: {
   const read = useRunBattles(runId, battleVersion);
   const levels = useMemo(() => (read.state === "ready" ? lastLevels(read.battles) : null), [read]);
   const rows = useMemo(() => {
-    const planned = units.filter((u) => u.on_roster !== false && !planIsEmpty(u.plan));
+    const planned = livingUnits(units).filter((u) => !planIsEmpty(u.plan));
     const all = planned.map((u) => teamPlanRow(u, u.plan!, characterKeyOfUnit(u), ref?.characters.find((c) => c.key === characterKeyOfUnit(u)), ref?.classes ?? [], tidyAbility, ref?.battalions));
     if (order !== "closest") return all;
     // Closest to done, with those who can take their exam now (ranks and level) first.
     const now = (r: TeamPlanRow) => (examNow(r, levels?.get(r.unit.key)) === "yes" ? 0 : 1);
     return closestToDone(all).map((r, i) => [r, i] as const).sort((a, b) => now(a[0]) - now(b[0]) || a[1] - b[1]).map(([r]) => r);
   }, [units, ref, order, levels]);
-  const anyPlan = units.some((u) => !planIsEmpty(u.plan));
+  const anyPlan = livingUnits(units).some((u) => !planIsEmpty(u.plan));
   const open = shown && anyPlan;
   return (
     <>
-      <button type="button" className="btn small team-plan-open" onClick={() => setOpen(true)} disabled={!anyPlan} title={anyPlan ? "What every unit's plan still needs" : "No unit has a plan yet"}>
+      <button type="button" className="btn small team-plan-open" onClick={() => setOpen(true)} disabled={!anyPlan} title={anyPlan ? "What every unit's plan still needs" : "No living unit has a plan yet"}>
         <Icon name={CONCEPT_ICON.plan} /> Team plan
       </button>
       <Modal
@@ -98,6 +100,7 @@ export function TeamPlanButton({ units, runId, part2, toasts, battleVersion }: {
         actions={<Segmented label="Order" value={order} onChange={setOrder} options={[["closest", "Closest to done", "Fewest steps left first"], ["roster", "Roster order"]]} />}
       >
         {read.state === "error" && <BattlesReadError onRetry={read.retry} />}
+        <PlansToSettle units={everyone} runId={runId} onOpen={setOpened} />
         <WindowTable className="team-plan-table" label="Team plan">
           <thead>
             <tr>

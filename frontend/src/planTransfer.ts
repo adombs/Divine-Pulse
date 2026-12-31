@@ -92,14 +92,8 @@ export function cleanPlan(raw: unknown): UnitPlan {
   };
 }
 
-/** The plans in a file being imported, one per character. Throws, saying why, when there are none. */
-export function readPlansFile(payload: unknown): PlanEntry[] {
-  const data = payload && typeof payload === "object" && !Array.isArray(payload) ? (payload as Record<string, unknown>) : null;
-  if (!data || data.format !== PLANS_FORMAT) {
-    if (data?.format === "divine-pulse-ruleset") throw new Error("This is a ruleset file, not plans.");
-    if (data?.format === "divine-pulse-run" || data?.format === "divine-pulse-battles") throw new Error("This is a run or battles file, not plans.");
-    throw new Error("This isn't a plans file.");
-  }
+/** The plans listed in a file, cleaned, one per character. */
+function plansIn(data: Record<string, unknown>): PlanEntry[] {
   const out: PlanEntry[] = [];
   for (const item of Array.isArray(data.plans) ? data.plans : []) {
     const { key, name, plan } = (item ?? {}) as Record<string, unknown>;
@@ -108,6 +102,18 @@ export function readPlansFile(payload: unknown): PlanEntry[] {
     if (planIsEmpty(cleaned)) continue;
     out.push({ key, name: typeof name === "string" && name.trim() ? name.trim() : nameOfKey(key), plan: cleaned });
   }
+  return out;
+}
+
+/** The plans in a file being imported, one per character. Throws, saying why, when there are none. */
+export function readPlansFile(payload: unknown): PlanEntry[] {
+  const data = payload && typeof payload === "object" && !Array.isArray(payload) ? (payload as Record<string, unknown>) : null;
+  if (!data || data.format !== PLANS_FORMAT) {
+    if (data?.format === "divine-pulse-ruleset") throw new Error("This is a ruleset file, not plans.");
+    if (data?.format === "divine-pulse-run" || data?.format === "divine-pulse-battles") throw new Error("This is a run or battles file, not plans.");
+    throw new Error("This isn't a plans file.");
+  }
+  const out = plansIn(data);
   if (!out.length) throw new Error("This file has no plans.");
   return out;
 }
@@ -134,9 +140,10 @@ export function planTargets(
   });
 }
 
-/** Another run's plans as Import plans lists them: exactly what that run's exported file would give. */
+/** Another run's plans as Import plans lists them: exactly what that run's exported file would give, or none when it
+ * has no plans. */
 export const entriesFromRun = (runName: string, entries: readonly PlanEntry[]): PlanEntry[] =>
-  readPlansFile(JSON.parse(JSON.stringify(plansFile(runName, entries))));
+  plansIn(JSON.parse(JSON.stringify(plansFile(runName, entries))));
 
 /**
  * Whether the Roster offers another run's plans (PlansFromRunNote): only for a run whose units have arrived and none

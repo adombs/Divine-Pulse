@@ -31,7 +31,8 @@ const LISTS: [keyof TextUnit, string][] = [
 ];
 
 /** Markdown's own characters in a name, escaped so "Hilda*" or "_Linhardt_" stay as written. */
-const md = (text: string) => text.replace(/([\\`*_~[\]|<>#])/g, "\\$1");
+export const markdownText = (text: string) => text.replace(/([\\`*_~[\]|<>#])/g, "\\$1");
+const md = markdownText;
 
 function list(unit: TextUnit, key: keyof TextUnit): string[] {
   const value = unit[key];
@@ -64,12 +65,16 @@ function markdownUnit(unit: TextUnit): string[] {
   return lines;
 }
 
-/** The team as one block of text, units in the order given, a blank line between them. */
-export function teamAsText(heading: TeamTextHeading, units: readonly TextUnit[], format: TeamTextFormat): string {
+/** The run's name, then its tags and chapter when it has any: the lines a copied text opens with. */
+export function textHeading(heading: TeamTextHeading, format: TeamTextFormat): string[] {
   const about = [heading.tags?.length ? heading.tags.join(", ") : "", heading.chapter ?? ""].filter(Boolean).join(" · ");
-  const head = format === "markdown"
+  return format === "markdown"
     ? [`## ${md(heading.run)}`, ...(about ? [md(about)] : [])]
     : [heading.run, ...(about ? [about] : [])];
+}
+
+/** The team as one block of text, units in the order given, a blank line between them. */
+export function teamAsText(heading: TeamTextHeading, units: readonly TextUnit[], format: TeamTextFormat): string {
   const blocks = units.map((unit) => (format === "markdown" ? markdownUnit(unit) : plainUnit(unit)).join("\n").trimEnd());
-  return [head.join("\n"), ...blocks].join("\n\n") + "\n";
+  return [textHeading(heading, format).join("\n"), ...blocks].join("\n\n") + "\n";
 }

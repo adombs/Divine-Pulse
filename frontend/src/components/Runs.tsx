@@ -137,8 +137,8 @@ export function Runs({ runs, activeRunId, onActivate, onReuse, toasts, battleVer
             <button className="btn" type="button" onClick={() => setTransfer("export")}>Export</button>
           </div>
         </form>
-        {transfer && <RunTransfer mode={transfer} runs={runs} toasts={toasts} onClose={() => setTransfer(null)} />}
-        {dropped && <RunTransfer mode="import" dropped={dropped} runs={runs} toasts={toasts} onClose={() => setDropped(null)} />}
+        {transfer && <RunTransfer mode={transfer} runId={current?.id} runs={runs} toasts={toasts} onClose={() => setTransfer(null)} />}
+        {dropped && <RunTransfer mode="import" dropped={dropped} runId={current?.id} runs={runs} toasts={toasts} onClose={() => setDropped(null)} />}
         {runs.length === 0 ? (
           <EmptyState title="No runs yet">Name your playthrough above to create it.</EmptyState>
         ) : (
@@ -275,7 +275,6 @@ function RunCard({ run, runs, active, onActivate, onReuse, toasts, battleVersion
     let cancelled = false;
     setOwnError(false);
     if (active) return () => { cancelled = true; };
-    setOwn(null);
     api.battles(run.id).then(
       (loaded) => { if (!cancelled) setOwn(loaded); },
       () => { if (!cancelled) setOwnError(true); },
@@ -285,11 +284,10 @@ function RunCard({ run, runs, active, onActivate, onReuse, toasts, battleVersion
 
   useEffect(() => {
     let cancelled = false;
-    setRosterKeys(null);
-    setUnits(null);
+    // The card is this run's alone (keyed by it): what is shown stays up while a newer save is read.
     api.units(run.id).then(
       (loaded) => { if (!cancelled) { setRosterKeys(new Set(loaded.map((u) => u.key))); setUnits(loaded); } },
-      () => { if (!cancelled) setRosterKeys(new Set()); },
+      () => { if (!cancelled) setRosterKeys((keys) => keys ?? new Set()); },
     );
     return () => { cancelled = true; };
   }, [run.id, run.updated_at]);

@@ -13,6 +13,7 @@ import { useNav } from "../../nav";
 import { planIsEmpty } from "../../planTransfer";
 import { putBack, putBackKey } from "../../planUndo";
 import { canTakeClass, linkRoute, rankIndex, reaches, targetsForPlan, type ArchiveEntry, type LinkKind } from "../../planner";
+import type { PlanConflictKind } from "../../planConflicts";
 import { battalionReady, classCandidate, learnedAbilities, learnedArts, skillReached, skillTargets } from "../../planProgress";
 import { characterKeyOfUnit, portraitKey } from "../../portraits";
 import { SKILL_KEYS, SKILL_LABEL, type Aptitude, type Character, type ReferenceData, type SkillKey } from "../../reference/types";
@@ -28,6 +29,7 @@ import { RankIcon, RankPicker } from "../RankIcon";
 import { useSpoiler } from "../../spoilers";
 import type { ToastState } from "../Toasts";
 import { EntryIcon, EntryPicker, useArchiveEntries } from "./entries";
+import { PlanConflictLines } from "./PlanConflicts";
 import { NotesEditor } from "./NotesEditor";
 
 const SAVE_MS = 600;
@@ -288,7 +290,7 @@ export function PlannerWindow({ open, onClose, start, units, runId, toasts }: {
         </>}
       >
         {open && shown && (unit || offRoster) && (
-          <PlannerBody key={`${runId}:${subject.kind}:${subject.key}:${generation}`} unit={shown} units={units} onRoster={!!unit} initial={initial} toasts={toasts}
+          <PlannerBody key={`${runId}:${subject.kind}:${subject.key}:${generation}`} runId={runId} unit={shown} units={units} onRoster={!!unit} initial={initial} toasts={toasts}
             onStatus={setStatus} handle={body} save={save} />
         )}
       </Modal>
@@ -339,8 +341,8 @@ interface BodyHandle {
   queue: (plan: UnitPlan) => void;
 }
 
-function PlannerBody({ unit, units, onRoster, initial, toasts, onStatus, handle, save: send }: {
-  unit: Unit; units: Unit[]; onRoster: boolean; initial: UnitPlan | undefined; toasts: ToastState; onStatus: (s: SaveStatus) => void;
+function PlannerBody({ runId, unit, units, onRoster, initial, toasts, onStatus, handle, save: send }: {
+  runId: string; unit: Unit; units: Unit[]; onRoster: boolean; initial: UnitPlan | undefined; toasts: ToastState; onStatus: (s: SaveStatus) => void;
   handle: React.MutableRefObject<BodyHandle | null>; save: (plan: UnitPlan) => Promise<unknown>;
 }) {
   const { ref, entries } = useArchiveEntries();
@@ -402,6 +404,9 @@ function PlannerBody({ unit, units, onRoster, initial, toasts, onStatus, handle,
   const carried = new Set([...(unit.inventory ?? []).map((i) => i.name), ...(unit.accessory ? [unit.accessory] : [])]);
   const suggestArts = useMemo(() => obtainable("arts", unit, plan, ref, character, byKind.get("art") ?? []), [unit, plan, ref, character, byKind]);
   const authority = battalionReady(unit, plan, ref?.battalions);
+  // The run's plans with this one as it is being edited, for where they disagree.
+  const plans = useMemo(() => units.map((u) => (u.key === unit.key ? { ...u, plan } : u)), [units, unit.key, plan]);
+  const conflicts = (kind: PlanConflictKind) => <PlanConflictLines units={plans} runId={runId} unit={unit} kind={kind} />;
   const suggestAbilities = useMemo(() => obtainable("abilities", unit, plan, ref, character, byKind.get("ability") ?? []), [unit, plan, ref, character, byKind]);
 
   return (
@@ -420,19 +425,20 @@ function PlannerBody({ unit, units, onRoster, initial, toasts, onStatus, handle,
             onRemoved={(v) => removed(v, (p) => (p.battalion ? {} : { battalion: v }))}
             have={new Set(unit.battalion ? [unit.battalion] : [])} haveLabel="Current" data={ref}
             none={!ref?.battalions?.length ? "Import your game files to choose one." : undefined}
-            footer={authority && !authority.met && (
-              <p className="muted plan-battalion-need">Needs Authority {authority.needed}; {unit.name} has {authority.now || "no rank"}</p>
-            )} />
+            footer={<>
+              {authority && !authority.met && <p className="muted plan-battalion-need">Needs Authority {authority.needed}; {unit.name} has {authority.now || "no rank"}</p>}
+              {conflicts("battalion")}
+            </>} />
           <MagicByRank unit={unit} plan={plan} data={ref} character={character} />
         </div>
         <div className="planner-col">
           <EntryList title="Equipment" icon={CONCEPT_ICON.equipment} kind="item" values={plan.equipment} onChange={(equipment) => update({ equipment })} max={PLAN_MAX.equipment}
             onRemoved={(v, i) => removed(v, (p) => ({ equipment: putBack(p.equipment, v, i) }))}
-            entries={kinds("weapon", "item", "spell")} add="Empty slot" have={carried} haveLabel="Carried" data={ref} />
+            entries={kinds("weapon", "item", "spell")} add="Empty slot" have={carried} haveLabel="Carried" data={ref} footer={conflicts("weapon")} />
           <EntryList title="Combat Arts" icon={CONCEPT_ICON.art} kind="art" values={plan.arts} onChange={(arts) => update({ arts })} max={PLAN_MAX.arts}
             onRemoved={(v, i) => removed(v, (p) => ({ arts: putBack(p.arts, v, i) }))}
             entries={kinds("art")} suggested={suggestArts} add="Empty slot" have={artsLearned} haveLabel="Learned" data={ref} />
-          <SupportTargets unit={unit} units={units} plan={plan} update={update} removed={removed} entries={byKind.get("unit") ?? []} character={character} />
+          <SupportTargets unit={unit} units={units} plan={plan} update={update} removed={removed} entries={byKind.get("unit") ?? []} character={character} footer={conflicts("support")} />
         </div>
       </div>
       <section className="plan-block plan-notes">
@@ -847,7 +853,7 @@ function SkillAdder({ skills, aptitudeOf, onPick }: { skills: SkillKey[]; aptitu
 const SUPPORT_RANKS: PlanSupportRank[] = ["C", "B", "A", "A+", "S"];
 
 /** Planned support partners, each with the rank to reach (only ranks the pair can have), in the player's order. */
-function SupportTargets({ unit, units, plan, update, removed, entries, character }: { unit: Unit; units: Unit[]; plan: UnitPlan; update: Update; removed: Removed; entries: ArchiveEntry[]; character: Character | undefined }) {
+function SupportTargets({ unit, units, plan, update, removed, entries, character, footer }: { footer: ReactNode; unit: Unit; units: Unit[]; plan: UnitPlan; update: Update; removed: Removed; entries: ArchiveEntry[]; character: Character | undefined }) {
   const supports = useSupports();
   const nav = useNav();
   const me = character?.name ?? unit.name;
@@ -906,6 +912,7 @@ function SupportTargets({ unit, units, plan, update, removed, entries, character
         exclude={list.map((s) => s.partner)}
         onPick={(e) => { const ranks = ranksFor(e.id); set([...list, { partner: e.id, rank: ranks.includes("A") ? "A" : ranks.at(-1)! }]); }}
       />
+      {footer}
     </section>
   );
 }
