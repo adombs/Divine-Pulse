@@ -45,7 +45,7 @@ export const GAME_FEATURES: Record<GameId, GameFeatures> = {
     statLabels: {},
     statInfo: {},
     abilitiesLabel: "Abilities",
-    rosterWindows: ["before-battle", "compare-units", "team-plan", "recruitment", "armory", "fallen", "export-team"],
+    rosterWindows: ["before-battle", "compare-units", "team-plan", "recruitment", "armory", "fallen", "export-team", "unit-story"],
     hiddenPages: [],
   },
   fea: {
