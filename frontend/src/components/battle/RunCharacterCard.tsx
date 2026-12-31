@@ -19,8 +19,9 @@ import { battleName } from "./scenarios";
 import { Num, UsageList } from "./parts";
 import { unitScores } from "./runStatsLedger";
 import { SCORE_EXPLANATION } from "../../score";
+import { isLost } from "./marks";
 import type { CharacterStats } from "./stats";
-import { growthLuck, luckKind, points } from "../../growthLuck";
+import { characterNamed, growthLuck, luckKind, points } from "../../growthLuck";
 import { useGrowthLookup } from "../../useGrowthLookup";
 import "./run-card.css";
 import "../character/panels.css";
@@ -48,7 +49,7 @@ const avg = (total: number | null, n: number) => (total === null ? null : n ? Ma
 
 export function RunCharacterCard({ stats: c, face, backFace, className, female, icon, onOpen, onRoster, onThisBattle }: Props) {
   const ref = useReference();
-  const character = ref?.characters.find((person) => person.name === c.name || person.full_name === c.name);
+  const character = characterNamed(ref?.characters ?? [], c.name, c.appearances[0]?.unit.character);
   const level = c.first_level !== c.level ? `${c.first_level} → ${c.level}` : String(c.level);
   const actions = (onRoster || onThisBattle) && (
     <>
@@ -66,7 +67,7 @@ export function RunCharacterCard({ stats: c, face, backFace, className, female, 
         [<span title="Battles in which they killed the most">Top unit</span>, c.mvp, "top"],
         [<span title="Battles they ended off the map (fell or retreated)">Fell</span>, c.left || "never", "fell"],
       ]} backFacts={[
-        ["Gender", character?.gender || "—"],
+        ["Gender", (character?.gender === "Either" && female !== undefined ? (female ? "Female" : "Male") : character?.gender) || "—"],
         ["Affiliation", character?.house || "—"],
         ["Birthday", character?.birthday || "—"],
         ["Height", heightOf(character, female) || "—"],
@@ -151,7 +152,7 @@ function FormChart({ c, onOpen }: { c: CharacterStats; onOpen: (battleId: string
         {runs.map((a, i) => {
           const name = battleName(a.battle).title;
           const kills = a.defeats ?? 0;
-          const fell = !a.unit.on_map;
+          const fell = isLost(a.unit);
           const label = `${name}: ${tracked ? `${value(a)} damage, ` : ""}${plural(kills, "kill")}${fell ? ", fell" : ""}. Open the battle`;
           return (
             <button key={a.battle.id} type="button" className={`rc-col${fell ? " fell" : ""}${a.mvp ? " top" : ""}`} title={label} aria-label={label}
@@ -259,7 +260,7 @@ function BattleRows({ c, onOpen }: { c: CharacterStats; onOpen: (battleId: strin
             </span>
             <span className="rc-battle-flags">
               {a.mvp && <span className="rc-flag top" title="Most kills in the battle">Top</span>}
-              {!a.unit.on_map && <span className="rc-flag fell">Fell</span>}
+              {isLost(a.unit) && <span className="rc-flag fell">Fell</span>}
             </span>
           </button>
         </li>
