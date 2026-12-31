@@ -192,6 +192,14 @@ def _label(source: Path) -> str:
     return "".join("_" if c in '<>:"/\\|?*' else c for c in name)
 
 
+def _same_folder(a: Path, b: Path) -> bool:
+    """Whether two paths are one folder, also through a link or another way of writing it."""
+    try:
+        return a == b or a.resolve() == b.resolve()
+    except OSError:
+        return False
+
+
 def _save_files(source: Path) -> dict[str, Path]:
     """The save folder's files by their path in it ("slot00", or "save_0/slot00" for FE3H Recomp), without the
     operating system's own files or a restore's unfinished ones."""
@@ -279,14 +287,15 @@ class SaveBackups:
         when every file in it is in the folder now as it was then (same time and size), and no other file is."""
         saves = []
         for source in self.known_sources():
-            dest = self.folder / _label(source)
+            name = self._name(source)
+            dest = self.folder / name
             if not source.is_dir() and not self._snapshots(dest):
                 continue
             marks = _marks(_save_files(source)) if source.is_dir() else {}
             newest = max((mtime for mtime, _ in marks.values()), default=None)
             current = {"files": sorted(marks),
                        "time": datetime.fromtimestamp(newest / 1e9).isoformat(timespec="seconds") if newest else None}
-            saves.append({"id": _label(source), "path": str(source), "found": source.is_dir(), "current": current,
+            saves.append({"id": name, "path": str(source), "found": source.is_dir(), "current": current,
                           "snapshots": self._records(dest, marks)})
         return {"sources": [str(p) for p in self.sources()], "folder": str(self.folder),
                 "game_running": self._game_running(), "saves": saves}
@@ -318,7 +327,7 @@ class SaveBackups:
             self._keep = keep
             made = 0
             for source in self.sources():
-                made += self._auto(source, self.folder / _label(source), keep, prune_all)
+                made += self._auto(source, self.folder / self._name(source), keep, prune_all)
             return made
 
     def take(self, source_id: str) -> dict[str, Any]:
@@ -330,7 +339,7 @@ class SaveBackups:
             data, files = self._capture_settled(source)
             if not files:
                 raise SnapshotError("There are no saves to back up in this folder yet.")
-            dest = self.folder / _label(source)
+            dest = self.folder / self._name(source)
             snapshot = self._write(dest, "manual", data, files, self._clock())
             self._seen[source] = {n: (f["mtime_ns"], f["size"]) for n, f in files.items()}
             return self._record(snapshot, self._snapshots(dest))
@@ -342,7 +351,7 @@ class SaveBackups:
             if self._game_running():
                 raise GameRunning("Close the game first: it keeps its saves in memory and would write them back.")
             source = self._source(source_id)
-            dest = self.folder / _label(source)
+            dest = self.folder / self._name(source)
             snapshot, files = self._find(dest, snapshot_id)
             data: dict[str, bytes] = {}
             for name, info in files.items():
@@ -378,7 +387,7 @@ class SaveBackups:
     def delete(self, source_id: str, snapshot_id: str) -> None:
         """Set a snapshot aside where undelete can bring it back for UNDO_SECONDS; it is erased after that."""
         with self._lock:
-            dest = self.folder / _label(self._source(source_id))
+            dest = self.folder / self._name(self._source(source_id))
             snapshot, _ = self._find(dest, snapshot_id)
             aside = dest / DELETED_FOLDER / snapshot.name
             if aside.exists():
@@ -390,7 +399,7 @@ class SaveBackups:
     def undelete(self, source_id: str, snapshot_id: str) -> dict[str, Any]:
         """Undo: put a snapshot deleted in the past UNDO_SECONDS back among the others."""
         with self._lock:
-            dest = self.folder / _label(self._source(source_id))
+            dest = self.folder / self._name(self._source(source_id))
             aside = dest / DELETED_FOLDER / snapshot_id
             if aside.parent != dest / DELETED_FOLDER or aside not in self._set_aside or not aside.is_dir():
                 raise SnapshotError("That snapshot can't be brought back any more.")
@@ -539,9 +548,19 @@ class SaveBackups:
                 return folder, record["files"]
         raise SnapshotError("That snapshot isn't there any more.")
 
+    def _name(self, source: Path) -> str:
+        """The save folder's backup folder and id: its _label. Ryujinx numbers its saves from 1, so an installed and a
+        portable one can share a label (as can a copied Eden's): the first of them found keeps it, and the others add
+        a code made from their path, so their snapshots are never mixed or restored into each other."""
+        label = _label(source)
+        first = next((p for p in self._remembered() if _label(p) == label), source)
+        if _same_folder(first, source):
+            return label
+        return f"{label} ({hashlib.sha256(str(source).encode('utf-8', 'surrogatepass')).hexdigest()[:6]})"
+
     def _source(self, source_id: str) -> Path:
         for source in self.known_sources():
-            if _label(source) == source_id:
+            if self._name(source) == source_id:
                 return source
         raise SnapshotError("That save folder isn't known any more.")
 

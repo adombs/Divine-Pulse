@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from collections.abc import Callable
 
 from ..domain.battle import MAX_BOOKMARKS, MAX_NOTE, Battle, BattleBookmark
@@ -81,11 +81,16 @@ class BackendOperations:
     version: str
     window: WindowOperations | None = None
     route_resolver: Callable[[Battle], str | None] | None = None
+    #: Changes whenever the game files the routes are worked out from do.
+    route_version: Callable[[], tuple] | None = None
     quest_battles: frozenset[int] = frozenset()
     updates: UpdateChecks | None = None
     save_backups: SaveBackupOperations | None = None
     launch_with_game: LaunchWithGameSync | None = None
     storage: StorageMeter | None = None
+    #: Each run's battle summaries, with the run name, history and game files they were made from (battle_records). Changed
+    #: in place: every request works on its own copy of these operations (interface/runtime.py), sharing this one.
+    summaries: dict[str, tuple[tuple, list[BattleSummary]]] = field(default_factory=dict, repr=False)
 
     def _unique_name(self, name: str, run_id: str | None = None) -> None:
         taken = next(
@@ -372,12 +377,22 @@ class BackendOperations:
     def battle_records(self) -> list[BattleSummary]:
         """Every run's finished battles in a few fields, for personal bests across runs."""
         out: list[BattleSummary] = []
-        for run in self.runs.list():
+        runs = self.runs.list()
+        routes = self.route_version() if self.route_version is not None else None
+        for gone in set(self.summaries) - {run.id for run in runs}:
+            self.summaries.pop(gone, None)
+        for run in runs:
             try:
-                battles = self.battles.list(run.id)
+                version = (run.name, self.battles.revision(run.id), routes)
+                kept = self.summaries.get(run.id)
+                if kept is None or kept[0] != version:
+                    battles = self.battles.list(run.id)
+                    kept = (version, battle_summaries(run.id, run.name, battles, self.battle_route))
+                if self.battles.revision(run.id) is not None:  # read from the file itself, not its backup
+                    self.summaries[run.id] = kept
             except MissingRecord:
                 continue
-            out.extend(battle_summaries(run.id, run.name, battles, self.battle_route))
+            out.extend(kept[1])
         return out
 
     def delete_battle(self, run_id: str, battle_id: str) -> None:
