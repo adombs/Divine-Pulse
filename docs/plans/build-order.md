@@ -5,7 +5,7 @@ The order to build the plans in, with size and risk. Each line needs its own app
 
 | # | What | Plan | Size | Needs the game | Risk | Why here |
 |---|---|---|---|---|---|---|
-| 1 | Awakening's reader and roster (#352 stages 3 and 4) | [3DS](3ds.md#order-size-and-risk) | Large | Yes | High for stage 3, medium after | Already approved and started; the second real game shapes everything after it |
+| 1 | Awakening's reader and roster (#352 stages 3 and 4) | [3DS](3ds.md#order-size-and-risk) | Large | Yes | Medium: stage 3 was the high one, and works on Windows | Already approved and started; the second real game shapes everything after it |
 | 2 | The per-game boundary (architecture steps 1 to 6) | [architecture](many-games-architecture.md#steps) | Large | For regression tests | Medium: touches tracking | Designed from two real games, not one |
 | 3 | Echoes, then Fates | [3DS](3ds.md) | Medium, then large | Yes | Low once 1 and 2 exist | Same console, same locator; Echoes' Turnwheel reuses the rewind handling |
 | 4 | Phone companion | [mobile](mobile.md) | Medium | No | Medium: network exposure | Helps every game's players at once; independent of 1 to 3 |
@@ -25,14 +25,14 @@ before every read. Naming Engage when it runs is Switch stage 1, which waits for
 
 | # | State | Where |
 |---|---|---|
-| 1 | Stages 1 and 2 merged on `release/2.0.0` (emulators and their games found; runs record their game; the Roster and Export Team show only what a run's game has). Stages 3 and 4 not started: the maintainer has 2.0.0 on hold, plan only | #352, `release/2.0.0` |
+| 1 | Stages 1 and 2 merged on `release/2.0.0` (emulators and their games found; runs record their game; the Roster and Export Team show only what a run's game has). The maintainer lifted the hold on 2026-12-28: stage 3 and stage 4's roster are written and wait for review (#618, then #624). Left: supports, pair-up and battles, which need the running game | #352, `release/2.0.0` |
 | 2 | Not started; waits for step 1 | [architecture](many-games-architecture.md#steps) |
 | 3 | Not started | — |
 | 4 | **Under way in 1.6.0**, ahead of the table's order because it depends on nothing above: pairing, the token-guarded stream and the companion page (stages 1 to 3) wait for review in #555; home-screen install and waking with the PC are #559; phone layouts follow the battle map's layers (#540) | #550, #555, #559, [mobile](mobile.md) |
-| 5 to 9 | Not started; no spike tried yet | — |
+| 5 to 9 | Not started; no spike tried yet (Awakening's own, for step 1, passed: [3DS](3ds.md#stage-0-a-time-boxed-spike)) | — |
 
 So the next step that can move without the maintainer's copy of a game is step 4's phone layouts once #540 merges; the
-next that needs one is a stage 0 spike (below), which can run while 2.0.0 is on hold since it merges no code.
+next that needs one is Awakening's battles, or a stage 0 spike (below), which merges no code.
 
 ## Spikes before stages
 
@@ -88,8 +88,8 @@ game depends on the new boundary.
 
 - **A probe can't find the game's data again after a restart** (the stop rule in each plan): leave the game's
   reader unbuilt, keep it "detected" only, and move to the next step that has a copy and a documented layout.
-- **Awakening's FCRAM locator fails** (#352 stage 3, the highest risk here): the per-game boundary can still be drawn
-  from Three Houses and a GBA game, whose memory is the best documented. Swap steps 3 and 5 in that case.
+- **Awakening's FCRAM locator fails on macOS or Linux** (it works on Windows, in Lime3DS): Awakening ships for Windows
+  first, and the other systems use Citra's scripting RPC, which Lime3DS still answers ([3DS](3ds.md#reading-the-citra-family)).
 - **Step 2 breaks Three Houses tracking in a game test:** revert to the previous release branch state; the steps are
   small, behaviour-preserving pull requests so one can be taken back on its own.
 - **Network exposure for step 4 isn't approved:** build the [mobile](mobile.md) plan's option 3 instead, a read-only
