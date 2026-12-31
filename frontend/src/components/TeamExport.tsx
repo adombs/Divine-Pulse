@@ -1,16 +1,15 @@
 /**
- * Export Team (the Roster page's header, beside Back): two images of the units picked (all of them unless some are
+ * Export Team (the Roster page's header, beside Back): three images of the units picked (all of them unless some are
  * left out; the order and those left out are kept per run), previewed as they will be saved. Overview: each unit's portrait and map sprite, stats, BST, equipment, spells, combat arts,
  * abilities, mastered classes and battalion as last read. Run statistics: each unit's combat and growth over the run's finished battles
- * (History's Character Stats, `buildRunLedger`) and its three most telling records.
+ * (History's Character Stats, `buildRunLedger`) and its three most telling records. Planned builds: each unit's plan, with what it already has ticked (PlannedBuilds.tsx).
  *
- * Both are drawn from the page itself (snapshot.ts), at 1.5 times their size here. Each is as big as its content (Auto),
+ * All are drawn from the page itself (snapshot.ts), at 1.5 times their size here. Each is as big as its content (Auto),
  * or padded out to an aspect ratio (the video export's: 16:9, 1.91:1, 9:16, 4:5), the content in the middle.
  */
 import { CONCEPT_ICON } from "../icons/concepts";
 import "./team-export.css";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { PIECE_GAP, packColumns, packWithin, shouldPack, type PackingPasses } from "./cardPacking";
 import { readTeamExportView, type TeamExportView } from "../teamExportView";
 import { LABELS, type RunSummary, type Unit, type ValueKey } from "../api";
 import { useRunBattles } from "../runBattles";
@@ -37,6 +36,8 @@ import { ExportActions, type ExportStatus } from "./ExportActions";
 import { TeamCopyText } from "./TeamCopyText";
 import { Icon } from "./Icon";
 import { Modal } from "./Modal";
+import { PackedCard, sectionPieces, type GearLine, type Piece } from "./PackedCard";
+import { PlannedBuilds, usePlannedBuilds } from "./PlannedBuilds";
 import { CardBanner, Portrait, RunIcon, Segmented } from "./ui";
 import { StepSlider } from "./Slider";
 import { altKeyName } from "../platform";
@@ -62,11 +63,14 @@ export const ASPECTS: [Aspect, string, string][] = [
 export const ASPECT_RATIO: Record<Exclude<Aspect, "auto">, number> = { "16:9": 16 / 9, "1.91:1": 1.91, "9:16": 9 / 16, "4:5": 4 / 5 };
 const IMAGE_OPTIONS_KEY = "divine-pulse-export-team";
 
-/** The images' own options, remembered between exports: their size, and which of the two to save. */
+/** The images' own options, remembered between exports: their size, and which of the three to save. */
 interface ImageOptions {
   size: number;
   loadouts: boolean;
   stats: boolean;
+  plans: boolean;
+  /** Whether the planned builds, picture and text, carry the plans' notes. */
+  notes: boolean;
   /** Whether units that died (Classic mode) are in the images (greyed). */
   fallen: boolean;
   /** How a unit's face is drawn: its portrait or its map sprite. */
@@ -79,7 +83,7 @@ export const FACES: [ExportFace, string][] = [
   ["portrait", "Portrait"],
   ["sprite", "Sprite"],
 ];
-const DEFAULT_IMAGE_OPTIONS: ImageOptions = { size: 1.5, loadouts: true, stats: true, fallen: true, face: "portrait", aspect: "auto" };
+const DEFAULT_IMAGE_OPTIONS: ImageOptions = { size: 1.5, loadouts: true, stats: true, plans: false, notes: false, fallen: true, face: "portrait", aspect: "auto" };
 
 function loadImageOptions(): ImageOptions {
   try {
@@ -88,6 +92,8 @@ function loadImageOptions(): ImageOptions {
       size: SIZES.some(([k]) => k === saved.size) ? saved.size! : DEFAULT_IMAGE_OPTIONS.size,
       loadouts: saved.loadouts !== false,
       stats: saved.stats !== false,
+      plans: saved.plans === true,
+      notes: saved.notes === true,
       fallen: saved.fallen !== false,
       face: FACES.some(([f]) => f === saved.face) ? saved.face! : DEFAULT_IMAGE_OPTIONS.face,
       aspect: ASPECTS.some(([a]) => a === saved.aspect) ? saved.aspect! : DEFAULT_IMAGE_OPTIONS.aspect,
@@ -133,7 +139,7 @@ export function TeamExportButton({ run, units, part2, battleVersion }: { run: Ru
   const [shown, setOpen] = useRosterWindow("export-team");
   return (
     <>
-      <button type="button" className="btn small" onClick={() => setOpen(true)} disabled={!units.length} title={units.length ? "Save images of the team's loadouts and run statistics, to share" : "No units in this run yet"}>
+      <button type="button" className="btn small" onClick={() => setOpen(true)} disabled={!units.length} title={units.length ? "Save images of the team's loadouts, run statistics and planned builds, to share" : "No units in this run yet"}>
         <Icon name={CONCEPT_ICON.share} /> Export Team
       </button>
       {shown && units.length > 0 && <TeamExportDialog run={run} units={units} part2={part2} battleVersion={battleVersion} onClose={() => setOpen(false)} />}
@@ -208,23 +214,29 @@ function TeamExportDialog({ run, units, part2, battleVersion, onClose }: { run: 
 
   const loadouts = useRef<HTMLDivElement>(null);
   const stats = useRef<HTMLDivElement>(null);
+  const plans = useRef<HTMLDivElement>(null);
+  const { builds, anyNotes } = usePlannedBuilds(chosen, units, options.notes);
+  const withPlans = options.plans && builds.length > 0;
   // Each image's size on the page (its saved size is that times the chosen size), kept up to date as it changes.
-  const [sizes, setSizes] = useState<{ overview: [number, number]; stats: [number, number] }>({ overview: [0, 0], stats: [0, 0] });
+  const [sizes, setSizes] = useState<Record<"overview" | "stats" | "plans", [number, number]>>({ overview: [0, 0], stats: [0, 0], plans: [0, 0] });
   useEffect(() => {
     const measure = () => setSizes({
       overview: loadouts.current ? pictureSize(loadouts.current) : [0, 0],
       stats: stats.current ? pictureSize(stats.current) : [0, 0],
+      plans: plans.current ? pictureSize(plans.current) : [0, 0],
     });
     const observer = new ResizeObserver(measure);
     if (loadouts.current) observer.observe(loadouts.current);
     if (stats.current) observer.observe(stats.current);
+    if (plans.current) observer.observe(plans.current);
     measure();
     return () => observer.disconnect();
-  }, []);
+    // The planned builds are only drawn while there are any.
+  }, [builds.length > 0]);
   // Exactly the saved PNG's size (elementPng makes it from the same measure).
   const pixels = (size: [number, number]) => picturePixels(size, options.size).map((n) => n.toLocaleString()).join(" × ") + " px";
   // Each preview fits the window by default; "Full size" shows it as the page draws it, to read, scrolling sideways.
-  const [fullSize, setFullSize] = useState({ overview: false, stats: false });
+  const [fullSize, setFullSize] = useState({ overview: false, stats: false, plans: false });
   const [status, setStatus] = useState<ExportStatus>({ kind: "idle" });
   const working = status.kind === "working";
   const base = safeFilename(run.name);
@@ -232,6 +244,7 @@ function TeamExportDialog({ run, units, part2, battleVersion, onClose }: { run: 
   const wanted = [
     ...(options.loadouts ? [{ el: loadouts, name: `${base} team overview.png` }] : []),
     ...(options.stats ? [{ el: stats, name: `${base} team run stats.png` }] : []),
+    ...(withPlans ? [{ el: plans, name: `${base} team planned builds.png` }] : []),
   ];
   const exportImages = async () => {
     if (!wanted.length || wanted.some((w) => !w.el.current)) return;
@@ -295,10 +308,23 @@ function TeamExportDialog({ run, units, part2, battleVersion, onClose }: { run: 
               </TeamSheet>
             </FitWidth>
           </figure>
+          {builds.length > 0 && (
+            <figure className="team-export-figure">
+              <figcaption>
+                Planned builds
+                <Segmented size="mini" label="Planned builds preview" value={fullSize.plans ? "full" : "fit"} onChange={(v) => setFullSize((f) => ({ ...f, plans: v === "full" }))} options={[["fit", "Fit", "Shrink to the window"], ["full", "Full size", "As drawn, to read the details"]]} />
+              </figcaption>
+              <FitWidth actual={fullSize.plans}>
+                <TeamSheet ref={plans} run={run} title="Planned Builds" className="team-sheet-loadouts" width={900} aspect={options.aspect} note={plural(builds.length, "planned unit")}>
+                  <PlannedBuilds builds={builds} units={byKey} perRow={perRow} part2={part2} face={options.face} />
+                </TeamSheet>
+              </FitWidth>
+            </figure>
+          )}
         </div>
         <aside className="export-side" aria-label="Team options">
           <fieldset className="export-group team-layout" disabled={working}>
-            <legend>Overview</legend>
+            <legend>{builds.length ? "Overview and builds" : "Overview"}</legend>
             <StepSlider
               label="Units per row"
               stops={PER_ROW.length}
@@ -343,6 +369,16 @@ function TeamExportDialog({ run, units, part2, battleVersion, onClose }: { run: 
                 <input type="checkbox" checked={options.stats} onChange={(e) => setOption("stats", e.target.checked)} />
                 Run statistics
               </label>
+              <label className={builds.length ? undefined : "is-disabled"} title={builds.length ? undefined : "None of the units picked has a plan"}>
+                <input type="checkbox" checked={withPlans} disabled={!builds.length} onChange={(e) => setOption("plans", e.target.checked)} />
+                Planned builds
+              </label>
+              {anyNotes && (
+                <label title="In the Planned builds picture and in their text">
+                  <input type="checkbox" checked={options.notes} onChange={(e) => setOption("notes", e.target.checked)} />
+                  Include plan notes
+                </label>
+              )}
             </div>
             <div className="export-pairs">
               <div className="wide team-choice">
@@ -353,10 +389,11 @@ function TeamExportDialog({ run, units, part2, battleVersion, onClose }: { run: 
                 <span className="field-label">Size</span>
                 <Segmented<string> label="Image size" value={String(options.size)} onChange={(v) => setOption("size", Number(v))} options={SIZES.map(([k, label]) => [String(k), label] as const)} />
               </div>
-              {(options.loadouts || options.stats) && (
+              {wanted.length > 0 && (
                 <p className="export-sizes wide">
                   {options.loadouts && <span>Overview <b>{pixels(sizes.overview)}</b></span>}
                   {options.stats && <span>Run statistics <b>{pixels(sizes.stats)}</b></span>}
+                  {withPlans && <span>Planned builds <b>{pixels(sizes.plans)}</b></span>}
                 </p>
               )}
               <div className="wide team-choice">
@@ -367,7 +404,7 @@ function TeamExportDialog({ run, units, part2, battleVersion, onClose }: { run: 
           </fieldset>
           <fieldset className="export-group" disabled={working}>
             <legend>Text</legend>
-            <TeamCopyText run={run} units={chosen} disabled={!chosen.length} />
+            <TeamCopyText run={run} units={chosen} builds={builds} disabled={!chosen.length} />
           </fieldset>
           <ExportActions
             facts={[plural(chosen.length, "unit"), wanted.length ? plural(wanted.length, "PNG image") : "No images picked"]}
@@ -645,19 +682,6 @@ export function TeamSheet({ run, units, title, note, className, width, aspect, c
   );
 }
 
-/** One thing on a loadout card: the head (who, BST, stats), a section's title, one of its lines, or the battalion. A
- * title stays with the line after it. */
-interface Piece {
-  key: string;
-  node: ReactNode;
-  title?: boolean;
-}
-
-/** A loadout card's columns: each this wide (px), the space between them and between pieces, and its padding. */
-const CARD_COLUMN = 244;
-const CARD_GAP = 14;
-const CARD_PAD = 12;
-
 /**
  * A unit's face in an image: its portrait, or its map sprite in its class (in a disc like the portrait's). A unit with
  * no sprite (the game's sprites aren't imported, or none fits) keeps its portrait: an exported image should never carry
@@ -713,22 +737,7 @@ export function LoadoutCard({ unit, part2, face, maxColumns }: { unit: Unit; par
       </div>
     ),
   }];
-  const section = (title: string, lines: { key: string; icon: ReactNode; name: string; uses?: string }[]) => {
-    if (!lines.length) return;
-    pieces.push({ key: `title-${title}`, title: true, node: <h4 className="team-gear-title">{title}</h4> });
-    for (const line of lines) {
-      pieces.push({
-        key: `${title}-${line.key}`,
-        node: (
-          <div className="team-gear-line">
-            {line.icon}
-            <span className="team-gear-name">{line.name}</span>
-            {line.uses && <span className="team-gear-uses">{line.uses}</span>}
-          </div>
-        ),
-      });
-    }
-  };
+  const section = (title: string, lines: GearLine[]) => pieces.push(...sectionPieces(title, lines));
   section("Equipment", [
     ...carried.map((it, i) => ({ key: `${it.id}-${i}`, icon: <GearIcon kind={it.kind === "other" ? "item" : it.kind} weapon={it.weapon} name={it.name} />, name: it.name, uses: it.full ? `${it.uses}/${it.full}` : `×${it.uses}` })),
     ...(unit.accessory && !carried.some((it) => it.name === unit.accessory) ? [{ key: "accessory", icon: <ItemIcon name={unit.accessory} />, name: unit.accessory }] : []),
@@ -752,38 +761,8 @@ export function LoadoutCard({ unit, part2, face, maxColumns }: { unit: Unit; par
     ),
   });
 
-  // Each piece is measured where it is drawn, then packed into columns. A piece's height shouldn't depend on its column,
-  // but if it ever does, the packing stops after a few passes rather than flip between two layouts (cardPacking.ts).
-  const card = useRef<HTMLElement>(null);
-  const whole = [pieces.map((_, i) => i)];
-  const [columns, setColumns] = useState<number[][]>(whole);
-  const passes = useRef<PackingPasses & { shows: string }>({ packed: [], shows: "" });
-  const shows = JSON.stringify([pieces.map((p) => p.key), unit.name, unit.battalion, !!unit.death, part2, face, maxColumns ?? 0]);
-  useLayoutEffect(() => {
-    const el = card.current;
-    if (!el) return;
-    if (passes.current.shows !== shows) passes.current = { packed: [], shows }; // what the card shows changed: pack afresh
-    const heights: number[] = [];
-    for (const node of Array.from(el.querySelectorAll<HTMLElement>("[data-piece]"))) heights[Number(node.dataset.piece)] = node.offsetHeight;
-    if (heights.length !== pieces.length || heights.some((h) => h === undefined)) return;
-    if (!shouldPack(passes.current, heights)) return;
-    const next = maxColumns ? packWithin(heights, pieces.map((p) => !!p.title), maxColumns) : packColumns(heights, pieces.map((p) => !!p.title), heights[0]);
-    setColumns((now) => (JSON.stringify(now) === JSON.stringify(next) ? now : next));
-  });
-  const shown = columns.flat().length === pieces.length ? columns : whole;
-  return (
-    <article ref={card} className={`team-card${unit.death ? " fallen" : ""}`} style={{ padding: CARD_PAD, gap: CARD_GAP }}>
-      {shown.map((column, c) => (
-        <div key={c} className="team-card-col" style={{ width: CARD_COLUMN, gap: PIECE_GAP }}>
-          {column.map((i) => (
-            <div key={pieces[i].key} data-piece={i} className={pieces[i].title ? "team-piece title" : "team-piece"}>
-              {pieces[i].node}
-            </div>
-          ))}
-        </div>
-      ))}
-    </article>
-  );
+  const shows = JSON.stringify([pieces.map((p) => p.key), unit.name, unit.battalion, !!unit.death, part2, face]);
+  return <PackedCard pieces={pieces} shows={shows} maxColumns={maxColumns} className={unit.death ? "fallen" : undefined} />;
 }
 
 const COMBAT = ["Battles", "Fights", "Kills", "Dealt", "Taken", "Healing", "Received", "Tiles"];
