@@ -52,8 +52,9 @@
 .card-swap { display: grid; gap: 0.2rem; animation: view-in 0.25s ease both; }
 
 /* Windows (components/Modal.tsx): the page dims, the panel rises in and sinks away. */
+/* The column is never wider than the screen: a table too wide for a window scrolls inside it, and Close stays in reach. */
 .modal-backdrop {
-  position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 2rem 1.5rem;
+  position: fixed; inset: 0; z-index: 80; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; padding: 2rem 1.5rem;
   background: rgb(12 9 18 / 0.62); backdrop-filter: blur(2px); animation: fade-in 0.2s ease both;
 }
 .modal-backdrop.closing { animation: fade-out 0.2s ease both; }

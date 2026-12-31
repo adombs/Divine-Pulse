@@ -24,6 +24,7 @@
 - Compare classes lines up again: every class has its own column with its figures and text under its name, like Compare units, and the names stay on top while you scroll.
 - Small windows and laptops show more: Home fits without scrolling, the Roster, a battle's Units and the Archive's tables keep their last columns in sight, and an Archive character's card leaves more room for stats and skills.
 - Long titles and names on cards take a second line instead of being cut, support pairs read on one line, and scroll bars no longer cover figures.
+- With large text in a small window, Team plan and the Armory stay on the screen with their Close button; a table too wide for its window scrolls inside it.
 - Reopening the app where you left off, when that was a battle that has since ended, goes to History instead of staying on "Loading battle…".
 
 ## 1.6.0 (2026-12-30)
