@@ -1,0 +1,11 @@
+/* Export Team's Planned builds cards (PlannedBuilds.tsx), on the loadout cards' own styles (team-export.css). */
+.build-progress { padding: 4px 9px; border-radius: 4px; background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); font: 700 1.15rem/1.05 var(--nums); font-variant-numeric: tabular-nums; }
+.build-progress small { font: 600 0.82rem var(--nums); }
+.build-progress.all, .build-tick { color: var(--green); }
+.build-progress.all { background: color-mix(in srgb, var(--green) 16%, transparent); }
+.build-tick { display: inline-grid; place-items: center; font-size: 1.2rem; }
+.team-section { display: grid; }
+.build-rank { display: inline-flex; align-items: center; gap: 4px; }
+.build-notes { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.92rem; line-height: 1.35; }
+/* A row's cards end together: their columns are packed to a plan's length, not to one height as the loadouts are. */
+.build-rows .team-row { align-items: stretch; }
