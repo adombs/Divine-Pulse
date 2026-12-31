@@ -36,7 +36,7 @@ interface Props {
   version: number;
   units: Unit[];
   part2: boolean;
-  /** The run's name, for a battle's picture. */
+  /** The run's name, for its pictures. */
   runName?: string;
   /** The run's route, for the House only rule. */
   route?: RunRoute | null;
@@ -95,7 +95,7 @@ export function HistoryPage({ runId, live, version, units, part2, runName, route
           <div className="history-view" key={view}>
             {battles === null ? <p className="muted" role="status">Loading battles…</p>
               : view === "personal-bests" ? <PersonalBestsSection version={version} runId={runId} />
-              : view === "achievements" ? <AchievementsSection battles={battles} units={units} onOpen={openBattle} />
+              : view === "achievements" ? <AchievementsSection battles={battles} units={units} runName={runName} onOpen={openBattle} />
               : view === "battalions" ? <BattalionsSection battles={battles} roster={units} onOpen={openBattle} />
               : <BookmarksSection battles={battles} />}
           </div>

@@ -26,6 +26,7 @@ import { Segmented } from "../ui";
 import { BattlesReadError } from "../BattlesReadError";
 import { UnitCell, WindowTable } from "../rosterWindowParts";
 import { PlannerWindow } from "./Planner";
+import { PlansToSettle } from "./PlanConflicts";
 
 type Order = "closest" | "roster";
 
@@ -66,7 +67,7 @@ function Needs({ row, level }: { row: TeamPlanRow; level: number | undefined }) 
   );
 }
 
-export function TeamPlanButton({ units, runId, part2, toasts, battleVersion }: { units: Unit[]; runId: string; part2: boolean; toasts: ToastState; battleVersion: number }) {
+export function TeamPlanButton({ units, everyone, runId, part2, toasts, battleVersion }: { units: Unit[]; /** Those who left too: a plan can still count on them. */ everyone: Unit[]; runId: string; part2: boolean; toasts: ToastState; battleVersion: number }) {
   const [shown, setOpen] = useRosterWindow("team-plan");
   const [order, setOrder] = useKept<Order>("divine-pulse-team-plan-order", (raw) => readKeptOne<Order>(raw, ["closest", "roster"], "closest"));
   const [opened, setOpened] = useState<Unit | null>(null);
@@ -98,6 +99,7 @@ export function TeamPlanButton({ units, runId, part2, toasts, battleVersion }: {
         actions={<Segmented label="Order" value={order} onChange={setOrder} options={[["closest", "Closest to done", "Fewest steps left first"], ["roster", "Roster order"]]} />}
       >
         {read.state === "error" && <BattlesReadError onRetry={read.retry} />}
+        <PlansToSettle units={everyone} runId={runId} onOpen={setOpened} />
         <WindowTable className="team-plan-table" label="Team plan">
           <thead>
             <tr>

@@ -35,7 +35,8 @@ export interface GrowthClass { growths: Stats; boosts: Stats }
 
 /** The reference lookups the calculation needs. A null answer means the Archive doesn't know the name. */
 export interface GrowthLookup {
-  character: (name: string) => GrowthCharacter | null;
+  /** By name; `id` is the game's character ID when known, which finds Byleth under any name. */
+  character: (name: string, id?: number | null) => GrowthCharacter | null;
   classNamed: (name: string) => GrowthClass | null;
 }
 
@@ -45,6 +46,8 @@ export interface LuckUnit {
   name: string;
   class_name: string;
   level_ups: number;
+  /** The game's character ID (absent in older recordings). */
+  character?: number | null;
   start: Partial<Record<ValueKey, number>>;
 }
 
@@ -68,15 +71,24 @@ export interface Luck {
   skipped: number;
 }
 
+/** The game's IDs for Byleth, male and female: the player names them, so a name can't find them in the Archive. */
+const BYLETH_IDS: readonly number[] = [0, 1];
+
+/** The Archive's entry for a character met in a battle: Byleth by ID, everyone else by name. */
+export function characterNamed<T extends { key?: string; name: string; full_name?: string }>(characters: readonly T[], name: string, id?: number | null): T | undefined {
+  const byleth = id != null && BYLETH_IDS.includes(id) ? characters.find((c) => c.key === "byleth") : undefined;
+  return byleth ?? characters.find((c) => c.name === name || c.full_name === name);
+}
+
 /** A character's and class's growths and stat caps from the reference, with story classes left out unless shown. */
 export function growthLookup(
-  ref: { characters: (GrowthCharacter & { name: string; full_name?: string })[]; classes: (GrowthClass & { name: string })[] } | null,
+  ref: { characters: (GrowthCharacter & { key?: string; name: string; full_name?: string })[]; classes: (GrowthClass & { name: string })[] } | null,
   showStoryClasses: boolean,
 ): GrowthLookup {
   const classes = (ref?.classes ?? []).filter((c) => showStoryClasses || !isStoryClass(c.name));
   const byClass = new Map(classes.map((c) => [c.name, c]));
   return {
-    character: (name) => ref?.characters.find((c) => c.name === name || c.full_name === name) ?? null,
+    character: (name, id) => characterNamed(ref?.characters ?? [], name, id) ?? null,
     classNamed: (name) => {
       if (!showStoryClasses && isStoryClass(name)) return null;
       const known = byClass.has(name) ? name : canonical(name, byClass.keys());
@@ -123,7 +135,7 @@ export function growthLuck(entries: readonly LuckEntry[], lookup: GrowthLookup):
     const levelUps = ups.length ? Math.max(ups.length, u.level_ups) : 0;
     if (u.level_ups > 0 && !ups.length) skipped += u.level_ups;
     if (levelUps <= 0) continue;
-    const character = lookup.character(u.name);
+    const character = lookup.character(u.name, u.character);
     const cls = lookup.classNamed(u.class_name);
     if (!character || !cls) { skipped += levelUps; continue; }
     const room: Partial<Record<StatKey, number>> = {};
