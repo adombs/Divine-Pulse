@@ -4,6 +4,8 @@
 
 - Save a battle's result as a picture to post: **Picture** on a finished battle's page makes a 1200 × 675 card with the map as the battle ended, its name, turns, time and kills, who fell, the MVP and four more awards, and the run's name. **Save picture…** saves it as a PNG; **Copy picture** puts it on the clipboard. The battle cards in History have it too.
 - The DLC and Auxiliary battle labels and the numbers of a run's rules are easier to read.
+- Copy problem report keeps the whole of an error that followed another. Saving waits a moment for a file another program has open (a backup or sync tool, an antivirus) instead of failing, a file that is only busy is no longer taken for a damaged one, and Launch with Game no longer stops by itself when it checks its setting during a save.
+- When a run or its battles can't be read and the last backup is loaded instead, the app says so, naming the file. It was only written to the log.
 - Quick search (Ctrl+K) finds achievements by name or by what they ask for ("level 20" finds Seasoned), and opens History at the one you pick.
 
 ## 1.6.0 (2026-12-30)
