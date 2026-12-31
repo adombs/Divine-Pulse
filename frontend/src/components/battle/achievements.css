@@ -22,6 +22,8 @@
 .achievement-meter > span { background: var(--accent); }
 .achievement.earned .achievement-mark { color: var(--amber); border-color: currentColor; background: color-mix(in srgb, var(--amber) 14%, transparent); }
 .achievement:not(.earned) .achievement-title { color: var(--ink-soft); }
+/* The one quick search led to. */
+.achievement.found { outline: 2px solid var(--accent); outline-offset: -2px; }
 @media (forced-colors: active) {
   .achievement.earned { border: 2px solid CanvasText; }
   .achievement-meter { border: 1px solid CanvasText; }
