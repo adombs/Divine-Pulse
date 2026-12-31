@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A unit's story on the Roster: the book button on a unit's card (or s) opens their whole run battle by battle, with their kills, damage dealt and taken, levels and stats gained, class changes and falls, totals at the top and small charts of their level and stats over the run. A battle opens its replay, at the fall when they fell there.
 - Save a battle's result as a picture to post: **Picture** on a finished battle's page makes a 1200 × 675 card with the map as the battle ended, its name, turns, time and kills, who fell, the MVP and four more awards, and the run's name. **Save picture…** saves it as a PNG; **Copy picture** puts it on the clipboard. The battle cards in History have it too.
 - The DLC and Auxiliary battle labels and the numbers of a run's rules are easier to read.
 - Quick search (Ctrl+K) finds achievements by name or by what they ask for ("level 20" finds Seasoned), and opens History at the one you pick.
