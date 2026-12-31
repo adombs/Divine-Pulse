@@ -19,7 +19,7 @@ Adding `approved` or closing an item on GitHub still works the same way.
 |---|---|---|---|
 | `proposal` | issue | An idea from the loop, waiting for a yes (`approved`) or a no (closed) | loop |
 | `approved` | issue | Yes: build it, and merge it once every check passes | maintainer, or the loop applying the maintainer's decision |
-| `approved` | pull request | Yes: merge it. Counts only if added after the pull request's last commit | maintainer, or the loop applying the maintainer's decision |
+| `approved` | pull request | Yes: merge it. Commits after it end it, except [updates](#what-an-approval-covers) | maintainer, or the loop applying the maintainer's decision |
 | `blocked` | issue | Waiting on something; the report says what | maintainer, or the loop on its own issues |
 | `needs game test` | pull request | Must be tried in the running game before it merges | loop |
 | `paused` | Loop control | The loop does nothing | maintainer |
@@ -58,6 +58,8 @@ Check these at the start, and again before each step of a cycle. Stop, saying wh
    taken or last refreshed; refresh it before each step. One older than 3 hours is stale. Remove your own lock when you
    finish.
 
+A run that stops here still updates the [report](#report), and does nothing else.
+
 Then apply the maintainer's decisions from the [report](#report), before anything else.
 
 Work only in the loop's own clone: fetch, and bring it to a clean, current state. Never touch the maintainer's
@@ -77,10 +79,23 @@ maintainer goes in the report.
 - Never commit game files, saves, keys or captures ([contributing](../.github/CONTRIBUTING.md#no-game-files-in-the-repository)).
 
 Before acting on `approved`, check in the timeline (`gh api repos/{owner}/{repo}/issues/N/timeline`) that `adombs`
-added it, that an issue's title and body haven't been edited since by anyone else, and that a pull request has no
-commit after it. No approval is needed to fix CI the loop's own change broke, or for security updates to dependencies
-already in use. A new dependency, support for another game, writing to the game's memory, or a large redesign is
-proposed on its own, with the cost stated, and never folded into other work.
+added it, and that an issue's title and body haven't been edited since by anyone else. For a pull request, run
+`loop_report.py approved <number>` right before merging, and merge only if it prints `YES`. No approval is needed to fix
+CI the loop's own change broke, or for security updates to dependencies already in use. A new dependency, support for
+another game, writing to the game's memory, or a large redesign is proposed on its own, with the cost stated, and never
+folded into other work.
+
+### What an approval covers
+
+An approved pull request stays approved while its new commits only bring it up to date:
+
+- a merge of its release branch, with nothing changed by hand but `CHANGELOG.md`
+- a commit that changes `CHANGELOG.md` alone
+
+Anything else needs a new yes: any other commit, a conflict in another file resolved by hand, a merge of another
+branch, or a rewritten branch. `loop_report.py approved` decides this from the commits, never the loop's own judgement,
+and an answer it can't work out is a no. So keep release merges free of other edits, and put any further change in its
+own commit.
 
 ## Triage
 
@@ -189,7 +204,8 @@ Blocked issues stay blocked: idle work never touches one.
 The maintainer reviews and decides from one page instead of GitHub: a private Claude artifact titled **Divine Pulse
 loop report**, built by `loop_report.py` beside the loop's scheduled task. It shows every pull request and proposal
 waiting on the maintainer as a card (a plain summary of what a player gets, size and checks, details on demand, the
-loop's note), what changed, and what is in progress.
+loop's note), what changed, and what is in progress. Everything that needs the maintainer's approval has its buttons
+there, also while its checks fail, it conflicts, or it waits for a game test.
 
 **Decisions.** The page's buttons save one document per item in the artifact's database collection `decisions`, which
 only the owner can write. At the start of each run, list the collection (`db_list`, saved to a file), run
@@ -197,12 +213,14 @@ only the owner can write. At the start of each run, list the collection (`db_lis
 does what the maintainer chose: **approve** adds `approved` (this is the maintainer's approval, given in the report),
 **close** closes the item (a pull request with its branch and its issue), **unblock** removes `blocked`, and **ask
 for changes** records a request that [Build](#build) takes first; `loop_report.py done <key>` clears it when finished.
-A decision on an item that is no longer open is dropped.
+A decision on an item that is no longer open is dropped. So is the approval of a pull request that changed after the
+maintainer saw it, other than by [updates](#what-an-approval-covers): the report asks again.
 
 **Notes.** Anything the maintainer must know (why something is blocked, a draft ready to publish) is a one-line note
 (`loop_report.py note <number> "text"`), removed when it no longer applies.
 
-**Publishing.** Every run ends with `loop_report.py build`. It prints `UNCHANGED`, or a `publish` line naming
-`index.html` and `data.json`: publish both with `publish_files` to the report's slug and base version, then run
-`loop_report.py published <version> <slug>`. So the page only changes when something happened. The run's own final
-message is at most five lines.
+**Publishing.** Every run ends with `loop_report.py build`, also when nothing changed or the run stopped early, so the
+page always shows when the last run was. A run longer than an hour also does this after each step that merges, opens or
+updates a pull request. It prints a `publish` line naming `index.html` and `data.json`, and any pictures to add or
+remove: publish them with `publish_files` to the report's slug and base version, then run
+`loop_report.py published <version> <slug>`. The run's own final message is at most five lines.
