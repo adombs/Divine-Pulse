@@ -14,10 +14,8 @@ import { AchievementsPictureButton } from "./AchievementsPicture";
 import { inEarnedOrder } from "./achievementsCard";
 import { runAchievements, type AchievementState } from "./runAchievements";
 import { runChronicle } from "./runChronicle";
-import { battleName } from "./scenarios";
+import { battleName, isChapter } from "./scenarios";
 import "./achievements.css";
-
-const isChapter = (b: Battle) => battleName(b).kind === "mission";
 
 export function AchievementsSection({ battles, units, runName, onOpen }: { battles: Battle[]; units: Unit[]; /** For the picture. */ runName?: string; onOpen: (battleId: string) => void }) {
   const list = useMemo(() => runAchievements(runChronicle(battles, units, battleName), isChapter), [battles, units]);

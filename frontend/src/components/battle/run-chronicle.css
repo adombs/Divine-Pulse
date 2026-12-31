@@ -10,6 +10,10 @@
 /* A fall the unit came back from (a retreat): told, but not in a death's red. */
 .chronicle-happenings .chronicle-fell.came-back { color: var(--ink-soft); }
 .chronicle-happenings .chronicle-milestone, .chronicle-happenings .chronicle-mastered { color: var(--green); }
+/* The achievements a battle earned, in the amber they have on the Achievements tab. */
+.chronicle-badges { list-style: none; margin: 0.1rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.3rem 0.4rem; }
+.chronicle-badges li { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.05rem 0.6rem 0.05rem 0.45rem; border: 1px solid color-mix(in srgb, var(--amber) 55%, transparent); border-radius: 999px; background: color-mix(in srgb, var(--amber) 12%, transparent); font: 600 0.88rem var(--display); }
+.chronicle-badges .icon { color: var(--amber); }
 .chronicle-card { border: 1px solid var(--row-border); border-left: 4px solid var(--battle-kind-color, var(--accent)); border-radius: 6px; background: var(--paper-2); padding: 0.5rem 0.75rem; display: grid; gap: 0.3rem; }
 .chronicle-card header { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem; }
 .chronicle-number { position: absolute; left: -1.9rem; width: 1.5rem; height: 1.5rem; display: inline-grid; place-items: center; border-radius: 50%; background: var(--paper); border: 2px solid var(--line); font: 600 0.75rem var(--nums); color: var(--ink-soft); }
