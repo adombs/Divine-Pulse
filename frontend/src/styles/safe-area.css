@@ -1,0 +1,8 @@
+/* A phone's full-screen page (index.html's viewport-fit=cover) reaches under the notch and the home indicator. A
+   clear border as wide as those keeps the content out of them and leaves each element's own padding alone. The insets
+   are 0 on the PC and in a phone's ordinary browser tab. */
+.app, .companion-pair, .modal-backdrop {
+  border: 0 solid transparent;
+  border-width: env(safe-area-inset-top, 0) env(safe-area-inset-right, 0) env(safe-area-inset-bottom, 0) env(safe-area-inset-left, 0);
+}
+.toasts { margin: 0 env(safe-area-inset-right, 0) env(safe-area-inset-bottom, 0) 0; }

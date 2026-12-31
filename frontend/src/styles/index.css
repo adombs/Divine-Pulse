@@ -14,3 +14,4 @@
 @import "./motion.css"; /* Motion, and turning it off. */
 @import "./roster-layout.css"; /* Skill icons, Roster density, marks, header and fit, unit form, dead units, range sliders, duplicate battles. */
 @import "./layers-and-contrast.css"; /* The heatmap and danger layers, contrast themes and the Roster's Columns menu. */
+@import "./safe-area.css";

@@ -1,0 +1,16 @@
+{
+  "id": "/",
+  "name": "Divine Pulse",
+  "short_name": "Divine Pulse",
+  "description": "Your run and the live battle, beside the game.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0c0a11",
+  "theme_color": "#0c0a11",
+  "icons": [
+    { "src": "/brand/app-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/brand/app-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/brand/app-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

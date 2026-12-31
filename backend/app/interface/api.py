@@ -20,6 +20,7 @@ from ..application.operations import (
     RunNameTaken,
     UnitMissing,
 )
+from .companion_api import TOKEN_HEADER, phone_event, phone_game_assets
 from .inputs import (
     BookmarksIn,
     DuplicatesResolveIn,
@@ -55,9 +56,16 @@ router = APIRouter(prefix="/api")
 PLAN_KEY = re.compile(r"[a-z0-9_-]{1,40}")
 
 
+# What a paired phone doesn't get of the settings: folders, the window, anything of the PC.
+PC_ONLY_SETTINGS = ("save_folder", "window", "installation_version", "port")
+
+
 @router.get("/game-assets/status")
 def game_assets_status(request: Request) -> dict:
-    return _state(request).game_import.status()
+    status = _state(request).game_import.status()
+    if request.scope.get("companion"):
+        return phone_game_assets(status)
+    return status
 
 
 @router.post("/game-assets/scan")
@@ -309,7 +317,10 @@ def quit_app(request: Request, after_response: BackgroundTasks) -> dict:
 
 @router.get("/settings")
 def get_settings(request: Request):
-    return _state(request).operations.get_settings()
+    settings = _state(request).operations.get_settings()
+    if request.scope.get("companion"):
+        return {key: value for key, value in settings.items() if key not in PC_ONLY_SETTINGS}
+    return settings
 
 
 @router.put("/settings")
@@ -557,20 +568,34 @@ async def events(request: Request) -> StreamingResponse:
     bus = runtime.events
     q = bus.subscribe()
 
+    def refused() -> bool:
+        """A phone unpaired (or the companion turned off) while its stream is open: the token was good when it opened."""
+        if not request.scope.get("companion"):
+            return False
+        companion = request.app.state.runtime.companion
+        return not (companion.enabled and companion.token_ok(request.headers.get(TOKEN_HEADER.decode())))
+
     async def stream():
         try:
-            yield f"event: hello\ndata: {json.dumps({'notices': runtime.take_notices()})}\n\n"
+            # The notices are for the PC's window: a paired phone doesn't take them.
+            notices = [] if request.scope.get("companion") else runtime.take_notices()
+            yield f"event: hello\ndata: {json.dumps({'notices': notices})}\n\n"
             while True:
                 if await request.is_disconnected():
                     break
                 try:
                     message = await asyncio.wait_for(q.get(), timeout=15)
                 except TimeoutError:
+                    if refused():
+                        break
                     yield ": keep-alive\n\n"
                     continue
-                if message is None:
+                if message is None or refused():
                     break
-                yield message
+                if request.scope.get("companion"):
+                    message = phone_event(message)
+                if message is not None:
+                    yield message
         finally:
             bus.unsubscribe(q)
 
