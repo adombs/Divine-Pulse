@@ -36,6 +36,8 @@ interface Props {
   version: number;
   units: Unit[];
   part2: boolean;
+  /** The run's name, for its pictures. */
+  runName?: string;
   /** The run's route, for the House only rule. */
   route?: RunRoute | null;
   onOpenRecording: (battle: Battle, at?: string) => void;
@@ -44,7 +46,7 @@ interface Props {
 /** No run: no battles. */
 const NO_BATTLES: Battle[] = [];
 
-export function HistoryPage({ runId, live, version, units, part2, route, onOpenRecording }: Props) {
+export function HistoryPage({ runId, live, version, units, part2, runName, route, onOpenRecording }: Props) {
   const nav = useNav();
   // The run's battles, read once per battle version and shared with the Roster's windows (runBattles.ts).
   const read = useRunBattles(runId, version);
@@ -87,13 +89,13 @@ export function HistoryPage({ runId, live, version, units, part2, route, onOpenR
             selected={tab === "stats" ? (id ?? null) : null}
             onSelect={(key, replace) => nav.go({ page: "history", tab: "stats", id: key }, { replace })}
             onOpen={openBattle}
-            battlesSection={<BattleCards history={history?.filter((b) => !b.active && b.id !== live?.id) ?? null} live={live?.run_id === runId ? live : null} roster={roster} part2={part2} broke={broke} onOpenRecording={onOpenRecording} onStats={() => setStats("battles")} />}
+            battlesSection={<BattleCards history={history?.filter((b) => !b.active && b.id !== live?.id) ?? null} live={live?.run_id === runId ? live : null} roster={roster} part2={part2} runName={runName} broke={broke} onOpenRecording={onOpenRecording} onStats={() => setStats("battles")} />}
           />
         ) : (
           <div className="history-view" key={view}>
             {battles === null ? <p className="muted" role="status">Loading battles…</p>
               : view === "personal-bests" ? <PersonalBestsSection version={version} runId={runId} />
-              : view === "achievements" ? <AchievementsSection battles={battles} units={units} onOpen={openBattle} />
+              : view === "achievements" ? <AchievementsSection battles={battles} units={units} runName={runName} onOpen={openBattle} />
               : view === "battalions" ? <BattalionsSection battles={battles} roster={units} onOpen={openBattle} />
               : <BookmarksSection battles={battles} />}
           </div>

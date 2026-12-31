@@ -61,6 +61,7 @@ test("plans from another run are the ones its exported file would give", async (
   const viaFile = readPlansFile(JSON.parse(JSON.stringify(plansFile("Crimson", entries))));
   assert.deepEqual(entriesFromRun("Crimson", entries), viaFile);
   assert.deepEqual(entriesFromRun("Crimson", entries).map((e) => e.key), ["edelgard", "lysithea"]);
+  assert.deepEqual(entriesFromRun("New run", []), [], "a run without plans has none to list, which isn't an error");
 });
 
 test("the Roster offers another run's plans only to a run whose units have none, until dismissed", async () => {

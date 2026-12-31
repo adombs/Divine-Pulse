@@ -6,6 +6,7 @@ import { Icon, IconButton } from "./Icon";
 import { BeforeBattleButton } from "./BeforeBattle";
 import { api, LABELS, type Battle, RunSummary, STAT_KEYS, StatKey, Unit, VALUE_KEYS, ValueKey } from "../api";
 import { characterKeyOfUnit } from "../portraits";
+import { useCompare } from "../useEbstCompare";
 import { useNav } from "../nav";
 import { searchMatches } from "../fuzzy";
 import { passes, usePeopleFilters } from "../filters";
@@ -52,6 +53,7 @@ import { MarkMenu, UnitMarks } from "./MarkMenu";
 import { validMarks, type Mark } from "../marks";
 import { deathText } from "../deaths";
 import { FallenButton, FallenWindowAtRoute } from "./Fallen";
+import { UnitStoryButton } from "./UnitStory";
 import { ArmoryButton } from "./Armory";
 import { usePageKeys } from "./Shortcuts";
 import { openRosterWindow } from "../useRosterWindow";
@@ -106,36 +108,6 @@ const describeEbst = (cfg: EbstConfig) => {
   const weighted = Object.keys(cfg.multipliers ?? {}).length > 0;
   return `(${parts.join(" + ")}) ÷ ${weighted ? "the multipliers' total" : parts.length}`;
 };
-
-interface CompareState {
-  on: boolean;
-  offense: EbstType;
-  defense: EbstType;
-}
-
-const COMPARE_KEY = "divine-pulse-ebst-compare";
-
-/** The comparison switch and choices, remembered in this browser. Never saved to units. */
-function useCompare(): [CompareState, (v: CompareState) => void] {
-  const [value, setValue] = useState<CompareState>(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem(COMPARE_KEY) ?? "null");
-      if (saved && typeof saved.on === "boolean" && saved.offense && saved.defense) return saved;
-    } catch {
-      /* storage unavailable */
-    }
-    return { on: false, offense: "auto", defense: "auto" };
-  });
-  const update = (v: CompareState) => {
-    setValue(v);
-    try {
-      localStorage.setItem(COMPARE_KEY, JSON.stringify(v));
-    } catch {
-      /* storage unavailable */
-    }
-  };
-  return [value, update];
-}
 
 const VIEW_KEY = "divine-pulse-roster-view";
 /** The Roster's Level-up luck filter (All, Lucky, Unlucky), kept between visits. */
@@ -286,9 +258,9 @@ export function Dashboard({ run, units, flashKey, part2, onGoToRuns, toasts, bat
     };
   }, [compare.on, compare.offense, compare.defense, features.ebst]);
 
-  // Follow whichever unit was just scanned.
+  // Follow whichever unit was just scanned, unless one of the Roster's windows is open: going to the unit would close it.
   useEffect(() => {
-    if (flashKey) setSelected(flashKey, true);
+    if (flashKey && !nav.route.tab) setSelected(flashKey, true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [flashKey]);
   const show = (key: string) => setSelected(key);
@@ -329,6 +301,7 @@ export function Dashboard({ run, units, flashKey, part2, onGoToRuns, toasts, bat
     k: () => stepUnit(-1),
     b: () => { if (!units.length) return false; openRosterWindow(nav, "before-battle"); },
     c: () => { if (units.length < 2) return false; openRosterWindow(nav, "compare-units"); },
+    s: () => { if (!current) return false; openRosterWindow(nav, "unit-story"); },
   });
   // The Planner's Previous and Next: the Roster as listed, then any of it the filters hide.
   const planOrder = useMemo(() => [...sorted, ...units.filter((u) => u.on_roster !== false && !sorted.includes(u))], [sorted, units]);
@@ -394,7 +367,7 @@ export function Dashboard({ run, units, flashKey, part2, onGoToRuns, toasts, bat
             {units.length > 0 && (
               <>
                 <BeforeBattleButton units={planOrder} runId={run.id} part2={part2} battleVersion={battleVersion} />
-                <TeamPlanButton units={planOrder} runId={run.id} part2={part2} toasts={toasts} battleVersion={battleVersion} />
+                <TeamPlanButton units={planOrder} everyone={units} runId={run.id} route={run.route} part2={part2} toasts={toasts} battleVersion={battleVersion} />
                 <CompareUnitsButton
                   units={planOrder}
                   runId={run.id}
@@ -442,6 +415,7 @@ export function Dashboard({ run, units, flashKey, part2, onGoToRuns, toasts, bat
               units={planOrder}
               runId={run.id}
               battles={runBattles}
+              battleVersion={battleVersion}
               mode={mode}
               lens={lens}
               part2={part2}
@@ -692,9 +666,10 @@ interface CardProps {
   features: GameFeatures;
   /** The run's battles, for the Class history; null while they're read. */
   battles: Battle[] | null;
+  battleVersion: number;
 }
 
-function UnitCard({ unit, units, runId, mode, lens, part2, toasts, marks, features, battles }: CardProps) {
+function UnitCard({ unit, units, runId, mode, lens, part2, toasts, marks, features, battles, battleVersion }: CardProps) {
   const left: StatKey[] = ["str", "mag", "dex", "spd"];
   const right: StatKey[] = ["lck", "def", "res", "cha"];
   const values = valuesFor(unit, mode);
@@ -800,6 +775,7 @@ function UnitCard({ unit, units, runId, mode, lens, part2, toasts, marks, featur
           <IconButton icon={CONCEPT_ICON.history} label="Battle Stats" onClick={() => nav.go({ page: "history", tab: "stats", id: unit.key })} className="card-history" />
           <PlannerButton unit={unit} units={units} runId={runId} toasts={toasts} shortcut />
           <CompareFromCardButton unitKey={unit.key} name={unit.name} enough={units.length >= 2} />
+          <UnitStoryButton unit={unit} runId={runId} battleVersion={battleVersion} part2={part2} />
         </>
       }
     >

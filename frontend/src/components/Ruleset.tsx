@@ -18,6 +18,8 @@ import {
   addRule, hasRule, MAX_RULES, moveRule, removeRule, restoreRule, revertRuleEdit, RULE_CHECKS, RULE_DESCRIPTION_LEN, RULE_NAME_LEN, RULE_SUGGESTIONS, ruleCheckId,
   ruleError, rulesetColumns, sameRule, sanitizeRules, updateRule, type Rule, type RuleCheckId,
 } from "../ruleset";
+import { createRuleSaves } from "../ruleSaves";
+import { canCopyPicture, copyPicture } from "../exporting/clipboard";
 import { elementPng, picturePixels, pictureSize } from "../exporting/snapshot";
 import { safeFilename, saveFiles } from "../exporting/save";
 import { ExportActions, type ExportStatus } from "./ExportActions";
@@ -143,63 +145,49 @@ export function RulesetSection({ run, toasts, battles = null, units = null, acti
   const [rules, setRules] = useState<Rule[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [retry, setRetry] = useState(0);
-  const [editing, setEditing] = useState<{ index: number; rule: Rule } | null>(null);
+  // The rule being edited, as it was and as typed. Found by what it was: it can move while its form is open.
+  const [editing, setEditing] = useState<{ original: Rule; rule: Rule } | null>(null);
   const [draft, setDraft] = useState<Rule>({ name: "", description: "" });
   const [dragging, setDragging] = useState<number | null>(null);
   const [over, setOver] = useState<number | null>(null);
   const [sharing, setSharing] = useState(false);
   /** The broken rule whose battles are listed, by name. */
   const [listed, setListed] = useState<string | null>(null);
-  const saving = useRef(0);
   const checks = useRuleChecks(rules, battles, units, run.route);
   const summary = checks ? checkSummary(checks) : "";
   const dates = useMemo(() => new Map((battles ?? []).map((b) => [b.id, b.started_at] as const)), [battles]);
-  // The rules as last shown, for an Undo that runs after other changes.
-  const latest = useRef<Rule[] | null>(null);
-  latest.current = rules;
+  // The card is one run's alone (keyed by it), and so are its saves.
+  const [saves] = useState(() => createRuleSaves(
+    async (next) => sanitizeRules((await api.setRuleset(run.id, next)).rules),
+    setRules,
+    (error) => toasts.push({ kind: "error", title: "Couldn't save the ruleset", body: error.message }),
+  ));
+  const commit = saves.commit;
   const here = useRef(true);
   useEffect(() => { here.current = true; return () => { here.current = false; }; }, []);
 
   useEffect(() => {
     let live = true;
     setFailed(false);
+    const loaded = saves.reading();
     api.ruleset(run.id).then(
-      (r) => { if (live && !saving.current) setRules(sanitizeRules(r.rules)); },
+      (r) => { if (live) loaded(sanitizeRules(r.rules)); },
       () => { if (live) setFailed(true); },
     );
     return () => { live = false; };
-  }, [run.id, run.updated_at, retry]);
+  }, [run.id, run.updated_at, retry, saves]);
 
-  /** Show the change at once, save it, and go back if it couldn't be saved. Returns whether it was. */
-  const commit = async (next: Rule[]): Promise<boolean> => {
-    const before = latest.current;
-    latest.current = next;
-    setRules(next);
-    saving.current++;
-    try {
-      const saved = await api.setRuleset(run.id, next);
-      latest.current = sanitizeRules(saved.rules);
-      setRules(latest.current);
-      return true;
-    } catch (err) {
-      latest.current = before;
-      setRules(before);
-      toasts.push({ kind: "error", title: "Couldn't save the ruleset", body: (err as Error).message });
-      return false;
-    } finally {
-      saving.current--;
-    }
-  };
   /** For an Undo: the rules as they are now. Once this section was left they may have changed, so they are read again. */
   const undoWith = (undo: (now: Rule[]) => void) => {
-    if (here.current) { if (latest.current) undo(latest.current); return; }
+    if (here.current) { const now = saves.current(); if (now) undo(now); return; }
     api.ruleset(run.id).then(
       (r) => undo(sanitizeRules(r.rules)),
       (err: Error) => toasts.push({ kind: "error", title: "Couldn't undo", body: err.message }),
     );
   };
 
-  if (failed) {
+  // Rules already shown stay: the next save of the run reads them again.
+  if (failed && rules === null) {
     return (
       <section className="block runs-ruleset">
         <div className="sec-head"><h2>Ruleset</h2></div>
@@ -221,7 +209,8 @@ export function RulesetSection({ run, toasts, battles = null, units = null, acti
 
   const full = rules.length >= MAX_RULES;
   const draftError = draft.name.trim() || draft.description.trim() ? ruleError(draft, rules) : null;
-  const editError = editing ? ruleError(editing.rule, rules.filter((_, i) => i !== editing.index)) : null;
+  const editIndex = editing ? rules.findIndex((r) => sameRule(r, editing.original)) : -1;
+  const editError = editing ? ruleError(editing.rule, rules.filter((_, i) => i !== editIndex)) : null;
 
   const addDraft = (e: FormEvent) => {
     e.preventDefault();
@@ -252,12 +241,12 @@ export function RulesetSection({ run, toasts, battles = null, units = null, acti
   };
   const saveEdit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!editing || editError) return;
-    const original = rules[editing.index];
-    const next = updateRule(rules, editing.index, editing.rule);
-    const edited = next[editing.index];
+    if (!editing || editIndex < 0 || editError) return;
+    const original = rules[editIndex];
+    const next = updateRule(rules, editIndex, editing.rule);
+    const edited = next[editIndex];
     setEditing(null);
-    if (!original || sameRule(edited, original)) return;
+    if (sameRule(edited, original)) return;
     if (!(await commit(next))) return;
     toasts.push({
       kind: "ok",
@@ -300,10 +289,10 @@ export function RulesetSection({ run, toasts, battles = null, units = null, acti
         <p className="muted">No rules yet. Add one below.</p>
       ) : (
         <ol className="ruleset-rules">
-          {rules.map((rule, i) => editing?.index === i ? (
-            <li key={i} className="ruleset-rule editing">
+          {rules.map((rule, i) => editing && editIndex === i ? (
+            <li key={`editing-${rule.name}`} className="ruleset-rule editing">
               <form className="ruleset-form" onSubmit={saveEdit} onKeyDown={(e) => e.key === "Escape" && setEditing(null)}>
-                <RuleFields rule={editing.rule} onChange={(rule) => setEditing({ index: i, rule })} autoFocus idPrefix={`rule-edit-${i}`} />
+                <RuleFields rule={editing.rule} onChange={(rule) => setEditing({ original: editing.original, rule })} autoFocus idPrefix="rule-edit" />
                 <div className="ruleset-form-actions">
                   <button className="btn small primary" type="submit" disabled={!!editError}>Save</button>
                   <button className="btn small" type="button" onClick={() => setEditing(null)}>Cancel</button>
@@ -332,7 +321,7 @@ export function RulesetSection({ run, toasts, battles = null, units = null, acti
               <span className="ruleset-actions">
                 <IconButton icon={CONCEPT_ICON.up} label={`Move "${rule.name}" up`} onClick={() => void commit(moveRule(rules, i, i - 1))} disabled={i === 0} />
                 <IconButton icon={CONCEPT_ICON.down} label={`Move "${rule.name}" down`} onClick={() => void commit(moveRule(rules, i, i + 1))} disabled={i === rules.length - 1} />
-                <IconButton icon={CONCEPT_ICON.edit} label={`Edit "${rule.name}"`} onClick={() => setEditing({ index: i, rule })} />
+                <IconButton icon={CONCEPT_ICON.edit} label={`Edit "${rule.name}"`} onClick={() => setEditing({ original: rule, rule })} />
                 <IconButton icon={CONCEPT_ICON.delete} label={`Remove "${rule.name}"`} onClick={() => void remove(i)} className="danger" />
               </span>
               {listed === rule.name && checks?.[i]?.state === "broken" && <BrokenBattles battles={checks[i].battles} dates={dates} active={active} id={`rule-broken-${i}`} />}
@@ -473,6 +462,18 @@ function RulesetShareDialog({ run, rules, onClose }: { run: RunSummary; rules: R
     }
   };
 
+  const copyImage = async () => {
+    const el = sheet.current;
+    if (!el) return;
+    setStatus({ kind: "working", done: 0, total: 1, label: "Making the image" });
+    try {
+      await copyPicture(() => elementPng(el, options.size));
+      setStatus({ kind: "copied" });
+    } catch {
+      setStatus({ kind: "error", message: "The picture couldn't be copied. Save it instead." });
+    }
+  };
+
   return (
     <Modal open wide className="team-export-modal" title="Share Ruleset" onClose={() => { if (!working) onClose(); }}>
       <div className="team-export">
@@ -507,6 +508,7 @@ function RulesetShareDialog({ run, rules, onClose }: { run: RunSummary; rules: R
             action="Save image…"
             disabled={!rules.length}
             onExport={() => void exportImage()}
+            onCopy={canCopyPicture() ? () => void copyImage() : undefined}
           />
         </aside>
       </div>
