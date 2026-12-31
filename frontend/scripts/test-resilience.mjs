@@ -122,6 +122,21 @@ test("run switches invalidate delayed live and recording replies", async () => {
   assert.equal(shown.state.recording, null);
 });
 
+test("reading the battle says when there is none to show, so the Battle page doesn't wait for it", async () => {
+  let reply = async () => ({ battle: null });
+  const shown = trackedBattleState();
+  const sync = createBattleSync({ battle: () => reply(), battles: async () => [battle("a", "run-a")] }, shown.update, { missing() {}, failed() {} });
+  sync.setRun("run-a");
+  assert.equal(await sync.loadBattle(), false);
+  reply = async () => { throw new Error("offline"); };
+  assert.equal(await sync.loadBattle(), true, "a failed read doesn't say there is none");
+  reply = async () => ({ battle: battle("a", "run-a", true) });
+  assert.equal(await sync.loadBattle(), true);
+  reply = async () => ({ battle: null });
+  assert.equal(await sync.loadBattle(), true, "the battle that just ended is shown");
+  assert.equal(shown.state.recording.id, "a");
+});
+
 test("deleted recordings are reported and cleared", async () => {
   let missing = 0;
   const shown = trackedBattleState();
