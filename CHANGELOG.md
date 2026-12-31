@@ -13,6 +13,7 @@
 - Copy problem report keeps the whole of an error that followed another. Saving waits a moment for a file another program has open (a backup or sync tool, an antivirus) instead of failing, a file that is only busy is no longer taken for a damaged one, and Launch with Game no longer stops by itself when it checks its setting during a save.
 - When a run or its battles can't be read and the last backup is loaded instead, the app says so, naming the file. It was only written to the log.
 - The Team plan opens with **Plans to settle**: a battalion or weapon planned for more than one unit, a support only one side plans or at another rank, several S supports around one unit, and plans that count on someone who fell or left. Each opens the plans that settle it or can be dismissed, and the Planner says it under the entry.
+- Team plan leaves out units that fell, as Before battle does. The Supports page no longer marks pairings planned with a unit who fell or left the army.
 - History's Achievements can be saved as a picture to post: **Picture** beside Earned shows every achievement on one card, with the battles that earned them and how far the others have got.
 - **Copy picture** puts the Chronicle, or Export Team's image when one is picked, on the clipboard to paste into Discord or a forum. Until now only a battle's picture could be copied.
 
