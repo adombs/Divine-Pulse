@@ -26,7 +26,7 @@
 - The Supports page marks every pair with a paired ending: between two units other than Byleth an A support is enough, and only those who go on to A+ were marked. Its Paired endings only filter and counts follow.
 - A window open over the Roster (Team plan, Compare units, Armory and the others) stays open when the tracker saves a unit.
 - **Builds** in the Planner: save a unit's plan under a name and use it for anyone in any run. A build keeps the classes, skill ranks, abilities, combat arts, equipment and battalion, not the supports and notes, and says what a unit can't have before you use it. Builds can be renamed and deleted, with Undo, and Back up everything includes them. A build can be copied as text to post, and **Paste a build** reads one back, also from Export Team's planned builds.
-- Undo after Clear Filters, in History's All Battles and the Archive's Classes, puts back only the filters: a sort or stat view you chose after leaving the page stays.
+- Undo after Clear Filters puts back only what it cleared: a sort or stat view you chose since, in History's All Battles and the Archive's Classes, stays, and so does a filter you set on another page.
 - **Copy picture** puts the Chronicle, a run's ruleset, or Export Team's image when one is picked, on the clipboard to paste into Discord or a forum. Until now only a battle's picture could be copied.
 - Export Team can share your plans: **Planned builds** is a third picture, a card per unit with its class path, skill ranks to reach, abilities, combat arts, equipment, battalion and supports, with a tick on what the unit already has. **Copy as text** has the planned builds too, as plain lines or Markdown. Plan notes stay out unless you tick Include plan notes.
 
