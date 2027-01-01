@@ -11,8 +11,9 @@ from ..domain.units import byleth_look
 from .inventory import weapon_kind
 
 
-def _prepare_unit(data):
-    if not isinstance(data, dict) or not isinstance(data.get("inventory"), list):
+def _prepare_unit(data, game: str):
+    # Weapon types are filled in from Three Houses' tables; another game's were read with its items.
+    if not isinstance(data, dict) or not isinstance(data.get("inventory"), list) or game != "fe3h":
         if isinstance(data, dict) and isinstance(data.get("ebst_stats"), list):
             return {**data, "ebst_stats": ordered_others(data["ebst_stats"])}
         return data
@@ -37,7 +38,8 @@ class Run(DomainRun):
     @classmethod
     def _prepare_units(cls, data):
         if isinstance(data, dict) and isinstance(data.get("units"), dict):
-            data = {**data, "units": {key: _prepare_unit(value) for key, value in data["units"].items()}}
+            game = data.get("game", "fe3h")
+            data = {**data, "units": {key: _prepare_unit(value, game) for key, value in data["units"].items()}}
         if isinstance(data, dict) and isinstance(data.get("ebst_default"), dict):
             config = data["ebst_default"]
             if isinstance(config.get("stats"), list):
