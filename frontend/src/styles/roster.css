@@ -61,6 +61,9 @@ tr.flash td { animation: flash 1.6s ease-out; }
 
 .unit-card { position: sticky; top: 0; display: grid; gap: 0.2rem; padding-left: 0.9rem; border-left: 1px solid var(--line); }
 .unit-card .name-banner { margin-bottom: 0.2rem; }
+/* A long title (a pair's two names) takes a second line in a narrow card instead of being cut. */
+.ref-card > .name-banner { flex: none; height: auto; min-height: 46px; }
+.ref-card > .name-banner .banner-title { padding-block: 0.2rem; white-space: normal; font-size: 1.35rem; }
 /* Profile: big round portrait + Name / Class / Gender rows, like the game's Personal Information. */
 .profile { display: grid; grid-template-columns: auto 1fr; gap: 0.9rem; align-items: center; margin: 0.3rem 0 0.5rem; }
 .profile-portrait {

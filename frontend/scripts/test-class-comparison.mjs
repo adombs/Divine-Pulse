@@ -67,3 +67,49 @@ test("no change that is still the best of its row reads as 0, not a starred dot"
   assert.deepEqual(row.best, [true, false]);
   assert.deepEqual(row.cells.map((c) => c.text), ["0", "-5%"]);
 });
+
+const { battalionPick, compareBattalions, compareWeapons, gearPicksKey, haveRankFor } = await import("../src/gearComparison.ts");
+const bestOf = (sections, id) => rowOf(sections, id).best;
+
+test("weapons: the highest figure is best, but the lowest weight; unknown figures aren't marked", () => {
+  const sections = compareWeapons([
+    { name: "Iron Sword", kind: "Weapon", might: 5, hit: 90, crit: 0, weight: 5, uses: 40 },
+    { name: "Steel Sword", kind: "Weapon", might: 8, hit: 85, crit: 0, weight: 10, uses: 50 },
+    { name: "Odd", kind: "Weapon", might: 8 },
+  ]);
+  assert.deepEqual(bestOf(sections, "might"), [false, true, true]);
+  assert.deepEqual(bestOf(sections, "hit"), [true, false, false]);
+  assert.deepEqual(bestOf(sections, "crit"), [false, false, false]);
+  assert.deepEqual(bestOf(sections, "weight"), [true, false, false]);
+  assert.equal(rowOf(sections, "weight").cells[0].value, 5);
+  assert.equal(rowOf(sections, "uses").cells[2].value, null);
+});
+
+test("battalions: endurance, modifiers at levels 1 and 5, and the gambit's figures", () => {
+  const levels = (n) => [1, 2, 3, 4, 5].map((l) => ({ phys_atk: n * l, avo: -n }));
+  const full = (id, n) => ({ id, name: "Twins", description: "x", endurance: 20 + n, stats: { phys_atk: n }, stats_by_level: levels(n), gambit: { name: "G", description: "", might: n, hit: 50, uses: 2, area: { cells: Array(n).fill([0, 0]) } } });
+  const sections = compareBattalions([full(1, 1), full(2, 3)]);
+  assert.deepEqual(sections.map((s) => s.id), ["lv1", "lv5", "gambit"]);
+  assert.deepEqual(bestOf(sections, "endurance"), [false, true]);
+  assert.deepEqual(rowOf(sections, "lv5-phys_atk").cells.map((c) => c.text), ["+5", "+15"]);
+  assert.deepEqual(rowOf(sections, "lv1-avo").cells.map((c) => c.text), ["−1", "−3"]);
+  assert.deepEqual(bestOf(sections, "lv1-avo"), [true, false]);
+  assert.deepEqual(bestOf(sections, "gambit-tiles"), [false, true]);
+  // An older import: level 1 only, no gambit.
+  const old = compareBattalions([{ name: "Old", description: "x", endurance: 30, stats: { hit: 5 } }, { name: "Older", description: "x", endurance: 30 }]);
+  assert.deepEqual(old.map((s) => s.id), ["lv1", "gambit"]);
+  assert.deepEqual(rowOf(old, "lv1-hit").cells.map((c) => c.value), [5, null]);
+  // Two battalions can share a name, so they are picked by ID.
+  assert.deepEqual([battalionPick({ id: 0, name: "Twins" }), battalionPick({ name: "Old" })], ["0", "Old"]);
+  assert.equal(new Set([gearPicksKey("weapons", "a"), gearPicksKey("battalions", "a"), gearPicksKey("weapons", null)]).size, 3);
+});
+
+test("who has the rank for a weapon: living units, by name; unknown types say nothing", () => {
+  const unit = (name, brawling, extra = {}) => ({ key: name, name, skills: { brawling: { rank: brawling, exp: 0 } }, ...extra });
+  const units = [unit("Raphael", "B"), unit("Balthus", "C+"), unit("Caspar", "D+"), unit("Felix", "A", { death: { manual: true } }), { key: "x", name: "Unread" }];
+  const who = (weapon) => haveRankFor(units, weapon)?.map((u) => u.name) ?? null;
+  assert.deepEqual(who({ weapon_type: "Gauntlet", rank: "C" }), ["Balthus", "Raphael"]);
+  assert.deepEqual(who({ weapon_type: "Sword", rank: "E" }), []);
+  assert.equal(who({ weapon_type: "Magic", rank: "E" }), null);
+  assert.equal(who({ weapon_type: "Sword" }), null);
+});

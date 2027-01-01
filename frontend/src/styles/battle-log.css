@@ -40,7 +40,7 @@
    the colour of the army the number belongs to, the kind of action as a tinted icon; phase starts are thin banners in
    their army's colour. */
 .log-row {
-  display: grid; grid-template-columns: 2.2rem 1.45rem minmax(0, 1fr); gap: 0.4rem; align-items: center;
+  display: grid; grid-template-columns: 2.6rem 1.45rem minmax(0, 1fr); gap: 0.4rem; align-items: center;
   padding: 0.26rem 0.3rem; border-bottom: 1px solid color-mix(in srgb, var(--line) 70%, transparent); transition: background-color 0.2s;
 }
 .log-time { text-align: right; font: 0.82rem var(--nums); color: var(--ink-soft); font-variant-numeric: tabular-nums lining-nums; }

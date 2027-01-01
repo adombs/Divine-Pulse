@@ -114,6 +114,12 @@
   .home-facts { white-space: normal; }
 }
 @container (max-width: 720px) { .home-stage { --col: 88%; } }
+/* A small window is short as well as narrow: the page still ends with Settings in sight. */
+@media (min-width: 761px) and (max-height: 760px) {
+  @container (max-width: 1000px) {
+    .home-stage { --chair: 208px; --row-h: 100px; --row-gap: 12px; }
+  }
+}
 @container (max-width: 560px) {
   .home-stage {
     --chair: 132px; --word: calc(27 * var(--type)); --by: calc(12 * var(--type)); --by-indent: calc(30 * var(--type));

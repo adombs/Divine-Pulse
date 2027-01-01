@@ -39,6 +39,15 @@
 .archive-battalions .run-cell { padding-left: 0.3rem; padding-right: 0.4rem; }
 .ref-table .run-cell.all { min-width: 11rem; white-space: normal; }
 .run-more { margin-left: 0.3rem; }
+/* A small window: names and who has them take a second line rather than pushing the last columns out of sight. */
+@media (max-width: 1150px) {
+  /* The second line starts under the first, not under the icon. */
+  .archive-page .ref-table.plain .name-cell { white-space: normal; padding-left: 2rem; text-indent: -1.7rem; }
+  .archive-page .ref-table.plain :is(td.num, th:not(.left)) { padding-left: 0.15rem; padding-right: 0.25rem; }
+  .ref-table .run-cell { padding-left: 0.5rem; padding-right: 0.3rem; white-space: normal; }
+  .archive-arts .ref-table.plain .name-cell { white-space: nowrap; }
+  .archive-arts .ref-table.plain td.wrap { min-width: 9rem; }
+}
 /* Who in the run has a weapon, item or battalion (archiveRun.ts). */
 .archive-run-line { margin: 0.4rem 0 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.2rem; }
 

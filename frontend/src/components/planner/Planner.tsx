@@ -30,6 +30,7 @@ import { SkillIcon } from "../SkillIcon";
 import { RankIcon, RankPicker } from "../RankIcon";
 import { useSpoiler } from "../../spoilers";
 import type { ToastState } from "../Toasts";
+import { BuildsWindow } from "./BuildsWindow";
 import { EntryIcon, EntryPicker, useArchiveEntries } from "./entries";
 import { PlanConflictLines } from "./PlanConflicts";
 import { NotesEditor } from "./NotesEditor";
@@ -114,6 +115,7 @@ export function PlannerWindow({ open, onClose, start, units, runId, toasts }: {
   const [status, setStatus] = useState<SaveStatus>("idle");
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [builds, setBuilds] = useState(false);
   // Deleting a plan starts the body over, so it shows what a new plan would.
   const [generation, setGeneration] = useState(0);
   const body = useRef<BodyHandle | null>(null);
@@ -203,16 +205,15 @@ export function PlannerWindow({ open, onClose, start, units, runId, toasts }: {
     windows.add(tell);
     return () => { windows.delete(tell); };
   }, [runId]);
-  // Reset to current replaces the plan with the unit's kit (notes kept). Undo saves the plan back as it was.
-  const resetPlan = () => {
+  // Reset to current and Use a build replace the plan, all but what belongs to the unit. Undo saves it back as it was.
+  const replacePlan = (next: Partial<UnitPlan>, title: string) => {
     const target = subject;
     const whose = name;
-    const was = body.current?.reset() ?? null;
-    setConfirm(false);
+    const was = body.current?.replace(next) ?? null;
     if (!was) return;
     toasts.push({
       kind: "ok",
-      title: `Reset ${whose}’s plan`,
+      title,
       ttl: 9000,
       action: {
         label: "Undo",
@@ -226,6 +227,10 @@ export function PlannerWindow({ open, onClose, start, units, runId, toasts }: {
         },
       },
     });
+  };
+  const resetPlan = () => {
+    setConfirm(false);
+    if (shown) replacePlan({ ...currentKit(shown), notes: body.current?.plan.notes ?? "" }, `Reset ${name}’s plan`);
   };
   // An empty plan is no plan (the server forgets it). Undo saves the plan back as it was, notes included.
   const deletePlan = async () => {
@@ -296,6 +301,7 @@ export function PlannerWindow({ open, onClose, start, units, runId, toasts }: {
         </>}
         footer={<>
           <SaveState state={status} />
+          <button type="button" className="btn small" onClick={() => setBuilds(true)} disabled={!unit && !offRoster}>Builds…</button>
           {unit && (
             <button type="button" className="plan-nav-step plan-reset" aria-label="Reset to current" title="Reset to current" onClick={() => setConfirm(true)}>
               <Icon name={CONCEPT_ICON.reset} />
@@ -311,6 +317,10 @@ export function PlannerWindow({ open, onClose, start, units, runId, toasts }: {
             onStatus={setStatus} handle={body} save={save} />
         )}
       </Modal>
+      {shown && (
+        <BuildsWindow open={builds && open} onClose={() => setBuilds(false)} unit={shown} plan={body.current?.plan ?? null} toasts={toasts}
+          onUse={(build, { supports: _supports, notes: _notes, ...carried }) => { setBuilds(false); replacePlan(carried, `${name} now plans ${build.name}`); }} />
+      )}
       <Modal open={confirm} onClose={() => setConfirm(false)} title="Reset plan?" className="planner-confirm">
         <p>Replace {name}’s plan with what they have now? Notes are kept.</p>
         <div className="planner-confirm-actions">
@@ -351,8 +361,10 @@ function samePlan(a: UnitPlan, b: UnitPlan): boolean {
 
 /** What the window's own buttons ask of the plan it shows. */
 interface BodyHandle {
-  /** Replaces the plan with the unit's current kit (notes kept); returns the plan it replaced, or null if nothing changed. */
-  reset: () => UnitPlan | null;
+  /** The plan as it is now. */
+  plan: UnitPlan;
+  /** Changes these parts of the plan; returns the plan it replaced, or null if nothing changed. */
+  replace: (change: Partial<UnitPlan>) => UnitPlan | null;
   /** Drops the change waiting to be saved, and returns it. */
   cancel: () => UnitPlan | null;
   queue: (plan: UnitPlan) => void;
@@ -396,9 +408,10 @@ function PlannerBody({ runId, unit, units, onRoster, initial, toasts, onStatus, 
     });
   }, [toasts, unit.name, update, send]);
   handle.current = {
-    reset: () => {
+    plan,
+    replace: (change) => {
       const was = plan;
-      const next = { ...currentKit(unit), notes: was.notes };
+      const next = { ...was, ...change };
       if (samePlan(was, next)) return null;
       setPlan(next);
       save.queue(next);

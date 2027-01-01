@@ -1,0 +1,12 @@
+/* The Archive's Compare weapons and Compare battalions (CompareGear.tsx); the table is compare-units.css. */
+.compare-gear .compare-units-who :is(.who-name, .who-name button) { white-space: normal; overflow-wrap: break-word; text-align: left; }
+/* Words start under the name, as the figures do, and take the lines they need. */
+.compare-gear .compare-units-table tbody .compare-gear-text { height: auto; padding: 0.35rem 0.7rem 0.35rem 3.5rem; font: 1rem/1.35 var(--text); text-align: left; white-space: normal; vertical-align: top; }
+.compare-gear .compare-units-table tbody tr:has(> .compare-gear-text) > th { height: auto; padding-block: 0.35rem; vertical-align: top; }
+.compare-gear .bp-area { max-width: 11rem; }
+/* Four columns in a small window: the name needs the picture's room, and everything starts under it. */
+@media (max-width: 1100px) {
+  .compare-gear .compare-units-table thead th:first-child { width: 7.5rem; }
+  .compare-gear .compare-units-who .who > :not(.who-text) { display: none; }
+  .compare-gear .compare-units-table.window-table tbody td:is(.num, .compare-gear-text) { padding-left: 0.7rem; }
+}

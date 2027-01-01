@@ -76,7 +76,7 @@
 .item-list li > span:first-child { min-width: 0; }
 .item-list .rank { font: 0.95rem var(--display); color: var(--ink-soft); white-space: nowrap; }
 .item-list.learned li { padding-top: 0.2rem; padding-bottom: 0.2rem; }
-.spell-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; }
+.spell-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr)); gap: 0.8rem; }
 .spell-cols h3 { font: 600 1rem var(--display); color: var(--ink-soft); margin-bottom: 0.25rem; }
 
 .people { display: flex; flex-wrap: wrap; gap: 0.5rem 0.35rem; }

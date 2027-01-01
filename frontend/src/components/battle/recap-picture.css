@@ -1,0 +1,50 @@
+/* A run's recap as a picture (RecapPicture.tsx). Laid out at its saved size, 1200 × 675 CSS pixels, in px rather than
+   rem so the picture is the same whatever the app's text size. */
+.recap-picture { box-sizing: border-box; display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; gap: 16px; padding: 24px 28px 18px; overflow: hidden; background: var(--paper); color: var(--ink); font-family: var(--text); }
+.recap-picture :is(h2, h3, p, ul, dl, dd) { margin: 0; padding: 0; }
+.recap-picture ul { list-style: none; }
+.rpic-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 32px; }
+.rpic-title { min-width: 0; }
+.rpic-title h2 { overflow: hidden; font: 600 42px/1.25 var(--display); color: var(--head-ink, var(--ink)); text-overflow: ellipsis; white-space: nowrap; }
+.rpic-title p { overflow: hidden; margin-top: 2px; font-size: 20px; color: var(--accent); text-overflow: ellipsis; white-space: nowrap; }
+.rpic-progress { flex: none; width: 270px; display: grid; gap: 7px; font: 600 22px/1.2 var(--display); text-align: right; }
+.rpic-progress.done { color: var(--amber); }
+.rpic-meter { height: 8px; border-radius: 4px; overflow: hidden; background: var(--paper-2); box-shadow: inset 0 0 0 1px var(--row-border); }
+.rpic-meter > span { display: block; height: 100%; background: var(--accent); }
+.rpic-progress.done .rpic-meter > span { background: var(--amber); }
+
+.rpic-stats { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; }
+.rpic-stats div { padding: 8px 14px; border-radius: 6px; background: var(--paper-2); box-shadow: inset 0 0 0 1px var(--row-border); }
+.rpic-stats dt { font-size: 16px; color: var(--ink-soft); }
+.rpic-stats dd { margin-top: 2px; font: 600 28px/1.1 var(--nums); }
+
+.rpic-body { min-height: 0; display: grid; grid-template-columns: 400px minmax(0, 1fr); gap: 24px; }
+.rpic-story { display: flex; flex-direction: column; gap: 12px; }
+.rpic-fact { display: grid; gap: 2px; padding: 11px 16px 12px; border-radius: 6px; background: var(--paper-2); box-shadow: inset 0 0 0 1px var(--row-border); }
+.rpic-label { font-size: 16px; color: var(--ink-soft); }
+.rpic-fact b { font: 600 22px/1.25 var(--display); overflow-wrap: anywhere; }
+.rpic-note { font-size: 17px; color: var(--ink-soft); }
+.rpic-mvp { background: color-mix(in srgb, var(--accent) 18%, var(--paper-2)); box-shadow: inset 4px 0 0 var(--accent); }
+.rpic-mvp .rpic-label { color: var(--accent); font-weight: 700; letter-spacing: 0.06em; }
+.rpic-mvp b { font-size: 28px; }
+
+.rpic-side { min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.rpic-side h3 { font: 600 20px/1.2 var(--display); }
+.rpic-side h3 span { font-weight: 400; color: var(--ink-soft); }
+.rpic-team { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 10px; }
+.rpic-team li { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 10px; height: 44px; padding: 0 12px 0 8px; border-radius: 6px; background: var(--row); box-shadow: inset 0 0 0 1px var(--row-border); }
+.rpic-sprite { display: grid; place-items: center; width: 40px; height: 40px; }
+.rpic-unit { min-width: 0; display: grid; line-height: 1.15; }
+.rpic-unit > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rpic-unit b { font: 600 19px/1.15 var(--display); }
+.rpic-unit span { font-size: 15px; color: var(--ink-soft); }
+.rpic-level { font: 17px var(--nums); color: var(--ink-soft); }
+.rpic-team .lost :is(b, .rpic-level) { color: var(--red); }
+
+.rpic-rules { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: auto; font-size: 16px; color: var(--ink-soft); }
+.rpic-rules li { white-space: nowrap; }
+.rpic-rules .kept .icon { color: var(--green); }
+.rpic-rules .broken .icon { color: var(--red); }
+
+.rpic-foot { display: flex; justify-content: space-between; gap: 16px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 18px; color: var(--ink-soft); }
+.rpic-brand { color: var(--accent); font-weight: 600; letter-spacing: 0.05em; }

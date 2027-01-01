@@ -28,9 +28,9 @@
 .cv-banner-name .cv-scope { flex: none; color: var(--head-ink); border-color: rgb(255 255 255 / 0.3); background: rgb(0 0 0 / 0.14); text-shadow: none; }
 .character-card > .name-banner .banner-title { overflow: visible; white-space: normal; }
 .character-popup > .modal-head .banner-title { white-space: normal; }
-/* A narrow card in the Archive keeps the name and its buttons in the banner; "General" gives way. */
-.ref-page .character-card { container-type: inline-size; }
-@container (max-width: 24rem) { .ref-page .character-card .cv-banner-name .cv-scope { display: none; } }
+/* A narrow card in the Archive or a battle keeps the name and its buttons in the banner; what it covers gives way. */
+:is(.ref-page, .battle-page .units-view) .character-card { container-type: inline-size; }
+@container (max-width: 24rem) { :is(.ref-page, .battle-page .units-view) .character-card .cv-banner-name .cv-scope { display: none; } }
 @container (max-width: 17rem) {
   .ref-page .character-card > .name-banner { gap: 0.45rem; }
   .ref-page .character-card > .name-banner .banner-title { font-size: 1.15rem; }
@@ -119,6 +119,14 @@
   }
   .cv-info-side.with-face > .cv-information-toggle { grid-area: face; }
 }
+/* In a short window the Archive's face stays beside the facts in a narrow card too, so the sections keep the height. */
+@media (min-width: 1151px) and (max-height: 880px) { @container (min-width: 14rem) {
+  .ref-page .cv-hero.carded { --cv-face: 4.2rem; margin: 0 0 0.3rem; }
+  .ref-page .cv-information .cv-info-side.with-face {
+    grid-template-columns: auto minmax(0, 1fr); grid-template-rows: 1fr auto; grid-template-areas: "face facts" "turn facts"; padding: 0.35rem 0.6rem;
+  }
+  .ref-page .cv-info-side.with-face > .cv-information-toggle { grid-area: turn; }
+} }
 @container (min-width: 34rem) {
   .cv-hero.flip .cv-information:not(:has(.cv-information-toggle)) .cv-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1.4rem; }
 }

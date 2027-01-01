@@ -193,7 +193,7 @@ function RunDetails({ run, sprites }: { run: RunSummary; sprites: SpriteIndex | 
         </span>
         {(chapter || !run.battle_count) && (
           <span className="home-chapter">
-            <span>{chapter || "No battles yet"}</span>
+            <span title={chapter || undefined}>{chapter || "No battles yet"}</span>
             <RunProgressLine run={run} short />
           </span>
         )}
