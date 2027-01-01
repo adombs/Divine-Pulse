@@ -1,4 +1,5 @@
 """Background worker that reads FE3H running in an emulator (Eden) and keeps the active run up to date.
+A Fire Emblem Awakening run is handed to awakening_tracking.py instead.
 
 Every `auto_interval_s` (`battle_interval_s` during a battle) it reads the whole army from game memory
 (app/gamemem). A change is applied once two reads in a row agree, and each poll that changed anything is
@@ -16,6 +17,7 @@ import time
 from dataclasses import dataclass
 from functools import partial
 from datetime import timedelta
+from typing import TYPE_CHECKING
 
 from ..domain.battle import (
     Battle,
@@ -39,6 +41,7 @@ from ..handlers import handle
 from ..application.roster_tracking import RosterUpdates
 from ..application.battle_tracking import BattleTracker
 from ..application.death_links import relink_deaths
+from .awakening_tracking import AwakeningTracker
 from .battle_data import quest_battles
 from .battle_scanning import build_sample
 from .battle_scanning import _other_name, _stand_in, history_steps  # noqa: F401 (_stand_in, history_steps: still importable from here)
@@ -49,6 +52,9 @@ from ..domain.runs import snapshot_roster
 from ..domain.saves import Place, SaveFingerprint, compare, decode_units, locate
 from ..domain.units import unit_key
 from ..storage import BattleStore, NotFound, RunStore
+
+if TYPE_CHECKING:
+    from ..gamemem.awakening import AwakeningMemory
 
 log = logging.getLogger(__name__)
 
@@ -82,6 +88,7 @@ class Scanner:
         memory: GameMemory | None = None,
         battles: BattleStore | None = None,
         recorder: BattleRecorder | None = None,
+        awakening_memory: AwakeningMemory | None = None,
     ):
         self.store = store
         self.settings = settings
@@ -117,6 +124,10 @@ class Scanner:
         # Keys (in the active run) of the units in the battle in progress, read from game memory.
         self._battle: list[str] = []
         self._status = {"state": "off", "screen": None, "seeing": None, "message": ""}
+        self._awakening = AwakeningTracker(
+            store, events, self._publish_status, self.roster_updates.lock, awakening_memory
+        )
+        self._awakening_active = False  # worker thread only: the last read was of Awakening
 
     # Public API (thread-safe)
 
@@ -140,7 +151,10 @@ class Scanner:
         try:
             self._end_battle()
         finally:
-            self._release_memory()
+            try:
+                self._awakening.close()
+            finally:
+                self._release_memory()
 
     def _release_memory(self) -> None:
         close = getattr(self.memory, "close", None)
@@ -227,6 +241,7 @@ class Scanner:
 
     def _reset(self) -> None:
         self._mem_pending, self._mem_applied = None, None
+        self._awakening.reset()
 
     def _use_reader(self, reader: str) -> None:
         """Look for the game in another program (Settings > Game) from the next read on."""
@@ -248,6 +263,13 @@ class Scanner:
                 self._end_battle()  # battles belong to a run: none is followed without one
             self._publish_status("no_run", message="Create or select a run to start tracking.")
             return
+        # Awakening needs no import of game files: it is told apart before that check.
+        awakening = self._awakening.game_of(settings.active_run_id) == "fea"
+        if awakening != self._awakening_active:
+            self._switch_game(awakening)
+        if awakening:
+            self._awakening.tick(settings.active_run_id)
+            return
         if not game_assets().available:
             # The memory tables come from the imported game files: without them nothing is read.
             self._mem_pending, self._battle = None, []
@@ -256,6 +278,20 @@ class Scanner:
             return
         with game_tables.pinned():  # one read of the game makes hundreds of table lookups: check the tables once
             self._memory_tick()
+
+    def _switch_game(self, awakening: bool) -> None:
+        """The active run is of the other game now: drop what was being followed and let go of that game."""
+        self._awakening_active = awakening
+        if not awakening:
+            self._awakening.close()
+            return
+        self._end_battle()
+        self._reset()
+        self._held, self._forced, self._battle, self._mem_seeing = None, None, [], None
+        self._set_save_prompt(None)
+        close = getattr(self.memory, "close", None)
+        if close is not None:
+            close()
 
     # Game memory
 

@@ -1,12 +1,13 @@
 import { CONCEPT_ICON } from "../icons/concepts";
 import { RunProgressLine } from "./RunProgress";
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
-import { api, Battle, DeletedRun, RunSummary, Unit } from "../api";
+import { api, Battle, DeletedRun, type GameId, RunSummary, Unit } from "../api";
+import { featuresOf, GAME_CHOICES, otherGameName } from "../games";
 import { useRunBattles } from "../runBattles";
 import { ToastState } from "./Toasts";
 import { Icon, IconButton } from "./Icon";
 import { useNav } from "../nav";
-import { RunIcon } from "./ui";
+import { RunIcon, Segmented } from "./ui";
 import { plural } from "../format";
 import { MAX_LEN, cleanText, runNameError } from "../validation";
 import { DetailCard, EmptyState, Facts, ListRow, MasterDetail, PageHeader, RowList, StatusChip } from "./layout";
@@ -36,6 +37,7 @@ export function Runs({ runs, activeRunId, onActivate, onReuse, toasts, battleVer
   const nav = useNav();
   const [name, setName] = useState("");
   const [copyFrom, setCopyFrom] = useState("");
+  const [game, setGame] = useState<GameId>("fe3h");
   const newError = name.trim() ? runNameError(name, runs) : null;
   const current = runs.find((r) => r.id === nav.route.id) ?? runs.find((r) => r.id === activeRunId) ?? runs[0] ?? null;
   const active = runs.find((r) => r.id === activeRunId);
@@ -84,7 +86,7 @@ export function Runs({ runs, activeRunId, onActivate, onReuse, toasts, battleVer
     e.preventDefault();
     if (!name.trim() || newError) return;
     try {
-      const run = await api.createRun(cleanText(name), runs.some((r) => r.id === copyFrom) ? copyFrom : undefined);
+      const run = await api.createRun(cleanText(name), runs.some((r) => r.id === copyFrom) ? copyFrom : undefined, game);
       setName("");
       setCopyFrom("");
       toasts.push({ kind: "ok", title: `Created "${run.name}"` });
@@ -123,6 +125,7 @@ export function Runs({ runs, activeRunId, onActivate, onReuse, toasts, battleVer
             </button>
           </div>
           {newError && <p id="new-run-error" className="field-hint error" role="status">{newError}</p>}
+          <div><Segmented label="Game" value={game} onChange={setGame} options={GAME_CHOICES} /></div>
           {runs.length > 0 && (
             <label className="runs-copy-from">
               Copy rules, plans and tags from
@@ -154,6 +157,7 @@ export function Runs({ runs, activeRunId, onActivate, onReuse, toasts, battleVer
                   title={<><span>{r.name}</span><RunProgressLine run={r} /></>}
                   facts={
                     <>
+                      {otherGameName(r) && <span>{otherGameName(r)}</span>}
                       <span>{plural(r.unit_count, "unit")}</span>
                       <span>updated {new Date(r.updated_at).toLocaleDateString()}</span>
                       <TagChips tags={r.tags} max={3} />
@@ -371,6 +375,7 @@ function RunCard({ run, runs, active, onActivate, onReuse, toasts, battleVersion
         rows={[
           ["Status", active ? <StatusChip tone="good">Active</StatusChip> : "Not active"],
           ["Units", run.unit_count],
+          ...(otherGameName(run) ? [["Game", otherGameName(run)] as [string, string | null]] : []),
           ["Tags", <RunTagsEditor key="t" run={run} runs={runs} toasts={toasts} />],
           ["Updated", <span key="u" title={`Created ${new Date(run.created_at).toLocaleString()}`}>{new Date(run.updated_at).toLocaleString()}</span>],
           ["File", <code key="file">{run.id}.json</code>],
@@ -398,7 +403,7 @@ function RunCard({ run, runs, active, onActivate, onReuse, toasts, battleVersion
         </form>
       ) : null}
       <RulesetSection run={run} toasts={toasts} battles={battles} units={units} active={active} />
-      <section className="block runs-battle-overview">
+      {featuresOf(run).battles && <section className="block runs-battle-overview">
         <div className="sec-head"><h2>Battles</h2></div>
         {battleError ? (
           <div className="runs-battle-error" role="status">
@@ -436,7 +441,7 @@ function RunCard({ run, runs, active, onActivate, onReuse, toasts, battleVersion
             )}
           </>
         )}
-      </section>
+      </section>}
     </DetailCard>
   );
 }

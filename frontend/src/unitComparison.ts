@@ -5,6 +5,7 @@
  * and picks the best. Nothing here touches the page, so it is tested on its own (scripts/test-unit-comparison.mjs).
  */
 import type { ValueKey } from "./api.ts";
+import { hasColumn, type GameFeatures } from "./games.ts";
 import type { SkillKey } from "./reference/types.ts";
 import { WEAPON_RANKS } from "./reference/weaponRanks.ts";
 
@@ -93,7 +94,7 @@ const skillStanding = (s: { rank: string; exp: number } | undefined): number | n
 const sum = (values: (number | undefined)[]) => values.reduce<number>((a, v) => a + (v ?? 0), 0);
 
 /** The sections the window shows, in order; skill rows only for skills one of the units has some rank or EXP in. */
-export function compareUnits(units: readonly ComparedUnit[], fmtEbst: (n: number) => string = (n) => String(Math.round(n * 10) / 10)): CompareSection[] {
+export function compareUnits(units: readonly ComparedUnit[], fmtEbst: (n: number) => string = (n) => String(Math.round(n * 10) / 10), game?: GameFeatures): CompareSection[] {
   const stats: CompareRow[] = [
     ...VALUE_ORDER.map((k) => row(k, VALUE_LABEL[k], units.map((u) => ({ value: u.values[k] ?? null })))),
     row("ebst", "eBST", units.map((u) => ({ value: u.ebst, text: fmtEbst(u.ebst) }))),
@@ -142,6 +143,12 @@ export function compareUnits(units: readonly ComparedUnit[], fmtEbst: (n: number
     runRow("damage-dealt", "Damage dealt", (r) => r.damage_dealt),
     runRow("damage-taken", "Damage taken", (r) => r.damage_taken, "none", "Not marked: a unit that holds the line takes more"),
   ];
+
+  // A game that lacks these keeps only its own stats: growths, ranks and mastery are Three Houses' reference.
+  if (game && !game.reference) {
+    const own = stats.filter((r) => hasColumn(game, r.id)).map((r) => ({ ...r, label: game.statLabels[r.id as ValueKey] ?? r.label }));
+    return [{ id: "stats", title: "Stats", rows: own }];
+  }
 
   return [
     { id: "stats", title: "Stats", rows: stats },

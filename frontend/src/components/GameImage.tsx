@@ -5,9 +5,9 @@ import { importedMapImage, importedPortrait, portraitKeyFromUrl } from "./gameIm
 import "./required-assets.css";
 
 /** An explicit missing-asset sentinel. It is deliberately text, never substitute game artwork. */
-export function MissingGameAsset({ path, label = "Game image", className = "" }: { path?: string | null; label?: string; className?: string }) {
+export function MissingGameAsset({ path, label = "Game image", className = "", why }: { path?: string | null; label?: string; className?: string; /** Said instead of asking for the game files. */ why?: string }) {
   return <span className={`game-asset-missing ${className}`.trim()} role="img" aria-label={`${label} unavailable`}
-    data-asset-error="missing" title={`${label} unavailable${path ? `: ${path}` : ""}. Reprocess your game files in Settings → Game files.`}>?</span>;
+    data-asset-error="missing" title={why ?? `${label} unavailable${path ? `: ${path}` : ""}. Reprocess your game files in Settings → Game files.`}>?</span>;
 }
 
 /** Only the requested imported image; missing paths and failed loads stay explicit. */

@@ -17,6 +17,7 @@ import type { Sprite } from "../battle/mapIcons";
 import type { Unit } from "../../api";
 import { portraitCharacterId, portraitKey } from "../../portraits";
 import { classIdOf } from "../../reference/classSprites";
+import { featuresOf } from "../../games";
 import "./character.css";
 
 // Where the figure stands in a sprite cell (pixels): on foot, and on a mount, which is wider and taller.
@@ -116,6 +117,7 @@ export function PortraitFlip({
 /** The sprite for a run's unit: its class's body with its own head (Byleth by the run's look). Null when its class or
  * character isn't known. */
 export function unitSprite(unit: Unit): Sprite | null {
+  if (!featuresOf(unit).reference) return null;
   const classId = classIdOf(unit.class_name);
   const key = portraitKey(unit);
   const character = key ? portraitCharacterId(key) ?? portraitCharacterId(key.replace(/_[mf]$/, "")) : null;

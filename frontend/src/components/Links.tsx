@@ -12,11 +12,13 @@ import { useSpoiler } from "../spoilers";
 import { isStoryClass, matchNames } from "../reference/links";
 import { gambitEntryFor, gambitsOf } from "../reference/gambits";
 import { RefLink } from "./common";
+import { useGameFeatures } from "../gameContext";
 
 /** A character by Characters page key ("edelgard", "byleth"). Renders plain text when there's no key. */
 export function CharLink({ charKey, children, title }: { charKey: string | null | undefined; children: ReactNode; title?: string }) {
   const nav = useNav();
-  if (!charKey) return <>{children}</>;
+  const { reference } = useGameFeatures();
+  if (!charKey || !reference) return <>{children}</>;
   return (
     <RefLink
       onClick={() => nav.go({ page: "archive", tab: "characters", id: charKey })}
@@ -51,7 +53,8 @@ export function ClassLink({ name, children }: { name: string; children?: ReactNo
   const ref = useReference();
   const [showStoryClasses] = useSpoiler("storyClasses");
   const known = !showStoryClasses && isStoryClass(name) ? null : ref ? canonical(name, ref.classes.filter((c) => showStoryClasses || !isStoryClass(c.name)).map((c) => c.name)) : null;
-  if (!name || !known) return <>{children ?? (name || "—")}</>;
+  const { reference } = useGameFeatures();
+  if (!reference || !name || !known) return <>{children ?? (name || "—")}</>;
   return (
     <RefLink onClick={() => nav.go({ page: "archive", tab: "classes", id: known })} title={`Open ${known} in the Archive`}>
       {children ?? name}
@@ -63,6 +66,8 @@ export function ArtLink({ name, children }: { name: string; children?: ReactNode
   const nav = useNav();
   const ref = useReference();
   const known = (ref && canonical(name, ref.combat_arts.map((a) => a.name))) || name;
+  const { reference } = useGameFeatures();
+  if (!reference) return <>{children ?? name}</>;
   return (
     <RefLink onClick={() => nav.go({ page: "archive", tab: "arts", q: known })} title="Look it up in Combat arts">
       {children ?? name}
@@ -74,6 +79,8 @@ export function AbilityLink({ name, children }: { name: string; children?: React
   const nav = useNav();
   const ref = useReference();
   const known = (ref && canonical(name, ref.abilities.map((a) => a.name))) || name;
+  const { reference } = useGameFeatures();
+  if (!reference) return <>{children ?? name}</>;
   return (
     <RefLink onClick={() => nav.go({ page: "archive", tab: "abilities", q: known })} title={known !== name ? `Look up ${known}` : "Look it up in Abilities"}>
       {children ?? name}
@@ -105,7 +112,8 @@ export function ItemLink({ name, children }: { name: string; children?: ReactNod
   const nav = useNav();
   const ref = useReference();
   const known = ref && canonical(name, ref.items.map((item) => item.name));
-  if (!known) return <>{children ?? name}</>;
+  const { reference } = useGameFeatures();
+  if (!reference || !known) return <>{children ?? name}</>;
   const item = ref?.items.find((entry) => entry.name === known);
   return <RefLink onClick={() => nav.go({ page: "archive", tab: item?.kind === "Weapon" ? "weapons" : "items", q: known })} title={`Look up ${known} in ${item?.kind === "Weapon" ? "Weapons" : "Items"}`}>{children ?? name}</RefLink>;
 }

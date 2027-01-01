@@ -4,13 +4,14 @@
  * data stay hidden until one is loaded.
  */
 import { FormEvent, useState } from "react";
-import { api, Battle, BestUnit, RunSummary } from "../api";
+import { api, Battle, BestUnit, type GameId, RunSummary } from "../api";
+import { featuresOf, GAME_CHOICES, otherGameName } from "../games";
 import { useNav } from "../nav";
 import { MAX_LEN, cleanText, runNameError } from "../validation";
 import { CONCEPT_ICON } from "../icons/concepts";
 import { Icon } from "./Icon";
 import { Modal } from "./Modal";
-import { RunIcon } from "./ui";
+import { RunIcon, Segmented } from "./ui";
 import { SpriteIndex, UnitSprite, spriteLayers, useSprites } from "./battle/mapIcons";
 import { chapterTitle } from "./battle/scenarios";
 import { RunProgressLine } from "./RunProgress";
@@ -50,6 +51,7 @@ export function Home({ runs, ready, activeRunId, loaded, battleVersion, toasts, 
   const [adding, setAdding] = useState<boolean | undefined>(undefined);
   const open = adding ?? (ready && !runs.length);
   const [name, setName] = useState("");
+  const [game, setGame] = useState<GameId>("fe3h");
   const [busy, setBusy] = useState<string | null>(null);
   const error = name.trim() ? runNameError(name, runs) : null;
 
@@ -62,7 +64,7 @@ export function Home({ runs, ready, activeRunId, loaded, battleVersion, toasts, 
     if (!name.trim() || error || busy) return;
     setBusy("new");
     try {
-      const run = await api.createRun(cleanText(name));
+      const run = await api.createRun(cleanText(name), undefined, game);
       await onSwitchRun(run.id);
       onRunsChanged();
       enter();
@@ -133,6 +135,7 @@ export function Home({ runs, ready, activeRunId, loaded, battleVersion, toasts, 
           {open && (
             <form className="home-new" onSubmit={start}>
               <label htmlFor="new-run-name">New run</label>
+              <div className="home-new-game"><Segmented label="Game" value={game} onChange={setGame} options={GAME_CHOICES} /></div>
               <div className="home-new-row">
                 <input
                   id="new-run-name"
@@ -182,6 +185,8 @@ export function Home({ runs, ready, activeRunId, loaded, battleVersion, toasts, 
 
 /** A run's shield, name, where it is in the story, its numbers and its best unit. */
 function RunDetails({ run, sprites }: { run: RunSummary; sprites: SpriteIndex | null }) {
+  const { battles } = featuresOf(run);
+  const gameName = otherGameName(run);
   const chapter = run.last_chapter && chapterTitle(run.last_chapter.scenario, run.last_chapter.name, run.route);
   return (
     <>
@@ -190,7 +195,8 @@ function RunDetails({ run, sprites }: { run: RunSummary; sprites: SpriteIndex | 
         <span className={`home-name${run.name.length > LONG_NAME ? " long" : ""}`} title={run.name}>
           {run.name}
         </span>
-        {(chapter || !run.battle_count) && (
+        {gameName && <span className="home-chapter"><span>{gameName}</span></span>}
+        {battles && (chapter || !run.battle_count) && (
           <span className="home-chapter">
             <span>{chapter || "No battles yet"}</span>
             <RunProgressLine run={run} short />
@@ -200,9 +206,9 @@ function RunDetails({ run, sprites }: { run: RunSummary; sprites: SpriteIndex | 
           <span>
             <b>{run.unit_count}</b> {run.unit_count === 1 ? "unit" : "units"}
           </span>
-          <span>
+          {battles && <span>
             <b>{run.battle_count}</b> {run.battle_count === 1 ? "battle" : "battles"}
-          </span>
+          </span>}
           <span>Last played {played(run.updated_at)}</span>
         </span>
         <TagChips tags={run.tags} max={3} />

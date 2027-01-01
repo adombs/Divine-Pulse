@@ -5,10 +5,11 @@
  * with: the convoy isn't read, and learned spells aren't carried, so they're left out.
  */
 import type { InventoryItem, Unit } from "./api";
+import { featuresOf } from "./games.ts";
 import { WEAPON_RANKS } from "./reference/weaponRanks.ts";
 import type { SkillKey } from "./reference/types";
 
-export type ArmoryGroup = "sword" | "lance" | "axe" | "bow" | "gauntlets" | "magic" | "weapon" | "item" | "equipment";
+export type ArmoryGroup = "sword" | "lance" | "axe" | "bow" | "gauntlets" | "magic" | "tome" | "staff" | "stone" | "weapon" | "item" | "equipment" | "other";
 
 export const GROUP_LABEL: Record<ArmoryGroup, string> = {
   sword: "Swords",
@@ -17,9 +18,13 @@ export const GROUP_LABEL: Record<ArmoryGroup, string> = {
   bow: "Bows",
   gauntlets: "Gauntlets",
   magic: "Magic weapons",
+  tome: "Tomes",
+  staff: "Staves",
+  stone: "Stones",
   weapon: "Other weapons",
   item: "Items",
   equipment: "Equipment",
+  other: "Other",
 };
 
 const GROUP_ORDER = Object.keys(GROUP_LABEL) as ArmoryGroup[];
@@ -37,6 +42,8 @@ export interface ArmoryCarrier {
   belowRank: boolean;
   /** About to run out (lowOnUses). */
   low: boolean;
+  /** Never runs out (Awakening's Falchion), so there are no uses to count. */
+  endless: boolean;
 }
 
 export interface ArmoryEntry {
@@ -66,9 +73,9 @@ export type ArmoryFilter = "all" | "low" | "below-rank";
 
 function groupOf(i: InventoryItem): ArmoryGroup {
   if (i.kind === "item") return "item";
-  if (i.kind === "equipment") return "equipment";
+  if (i.kind === "equipment" || i.kind === "other") return i.kind;
   switch (i.weapon) {
-    case "sword": case "lance": case "axe": case "bow": case "gauntlets": return i.weapon;
+    case "sword": case "lance": case "axe": case "bow": case "gauntlets": case "tome": case "staff": case "stone": return i.weapon;
     case "reason": case "faith": case "dark": return "magic";
     default: return "weapon";
   }
@@ -94,16 +101,18 @@ export function armory(units: readonly Unit[], rankOf: (name: string) => string 
   const entries = new Map<string, ArmoryEntry>();
   for (const unit of units) {
     if (unit.death) continue;
+    const { reference } = featuresOf(unit);
     for (const i of unit.inventory ?? []) {
-      if (i.kind === "spell" || i.kind === "other") continue;
+      // What the reference can't name is left out; a game without one lists what it doesn't know (a forged weapon) too.
+      if (i.kind === "spell" || (i.kind === "other" && reference)) continue;
       const group = groupOf(i);
       const id = `${group}:${i.name}`;
-      const rank = group === "item" || group === "equipment" ? null : rankOf(i.name) ?? null;
+      const rank = group === "item" || group === "equipment" || group === "other" ? null : rankOf(i.name) ?? null;
       const entry = entries.get(id) ?? { name: i.name, group, rank, carriers: [] };
       entries.set(id, entry);
       const full = i.full ?? (i.kind === "item" ? fullOf(i.name) ?? null : null);
       const low = lowOnUses(i, full, usesAtMost);
-      const carrier: ArmoryCarrier = { unit, uses: i.uses, full, equipped: !!i.equipped, belowRank: belowRank(unit, i.weapon, rank), low };
+      const carrier: ArmoryCarrier = { unit, uses: i.uses, full, equipped: !!i.equipped, belowRank: belowRank(unit, i.weapon, rank), low, endless: !reference && !full };
       if (filter === "low" && !carrier.low) continue;
       if (filter === "below-rank" && !carrier.belowRank) continue;
       entry.carriers.push(carrier);
@@ -121,9 +130,9 @@ export function armory(units: readonly Unit[], rankOf: (name: string) => string 
   }));
 }
 
-/** The total for an entry: "61 / 120" uses, "5" when a full count isn't known, "" for equipment, which has none. */
+/** The total for an entry: "61 / 120" uses, "5" when a full count isn't known, "" for what has none to count. */
 export function entryTotal(e: ArmoryEntry): string {
-  if (e.group === "equipment") return "";
+  if (e.group === "equipment" || e.carriers.every((c) => c.endless)) return "";
   const uses = e.carriers.reduce((n, c) => n + c.uses, 0);
   const known = e.carriers.every((c) => c.full !== null && c.full > 0);
   return known ? `${uses} / ${e.carriers.reduce((n, c) => n + (c.full ?? 0), 0)}` : String(uses);

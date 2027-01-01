@@ -30,8 +30,9 @@ first if it doesn't follow the naming rules.
 
 ## Triage
 
-For each new issue, add an `area:` label, and `priority: high` if it breaks tracking, loses data, or affects most
-players. The loop does this for you; its labels are listed in [the loop's rules](agent-loop.md#labels).
+Labels are only for the maintenance loop: `proposal`, `approved`, `blocked`, `needs game test`, `paused` and `agent-loop`
+([what each means](agent-loop.md)). Nothing else needs one. Take first whatever breaks tracking, loses data, or affects
+most players.
 
 ## Branch and tag rules
 

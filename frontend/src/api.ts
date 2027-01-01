@@ -49,6 +49,8 @@ export interface RunSummary {
 }
 
 export interface Unit {
+  /** Set by the app on another game's units (games.ts unitsOfGame); absent for Three Houses. */
+  game?: GameId;
   key: string;
   name: string;
   full_name: string;
@@ -173,7 +175,7 @@ export interface SupportedGame {
   name: string;
   console: "switch" | "3ds";
   console_name: string;
-  support: "full" | "detect";
+  support: "full" | "roster" | "detect";
 }
 
 /** An emulator or native port running now, and the game open in it when its window title names one. */
@@ -802,8 +804,8 @@ export interface DeletedRun {
 
 export const api = {
   runs: () => request<{ runs: RunSummary[]; active_run_id: string | null }>("GET", "/runs"),
-  createRun: (name: string, copyFrom?: string) =>
-    request<RunSummary>("POST", "/runs", copyFrom ? { name, copy_from: copyFrom } : { name }),
+  createRun: (name: string, copyFrom?: string, game: GameId = "fe3h") =>
+    request<RunSummary>("POST", "/runs", { name, ...(copyFrom ? { copy_from: copyFrom } : {}), ...(game === "fe3h" ? {} : { game }) }),
   renameRun: (id: string, name: string) => request<void>("PATCH", `/runs/${enc(id)}`, { name }),
   setRunTags: (id: string, tags: string[]) => request<{ tags: string[] }>("PUT", `/runs/${enc(id)}/tags`, { tags }),
   /** `entry` is where the run went in Deleted runs: restoreRun(entry) undoes the delete. */
