@@ -16,7 +16,7 @@ from ..application.roster_tracking import RosterUpdates
 from ..domain.changes import Outcome
 from ..domain.games import GameId
 from ..domain.handlers import apply_unit_stats
-from ..domain.inventory import InventoryItem
+from ..domain.inventory import InventoryItem, InventoryKind
 from ..domain.readings import AbilityInfo, UnitStatsReading
 from ..domain.runs import Run
 from ..domain.units import VALUE_KEYS, SkillProgress, unit_key
@@ -27,7 +27,7 @@ from ..storage import NotFound, RunStore
 
 if TYPE_CHECKING:
     from ..domain.units import WeaponKey
-    from ..gamemem.awakening import AwakeningMemory, AwakeningSnapshot, AwakeningUnit
+    from ..gamemem.awakening import AwakeningItem, AwakeningMemory, AwakeningSnapshot, AwakeningUnit
 
 log = logging.getLogger(__name__)
 
@@ -55,8 +55,16 @@ def weapon_ranks(unit: AwakeningUnit) -> dict[WeaponKey, SkillProgress]:
     return {weapon: SkillProgress(rank=rank, exp=exp) for weapon, (rank, exp) in ranks.items()}
 
 
+def _inventory_item(item: AwakeningItem) -> InventoryItem:
+    kind: InventoryKind = "other" if not item.type else "item" if item.type == "item" else "weapon"
+    return InventoryItem(
+        id=item.id, name=item.name, kind=kind, uses=item.uses, full=item.full or None, equipped=item.equipped,
+        weapon=item.type if kind == "weapon" and item.type != "monster" else None,
+    )
+
+
 def to_reading(unit: AwakeningUnit) -> UnitStatsReading:
-    """One unit as the app stores it. The game has no Charm, and what kind of item an item is isn't known."""
+    """One unit as the app stores it. The game has no Charm."""
     name = unit.name or unit.pid
     return UnitStatsReading(
         screen=MEMORY_TITLE,
@@ -72,13 +80,7 @@ def to_reading(unit: AwakeningUnit) -> UnitStatsReading:
         weapon_ranks=weapon_ranks(unit),
         abilities=AbilityInfo(
             equipped=list(unit.skills),
-            inventory=[
-                InventoryItem(
-                    id=item.id, name=item.name, kind="other", uses=item.uses, full=item.full or None,
-                    equipped=item.equipped,
-                )
-                for item in unit.items
-            ],
+            inventory=[_inventory_item(item) for item in unit.items],
         ),
     )
 

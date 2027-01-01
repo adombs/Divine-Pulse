@@ -66,8 +66,10 @@ Text IDs are Shift-JIS and aren't aligned.
   `MESS_ARCHIVE_GameData`, `0x20` bytes after its header (file size, data size, number of pointers, number of labels). After
   the data, each label is the place of a text (UTF-16) and of its ID. It holds characters (`MPID`), classes (`MJID`), items
   (`MIID`), skills (`MRSID`) and chapters (`MCID`).
-- **Items** are an array by item ID, `0x38` bytes each: `IID_…` at `+0x00`, `MIID_…` at `+0x04`, the ID at `+0x0C`, full uses at
-  `+0x17`. An unbreakable item has 0 uses.
+- **Items** are an array by item ID, `0x38` bytes each: `IID_…` at `+0x00`, `MIID_…` at `+0x04`, the ID at `+0x0C`, its type at
+  `+0x10`, full uses at `+0x17`. An unbreakable item has 0 uses. The types are 0 sword, 1 lance, 2 axe, 3 bow, 4 tome, 5 staff,
+  6 Dragonstone, 7 Beaststone, 8 and 9 what only monsters use, 10 everything else. Read from both memory dumps on
+  2027-01-01: the types fit the names of all 197 items.
 - **Skills** are an array by skill ID, `0x1C` bytes each: `SID_…` at `+0x00`, the ID at `+0x04`, `MRSID_…` at `+0x08`.
 
 Neither array has a fixed address: each is found through one ID it is known to hold.
