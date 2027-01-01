@@ -30,6 +30,13 @@ export function inEarnedOrder(list: readonly AchievementState[]): { earned: Achi
   };
 }
 
+/** The achievements each battle earned, by battle id, in the list's order: the Chronicle's badges. */
+export function achievementsByBattle(list: readonly AchievementState[]): Map<string, AchievementState[]> {
+  const out = new Map<string, AchievementState[]>();
+  for (const a of list) if (a.earned) out.set(a.earned.id, [...(out.get(a.earned.id) ?? []), a]);
+  return out;
+}
+
 export function achievementsPicture(
   list: readonly AchievementState[],
   titleOf: (b: Battle) => string,

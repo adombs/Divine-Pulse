@@ -1,0 +1,19 @@
+/* Compare runs' picture (ComparisonShare.tsx). Laid out at its saved size, 1200 CSS pixels wide, in px rather than rem
+   so the picture is the same whatever the app's text size. */
+.comparison-share { display: inline-flex; gap: 0.4rem; }
+.comparison-picture { box-sizing: border-box; padding: 26px 28px 20px; background: var(--paper); color: var(--ink); font: 17px/1.25 var(--text); }
+.comparison-picture table { width: 100%; table-layout: fixed; border-collapse: collapse; }
+.comparison-picture .cpic-label { width: 268px; }
+.comparison-picture th, .comparison-picture td { padding: 6px 4px; border-bottom: 1px solid var(--row-border); text-align: center; font-variant-numeric: tabular-nums lining-nums; }
+.comparison-picture tbody th { padding-right: 12px; text-align: left; font: 600 17px/1.25 var(--text); color: var(--ink-soft); }
+.comparison-picture .cpic-run { padding: 0 12px 10px; font: 600 27px/1.15 var(--display); color: var(--head-ink, var(--ink)); overflow-wrap: anywhere; vertical-align: bottom; }
+.comparison-picture .cpic-start { border-left: 1px solid var(--line); }
+.comparison-picture .cpic-figures th { padding-top: 22px; border-bottom: 2px solid var(--line); text-align: center; font: 600 15px var(--display); color: var(--ink-soft); }
+.comparison-picture .cpic-figures th:first-child { text-align: left; font-size: 21px; color: var(--ink); }
+.comparison-picture .cpic-none { color: var(--ink-soft); }
+.comparison-picture .cpic-best { color: var(--green); font-weight: 700; background: color-mix(in srgb, var(--green) 12%, transparent); }
+.comparison-picture .cpic-best::after { content: "\2605"; margin-left: 2px; font-size: 11px; vertical-align: 2px; }
+.cpic-unit { display: flex; justify-content: center; gap: 10px; }
+.cpic-foot { display: flex; justify-content: space-between; align-items: baseline; margin: 14px 0 0; font-size: 15px; color: var(--ink-soft); }
+.cpic-key { color: var(--green); }
+.cpic-brand { font-size: 18px; font-weight: 600; letter-spacing: 0.05em; color: var(--accent); }

@@ -24,6 +24,7 @@ import { RunStatsPopup } from "./battle/RunStatsPopup";
 import { runBattles } from "./battle/stats";
 import { countedBattles } from "./battle/rosterRule";
 import { ChronicleButton } from "./battle/ChronicleButton";
+import { RecapButton } from "./battle/RecapPicture";
 import { focusStep, usePageKeys } from "./Shortcuts";
 import { Icon } from "./Icon";
 import { CONCEPT_ICON } from "../icons/concepts";
@@ -77,7 +78,8 @@ export function HistoryPage({ runId, live, version, units, part2, runName, route
         <button type="button" className="btn small" onClick={() => setSearching(true)} disabled={!recorded} title={recorded ? "Search every battle's log" : "Record a battle first"}>
           <Icon name={CONCEPT_ICON.search} /> Search Logs
         </button>
-        <ChronicleButton battles={battles} units={units} onOpen={(b) => onOpenRecording(history?.find((h) => h.id === b.id) ?? b)} />
+        <RecapButton battles={battles} units={units} runId={runId} runName={runName} route={route} />
+        <ChronicleButton battles={battles} units={units} route={route} onOpen={(b) => onOpenRecording(history?.find((h) => h.id === b.id) ?? b)} />
       </>} />
       {error ? <BattlesReadError onRetry={read.retry} />
         : view === "overview" ? (

@@ -2,3 +2,7 @@
 .team-plan-table th:nth-child(4) { width: 34%; }
 .team-plan-needs { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 0.2rem 0.6rem; }
 .team-plan-yes { display: inline-flex; align-items: center; gap: 0.3rem; font-weight: 700; }
+/* Two pickers in the window's header: with large text in a small window they take a line of their own, so the title stays whole. */
+.modal-head:has(.modal-actions > .segmented + .segmented) { flex-wrap: wrap; }
+.modal-head:has(.modal-actions > .segmented + .segmented) > :is(.name-banner, .modal-actions) { flex: none; }
+.modal-head > .modal-actions:has(> .segmented + .segmented) { margin-left: auto; }

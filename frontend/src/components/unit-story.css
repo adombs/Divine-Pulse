@@ -15,12 +15,14 @@
 .story-spark-values small { color:var(--green); }
 /* The table is roster-windows.css. */
 .story-table th:first-child { width:30%; }
-.story-table .link-btn.who-name { justify-self:start; text-align:left; }
-.story-gains { font-size:.88em; }
+/* The battle's name wraps first, so what they gained keeps room for two or three stats a line. */
+.story-table .link-btn.who-name { justify-self:start; text-align:left; white-space:normal; }
+.window-table .story-gains { min-width:11.5rem; font-size:.92rem; }
 .story-marks { white-space:nowrap; }
 .story-mvp, .story-lost { display:inline-flex; align-items:center; gap:.2rem; padding:0 .35rem; border:1px solid currentColor; border-radius:3px; font-size:.78em; margin-right:.25rem; }
 .story-mvp { color:var(--accent); }
 .story-lost { color:var(--red, var(--amber)); }
+@media (max-width: 1100px) { .window-table.story-table :is(th, td) { padding-inline:.45rem; } }
 @media (forced-colors: active) { .story-spark polyline { stroke:CanvasText; } }
 /* The Roster card's banner has four buttons with this one: closer together, and a slightly smaller name, keep the name
    whole where three fitted (styles/roster-layout.css has the rest). */
@@ -29,4 +31,10 @@
 @container (max-width: 27rem) {
   .name-banner:has(.card-story) .cv-scope { display:none; }
   .roster-page .unit-card .name-banner.small:has(.card-story) .banner-title { font-size:1.25rem; }
+}
+/* The narrowest cards (a small window, or large text): the house banner gives way to the name. */
+@container (max-width: 20rem) {
+  .roster-page .unit-card .name-banner.small:has(.card-story) { gap:.4rem; padding-left:.6rem; }
+  .roster-page .unit-card .name-banner.small:has(.card-story) .crest { display:none; }
+  .roster-page .unit-card .name-banner.small:has(.card-story) .banner-title { font-size:1.15rem; }
 }

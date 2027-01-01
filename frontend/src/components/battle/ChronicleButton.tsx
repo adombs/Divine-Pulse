@@ -1,6 +1,7 @@
 /**
  * History's Chronicle window: the run's story on one scrolling page, battle by battle in the order they were fought,
- * with what happened to the army between and during them (runChronicle.ts). A battle's name opens its recording.
+ * with what happened to the army between and during them (runChronicle.ts) and the achievements each earned. A battle's
+ * name opens its recording.
  */
 import { CONCEPT_ICON } from "../../icons/concepts";
 import "./battle-kinds.css";
@@ -15,7 +16,12 @@ import { Modal } from "../Modal";
 import { PictureActions, usePicture } from "../PictureActions";
 import { BattleFacts, BattleKindChip } from "./BattleList";
 import { TagChips } from "../RunTags";
-import { battleName } from "./scenarios";
+import { ACHIEVEMENT_ICON } from "./achievementIcons";
+import { achievementsByBattle } from "./achievementsCard";
+import { runAchievements, type AchievementState } from "./runAchievements";
+import { RecapWindow } from "./RecapPicture";
+import { storyWon } from "./runRecap";
+import { battleName, isChapter } from "./scenarios";
 import { chronicleScale, chronicleTotals, fallsText, runChronicle, type Happening } from "./runChronicle";
 
 const ICON: Record<Happening["kind"], IconName> = {
@@ -31,10 +37,12 @@ interface Props {
   /** The run's finished battles (null while they load). */
   battles: Battle[] | null;
   units: Unit[];
+  /** The run's route, for whether its story is won. */
+  route?: string | null;
   onOpen: (battle: Battle) => void;
 }
 
-export function ChronicleButton({ battles, units, onOpen }: Props) {
+export function ChronicleButton({ battles, units, route, onOpen }: Props) {
   const [open, setOpen] = useState(false);
   const any = !!battles?.some((b) => b.ended_at && !b.active);
   return (
@@ -42,7 +50,7 @@ export function ChronicleButton({ battles, units, onOpen }: Props) {
       <button type="button" className="btn small" onClick={() => setOpen(true)} disabled={!any} title={any ? "The run's story, battle by battle" : "Record a battle first"}>
         <Icon name={CONCEPT_ICON.chronicle} /> Chronicle
       </button>
-      {open && battles && <ChronicleWindow battles={battles} units={units} onOpen={(b) => { setOpen(false); onOpen(b); }} onClose={() => setOpen(false)} />}
+      {open && battles && <ChronicleWindow battles={battles} units={units} route={route} onOpen={(b) => { setOpen(false); onOpen(b); }} onClose={() => setOpen(false)} />}
     </>
   );
 }
@@ -86,9 +94,23 @@ function Happenings({ list, className, unit }: { list: Happening[]; className: s
   );
 }
 
-function ChronicleWindow({ battles, units, onOpen, onClose }: Props & { battles: Battle[]; onClose: () => void }) {
+/** The achievements a battle earned. */
+function Badges({ list }: { list: AchievementState[] | undefined }) {
+  if (!list) return null;
+  return (
+    <ul className="chronicle-badges" aria-label="Achievements earned">
+      {list.map((a) => <li key={a.id} title={a.goal}><Icon name={ACHIEVEMENT_ICON[a.id] ?? CONCEPT_ICON.star} /> {a.title}</li>)}
+    </ul>
+  );
+}
+
+function ChronicleWindow({ battles, units, route, onOpen, onClose }: Props & { battles: Battle[]; onClose: () => void }) {
   const entries = useMemo(() => runChronicle(battles, units, battleName), [battles, units]);
   const totals = chronicleTotals(entries);
+  const badges = useMemo(() => achievementsByBattle(runAchievements(entries, isChapter)), [entries]);
+  const earned = [...badges.values()].reduce((n, list) => n + list.length, 0);
+  const won = useMemo(() => storyWon(battles, route), [battles, route]);
+  const [recap, setRecap] = useState(false);
   const sheet = useRef<HTMLDivElement>(null);
   const [runName, setRunName] = useState("");
   const [runTags, setRunTags] = useState<string[]>([]);
@@ -130,12 +152,20 @@ function ChronicleWindow({ battles, units, onOpen, onClose }: Props & { battles:
       className="run-chronicle"
       actions={<PictureActions picture={picture} disabled={!entries.length} />}
     >
+      {won && (
+        <p className="chronicle-won">
+          <Icon name={CONCEPT_ICON.star} /> <span>The story is won.</span>
+          <button type="button" className="btn small" onClick={() => setRecap(true)}><Icon name={CONCEPT_ICON.camera} /> Recap</button>
+        </p>
+      )}
+      {recap && <RecapWindow battles={battles} units={units} runId={runId} runName={runName} route={route} onClose={() => setRecap(false)} />}
       <div className="chronicle-sheet" ref={sheet}>
         {runName && <h2 className="chronicle-run">{runName}</h2>}
         <TagChips tags={runTags} />
         <p className="chronicle-totals">
           {plural(totals.battles, "battle")} · {clock(totals.seconds)} in battle · {fallsText(totals.falls, totals.lost)}
           {totals.divinePulses > 0 && ` · ${plural(totals.divinePulses, "Divine Pulse")}`}
+          {earned > 0 && ` · ${plural(earned, "achievement")}`}
         </p>
         <ol className="chronicle">
           {entries.map((e, i) => (
@@ -151,6 +181,7 @@ function ChronicleWindow({ battles, units, onOpen, onClose }: Props & { battles:
                 <p className="chronicle-facts"><BattleFacts battle={e.battle} /></p>
                 {e.battle.note && <p className="battle-note-text chronicle-note">{e.battle.note}</p>}
                 <Happenings list={e.during} className="during" unit={unit} />
+                <Badges list={badges.get(e.battle.id)} />
               </article>
             </li>
           ))}

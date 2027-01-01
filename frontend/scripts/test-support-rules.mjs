@@ -61,10 +61,14 @@ test("attackPair matches either order and either Byleth", () => {
   assert.equal(attackPair("Felix", "Dimitri"), false);
 });
 
-test("paired endings: S with Byleth, or A+ between two others", () => {
+test("paired endings: S with Byleth, or A between two others", () => {
   assert.equal(hasEnding(pair([], ["C", "B", "A", "S"], "Byleth (M)", "Edelgard")), true);
   assert.equal(hasEnding(pair([], ["C", "B", "A", "A+"])), true);
-  assert.equal(hasEnding(pair([], ["C", "B", "A"])), false);
+  // A is enough between two others (the wiki lists an ending for all but five pairs who stop there), not with Byleth.
+  assert.equal(hasEnding(pair([], ["C", "B", "A"])), true);
+  assert.equal(hasEnding(pair([], ["C", "B"])), false);
+  assert.equal(hasEnding(pair([], ["C", "B", "A"], "Alois", "Shamir")), false);
+  assert.equal(hasEnding(pair([], ["C", "B", "A"], "Byleth (M)", "Shamir")), false);
   assert.ok(PAIRS.some(hasEnding) && PAIRS.some((p) => !hasEnding(p)));
 });
 

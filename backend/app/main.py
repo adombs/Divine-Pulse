@@ -16,6 +16,7 @@ from .interface.companion_api import router as companion_router
 from .composition import build_runtime
 from .config import DATA_DIR, FRONTEND_DIST, SettingsStore
 from .inputs import describe_errors
+from .interface.builds_api import router as builds_router
 from .infrastructure.game_assets import GameAssetError, game_assets
 from .interface.security import LocalOnly
 
@@ -63,6 +64,7 @@ def create_app(data_dir: Path = DATA_DIR, background: bool = True, settings: Set
     app.state.scanner = runtime.scanner
     app.include_router(router)
     app.include_router(companion_router)
+    app.include_router(builds_router)
 
     @app.get("/game-assets/{path:path}", include_in_schema=False)
     def imported_asset(path: str) -> FileResponse:

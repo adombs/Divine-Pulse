@@ -19,9 +19,9 @@ import { CheckChips, CheckList, FilterMenu, NoMatches, SearchBox, Segmented, use
 import { compareValues, fmt, VIEW_HINT, VIEW_LABEL, type View } from "./classViews";
 import { ClassCard, ClassSprite } from "./ClassCard";
 import { CompareClassesWindow } from "./CompareClasses";
-import { classPicksKey, COMPARE_QUERY, MAX_COMPARED, readClassPicks, togglePick } from "../../classComparison";
-import { keepChoice, storedRaw, useKept } from "../../keptChoices";
-import { toHash } from "../../routes";
+import { CompareButton, CompareHead, compareLabel, CompareTick, useComparing } from "./compareControls";
+import { classPicksKey, COMPARE_QUERY } from "../../classComparison";
+import { useKept } from "../../keptChoices";
 import { AbilitiesTable, ArtsTable, InventoryTable, MagicTable } from "./ArchiveTables";
 
 type ColKey = keyof ClassStats;
@@ -105,16 +105,13 @@ export function ClassesView({ tab, data, units, part2, runId = null, battleVersi
   ) : tab === "magic" ? (
     <MagicTable key={q} data={data} initial={q} />
   ) : tab === "weapons" ? (
-    <InventoryTable key={`weapons-${q}`} data={data} units={units} initial={q} weapons />
+    <InventoryTable key={`weapons-${q}`} data={data} units={units} initial={q} runId={runId} weapons />
   ) : tab === "items" ? (
     <InventoryTable key={`items-${q}`} data={data} units={units} initial={q} />
   ) : (
     <AbilitiesTable key={q} data={data} units={units} initial={q} />
   );
 }
-
-/** The address this app session last opened the Compare panel at, so closing it can step back instead of adding an entry. */
-let comparePushed: string | null = null;
 
 function ClassTable({ data, units, part2, runId = null, battleVersion = 0 }: { data: ReferenceData } & Props) {
   const nav = useNav();
@@ -162,39 +159,15 @@ function ClassTable({ data, units, part2, runId = null, battleVersion = 0 }: { d
   const current = availableClasses.find((c) => c.name === wanted) ?? rows[0] ?? null;
 
   // Compare: up to four classes, kept per run; the panel has its own address (?q=compare), so Back closes it.
-  const names = availableClasses.map((c) => c.name);
-  const picksKey = classPicksKey(runId);
-  const [kept, setKept] = useState(() => ({ key: picksKey, picks: readClassPicks(storedRaw(picksKey), names) }));
-  const picks = kept.key === picksKey ? kept.picks.filter((n) => names.includes(n)) : readClassPicks(storedRaw(picksKey), names);
-  const setPicks = (next: string[]) => {
-    keepChoice(picksKey, next);
-    setKept({ key: picksKey, picks: next });
-  };
-  const comparing = nav.route.q === COMPARE_QUERY;
-  const openCompare = () => {
-    const route = { page: "archive" as const, tab: "classes", ...(nav.route.id ? { id: nav.route.id } : {}), q: COMPARE_QUERY };
-    comparePushed = toHash(route);
-    nav.go(route);
-  };
-  const closeCompare = () => {
-    if (comparePushed === toHash(nav.route) && nav.canBack) {
-      comparePushed = null;
-      nav.back();
-    } else {
-      nav.go({ page: "archive", tab: "classes", ...(nav.route.id ? { id: nav.route.id } : {}) }, { replace: true });
-    }
-  };
-  const full = picks.length >= MAX_COMPARED;
+  const at = { page: "archive" as const, tab: "classes", ...(nav.route.id ? { id: nav.route.id } : {}) };
+  const comparing = useComparing(classPicksKey(runId), availableClasses.map((c) => c.name), { ...at, q: COMPARE_QUERY }, at);
 
   const cardCompare = current && (
     <IconButton
       icon={CONCEPT_ICON.compare}
-      onClick={() => {
-        if (!picks.includes(current.name)) setPicks(togglePick(picks, current.name));
-        openCompare();
-      }}
-      disabled={full && !picks.includes(current.name)}
-      label={full && !picks.includes(current.name) ? `At most ${MAX_COMPARED} classes at once: untick one in the table` : `Compare ${current.name} with other classes`}
+      onClick={() => comparing.open(current.name)}
+      disabled={comparing.blocked(current.name)}
+      label={compareLabel(comparing, current.name, current.name, "classes")}
     />
   );
 
@@ -229,15 +202,13 @@ function ClassTable({ data, units, part2, runId = null, battleVersion = 0 }: { d
             <CheckList label="Tier" columns={2} options={TIER_OPTIONS} value={tiers} onChange={setTiers} />
             <CheckList label="Usable By" columns={2} options={GENDERS} value={genders} onChange={setGenders} />
           </FilterMenu>
-          <button type="button" className="btn small class-compare-open" onClick={openCompare} title="The ticked classes side by side, all three stat views at once">
-            <Icon name={CONCEPT_ICON.compare} /> Compare{picks.length ? ` (${picks.length})` : ""}
-          </button>
+          <CompareButton comparing={comparing} title="The ticked classes side by side, all three stat views at once" />
         </div>
         <div className="table-wrap">
           <table className="units ref-table">
             <thead>
               <tr>
-                <th className="class-compare-col" scope="col"><span className="sr-only">Compare</span></th>
+                <CompareHead />
                 {header("tier", "Class", { className: "left", title: "Sort by tier (Unique → DLC), click again to reverse" })}
                 {cols.map((k) => header(k, STAT_LABEL[k], { stat: k }))}
                 {header("total", "Total", { className: "bst-col", title: "Sum of the nine stats (Mv not included)" })}
@@ -255,17 +226,7 @@ function ClassTable({ data, units, part2, runId = null, battleVersion = 0 }: { d
                   tabIndex={0}
                   onKeyDown={(e) => e.key === "Enter" && select(c.name)}
                 >
-                  <td className="class-compare-col" onClick={(e) => e.stopPropagation()}>
-                    <input
-                      type="checkbox"
-                      checked={picks.includes(c.name)}
-                      disabled={full && !picks.includes(c.name)}
-                      onChange={() => setPicks(togglePick(picks, c.name))}
-                      onKeyDown={(e) => e.stopPropagation()}
-                      aria-label={`Compare ${c.name}`}
-                      title={full && !picks.includes(c.name) ? `At most ${MAX_COMPARED} classes at once` : `Compare ${c.name}`}
-                    />
-                  </td>
+                  <CompareTick comparing={comparing} pick={c.name} name={c.name} what="classes" />
                   <td className="left name-cell">
                     <div className="class-lead">
                       <ClassSprite c={c} index={sprites} units={units} data={data} size={36} />
@@ -312,8 +273,8 @@ function ClassTable({ data, units, part2, runId = null, battleVersion = 0 }: { d
           )}
         </div>
       </section>
-      {comparing && (
-        <CompareClassesWindow picks={picks} setPicks={setPicks} classes={sortedForPicker(availableClasses)} data={data} units={units} runId={runId} battleVersion={battleVersion} onClose={closeCompare} />
+      {nav.route.q === COMPARE_QUERY && (
+        <CompareClassesWindow picks={comparing.picks} setPicks={comparing.setPicks} classes={sortedForPicker(availableClasses)} data={data} units={units} runId={runId} battleVersion={battleVersion} onClose={comparing.close} />
       )}
     </MasterDetail>
   );
