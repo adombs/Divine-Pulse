@@ -78,7 +78,7 @@ export function ArmoryWindow({ units, part2, onClose }: Props & { onClose: () =>
           onChange={setFilter}
           options={[
             ["all", "Everything"],
-            ["low", `Low on uses (${carrierCount(shown.low)})`, `Weapons with ${limits.usesAtMost} uses or fewer${reference ? " (set in Before battle), items on their last use" : ""}`],
+            ["low", `Low on uses (${carrierCount(shown.low)})`, `Weapons with ${limits.usesAtMost} uses or fewer${reference ? " (set in Before battle)" : ""}, items on their last use`],
             ...(reference ? [["below-rank", `Rank too low (${carrierCount(shown["below-rank"])})`, "Weapons their carrier can't wield yet"] as const] : []),
           ]}
         />
@@ -104,7 +104,7 @@ export function ArmoryWindow({ units, part2, onClose }: Props & { onClose: () =>
               <GroupRow columns={reference ? 5 : 4}>{GROUP_LABEL[s.group]}</GroupRow>
               {s.entries.map((e) => (
                 <tr key={e.name}>
-                  <td className="left"><span className="armory-name"><GearIcon kind={e.group === "item" || e.group === "equipment" ? e.group : "weapon"} name={e.name} /><span className="who-name"><ItemLink name={e.name} /></span></span></td>
+                  <td className="left"><span className="armory-name"><GearIcon kind={e.group === "item" || e.group === "equipment" || e.group === "other" ? e.group : "weapon"} name={e.name} /><span className="who-name"><ItemLink name={e.name} /></span></span></td>
                   {reference && <td className="num">{e.rank ?? <span className="quiet">—</span>}</td>}
                   <td className="num">{e.carriers.length}</td>
                   <td className="num">{entryTotal(e) || <span className="quiet">—</span>}</td>
@@ -115,7 +115,7 @@ export function ArmoryWindow({ units, part2, onClose }: Props & { onClose: () =>
                           <Portrait unit={c.unit} part2={part2} size={26} />
                           <UnitLink unitKey={c.unit.key} name={c.unit.name} />
                           {c.equipped && <span className="equip-mark-wrap" title="Equipped" role="img" aria-label="Equipped"><EquipMark /></span>}
-                          {e.group !== "equipment" && <span className={c.low ? "warn" : "quiet"} title={c.low ? "Low on uses" : undefined}>{c.full ? `${c.uses}/${c.full}` : c.uses}</span>}
+                          {e.group !== "equipment" && !c.endless && <span className={c.low ? "warn" : "quiet"} title={c.low ? "Low on uses" : undefined}>{c.full ? `${c.uses}/${c.full}` : c.uses}</span>}
                           {c.belowRank && <Icon name={CONCEPT_ICON.warning} className="warn" title={`${c.unit.name} needs rank ${e.rank}`} />}
                         </span>
                       ))}

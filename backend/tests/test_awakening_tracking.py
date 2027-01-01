@@ -16,14 +16,14 @@ from app.storage import RunStore
 from helpers.synthetic_roster import DATA
 
 
-def item(id: int, name: str, uses: int = 30, full: int = 35, equipped: bool = False) -> AwakeningItem:
-    return AwakeningItem(id, name, uses, full, equipped)
+def item(id: int, name: str, uses: int = 30, full: int = 35, equipped: bool = False, type: str = "") -> AwakeningItem:
+    return AwakeningItem(id, name, uses, full, equipped, type)
 
 
 CHROM = AwakeningUnit(
     pid="PID_A", character=7, name="Chrom", class_name="Lord", gender="Male", level=1, exp=0, hp=20,
     stats=dict(hp=20, str=7, mag=1, dex=8, spd=8, lck=5, res=1, mv=5, **{"def": 7}),
-    skills=("Dual Strike+",), weapon_exp={}, items=(item(3, "Steel Sword", equipped=True),), x=1, y=1,
+    skills=("Dual Strike+",), weapon_exp={}, items=(item(3, "Steel Sword", equipped=True, type="sword"),), x=1, y=1,
     avatar=False, chapter_only=False,
 )
 AVATAR = replace(CHROM, pid="PID_AVATAR", character=1, name="Robin", class_name="Tactician", avatar=True)
@@ -87,6 +87,15 @@ def ticks(scanner, n=2):
         scanner._tick()
 
 
+def test_what_a_unit_carries_by_kind():
+    bag = (item(15, "Falchion", 0, 0, type="sword"), item(133, "Heal", type="staff"), item(149, "Claws", type="monster"),
+           item(152, "Vulnerary", 3, 3, type="item"), item(201, "Item 201", 9, 9))
+    got = to_reading(replace(CHROM, items=bag)).abilities.inventory
+    assert [(i.name, i.kind, i.weapon, i.full) for i in got] == [
+        ("Falchion", "weapon", "sword", None), ("Heal", "weapon", "staff", 35), ("Claws", "weapon", None, 35),
+        ("Vulnerary", "item", None, 3), ("Item 201", "other", None, 9)]
+
+
 def test_units_are_read_without_an_import_after_two_reads_that_agree(tmp_path):
     scanner, run_id = make(tmp_path, CHROM, AVATAR)
     ticks(scanner, 1)
@@ -99,7 +108,7 @@ def test_units_are_read_without_an_import_after_two_reads_that_agree(tmp_path):
     assert chrom.displayed["str"] == 7 and chrom.displayed["mv"] == 5 and chrom.displayed["cha"] == 0
     assert "cha" not in to_reading(CHROM).values
     assert chrom.abilities == ["Dual Strike+"] and chrom.bonuses == {}
-    assert [(i.name, i.kind, i.equipped, i.weapon) for i in chrom.inventory] == [("Steel Sword", "other", True, None)]
+    assert [(i.name, i.kind, i.equipped, i.weapon) for i in chrom.inventory] == [("Steel Sword", "weapon", True, "sword")]
     assert scanner.auto_status()["state"] == "watching" and scanner.auto_status()["seeing"] == "2 units"
     assert scanner.memory.reads == 0
 

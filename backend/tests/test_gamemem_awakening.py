@@ -234,6 +234,19 @@ def test_a_unit_is_decoded(emulator):
     assert memory.emulator.name == "Lime3DS"
 
 
+@pytest.mark.parametrize(("number", "kind"), [
+    (0, "sword"), (1, "lance"), (2, "axe"), (3, "bow"), (4, "tome"), (5, "staff"), (6, "stone"), (7, "stone"),
+    (8, "monster"), (10, "item"), (11, ""), (255, "")])
+def test_an_items_type(emulator, number, kind):
+    image = world()
+    image.put(ITEMS + 3 * awakening.ITEM_STRIDE + 0x10, "B", number)
+    image.armies([image.unit(items=((3, 20, 0), (9, 5, 0)))])
+
+    (u,) = open_reader(emulator, image)[0].read().units
+
+    assert [i.type for i in u.items] == [kind, ""]  # no record, no type
+
+
 @pytest.mark.parametrize("asset", range(1, 9))
 def test_the_avatars_name_asset_and_flaw(emulator, asset):
     image = world()

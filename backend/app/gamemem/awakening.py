@@ -70,7 +70,7 @@ _JID, _MJID, _CLASS_BASE, _MOVE, _USES, CLASS_SIZE = 0x08, 0x10, 0x18, 0x51, 0x5
 _ASSET, _FLAW = 0x1A, 0x1B
 
 ITEM_STRIDE = 0x38
-_ITEM_ID, _ITEM_USES = 0x0C, 0x17
+_ITEM_ID, _ITEM_TYPE, _ITEM_USES = 0x0C, 0x10, 0x17
 SKILL_STRIDE = 0x1C
 _SKILL_ID, _SKILL_NAME = 0x04, 0x08
 
@@ -82,6 +82,8 @@ SKILL_KNOWN = ("MRSID_力＋２", 2)
 
 STAT_ORDER = ("hp", "str", "mag", "dex", "spd", "lck", "def", "res")
 WEAPONS = ("sword", "lance", "axe", "bow", "tome", "staff")
+# An item's type by its number: the six weapon types, Dragonstones and Beaststones, what only monsters use, then the rest.
+ITEM_TYPES = (*WEAPONS, "stone", "stone", "monster", "monster", "item")
 # What the avatar's asset adds and its flaw takes, in the order their numbers 1-8 name the stat.
 ASSET_GAIN = (5, 2, 2, 2, 2, 4, 2, 2)
 FLAW_LOSS = (3, 1, 1, 1, 1, 2, 1, 1)
@@ -97,6 +99,7 @@ class AwakeningItem:
     uses: int
     full: int  # 0 for an unbreakable weapon
     equipped: bool
+    type: str = ""  # one of ITEM_TYPES, or "" when unknown
 
 
 @dataclass(frozen=True)
@@ -479,7 +482,9 @@ class AwakeningMemory:
             return AwakeningItem(number, f"Item {number}", uses, uses, equipped)
         key = self._string(tables.fcram, struct.unpack_from("<I", record, 4)[0])
         name = (tables.text.get(key) if key else None) or f"Item {number}"
-        return AwakeningItem(number, name, uses, record[_ITEM_USES], equipped)
+        kind = record[_ITEM_TYPE]
+        return AwakeningItem(number, name, uses, record[_ITEM_USES], equipped,
+                             ITEM_TYPES[kind] if kind < len(ITEM_TYPES) else "")
 
 
 def _bad_unit() -> GameMemoryError:
