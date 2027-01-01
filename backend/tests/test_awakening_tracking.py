@@ -12,6 +12,7 @@ from app.gamemem.fe3h import ROSTER_SIZE, GameMemoryError, Snapshot
 from app.infrastructure.awakening_tracking import OTHER_SAVE_MESSAGE, to_reading
 from app.infrastructure.polling import NEEDS_IMPORT, Scanner
 from app.infrastructure.runtime_services import MemoryCheck
+from app.infrastructure.saved_models import Run
 from app.storage import RunStore
 from helpers.synthetic_roster import DATA
 
@@ -94,6 +95,19 @@ def test_what_a_unit_carries_by_kind():
     assert [(i.name, i.kind, i.weapon, i.full) for i in got] == [
         ("Falchion", "weapon", "sword", None), ("Heal", "weapon", "staff", 35), ("Claws", "weapon", None, 35),
         ("Vulnerary", "item", None, 3), ("Item 201", "other", None, 9)]
+
+
+def test_weapon_types_survive_a_restart(tmp_path, monkeypatch):
+    # Item 3 is something else in Three Houses, whose tables fill in the types of its own runs when they are loaded.
+    monkeypatch.setattr("app.infrastructure.saved_models.weapon_kind", lambda kind, item: "gauntlets")
+    scanner, run_id = make(tmp_path, CHROM)
+    ticks(scanner)
+
+    run = RunStore(tmp_path / "runs").get(run_id)
+
+    assert [(i.name, i.weapon) for i in run.units["chrom"].inventory] == [("Steel Sword", "sword")]
+    three_houses = Run.model_validate({**run.model_dump(), "game": "fe3h"})
+    assert three_houses.units["chrom"].inventory[0].weapon == "gauntlets"
 
 
 def test_units_are_read_without_an_import_after_two_reads_that_agree(tmp_path):
