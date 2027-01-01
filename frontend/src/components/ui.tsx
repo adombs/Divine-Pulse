@@ -1,12 +1,14 @@
 import { ReactNode, useContext, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { STAT_INFO } from "../statInfo";
+import { useGameFeatures } from "../gameContext";
 import { EBST_TYPES, EbstType } from "../ebst";
 import { AffiliationIcon } from "./AffiliationIcon";
 import type { RunRoute, Unit } from "../api";
 import { faceUrl, portraitUrl, portraitUrlForKey, type Face } from "../portraits";
 import { PortraitPhaseContext } from "../appearance";
-import { PortraitImage } from "./GameImage";
+import { MissingGameAsset, PortraitImage } from "./GameImage";
+import { featuresOf } from "../games";
 import { bundledHouse } from "./gameImageSources";
 
 /** A section's header bar. `icon` goes before the title (a page header shows its page's icon). */
@@ -111,6 +113,7 @@ export function TypeButtons({ label, value, onChange }: { label: string; value: 
 /** The unit's imported headshot; unavailable files show an explicit sentinel. */
 export function Portrait({ unit, part2, size = 36 }: { unit: Unit; part2: boolean; size?: number }) {
   const automatic = useContext(PortraitPhaseContext) === "auto";
+  if (!featuresOf(unit).reference) return <MissingGameAsset label={`${unit.name}'s portrait`} why="No portraits for this game yet." className="portrait" />;
   return <PortraitImg url={portraitUrl(unit, part2, automatic)} name={unit.name} size={size} />;
 }
 
@@ -170,7 +173,7 @@ export function Tip({ tip, children }: { tip: ReactNode; children: ReactNode }) 
 
 /** A stat name with its explanation on hover. */
 export function StatTip({ k, children, extra }: { k: string; children?: ReactNode; extra?: ReactNode }) {
-  const info = STAT_INFO[k];
+  const info = useGameFeatures().statInfo[k] ?? STAT_INFO[k];
   if (!info) return <>{children}</>;
   return (
     <Tip

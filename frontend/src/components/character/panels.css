@@ -13,6 +13,10 @@
 /* Icon and rank as one centred pair in each cell. */
 .roster-stat-panel .skill-chip, .archive-stat-panel .shared-skill-chips .skill-chip { justify-content: center; gap: 0.25rem; }
 .roster-stat-panel .skill-chip { background: var(--row); border: 1px solid var(--row-border); border-bottom-width: 2px; font: 600 0.9rem var(--display); }
+/* Awakening's weapon ranks: a name and a letter, as many as the class uses. */
+.weapon-ranks { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0 0 0.6rem; }
+.weapon-ranks .skill-chip { padding-inline: 0.6rem; gap: 0.4rem; }
+.weapon-ranks b { color: var(--accent); }
 .roster-stat-panel .skill-chip.strong { border-bottom-color: var(--green); }
 .roster-stat-panel .skill-chip.weak { border-bottom-color: var(--red); }
 .roster-stat-panel :is(.skill-chip.budding, .skill-chip.weak_budding) { border-bottom-color: var(--accent); }

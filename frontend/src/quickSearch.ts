@@ -4,7 +4,7 @@ import { isStoryClass } from "./reference/links.ts";
 import { gambitsOf } from "./reference/gambits.ts";
 import type { ReferenceData } from "./reference/types";
 import { toHash, type Route } from "./routes.ts";
-import { ROSTER_WINDOWS } from "./rosterWindows.ts";
+import { ROSTER_WINDOWS, type RosterWindow } from "./rosterWindows.ts";
 import { SETTINGS_SECTIONS } from "./settingsSections.ts";
 
 export interface SearchEntry {
@@ -39,6 +39,8 @@ export interface SearchSources {
   battles?: SearchBattle[];
   /** Every run, found while the Runs page can be opened. */
   runs?: { id: string; name: string }[];
+  /** The Roster windows the loaded run's game offers (all when not given). */
+  windows?: readonly RosterWindow[];
   /** The achievements History lists (none before the run has a finished battle). */
   achievements?: readonly { id: string; title: string; goal: string }[];
 }
@@ -49,12 +51,12 @@ const ARCHIVE_LISTS = [
   ["arts", "Combat Arts"], ["abilities", "Abilities"], ["magic", "Magic"], ["weapons", "Weapons"], ["items", "Items"],
 ] as const;
 
-export function searchEntries({ pages, units, data, storyClasses, battles = [], runs = [], achievements = [] }: SearchSources): SearchEntry[] {
+export function searchEntries({ pages, units, data, storyClasses, battles = [], runs = [], windows, achievements = [] }: SearchSources): SearchEntry[] {
   const open = new Set(pages.map((p) => p.id));
   const entries: SearchEntry[] = [
     ...pages.map((p) => ({ kind: "Page", name: p.label, route: { page: p.id } })),
     ...units.map((u) => ({ kind: "Roster", name: u.name, also: u.full_name ?? undefined, route: { page: "roster" as const, id: u.key } })),
-    ...(units.length ? ROSTER_WINDOWS.map((w) => ({ kind: "Roster window", name: w.label, route: { page: "roster" as const, tab: w.id } })) : []),
+    ...(units.length ? ROSTER_WINDOWS.filter((w) => !windows || windows.includes(w.id)).map((w) => ({ kind: "Roster window", name: w.label, route: { page: "roster" as const, tab: w.id } })) : []),
     // Found by the settings they hold too: "text size" finds Appearance.
     ...(open.has("settings") ? SETTINGS_SECTIONS.map((s) => ({ kind: "Settings", name: s.label, words: `${s.blurb} ${s.holds}`, detail: s.blurb, route: { page: "settings" as const, tab: s.id } })) : []),
     ...(open.has("runs") ? runs.map((r) => ({ kind: "Run", name: r.name, route: { page: "runs" as const, id: r.id } })) : []),

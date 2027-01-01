@@ -7,6 +7,10 @@ export const VALUE_KEYS = ["hp", "mv", ...STAT_KEYS] as const;
 export type StatKey = (typeof STAT_KEYS)[number];
 export type ValueKey = (typeof VALUE_KEYS)[number];
 
+/** Fire Emblem Awakening's weapon types, in the game's order. */
+export const WEAPON_KEYS = ["sword", "lance", "axe", "bow", "tome", "staff"] as const;
+export type WeaponKey = (typeof WEAPON_KEYS)[number];
+
 export const LABELS: Record<ValueKey, string> = {
   hp: "HP", mv: "Mv", str: "Str", mag: "Mag", dex: "Dex", spd: "Spd",
   lck: "Lck", def: "Def", res: "Res", cha: "Cha",
@@ -49,6 +53,8 @@ export interface RunSummary {
 }
 
 export interface Unit {
+  /** Set by the app on another game's units (games.ts unitsOfGame); absent for Three Houses. */
+  game?: GameId;
   key: string;
   name: string;
   full_name: string;
@@ -88,6 +94,10 @@ export interface Unit {
   gambit_uses?: number | null;
   /** Current skill progress from game memory, when its roster fields are known. */
   skills?: Partial<Record<SkillKey, { rank: string; exp: number }>>;
+  /** Level, the EXP towards the next, and the ranks of the weapons its class uses (Awakening; null/absent: not read). */
+  level?: number | null;
+  exp?: number | null;
+  weapon_ranks?: Partial<Record<WeaponKey, { rank: string; exp: number }>>;
   /** The classes it has mastered, as read from game memory (null/absent: not read yet; [] none). */
   mastered_classes?: string[] | null;
   updated_at: string;
@@ -173,7 +183,7 @@ export interface SupportedGame {
   name: string;
   console: "switch" | "3ds";
   console_name: string;
-  support: "full" | "detect";
+  support: "full" | "roster" | "detect";
 }
 
 /** An emulator or native port running now, and the game open in it when its window title names one. */
@@ -802,8 +812,8 @@ export interface DeletedRun {
 
 export const api = {
   runs: () => request<{ runs: RunSummary[]; active_run_id: string | null }>("GET", "/runs"),
-  createRun: (name: string, copyFrom?: string) =>
-    request<RunSummary>("POST", "/runs", copyFrom ? { name, copy_from: copyFrom } : { name }),
+  createRun: (name: string, copyFrom?: string, game: GameId = "fe3h") =>
+    request<RunSummary>("POST", "/runs", { name, ...(copyFrom ? { copy_from: copyFrom } : {}), ...(game === "fe3h" ? {} : { game }) }),
   renameRun: (id: string, name: string) => request<void>("PATCH", `/runs/${enc(id)}`, { name }),
   setRunTags: (id: string, tags: string[]) => request<{ tags: string[] }>("PUT", `/runs/${enc(id)}/tags`, { tags }),
   /** `entry` is where the run went in Deleted runs: restoreRun(entry) undoes the delete. */

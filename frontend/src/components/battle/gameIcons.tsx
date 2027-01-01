@@ -10,6 +10,7 @@ import { Icon } from "../Icon";
 import { WEAPON_LABEL } from "./mapIcons";
 import { MissingGameAsset, useGameImageUrl } from "../GameImage";
 import { maskStyle } from "../gameImageSources";
+import { useGameFeatures } from "../../gameContext";
 
 const SOLID = new Set(["sword", "lance", "axe", "bow", "gauntlets", "reason", "faith"]);
 
@@ -28,6 +29,8 @@ const KIND_LABEL = { weapon: "Weapon", spell: "Spell", art: "Combat art", item: 
 /** What a weapon, spell, combat art, item, piece of equipment or Rally is, as an icon: a weapon by its type, a spell by
  * its magic, an art by its own icon and its weapon's; the rest by the kit's. */
 export function GearIcon({ kind, weapon, name }: { kind: keyof typeof KIND_LABEL; weapon?: string | null; name: string }) {
+  const { reference } = useGameFeatures();
+  if (!reference) return null;
   const inferred = weapon ?? weaponKindFromName(name);
   const tip = `${KIND_LABEL[kind]}${inferred && WEAPON_LABEL[inferred] ? ` · ${WEAPON_LABEL[inferred]}` : ""}`;
   const own = kind === "weapon" || kind === "equipment" || kind === "item" || kind === "other" ? itemIconUrl(name) : null;

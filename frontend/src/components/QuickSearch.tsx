@@ -14,6 +14,7 @@ import { useSpoiler } from "../spoilers";
 import { CONCEPT_ICON } from "../icons/concepts";
 import { Icon } from "./Icon";
 import { Modal } from "./Modal";
+import { useGameFeatures } from "../gameContext";
 import "./quick-search.css";
 
 type Props = Pick<SearchSources, "pages" | "units" | "runs"> & {
@@ -36,7 +37,10 @@ function readRecent(): string[] {
 
 function Results({ pages, units, runs, runId, battleVersion, onClose }: Props & { onClose: () => void }) {
   const nav = useNav();
-  const data = useReference();
+  const reference = useReference();
+  const features = useGameFeatures();
+  // Another game's run: none of Three Houses' characters, classes or items.
+  const data = features.reference ? reference : null;
   const [storyClasses] = useSpoiler("storyClasses");
   const [query, setQuery] = useState("");
   const [at, setAt] = useState(0);
@@ -50,7 +54,7 @@ function Results({ pages, units, runs, runId, battleVersion, onClose }: Props & 
     const byId = new Map(read.battles.map((b) => [b.id, b]));
     return searchBattles(read.battles, (id) => battleName(byId.get(id)!).title);
   }, [read]);
-  const entries = useMemo(() => searchEntries({ pages, units, data, storyClasses, battles, runs, achievements: battles.length ? ACHIEVEMENTS : [] }), [pages, units, data, storyClasses, battles, runs]);
+  const entries = useMemo(() => searchEntries({ pages, units, data, storyClasses, battles, runs, windows: features.rosterWindows, achievements: battles.length ? ACHIEVEMENTS : [] }), [pages, units, data, storyClasses, battles, runs, features]);
   const [recent] = useState(readRecent);
   const found = useMemo(() => findEntries(entries, query, undefined, recent), [entries, query, recent]);
   const current = Math.min(at, found.length - 1);

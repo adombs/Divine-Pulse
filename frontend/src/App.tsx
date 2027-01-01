@@ -21,6 +21,8 @@ import { RunIcon, runIconUrl } from "./components/ui";
 import { PortraitPhaseContext, useAppearance } from "./appearance";
 import { showPart2 } from "./portraits";
 import { rosterUnits } from "./roster";
+import { featuresOf, GAME_FEATURES, unitsOfGame } from "./games";
+import { GameFeaturesContext } from "./gameContext";
 import { NavProvider, Page, useNavState } from "./nav";
 import { PeopleFiltersContext, RunLoadedContext, usePeopleFiltersState } from "./filters";
 import { gameAssetsAvailable, gameAssetUrl, loadGameAssetsStatus, onGameAssetsChange } from "./gameAssets";
@@ -134,7 +136,10 @@ export default function App() {
   // Settings names its section in the address, so its button does nothing while it is open.
   const setPage = (p: Page) => { if (p !== "settings" || page !== "settings") nav.go({ page: p }); };
   const bootstrap = useBootstrap();
-  const { runs, activeRunId, loaded, units, auto } = bootstrap;
+  const { runs, activeRunId, loaded, auto } = bootstrap;
+  // Another game's units say so, so nothing looks them up in Three Houses' data by name.
+  const activeGame = runs.find((r) => r.id === activeRunId)?.game;
+  const units = useMemo(() => unitsOfGame(bootstrap.units, activeGame), [bootstrap.units, activeGame]);
   const { loadRuns, loadUnits, loadAuto, retryStartup } = bootstrap;
   const peopleFilters = usePeopleFiltersState(loaded);
   const [flashKey, setFlashKey] = useState<string | null>(null);
@@ -345,12 +350,20 @@ export default function App() {
   }, [activeRunId, loaded, nav.route]);
 
   // Without a loaded run only the reference pages are open; anything else goes back to Home.
-  const pages = loaded ? PAGES : PAGES.filter((p) => !RUN_PAGES.has(p.id));
+  // A loaded run of another game also leaves out the pages that are only about Three Houses (or about battles).
+  // So does having no imported files, which only a run of another game can be open without.
+  const features = featuresOf(activeRun);
+  const hidden = assetsAvailable ? features.hiddenPages : featuresOf({ game: activeGame }).hiddenPages;
+  const pages = (loaded ? PAGES : PAGES.filter((p) => !RUN_PAGES.has(p.id))).filter((p) => !hidden.includes(p.id));
   const [sheetOpen, setSheetOpen] = useState(false);
   useEffect(() => {
     if (!loaded && RUN_PAGES.has(page) && !(page === "battle" && nav.route.id)) nav.go({ page: "home" }, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loaded, page]);
+  useEffect(() => {
+    if (hidden.includes(page)) nav.go({ page: loaded ? "roster" : "home" }, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hidden, page]);
 
   // Resolve a direct canonical recording link after its run has loaded. The request token in
   // loadRecording ignores stale replies after a run switch or a live battle begins.
@@ -423,9 +436,18 @@ export default function App() {
   const roster = useMemo(() => rosterUnits(units), [units]);
 
   if (assetsAvailable === null) return null;
-  if (!assetsAvailable) return <GameFilesGate toasts={toasts} />;
-  if (!indexesReady) return indexError ? <><div className="startup-error" role="alert">Game files could not be loaded: {indexError}</div><GameFilesGate toasts={toasts} /></> : <main className="game-files-gate"><p role="status">Loading game files…</p></main>;
-  if (wasGated.current) return null;
+  const openRun = async (id: string) => {
+    await switchRun(id);
+    void loadRuns();
+    nav.go({ page: "roster" });
+  };
+  const gate = <GameFilesGate toasts={toasts} runs={runs} onOpenRun={openRun} />;
+  // A game that needs no imported files (Awakening) opens without them.
+  if (!assetsAvailable && GAME_FEATURES[activeGame ?? "fe3h"]?.reference !== false) {
+    return bootstrap.startup.loading ? null : gate;
+  }
+  if (assetsAvailable && !indexesReady) return indexError ? <><div className="startup-error" role="alert">Game files could not be loaded: {indexError}</div>{gate}</> : <main className="game-files-gate"><p role="status">Loading game files…</p></main>;
+  if (assetsAvailable && wasGated.current) return null;
 
   return (
     <ToastContext.Provider value={toasts}>
@@ -433,6 +455,7 @@ export default function App() {
     <PeopleFiltersContext.Provider value={peopleFilters}>
     <RunLoadedContext.Provider value={loaded}>
     <PortraitPhaseContext.Provider value={portraitPhase}>
+    <GameFeaturesContext.Provider value={features}>
     <div className="app nav-collapsed">
       <Sidebar>
         <div className="side-banner" title={activeRun?.name ?? "Divine Pulse"}>
@@ -496,7 +519,7 @@ export default function App() {
       />
 
       <main className="sheet">
-        <GameAssetAlert onGameFiles={() => nav.go({ page: "settings", tab: "game-files" })} />
+        {features.reference && <GameAssetAlert onGameFiles={() => nav.go({ page: "settings", tab: "game-files" })} />}
         <UpdateBanner />
         <ErrorBoundary resetKey={`${page}/${routeId ?? ""}/${assetsVersion}`}>
         {bootstrap.startup.error && (
@@ -577,6 +600,7 @@ export default function App() {
       <SavePrompt prompt={connected ? auto?.save_prompt ?? null : null} runs={runs} reopen={reopenSavePrompt} onSwitchRun={switchRun} toasts={toasts} />
       <Toasts state={toasts} />
     </div>
+    </GameFeaturesContext.Provider>
     </PortraitPhaseContext.Provider>
     </RunLoadedContext.Provider>
     </PeopleFiltersContext.Provider>

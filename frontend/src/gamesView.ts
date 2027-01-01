@@ -17,11 +17,17 @@ export function samePaths(a: string[], b: string[]): boolean {
   return a.length === b.length && a.every((p, i) => p === b[i]);
 }
 
+/** How far each game is read, for the running program's line and the Games list. */
+export const SUPPORT_TEXT: Record<GamesOverview["games"][number]["support"], { running: string; listed: string }> = {
+  full: { running: "Divine Pulse reads this game.", listed: "Roster, battles and everything else" },
+  roster: { running: "Divine Pulse reads this game's roster; battles aren't read yet.", listed: "Roster read live; battles aren't yet" },
+  detect: { running: "Found, but this game isn't read yet: support is coming in Divine Pulse 2.0.", listed: "Found when running; reading it is coming in 2.0" },
+};
+
 /** "Fire Emblem Awakening on Citra (Nintendo 3DS)", or what is missing. */
 export function describeRunning(r: RunningProgram, games: GamesOverview["games"]): { headline: string; detail: string } {
   const game = games.find((g) => g.id === r.game);
   const where = r.console_name ? `${r.name} (${r.console_name})` : r.name;
   if (!game) return { headline: `${where}: no supported game open`, detail: r.title ? `Window: ${r.title}` : "No window title to read the game from" };
-  const reading = game.support === "full" ? "Divine Pulse reads this game." : "Found, but this game isn't read yet: support is coming in Divine Pulse 2.0.";
-  return { headline: `${game.name} on ${where}`, detail: reading };
+  return { headline: `${game.name} on ${where}`, detail: SUPPORT_TEXT[game.support].running };
 }

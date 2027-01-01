@@ -11,6 +11,7 @@ import { gameLanguage } from "./gameLanguage";
 import { objectIcon, OBJECT_NAMES } from "./components/battle/mapIcons";
 import { bundledPortrait } from "./components/gameImageSources";
 import { onRoster } from "./roster";
+import { featuresOf } from "./games";
 
 export type PortraitPhase = "auto" | "part1" | "part2";
 
@@ -148,6 +149,8 @@ export function isByleth(u: Unit): boolean {
 
 
 export function portraitKey(u: Unit): string | null {
+  // Another game's "Anna" is not Three Houses' Anna.
+  if (!featuresOf(u).reference) return null;
   if (isByleth(u)) {
     const female = u.gender === "Female";
     return female ? "byleth_f" : "byleth_m";

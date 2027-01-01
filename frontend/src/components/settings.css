@@ -179,8 +179,9 @@
 .set-control .ebst-multiplier input { width: 5rem; }
 
 /* Games and emulators (GamesSection.tsx) */
-.games-empty { margin: 0; padding: 0.5rem 0; }
-.games-path code, code.games-path { overflow-wrap: anywhere; }
+.games-live { display: grid; }
+.games-line { margin: 0; padding: 0.75rem 0.95rem; color: var(--ink-soft); }
+.games-line.set-error { color: var(--red); }
 .games-running.has-game .set-label { color: var(--accent, inherit); }
 .games-add { display: flex; gap: 0.5rem; width: 100%; }
 .games-add input { flex: 1; min-width: 0; }

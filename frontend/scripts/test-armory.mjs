@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { armory, belowRank, carrierCount, entryTotal } from "../src/armory.ts";
+import { armory, belowRank, carrierCount, entryTotal, GROUP_LABEL } from "../src/armory.ts";
 import { carriersByName, carriersText, carrierUses, leadersByBattalion } from "../src/archiveRun.ts";
 
 const item = (name, kind, uses, full, weapon = null, extra = {}) => ({ id: 1, name, kind, uses, full, weapon, ...extra });
@@ -55,6 +55,26 @@ test("an item is low on its last use, once its full uses are known (the game kee
   const low = armory(bag, rankOf, 5, "low", () => 3);
   assert.deepEqual(low[0].entries[0].carriers.map((c) => [c.unit.key, c.uses, c.full]), [["a", 1, 3]]);
   assert.equal(entryTotal(armory(bag, rankOf, 5, "all", () => 3)[0].entries[0]), "3 / 6");
+});
+
+test("an Awakening army's weapons, staves and items, with no uses counted for what never runs out", () => {
+  const bag = (key, inventory) => unit(key, inventory, {}, { game: "fea" });
+  const army = [
+    bag("chrom", [item("Falchion", "weapon", 0, null, "sword", { equipped: true }), item("Rapier", "weapon", 3, 35, "sword"), item("Vulnerary", "item", 1, 3)]),
+    bag("robin", [item("Thunder", "weapon", 45, 45, "tome"), item("Item 201", "other", 9, 9)]),
+    bag("lissa", [item("Heal", "weapon", 30, 30, "staff"), item("Vulnerary", "item", 3, 3)]),
+    bag("nowi", [item("Dragonstone", "weapon", 50, 50, "stone")]),
+  ];
+  const sections = armory(army, () => undefined, 5);
+  assert.deepEqual(sections.map((s) => GROUP_LABEL[s.group]), ["Swords", "Tomes", "Staves", "Stones", "Items", "Other"]);
+  const [falchion, rapier] = sections[0].entries;
+  assert.equal(falchion.carriers[0].endless, true);
+  assert.equal(entryTotal(falchion), "");
+  assert.equal(entryTotal(rapier), "3 / 35");
+  assert.deepEqual(armory(army, () => undefined, 5, "low").flatMap((s) => s.entries.map((e) => e.name)), ["Rapier", "Vulnerary"]);
+  // Three Houses still leaves out what its data can't name, and counts a broken weapon's 0 uses.
+  assert.deepEqual(armory([unit("a", [item("Item 999", "other", 1, null)])], rankOf, 5), []);
+  assert.equal(entryTotal(armory([unit("a", [item("Iron Sword", "weapon", 0, 40, "sword")])], rankOf, 5)[0].entries[0]), "0 / 40");
 });
 
 test("unknown ranks are never too low", () => {

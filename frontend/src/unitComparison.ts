@@ -4,7 +4,8 @@
  * out each unit's figures (its stat values, eBST, the reference's growths and the run's battles); this lines them up
  * and picks the best. Nothing here touches the page, so it is tested on its own (scripts/test-unit-comparison.mjs).
  */
-import type { ValueKey } from "./api.ts";
+import { WEAPON_KEYS, type ValueKey, type WeaponKey } from "./api.ts";
+import { hasColumn, type GameFeatures } from "./games.ts";
 import type { SkillKey } from "./reference/types.ts";
 import { WEAPON_RANKS } from "./reference/weaponRanks.ts";
 
@@ -23,6 +24,17 @@ const SKILL_NAME: Record<SkillKey, string> = {
   heavy_armor: "Heavy Armor", riding: "Riding", flying: "Flying",
 };
 
+export const WEAPON_LABEL: Record<WeaponKey, string> = { sword: "Sword", lance: "Lance", axe: "Axe", bow: "Bow", tome: "Tome", staff: "Staff" };
+
+/** The EXP each rank takes to the next one; A is the highest. */
+const TO_NEXT: Record<string, readonly [number, string]> = { E: [15, "D"], D: [20, "C"], C: [25, "B"], B: [30, "A"] };
+
+/** "Sword: C, 12 of 25 EXP to B" */
+export function weaponRankTitle(weapon: WeaponKey, own: { rank: string; exp: number }): string {
+  const next = TO_NEXT[own.rank];
+  return `${WEAPON_LABEL[weapon]}: ${own.rank}${next ? `, ${own.exp} of ${next[0]} EXP to ${next[1]}` : ", the highest rank"}`;
+}
+
 /** One unit's figures, as the page works them out. */
 export interface ComparedUnit {
   key: string;
@@ -34,6 +46,10 @@ export interface ComparedUnit {
   /** The current class's growth rates and its name, or null when unknown (or a story class kept hidden). */
   cls: { name: string; growths: Partial<Record<GrowthKey, number>> } | null;
   skills: Partial<Record<SkillKey, { rank: string; exp: number }>>;
+  /** Level, EXP and weapon ranks, for a game whose roster has them (Awakening). */
+  level?: number | null;
+  exp?: number | null;
+  weapons?: Partial<Record<WeaponKey, { rank: string; exp: number }>>;
   /** Mastered classes, or null when not read from the game yet. */
   mastered: string[] | null;
   /** What they did over the run's finished battles, or null before those are read. */
@@ -90,10 +106,15 @@ const skillStanding = (s: { rank: string; exp: number } | undefined): number | n
   return s && index >= 0 ? index * 10000 + Math.max(0, s.exp) : null;
 };
 
+const rankCell = (own: { rank: string; exp: number } | undefined): CompareCell => {
+  const value = skillStanding(own);
+  return value === null ? { value: null } : { value, text: own!.rank, title: `${own!.rank}, ${own!.exp} EXP within this rank` };
+};
+
 const sum = (values: (number | undefined)[]) => values.reduce<number>((a, v) => a + (v ?? 0), 0);
 
 /** The sections the window shows, in order; skill rows only for skills one of the units has some rank or EXP in. */
-export function compareUnits(units: readonly ComparedUnit[], fmtEbst: (n: number) => string = (n) => String(Math.round(n * 10) / 10)): CompareSection[] {
+export function compareUnits(units: readonly ComparedUnit[], fmtEbst: (n: number) => string = (n) => String(Math.round(n * 10) / 10), game?: GameFeatures): CompareSection[] {
   const stats: CompareRow[] = [
     ...VALUE_ORDER.map((k) => row(k, VALUE_LABEL[k], units.map((u) => ({ value: u.values[k] ?? null })))),
     row("ebst", "eBST", units.map((u) => ({ value: u.ebst, text: fmtEbst(u.ebst) }))),
@@ -121,11 +142,7 @@ export function compareUnits(units: readonly ComparedUnit[], fmtEbst: (n: number
   const skillRows = SKILL_ORDER.filter((s) => units.some((u) => {
     const own = u.skills[s];
     return !!own && (rankIndex(own.rank) > 0 || own.exp > 0);
-  })).map((s) => row(`skill-${s}`, SKILL_NAME[s], units.map((u) => {
-    const own = u.skills[s];
-    const value = skillStanding(own);
-    return value === null ? { value: null } : { value, text: own!.rank, title: `${own!.rank}, ${own!.exp} EXP within this rank` };
-  })));
+  })).map((s) => row(`skill-${s}`, SKILL_NAME[s], units.map((u) => rankCell(u.skills[s]))));
   const skills: CompareRow[] = [
     ...skillRows,
     row("mastered", "Classes mastered", units.map((u) => (u.mastered
@@ -142,6 +159,18 @@ export function compareUnits(units: readonly ComparedUnit[], fmtEbst: (n: number
     runRow("damage-dealt", "Damage dealt", (r) => r.damage_dealt),
     runRow("damage-taken", "Damage taken", (r) => r.damage_taken, "none", "Not marked: a unit that holds the line takes more"),
   ];
+
+  // A game that lacks these keeps only its own stats: growths, ranks and mastery are Three Houses' reference.
+  if (game && !game.reference) {
+    const own = stats.filter((r) => hasColumn(game, r.id)).map((r) => ({ ...r, label: game.statLabels[r.id as ValueKey] ?? r.label }));
+    if (!game.levels) return [{ id: "stats", title: "Stats", rows: own }];
+    const level = row("level", "Level", units.map((u) => (u.level ? { value: u.level, title: `${u.exp ?? 0} EXP` } : { value: null })));
+    const weapons = WEAPON_KEYS.filter((w) => units.some((u) => u.weapons?.[w])).map((w) => row(`weapon-${w}`, WEAPON_LABEL[w], units.map((u) => rankCell(u.weapons?.[w]))));
+    return [
+      { id: "stats", title: "Stats", rows: [level, ...own] },
+      ...(weapons.length ? [{ id: "weapons", title: "Weapon ranks", rows: weapons }] : []),
+    ];
+  }
 
   return [
     { id: "stats", title: "Stats", rows: stats },
