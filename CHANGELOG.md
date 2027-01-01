@@ -25,6 +25,7 @@
 - The Team plan has **Endings**: the pairs your plans take to a paired ending, anyone planned into two, pairs planned one rank short of theirs, and who has none planned, with the partners in your army they could still have one with. One click plans a pair for both. It follows your spoiler setting for support endings.
 - The Supports page marks every pair with a paired ending: between two units other than Byleth an A support is enough, and only those who go on to A+ were marked. Its Paired endings only filter and counts follow.
 - A window open over the Roster (Team plan, Compare units, Armory and the others) stays open when the tracker saves a unit.
+- **Builds** in the Planner: save a unit's plan under a name and use it for anyone in any run. A build keeps the classes, skill ranks, abilities, combat arts, equipment and battalion, not the supports and notes, and says what a unit can't have before you use it. Builds can be renamed and deleted, with Undo, and Back up everything includes them.
 - **Copy picture** puts the Chronicle, a run's ruleset, or Export Team's image when one is picked, on the clipboard to paste into Discord or a forum. Until now only a battle's picture could be copied.
 - Export Team can share your plans: **Planned builds** is a third picture, a card per unit with its class path, skill ranks to reach, abilities, combat arts, equipment, battalion and supports, with a tick on what the unit already has. **Copy as text** has the planned builds too, as plain lines or Markdown. Plan notes stay out unless you tick Include plan notes.
 
