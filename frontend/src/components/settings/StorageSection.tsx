@@ -1,6 +1,7 @@
 /** Settings > Storage: disk space part by part and run by run, and backing up and restoring everything. */
 import { CONCEPT_ICON } from "../../icons/concepts";
 import { useEffect, useRef, useState } from "react";
+import { buildsApi } from "../../buildsApi";
 import { api, type BackupFile, type StorageReport } from "../../api";
 import { backupFileName, backupRuns, readBackup, type BackupRun } from "../../backupFile";
 import { fileSize, plural } from "../../format";
@@ -145,7 +146,7 @@ function BackupGroup({ toasts, runCount, onChange }: { toasts: ToastState; runCo
       const result = await api.restoreBackup(pending.file, replace);
       setPending(null);
       onChange();
-      const done = [result.added.length && `added ${plural(result.added.length, "run")}`, result.replaced.length && `replaced ${plural(result.replaced.length, "run")}`].filter(Boolean).join(", ");
+      const done = [result.added.length && `added ${plural(result.added.length, "run")}`, result.replaced.length && `replaced ${plural(result.replaced.length, "run")}`, result.builds.length && `added ${plural(result.builds.length, "build")}`].filter(Boolean).join(", ");
       const added = result.added;
       toasts.push({
         kind: result.skipped.length ? "error" : "ok",
@@ -157,7 +158,7 @@ function BackupGroup({ toasts, runCount, onChange }: { toasts: ToastState; runCo
           action: {
             label: "Undo",
             run: () => {
-              Promise.all(added.map((r) => api.deleteRun(r.id))).then(
+              Promise.all([...added.map((r) => api.deleteRun(r.id)), ...result.builds.map((id) => buildsApi.remove(id))]).then(
                 () => { onChange(); toasts.push({ kind: "info", title: `Moved ${plural(added.length, "restored run")} to Deleted runs` }); },
                 (e: Error) => toasts.push({ kind: "error", title: "Couldn't undo the restore", body: e.message }),
               );
@@ -175,7 +176,7 @@ function BackupGroup({ toasts, runCount, onChange }: { toasts: ToastState; runCo
   const close = () => { if (!working) setPending(null); };
   return (
     <Group title="Back up">
-      <Row label="Back up everything" hint="Every run with its battles, in one file. Deleted runs are left out.">
+      <Row label="Back up everything" hint="Every run with its battles, and your builds, in one file. Deleted runs are left out.">
         <button type="button" className="btn small" disabled={working || runCount === 0} onClick={() => void backUp()}>Back up…</button>
       </Row>
       <Row label="Restore from a backup">

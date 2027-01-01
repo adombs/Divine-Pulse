@@ -9,6 +9,7 @@ from . import __version__
 from .application.operations import BackendOperations
 from .bonuses import BonusTable
 from .infrastructure.battle_data import quest_battles
+from .infrastructure.builds import BuildStore
 from .infrastructure.events import EventBus
 from .infrastructure.game_assets_import import GameAssetsImport
 from .infrastructure.storage_usage import DataFolderMeter
@@ -35,6 +36,7 @@ class AppRuntime(RuntimeView):
     battles: BattleStore
     scanner: Scanner
     game_import: GameAssetsImport = field(kw_only=True)
+    builds: BuildStore = field(kw_only=True)
     updates: UpdateCheck = field(kw_only=True)
     save_backups: SaveBackups = field(kw_only=True)
     launch_with_game: LaunchWithGame = field(kw_only=True)
@@ -87,5 +89,6 @@ def build_runtime(data_dir: Path, settings: SettingsStore | None = None) -> AppR
         storage=DataFolderMeter(settings.path.parent),
     )
     return AppRuntime(operations, events, settings, runs, battles, scanner,
-                      game_import=GameAssetsImport(settings, events), updates=updates, save_backups=save_backups,
+                      game_import=GameAssetsImport(settings, events),
+                      builds=BuildStore(settings.path.parent / "builds.json"), updates=updates, save_backups=save_backups,
                       launch_with_game=launch_with_game, take_notices=take_notices)
