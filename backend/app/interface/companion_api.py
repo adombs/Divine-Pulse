@@ -5,7 +5,7 @@ Every `GET` route is in exactly one group (tests/test_companion.py fails when a 
 - COMPANION_READS: the run and the game as played, and what the app needs to start (settings and the game files'
   status, without anything of the PC). A paired phone may read these, and nothing else.
 - PC_READS: what describes the PC (folders, disks, the install). Never for a phone.
-- DOWNLOADS: whole-run files. Not for a phone at first.
+- DOWNLOADS: whole-run files, and the shelf of builds. Not for a phone at first.
 
 A route in no group is refused to a phone, which is the safe default.
 """
@@ -50,6 +50,7 @@ PC_READS = frozenset({
 DOWNLOADS = frozenset({
     "/api/runs/{run_id}/export", "/api/runs/{run_id}/battles/export", "/api/runs/{run_id}/battles/duplicates",
     "/api/backup",
+    "/api/builds",  # the Planner's shelf: every run's, and only the PC changes plans
 })
 #: The header a paired device sends its token in (never a cookie: another site open on the phone could make the
 #: browser send one).
