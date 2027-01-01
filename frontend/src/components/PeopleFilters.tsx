@@ -3,7 +3,7 @@
  * as removable chips next to it. The same state is used on every page (see filters.ts).
  */
 import { useContext } from "react";
-import { AFFILIATIONS, NO_FILTERS, PeopleFilters, RunLoadedContext, usePeopleFilters, type LifeStatus } from "../filters";
+import { AFFILIATIONS, NO_FILTERS, PeopleFilters, RunLoadedContext, usePeopleFilters, withFields, type LifeStatus, type PeopleField } from "../filters";
 import { ROUTES, type RouteId } from "../reference/supports";
 import { RunIcon, Switch } from "./ui";
 import { Icon } from "./Icon";
@@ -31,7 +31,7 @@ const STATUS_OPTIONS = ([["alive", "Alive"], ["dead", "Dead"]] as const).map(
   ([s, label]) => [s, <FilterLabel key={s} icon={s === "alive" ? CONCEPT_ICON.alive : CONCEPT_ICON.dead}>{label}</FilterLabel>] as const,
 );
 
-type Field = "affiliation" | "run" | "route" | "status";
+type Field = PeopleField;
 const ALL: Field[] = ["affiliation", "run", "status", "route"];
 
 export function PeopleFilterFields({ fields = ALL }: { fields?: Field[] }) {
@@ -94,13 +94,8 @@ export function usePeopleFilterCount(fields: Field[] = ALL): [number, () => () =
     + (fields.includes("status") ? f.status.length : 0);
   // Returns how to put the filters back (Clear Filters' Undo).
   const clear = () => {
-    setF({
-      affiliations: fields.includes("affiliation") ? NO_FILTERS.affiliations : f.affiliations,
-      runOnly: fields.includes("run") ? false : f.runOnly,
-      routes: fields.includes("route") ? NO_FILTERS.routes : f.routes,
-      status: fields.includes("status") ? NO_FILTERS.status : f.status,
-    });
-    return () => setF(f);
+    setF((now) => withFields(now, NO_FILTERS, fields));
+    return () => setF((now) => withFields(now, f, fields));
   };
   return [n, clear];
 }

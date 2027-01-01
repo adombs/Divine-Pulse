@@ -4,7 +4,7 @@ import { createServer } from "vite";
 
 const vite = await createServer({ configFile: false, optimizeDeps: { noDiscovery: true, entries: [] }, server: { middlewareMode: true }, appType: "custom" });
 after(() => vite.close());
-const { NO_FILTERS, passes, routesOf } = await vite.ssrLoadModule("/src/filters.ts");
+const { NO_FILTERS, passes, routesOf, withFields } = await vite.ssrLoadModule("/src/filters.ts");
 const { ROUTE_IDS } = await vite.ssrLoadModule("/src/routeRules.ts");
 const { MAX_MARKS, markLabel, parseMark, validMarks } = await vite.ssrLoadModule("/src/marks.ts");
 
@@ -99,3 +99,12 @@ test("a mark's name reads colour first", () => {
 // The Supports page's route locks, endings and Linked Attack pairs (reference/supportRules.ts) run with these route
 // filters, from their own file.
 import "./test-support-rules.mjs";
+
+test("Clear Filters and its Undo change only the page's own filters, from what they are now", () => {
+  const roster = ["affiliation", "status"];
+  const before = { affiliations: ["Golden Deer"], runOnly: false, routes: ["vw"], status: ["alive"] };
+  const cleared = withFields(before, NO_FILTERS, roster);
+  assert.deepEqual(cleared, { affiliations: [], runOnly: false, routes: ["vw"], status: [] });
+  // Current run only is switched on in Characters, then Undo.
+  assert.deepEqual(withFields({ ...cleared, runOnly: true }, before, roster), { ...before, runOnly: true });
+});

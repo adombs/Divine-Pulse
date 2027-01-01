@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readKeptList, readKeptName, readKeptOne, readKeptSort, tellKept, watchKept } from "../src/keptChoices.ts";
+import { changeKept, readKeptList, readKeptName, readKeptOne, readKeptSort, tellKept, watchKept } from "../src/keptChoices.ts";
 import { openingTab } from "../src/battleTab.ts";
 
 const WEAPONS = ["Sword", "Lance", "Axe"];
@@ -60,4 +60,17 @@ test("a choice reaches whatever shows it now, such as the page opened again befo
   tellKept("filters", ["Sword"]);
   tellKept("nothing-shows-this", 1);
   assert.deepEqual([left, now, other], [[], [["Sword"]], []]);
+});
+
+test("an Undo after its page was left puts back only its own part, and keeps what was chosen since", (t) => {
+  const read = (raw) => ({ sort: "newest", filters: [], ...JSON.parse(raw ?? "{}") });
+  const left = { sort: "newest", filters: [] };
+  const before = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+  t.after(() => before ? Object.defineProperty(globalThis, "localStorage", before) : delete globalThis.localStorage);
+  let stored = JSON.stringify({ sort: "longest", filters: [] });
+  Object.defineProperty(globalThis, "localStorage", { configurable: true, value: { getItem: () => stored } });
+  assert.deepEqual(changeKept("view", read, left, { filters: ["Paralogue"] }), { sort: "longest", filters: ["Paralogue"] });
+  // Nothing stored: the page's own last choices.
+  stored = null;
+  assert.deepEqual(changeKept("view", read, { sort: "turns", filters: [] }, { filters: ["Paralogue"] }), { sort: "turns", filters: ["Paralogue"] });
 });

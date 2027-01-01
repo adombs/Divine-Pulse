@@ -64,6 +64,15 @@ export function tellKept(key: string, next: unknown): void {
 }
 
 /**
+ * `change` on top of what is kept under `key` now, for an Undo that may come after its page was left: that page's own
+ * copy (`last`) misses what was chosen since, and is only used when nothing is stored.
+ */
+export function changeKept<T extends object>(key: string, read: (raw: string | null) => T, last: T, change: Partial<T>): T {
+  const raw = storedRaw(key);
+  return { ...(raw === null ? last : read(raw)), ...change };
+}
+
+/**
  * State kept under `key`: `read` turns the stored text into a value (see readKeptList, readKeptOne). With `fresh`
  * the page starts from `read(null)`, as when it opens on a linked entry, but later choices are still kept.
  */

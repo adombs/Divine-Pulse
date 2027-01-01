@@ -5,7 +5,7 @@
 import { noteOf } from "./BattleNote";
 import { CONCEPT_ICON } from "../../icons/concepts";
 import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
-import { useKept } from "../../keptChoices";
+import { changeKept, useKept } from "../../keptChoices";
 import type { Battle, Unit } from "../../api";
 import { brokeDetail, brokeLabel, type BrokeRule } from "../../ruleCheck";
 import { EmptyState, Section } from "../layout";
@@ -156,7 +156,7 @@ export function BattleCards({ history, live, roster, part2, runName, broke = nul
             onClear={() => {
               const was = filters;
               setFilters(NO_BATTLE_FILTERS);
-              return () => setFilters(was);
+              return () => setView(changeKept(VIEW_KEY, savedView, newest.current, { filters: was }));
             }}
             chips={
               <>

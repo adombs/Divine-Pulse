@@ -21,7 +21,7 @@ import { ClassCard, ClassSprite } from "./ClassCard";
 import { CompareClassesWindow } from "./CompareClasses";
 import { CompareButton, CompareHead, compareLabel, CompareTick, useComparing } from "./compareControls";
 import { classPicksKey, COMPARE_QUERY } from "../../classComparison";
-import { useKept } from "../../keptChoices";
+import { changeKept, useKept } from "../../keptChoices";
 import { AbilitiesTable, ArtsTable, InventoryTable, MagicTable } from "./ArchiveTables";
 
 type ColKey = keyof ClassStats;
@@ -190,7 +190,7 @@ function ClassTable({ data, units, part2, runId = null, battleVersion = 0 }: { d
             count={tiers.length + genders.length}
             onClear={() => {
               choose({ tiers: [], genders: [] });
-              return () => choose({ tiers, genders });
+              return () => setChoices(changeKept(CHOICES_KEY, readChoices, newest.current, { tiers, genders }));
             }}
             chips={
               <>
