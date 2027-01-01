@@ -51,6 +51,8 @@ class Settings(BaseModel):
     # (None: found automatically, Eden's and FE3H Recomp's).
     save_backups: int = Field(3, ge=0, le=100)
     save_folder: str | None = Field(None, max_length=1024)
+    # Phone companion: also listen on the local network, for paired phones and tablets (applies after a restart).
+    companion: bool = False
     # The release version whose update banner was dismissed ("1.4.4"); None when none was.
     update_dismissed: str | None = Field(None, max_length=32)
 
