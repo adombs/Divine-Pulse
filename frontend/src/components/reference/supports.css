@@ -319,6 +319,31 @@
 .sup-rows.pairs .sup-row-name {
   font-size: 0.98rem;
 }
+/* In a narrow row, a pair's points, ready mark and note go under its names, which would break over three lines beside them. */
+.sup-rows.pairs .sup-row {
+  display: flex;
+  container-type: inline-size;
+}
+@container (max-width: 35rem) {
+  .sup-rows.pairs .sup-row-btn:has(.sup-progress, .sup-ready, .sup-note-chip) {
+    flex-wrap: wrap;
+  }
+  .sup-rows.pairs .sup-row-btn:has(.sup-progress, .sup-ready, .sup-note-chip) > .sup-row-text {
+    flex-basis: 50%;
+  }
+  .sup-rows.pairs .sup-row-btn:has(.sup-progress, .sup-ready, .sup-note-chip) > .sup-row-marks {
+    flex-basis: 100%;
+  }
+}
+/* In a row narrower still, the crests make way for the names (the pair's card has them), and the diamond stays beside them. */
+@container (max-width: 22rem) {
+  .sup-rows.pairs .sup-row-btn:not(:has(.sup-progress, .sup-ready, .sup-note-chip)) {
+    flex-wrap: nowrap;
+  }
+  .sup-rows.pairs .sup-row-name > .crest {
+    display: none;
+  }
+}
 .sup-row-name > .crest,
 .sup-row-name > .in-run {
   flex: none;
@@ -457,6 +482,17 @@ table.sup-matrix {
   gap: 0.2rem;
   color: var(--green);
   font: 700 0.85rem var(--ui);
+}
+/* A pair with a conversation waiting (the rest of the run's progress is in supports/progress.css). */
+.sup-matrix td.ready .sup-cell,
+.sup-ready-frame {
+  outline: 2px solid var(--amber);
+  outline-offset: -2px;
+}
+.sup-ready-frame {
+  display: inline-block;
+  width: 0.9rem;
+  height: 0.9rem;
 }
 /* The cross-hair: the hovered or focused cell's row and column, and both their heads. */
 .sup-matrix tr.hot > th,

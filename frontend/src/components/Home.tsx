@@ -14,6 +14,7 @@ import { RunIcon } from "./ui";
 import { SpriteIndex, UnitSprite, spriteLayers, useSprites } from "./battle/mapIcons";
 import { chapterTitle } from "./battle/scenarios";
 import { RunProgressLine } from "./RunProgress";
+import { gameDate, professorText } from "../gameCalendar";
 import { TagChips } from "./RunTags";
 import { SinceLastPlayed } from "./SinceLastPlayed";
 import { ToastState } from "./Toasts";
@@ -203,6 +204,7 @@ function RunDetails({ run, sprites }: { run: RunSummary; sprites: SpriteIndex | 
           <span>
             <b>{run.battle_count}</b> {run.battle_count === 1 ? "battle" : "battles"}
           </span>
+          {run.calendar && <span title={professorText(run.calendar)}>{gameDate(run.calendar)} in game</span>}
           <span>Last played {played(run.updated_at)}</span>
         </span>
         <TagChips tags={run.tags} max={3} />

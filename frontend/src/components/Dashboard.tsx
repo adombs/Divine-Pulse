@@ -44,6 +44,7 @@ import { tidyAbility } from "../appearance";
 import { TeamExportButton } from "./TeamExport";
 import { PlansFromRunNote } from "./PlansFromRunNote";
 import { plural } from "../format";
+import { gameDate, professorText } from "../gameCalendar";
 import { PlannerButton } from "./planner/Planner";
 import { TeamPlanButton } from "./planner/TeamPlan";
 import { CompareFromCardButton, CompareUnitsButton } from "./CompareUnits";
@@ -382,7 +383,7 @@ export function Dashboard({ run, units, flashKey, part2, onGoToRuns, toasts, bat
   return (
     <section className="roster-page list-page">
       <PageHeader
-        title="Roster"
+        title={run.calendar ? <>Roster <span className="roster-calendar" title={professorText(run.calendar)}>{gameDate(run.calendar, true)} · Professor {run.calendar.professor.level}</span></> : "Roster"}
         actions={
           <>
             {/* What's opened before a battle has a button; the other windows are in More, their own buttons hidden (styles/roster-layout.css). */}

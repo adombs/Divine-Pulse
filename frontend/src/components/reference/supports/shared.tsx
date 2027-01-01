@@ -2,12 +2,14 @@
  * Pieces every Supports view uses: who can be supported (Person), the rank badges and timelines, the
  * note chips for route and DLC locks, and the page's filter menu. Styling lives in ../supports.css.
  */
+import "./progress.css";
 import { CONCEPT_ICON } from "../../../icons/concepts";
 import type { Unit } from "../../../api";
 import { characterPortraitKey, deadCharacterKeys, runCharacterKeys } from "../../../portraits";
 import { AFFILIATIONS, PeopleFilters, passes, routesOf } from "../../../filters";
 import { RouteId, SupportPair, SupportRank, pairRoutes } from "../../../reference/supports";
 import { attackPair, endingRank } from "../../../reference/supportRules";
+import { progressText, type PairProgress } from "../../../reference/supportProgress";
 
 // The pure rules each view shares live in reference/supportRules.ts (tested on their own).
 export { attackPair, isByleth, pairCharKey, pairsByPartner, sameBase, shortNote } from "../../../reference/supportRules";
@@ -152,7 +154,7 @@ export function PairMarks({ pair, a, b }: { pair: SupportPair; a: string; b: str
 
 
 /** What the marks under a list or the matrix mean. */
-export function Legend({ ranks, planned }: { ranks?: boolean; /** Explain the planned-pair mark: "dot" on the matrix, "chip" on By Character's rows. */ planned?: "dot" | "chip" }) {
+export function Legend({ ranks, planned, ready }: { ranks?: boolean; /** Explain the matrix's waiting-conversation frame. */ ready?: boolean; /** Explain the planned-pair mark: "dot" on the matrix, "chip" on By Character's rows. */ planned?: "dot" | "chip" }) {
   const [shown] = useSpoiler("supports");
   return (
     <p className="sup-legend">
@@ -176,6 +178,7 @@ export function Legend({ ranks, planned }: { ranks?: boolean; /** Explain the pl
         </span>
         in your run
       </span>
+      {ready && <span className="sup-key"><span className="sup-ready-frame" aria-hidden="true" /> conversation waiting</span>}
       {planned && (
         <span className="sup-key">
           {planned === "dot" ? <span className="sup-planned-dot" aria-hidden="true" /> : <span className="sup-planned"><Icon name={CONCEPT_ICON.target} /></span>}
@@ -186,22 +189,57 @@ export function Legend({ ranks, planned }: { ranks?: boolean; /** Explain the pl
   );
 }
 
+/** Where the run's pair stands: the rank it has and the points to the next, or the conversation that is waiting. */
+export function ProgressChip({ progress }: { progress: PairProgress | null }) {
+  if (!progress || (!progress.points && !progress.ready)) return null;
+  const text = progressText(progress);
+  if (progress.ready) return <span className="sup-ready" title={text}><Icon name={CONCEPT_ICON.supports} /> {progress.ready} ready</span>;
+  return (
+    <span className="sup-progress" title={text}>
+      {progress.rank && <b>{progress.rank}</b>}
+      <span>{progress.next ? `${progress.points}/${progress.next.at}` : "Done"}</span>
+    </span>
+  );
+}
+
+/** The same in full, with a bar, for a pair's card and its opened row. */
+export function ProgressLine({ progress }: { progress: PairProgress | null }) {
+  if (!progress) return null;
+  const { points, next, ready } = progress;
+  return (
+    <div className={`sup-progress-line${ready ? " ready" : ""}`}>
+      <span>In your run: {progressText(progress)}</span>
+      {next && <span className="sup-progress-bar" aria-hidden="true"><i style={{ width: `${(100 * points) / next.at}%` }} /></span>}
+    </div>
+  );
+}
+
 /* ------------------------------------------------------------------ Filters */
+
+/** A filter to only some pairs: whether it is on, and whether there are any such pairs here. */
+interface OnlySwitch {
+  on: boolean;
+  any: boolean;
+  set: (on: boolean) => void;
+}
 
 export function FilterControls({
   filters,
   setFilters,
   planned,
+  ready,
 }: {
   filters: Filters;
   setFilters: (f: Filters) => void;
   /** By Character's planned partners: whether only they show, and whether this character has any. */
-  planned?: { on: boolean; any: boolean; set: (on: boolean) => void };
+  planned?: OnlySwitch;
+  /** Pairs with a support conversation waiting in the run; left out when its points were never read. */
+  ready?: OnlySwitch;
 }) {
   const [shown] = useSpoiler("supports");
   const set = (patch: Partial<Filters>) => setFilters({ ...filters, ...patch });
   const [peopleCount, clearPeople] = usePeopleFilterCount();
-  const active = peopleCount + Number(shown && filters.endingsOnly) + Number(!!planned?.on);
+  const active = peopleCount + Number(shown && filters.endingsOnly) + Number(!!planned?.on) + Number(!!ready?.on);
   return (
     <FilterMenu
       count={active}
@@ -209,10 +247,13 @@ export function FilterControls({
         const was = filters;
         const restorePeople = clearPeople();
         const wasPlanned = planned?.on;
+        const wasReady = ready?.on;
         setFilters({ ...filters, endingsOnly: false });
         if (wasPlanned) planned!.set(false);
+        if (wasReady) ready!.set(false);
         return () => {
           if (wasPlanned) planned!.set(true);
+          if (wasReady) ready!.set(true);
           restorePeople();
           setFilters(was);
         };
@@ -223,6 +264,7 @@ export function FilterControls({
             <FilterChip onClear={() => set({ endingsOnly: false })}><FilterLabel icon={CONCEPT_ICON.ending}>Paired Endings</FilterLabel></FilterChip>
           )}
           {planned?.on && <FilterChip onClear={() => planned.set(false)}><FilterLabel icon={CONCEPT_ICON.target}>Planned</FilterLabel></FilterChip>}
+          {ready?.on && <FilterChip onClear={() => ready.set(false)}><FilterLabel icon={CONCEPT_ICON.supports}>Ready</FilterLabel></FilterChip>}
           <PeopleFilterChips />
         </>
       }
@@ -242,6 +284,7 @@ export function FilterControls({
       </div>
       <span className="filter-label"><Icon name={CONCEPT_ICON.ending} /><Switch checked={shown && filters.endingsOnly} disabled={!shown} title={shown ? undefined : "Turn on Spoilers to filter by paired endings"} onChange={(endingsOnly) => set({ endingsOnly })} label="Paired endings only" /></span>
       {planned && <span className="filter-label"><Icon name={CONCEPT_ICON.target} /><Switch checked={planned.on} disabled={!planned.any} title={planned.any ? undefined : "No unit plan aims for a support here"} onChange={planned.set} label="Planned partners only" /></span>}
+      {ready && <span className="filter-label"><Icon name={CONCEPT_ICON.supports} /><Switch checked={ready.on} disabled={!ready.any} title={ready.any ? undefined : "No support conversation is waiting here"} onChange={ready.set} label="Ready conversations only" /></span>}
       <PeopleFilterFields />
     </FilterMenu>
   );

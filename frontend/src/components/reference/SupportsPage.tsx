@@ -13,6 +13,7 @@ import { PageHeader } from "../layout";
 import { Loading } from "../common";
 import { useNav } from "../../nav";
 import { usePeopleFilters } from "../../filters";
+import { useRunSupports } from "../../runSupports";
 import { ByCharacter } from "./supports/ByCharacter";
 import { Pairings } from "./supports/Pairings";
 import { Gifts } from "./supports/Gifts";
@@ -24,6 +25,7 @@ type Tab = "character" | "matrix" | "gifts";
 interface Props {
   units: Unit[];
   part2: boolean;
+  runId: string | null;
 }
 
 // What the player chose here, kept between visits. Byleth is saved only once picked, so until then the run's shows.
@@ -45,7 +47,8 @@ export function SupportsPage(props: Props) {
   return <SupportsContent {...props} />;
 }
 
-function SupportsContent({ units, part2 }: Props) {
+function SupportsContent({ units, part2, runId }: Props) {
+  const progress = useRunSupports(runId, units);
   const ref = useReference();
   const data = useSupports();
   const nav = useNav();
@@ -131,6 +134,7 @@ function SupportsContent({ units, part2 }: Props) {
           setFilters={setFilters}
           units={units}
           part2={part2}
+          progress={progress}
         />
       ) : tab === "matrix" ? (
         <Pairings
@@ -142,6 +146,7 @@ function SupportsContent({ units, part2 }: Props) {
           filters={filters}
           setFilters={setFilters}
           onOpen={setSelected}
+          progress={progress}
         />
       ) : (
         <Gifts data={data} people={cast} part2={part2} />
