@@ -350,7 +350,7 @@ MIGHT_PAIRS = {
         ("Mercedes", "Jeritza"), ("Hilda", "Balthus"),
     )
 }
-# How likely each rank is when the tracker doesn't know it (support levels aren't read yet).
+# How likely each rank is when the tracker doesn't know it (the run's support points aren't used here yet).
 RANK_PRIOR = {None: 0.35, "C": 0.3, "B": 0.15, "A": 0.15, "S": 0.05}
 
 

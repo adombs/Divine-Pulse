@@ -33,6 +33,7 @@ from ..gamemem.battle import FlagWatch
 from ..gamemem.fe3h import ROSTER_SIZE, GameMemory, GameMemoryError, Snapshot, decode_dead, decode_player_birthday, decode_player_name, decode_roster, save_fingerprint
 from ..gamemem.readers import emulators_for
 from ..gamemem.recorder import BattleRecorder
+from ..gamemem.supports import decode_support_points, pairs_by_row
 from ..gamemem.units import SCREEN_TITLE as MEMORY_TITLE
 from ..gamemem.units import GameData, to_reading, unit_name
 from ..handlers import handle
@@ -695,6 +696,8 @@ class Scanner:
             result.changes.extend(
                 self._detect_deaths(run, {unit.character for unit in decoded}, set(decode_dead(snapshot.roster)))
             )
+        supports = decode_support_points(snapshot.support_points, pairs_by_row())
+        supports_changed = supports is not None and self.store.record_supports(run_id, supports)
         changes = result.changes
         warnings, key_of = result.warnings, result.keys
         self._mem_applied = (run_id, snapshot)
@@ -708,7 +711,7 @@ class Scanner:
 
         if warnings:
             self.events.publish("roster_warning", {"message": "\n".join(warnings)})
-        if changes:
+        if changes or supports_changed:
             single = changes[0] if len(changes) == 1 else None
             self.events.publish("units_changed", {"run_id": run_id, "unit_key": single.key if single else None})
 

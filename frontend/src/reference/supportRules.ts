@@ -12,6 +12,8 @@ export interface SupportPair {
   a: string;
   b: string;
   ranks: SupportRank[];
+  /** The game's character IDs, which the run's support points go by; none without an import. */
+  ids?: [number, number];
   /** When each rank can be unlocked, e.g. "Available in Part II". */
   avail: Partial<Record<SupportRank, string>>;
   /** Route locks, DLC, rewards. */

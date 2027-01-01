@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field
 from ..domain.battle import Battle, BattleUnitStats
 from ..domain.runs import Rule, RunSummary
 from ..domain.membership import on_roster
+from ..domain.supports import SupportPoints
 from ..domain.units import Unit, UnitPlan, VALUE_KEYS
 from ..domain.ebst import EbstBackup, EbstConfig
 from ..domain.outlook import outlook
@@ -25,6 +26,12 @@ class DeletedRunOut(BaseModel):
 
 class RulesetOut(BaseModel):
     rules: list[Rule]
+
+
+class SupportsOut(BaseModel):
+    """The run's support points, as last read from the game; null if they never were."""
+
+    supports: list[SupportPoints] | None
 
 
 class PlansOut(BaseModel):
