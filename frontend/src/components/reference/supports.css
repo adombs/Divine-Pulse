@@ -300,9 +300,18 @@
   background: none;
 }
 
-/* Partner and pairing lists: two columns (above), one on phones. */
-@media (max-width: 640px) {
+/* Partner and pairing lists: two columns (above), one where a row's marks wouldn't fit beside its name. */
+.sup-scroll {
+  container-type: inline-size;
+}
+@container (max-width: 36rem) {
   .sup-rows {
+    grid-template-columns: 1fr;
+  }
+}
+/* A pair's two names need the room of two. */
+@container (max-width: 58rem) {
+  .sup-rows.pairs {
     grid-template-columns: 1fr;
   }
 }
@@ -369,6 +378,7 @@ table.sup-matrix {
   background: var(--paper);
 }
 .sup-matrix .sup-row-head {
+  display: table-cell;
   position: sticky;
   left: 0;
   z-index: 1;
@@ -717,9 +727,6 @@ table.sup-matrix {
     overflow: auto;
     overscroll-behavior: contain;
     scrollbar-width: thin;
-  }
-  .sup-row-btn {
-    flex-wrap: wrap;
   }
   .sup-row-body {
     padding-left: 0.8rem;

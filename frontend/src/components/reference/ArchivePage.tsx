@@ -12,7 +12,7 @@ import type { ReferenceData } from "../../reference/types";
 import { DetailCard, MasterDetail, PageHeader } from "../layout";
 import { FilterChip, FilterMenu, Loading, NoMatches, SearchBox, compareValues, useSort } from "../common";
 import { CONCEPT_ICON } from "../../icons/concepts";
-import { Icon } from "../Icon";
+import { Icon, IconButton } from "../Icon";
 import { CharacterTable, CrestTable } from "./CharactersPage";
 import { ClassesView, classesTabCounts } from "./ClassesPage";
 import type { ClassesTab } from "./ClassesPage";
@@ -27,6 +27,10 @@ import { readKeptOne, useKept } from "../../keptChoices";
 import { StepSlider } from "../Slider";
 import { GambitTable } from "./GambitsTab";
 import { gambitsOf, isPlayable } from "../../reference/gambits";
+import { COMPARE_QUERY } from "../../classComparison";
+import { battalionPick, gearPicksKey } from "../../gearComparison";
+import { CompareBattalionsWindow } from "./CompareGear";
+import { CompareButton, CompareHead, compareLabel, CompareTick, useComparing } from "./compareControls";
 import "./archive.css";
 
 type Tab = "characters" | "crests" | "battalions" | "gambits" | ClassesTab;
@@ -72,7 +76,7 @@ export function ArchivePage({ units, part2, runId, battleVersion }: Props) {
       ) : tab === "crests" ? (
         <CrestTable data={data} units={units} part2={part2} />
       ) : tab === "battalions" ? (
-        <BattalionTable data={data} units={units} />
+        <BattalionTable data={data} units={units} runId={runId} />
       ) : tab === "gambits" ? (
         <GambitTable data={data} units={units} />
       ) : (
@@ -86,19 +90,23 @@ const BATTALION_SORT = ["id", "name", "authority", "endurance"] as const;
 type BattalionSort = (typeof BATTALION_SORT)[number];
 
 /** Every battalion in the import, the Authority it needs, and who in the run leads it or could. */
-function BattalionTable({ data, units }: { data: ReferenceData; units: Unit[] }) {
+function BattalionTable({ data, units, runId }: { data: ReferenceData; units: Unit[]; runId: string | null }) {
   const nav = useNav();
   const leaders = useMemo(() => leadersByBattalion(units), [units]);
   const runLoaded = units.length > 0;
   // A column of dashes says nothing: it shows once somebody leads a battalion.
   const runColumn = leaders.size > 0;
-  const [filter, setFilter] = useState(nav.route.q ?? "");
-  const fresh = Boolean(nav.route.q);
+  // ?q=compare is the Compare window, not a search.
+  const search = nav.route.q === COMPARE_QUERY ? "" : nav.route.q ?? "";
+  const [filter, setFilter] = useState(search);
+  const fresh = Boolean(search);
   const [maximumRank, setMaximumRank] = useKept<BattalionRank | null>("divine-pulse-archive-battalions-rank",
     (raw) => readKeptOne<BattalionRank | null>(raw, BATTALION_RANKS, null), fresh);
   const { sort, header } = useSort<BattalionSort>({ key: "id", dir: 1 }, ["id", "name", "authority"],
     { key: "divine-pulse-archive-battalions-sort", columns: BATTALION_SORT });
   const list = useMemo(() => (data.battalions ?? []).filter(isPlayable), [data.battalions]);
+  const at = { page: "archive" as const, tab: "battalions", ...(nav.route.id ? { id: nav.route.id } : {}) };
+  const comparing = useComparing(gearPicksKey("battalions", runId), list.map(battalionPick), { ...at, q: COMPARE_QUERY }, at);
   // Imports read before the rank was kept have none: the column, filter and Can lead line stay hidden until a reprocess.
   const hasAuthority = list.some((b) => b.authority);
   const limit = hasAuthority ? maximumRank : null;
@@ -136,10 +144,12 @@ function BattalionTable({ data, units }: { data: ReferenceData; units: Unit[] })
           </fieldset>
         </FilterMenu>
       )}
+      <CompareButton comparing={comparing} title="The ticked battalions side by side" />
       <span className="muted small">{rows.length} battalions</span>
     </div>
   );
-  if (!rows.length) return <>{toolbar}<NoMatches what="battalions" onReset={() => { setFilter(""); setMaximumRank(null); }} /></>;
+  const compareWindow = nav.route.q === COMPARE_QUERY && <CompareBattalionsWindow comparing={comparing} battalions={list} units={units} />;
+  if (!rows.length) return <>{toolbar}{compareWindow}<NoMatches what="battalions" onReset={() => { setFilter(""); setMaximumRank(null); }} /></>;
   const able = canLead(units, current.authority);
   const ledBy = leaders.get(current.name);
   return (
@@ -150,6 +160,14 @@ function BattalionTable({ data, units }: { data: ReferenceData; units: Unit[] })
           title={current.name}
           icon={current.icon ? <GameImage imported={current.icon} className="bp-icon sm" alt="" /> : undefined}
           label={`${current.name} battalion reference`}
+          actions={
+            <IconButton
+              icon={CONCEPT_ICON.compare}
+              onClick={() => comparing.open(battalionPick(current))}
+              disabled={comparing.blocked(battalionPick(current))}
+              label={compareLabel(comparing, battalionPick(current), current.name, "battalions")}
+            />
+          }
         >
           <div className="archive-battalion-meta">
             <ScopeTag scope="reference" />
@@ -173,6 +191,7 @@ function BattalionTable({ data, units }: { data: ReferenceData; units: Unit[] })
         <table className="units ref-table battalion-table">
           <thead>
             <tr>
+              <CompareHead />
               {header("name", "Battalion", { className: "left" })}
               {hasAuthority && header("authority", "Rank", { title: "The Authority rank a unit needs to lead it. Click to sort." })}
               {header("endurance", "End", { title: "Endurance, from your imported game files. Click to sort." })}
@@ -191,6 +210,7 @@ function BattalionTable({ data, units }: { data: ReferenceData; units: Unit[] })
                   aria-selected={current.name === b.name}
                   onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), select(b.name))}
                 >
+                  <CompareTick comparing={comparing} pick={battalionPick(b)} name={b.name} what="battalions" />
                   <td className="left name-cell">
                     <div className="who">
                       {b.icon ? <GameImage imported={b.icon} className="bp-icon sm" alt="" /> : null}
@@ -207,6 +227,7 @@ function BattalionTable({ data, units }: { data: ReferenceData; units: Unit[] })
           </tbody>
         </table>
       </div>
+      {compareWindow}
     </MasterDetail>
   );
 }

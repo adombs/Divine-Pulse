@@ -228,8 +228,10 @@
    clipping the eBST column. */
 .roster-page .master .toolbar .search-box { flex: 1 1 6.5rem; min-width: 0; max-width: 17rem; }
 .roster-page .toolbar .search-box .search { width: 100%; }
-@media (min-width: 1151px) and (max-width: 1360px) {
+@media (min-width: 1151px) and (max-width: 1500px) {
   .roster-page .ref-layout { grid-template-columns: minmax(0, 1fr) minmax(19rem, 34%); }
+}
+@media (max-width: 1500px) {
   .roster-page .units td.num, .roster-page .units.every-column td.num { padding-right: 0.45rem; font-size: 1.05rem; }
   .roster-page .units th:not(.left) { padding-right: 0.35rem; }
   .roster-page .units.base-values td.num { padding-right: 0.75rem; }

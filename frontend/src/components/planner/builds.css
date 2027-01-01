@@ -1,0 +1,23 @@
+/* The Planner's Builds window (BuildsWindow.tsx). */
+.modal.builds { width: min(620px, 100%); }
+.builds-save { display: grid; gap: 0.35rem; padding-bottom: 0.8rem; border-bottom: 1px solid var(--line); }
+.builds-save label { font-weight: 700; }
+.builds-save > div { display: flex; gap: 0.5rem; }
+.builds-save input { flex: 1 1 auto; min-width: 0; }
+.builds-save p, .builds-none { margin: 0; font-size: 0.92rem; }
+.builds-none { padding-top: 0.8rem; }
+.builds-paste-open { margin-top: 0.7rem; }
+.builds-paste { display: grid; gap: 0.4rem; padding: 0.8rem 0; border-bottom: 1px solid var(--line); }
+.builds-paste label { font-weight: 700; }
+.builds-paste textarea { box-sizing: border-box; width: 100%; padding: 0.4rem 0.6rem; resize: vertical; font: 0.95rem/1.4 var(--ui); color: var(--ink); background: var(--row); border: 1px solid var(--row-border); border-radius: 2px; }
+.builds-paste textarea::placeholder { color: var(--ink-soft); opacity: 0.85; }
+.builds-paste p { display: grid; gap: 0.1rem; margin: 0 0 0.3rem; overflow-wrap: anywhere; }
+.builds-paste-actions { display: flex; justify-content: flex-end; gap: 0.5rem; }
+.builds-list { margin: 0; padding: 0; list-style: none; }
+.builds-list li { display: flex; align-items: center; gap: 0.8rem; padding: 0.6rem 0; }
+.builds-list li + li { border-top: 1px solid var(--line); }
+.build-text { display: grid; gap: 0.1rem; flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.build-text form { display: flex; gap: 0.4rem; }
+.build-text form input { flex: 1 1 auto; min-width: 0; }
+.build-left { font-size: 0.92rem; color: var(--amber); }
+.build-actions { display: inline-flex; align-items: center; gap: 0.35rem; flex: none; }

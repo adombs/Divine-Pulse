@@ -15,17 +15,26 @@
 - Compare runs can be shared: **Picture** saves or copies the runs side by side as one card, chapter by chapter with the best figures marked, and **Copy as text** gives the same as a table for a forum post.
 - The Runs page stays put while you play: Compare runs no longer gets stuck on "Loading runs…" when the tracker saves one of the runs, and a run's totals and latest battles no longer blink out at each save. Import and Export start on the run you have selected. Import plans says when the run you picked has none, and an import that stops partway can be undone, as can a ruleset imported into a run without rules.
 - The Chronicle shows the achievements each battle earned, on the page and in its picture.
+- **Compare** in the Archive's Weapons and Battalions tabs, as in Classes: tick up to four to see them side by side, with the best figure in each row marked. Weapons show might, hit, crit, weight, uses, rank, range and effect, and who in the run carries each or has the rank for it. Battalions show their endurance, their modifiers at levels 1 and 5, their gambit and its target area, and who leads or could lead them.
 - Quick search (Ctrl+K) finds achievements by name or by what they ask for ("level 20" finds Seasoned), and opens History at the one you pick.
 - Copy problem report keeps the whole of an error that followed another. Saving waits a moment for a file another program has open (a backup or sync tool, an antivirus) instead of failing, a file that is only busy is no longer taken for a damaged one, and Launch with Game no longer stops by itself when it checks its setting during a save.
 - When a run or its battles can't be read and the last backup is loaded instead, the app says so, naming the file. It was only written to the log.
 - The Team plan opens with **Plans to settle**: a battalion or weapon planned for more than one unit, a support only one side plans or at another rank, several S supports around one unit, and plans that count on someone who fell or left. Each opens the plans that settle it or can be dismissed, and the Planner says it under the entry.
 - Team plan leaves out units that fell, as Before battle does. The Supports page no longer marks pairings planned with a unit who fell or left the army.
+- **Recap** in History puts the whole run on one picture to post: how far it got, battles, turns, time, kills and Divine Pulses, the MVP, the hardest battle, who was lost for good, the team with their classes, and which of the run's rules were kept. The Chronicle offers it once the story is won.
 - History's Achievements can be saved as a picture to post: **Picture** beside Earned shows every achievement on one card, with the battles that earned them and how far the others have got.
 - The Team plan has **Endings**: the pairs your plans take to a paired ending, anyone planned into two, pairs planned one rank short of theirs, and who has none planned, with the partners in your army they could still have one with. One click plans a pair for both. It follows your spoiler setting for support endings.
 - The Supports page marks every pair with a paired ending: between two units other than Byleth an A support is enough, and only those who go on to A+ were marked. Its Paired endings only filter and counts follow.
 - A window open over the Roster (Team plan, Compare units, Armory and the others) stays open when the tracker saves a unit.
+- **Builds** in the Planner: save a unit's plan under a name and use it for anyone in any run. A build keeps the classes, skill ranks, abilities, combat arts, equipment and battalion, not the supports and notes, and says what a unit can't have before you use it. Builds can be renamed and deleted, with Undo, and Back up everything includes them. A build can be copied as text to post, and **Paste a build** reads one back, also from Export Team's planned builds.
 - **Copy picture** puts the Chronicle, a run's ruleset, or Export Team's image when one is picked, on the clipboard to paste into Discord or a forum. Until now only a battle's picture could be copied.
 - Export Team can share your plans: **Planned builds** is a third picture, a card per unit with its class path, skill ranks to reach, abilities, combat arts, equipment, battalion and supports, with a tick on what the unit already has. **Copy as text** has the planned builds too, as plain lines or Markdown. Plan notes stay out unless you tick Include plan notes.
+
+- Compare classes lines up again: every class has its own column with its figures and text under its name, like Compare units, and the names stay on top while you scroll.
+- Small windows and laptops show more: Home fits without scrolling, the Roster, a battle's Units and the Archive's tables keep their last columns in sight, and an Archive character's card leaves more room for stats and skills.
+- Long titles and names on cards take a second line instead of being cut, support pairs read on one line, and scroll bars no longer cover figures.
+- With large text in a small window, Team plan and the Armory stay on the screen with their Close button; a table too wide for its window scrolls inside it.
+- Reopening the app where you left off, when that was a battle that has since ended, goes to History instead of staying on "Loading battle…".
 
 ## 1.6.0 (2026-12-30)
 

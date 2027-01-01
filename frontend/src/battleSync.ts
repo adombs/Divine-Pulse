@@ -41,11 +41,13 @@ export function createBattleSync(
     }
   };
 
-  const loadBattle = async () => {
+  /** Reads the battle in progress. False only when the answer is that there's nothing to show: no live battle, nor the
+   * one that just ended. */
+  const loadBattle = async (): Promise<boolean> => {
     const request = ++liveRequest;
     try {
       const next = (await client.battle()).battle;
-      if (request !== liveRequest || (next && activeRunId && next.run_id !== activeRunId)) return;
+      if (request !== liveRequest || (next && activeRunId && next.run_id !== activeRunId)) return true;
       const previous = battle;
       battle = next?.active ? next : null;
       update.battle(battle);
@@ -54,10 +56,11 @@ export function createBattleSync(
       else if (previous?.active) {
         update.recording({ ...previous, active: false, ended_at: previous.ended_at ?? new Date().toISOString(), outlook: null });
         void loadRecording(previous.id, previous.run_id);
-      }
+      } else return false;
     } catch {
       // A temporary failure leaves the last live battle visible.
     }
+    return true;
   };
 
   const openRecording = (selected: Battle) => {

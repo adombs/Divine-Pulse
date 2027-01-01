@@ -438,9 +438,13 @@ export interface BackupFile {
   version: 1;
   runs: { format: string; version: number; run: { name: string }; battles: unknown[] }[];
   skipped: string[];
+  /** The Planner's builds; absent in backups from before them. */
+  builds?: unknown[];
 }
 
 export interface RestoredBackup {
+  /** Ids of the builds added. */
+  builds: string[];
   added: { id: string; name: string }[];
   replaced: { id: string; name: string }[];
   skipped: { name: string; why: string }[];
@@ -733,7 +737,7 @@ export function errorDetail(data: unknown, status: number, statusText: string): 
   return statusText || `Request failed (${status})`;
 }
 
-async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+export async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
   let res: Response;
   try {
     res = await fetch(`/api${path}`, {

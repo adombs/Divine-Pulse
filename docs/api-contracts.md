@@ -54,8 +54,8 @@ unknown fields); 409 when a run name is taken.
 | `DELETE /api/runs/deleted/{entry}` | Erases a deleted run for good |
 | `GET /api/runs/{run_id}/export` | The run with its battles, as a `divine-pulse-run` file (version 1) |
 | `POST /api/runs/import` | Imports a run file (`?name=`, `?overwrite=`); 422 for an unknown format or a battle of another run; 400 when it would overwrite the run whose battle is being recorded |
-| `GET /api/backup` | Every run with its battles, as a `divine-pulse-backup` file (version 1): `{runs: [<run export>], skipped: [run names that couldn't be read]}`. Deleted runs and set-aside battles are left out |
-| `POST /api/backup/restore` | Imports each run of a backup as `POST /api/runs/import` does (`?replace=`: a run with the same name is replaced; otherwise it comes in as "<name> (restored)"); `{added, replaced, skipped: [{name, why}]}`, a damaged run skipped rather than failing; 422 for an unknown format |
+| `GET /api/backup` | Every run with its battles, as a `divine-pulse-backup` file (version 1): `{runs: [<run export>], skipped: [run names that couldn't be read], builds: [{id, name, plan}]}`. Deleted runs and set-aside battles are left out |
+| `POST /api/backup/restore` | Imports each run of a backup as `POST /api/runs/import` does (`?replace=`: a run with the same name is replaced; otherwise it comes in as "<name> (restored)"); `{added, replaced, skipped: [{name, why}], builds: [ids of the builds added]}`, a damaged run skipped rather than failing; 422 for an unknown format |
 | `GET /api/runs/{run_id}/units` | The run's units (see [Units](#units)) |
 | `PUT /api/runs/{run_id}/units/{key}/ebst` | Sets one unit's eBST setup and returns the unit |
 | `PUT /api/runs/{run_id}/units/{key}/plan` | Sets one unit's plan and returns the unit |
@@ -66,6 +66,10 @@ unknown fields); 409 when a run name is taken.
 | `GET /api/runs/{run_id}/supports` | `{supports}`: each pair's support points as last read from the game, `[{a, b, points}]` by character ID; null if they never were |
 | `GET /api/runs/{run_id}/plans` | `{plans}`: the Planner's plans, by character key |
 | `PUT /api/runs/{run_id}/plans/{key}` | Sets one character's plan; 422 when `key` isn't a character's key |
+| `GET /api/builds` | `{builds: [{id, name, plan}]}`: the Planner's shelf of builds, by name. A build's `plan` has no supports or notes |
+| `POST /api/builds` | Saves a plan as a build (`{name, plan}`) and returns it; 422 when there's nothing in it to keep, 409 when the shelf is full |
+| `PUT /api/builds/{build_id}` | Renames or replaces a build, or brings a deleted one back, and returns it |
+| `DELETE /api/builds/{build_id}` | Deletes a build |
 | `GET /api/runs/{run_id}/ruleset` | `{rules}`: the run's challenge rules |
 | `PUT /api/runs/{run_id}/ruleset` | Replaces the rules and returns them |
 | `PUT /api/runs/{run_id}/tags` | `{tags}`: replaces the run's tags (at most 6, 24 characters each) and returns them as kept |

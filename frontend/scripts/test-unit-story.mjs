@@ -17,7 +17,19 @@ test("battles come oldest first, with class changes and gains in words", () => {
   assert.deepEqual(story.rows.map((r) => r.classBefore), [null, "Noble", null]);
   assert.equal(story.rows[1].gainsText, "Str +1, Spd +2");
   assert.deepEqual(story.totals, { battles: 3, defeats: 4, dealt: 30, taken: 10, mvps: 1, levelUps: 1, lost: 1, classes: ["Noble", "Myrmidon"] });
-  assert.deepEqual(story.series.find((s) => s.key === "level").values, [5, 6, 6]);
+  assert.deepEqual(story.series.find((s) => s.key === "level").values, [1, 5, 6, 6]);
+});
+
+test("the charts begin before the first battle, so they show everything the totals count", () => {
+  const story = unitStory([
+    battle("a", "1", { level: 2, levelUps: 1, gains: { spd: 1 }, now: { hp: 20, str: 5, mag: 4, dex: 5, spd: 6, def: 4, res: 3 } }),
+    battle("b", "2", { startLevel: 2, level: 3, levelUps: 1, gains: { spd: 1 }, now: { hp: 20, str: 5, mag: 4, dex: 5, spd: 7, def: 4, res: 3 } }),
+  ]);
+  const values = (key) => story.series.find((s) => s.key === key).values;
+  assert.deepEqual(values("level"), [1, 2, 3]);
+  assert.equal(values("level").at(-1) - values("level")[0], story.totals.levelUps);
+  assert.deepEqual(values("spd"), [5, 6, 7]);
+  assert.deepEqual(values("hp"), [20, 20, 20]);
 });
 
 test("a unit who reclassed back keeps both changes, and an unread class keeps the last one", () => {

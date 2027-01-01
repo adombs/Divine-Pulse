@@ -20,6 +20,7 @@ from ..application.operations import (
     RunNameTaken,
     UnitMissing,
 )
+from .builds_api import restore_builds
 from .inputs import (
     BookmarksIn,
     DuplicatesResolveIn,
@@ -389,8 +390,9 @@ def import_run(body: dict, request: Request, name: str | None = None, overwrite:
 
 @router.get("/backup")
 def backup(request: Request) -> dict:
-    """Settings > Storage > Back up everything: every run with its battles, in one file."""
-    return _state(request).operations.backup()
+    """Settings > Storage > Back up everything: every run with its battles, and the builds, in one file."""
+    state = _state(request)
+    return {**state.operations.backup(), "builds": [b.model_dump(mode="json") for b in state.builds.list()]}
 
 
 @router.post("/backup/restore")
@@ -415,7 +417,8 @@ def restore_backup(body: dict, request: Request, replace: bool = False) -> dict:
             continue
         entries.append((source, battles))
     result = _call(_state(request).operations.restore_backup, entries, replace)
-    return {**result, "skipped": skipped + result["skipped"]}
+    builds = restore_builds(_state(request).builds, body.get("builds"))
+    return {**result, "skipped": skipped + result["skipped"], "builds": builds}
 
 
 @router.get("/runs/{run_id}/battles/export")

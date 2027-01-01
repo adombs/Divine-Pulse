@@ -112,11 +112,8 @@ export function useRuleChecks(rules: readonly Rule[] | null, battles: readonly B
   );
 }
 
-/**
- * The rules each of a run's battles broke, by battle id: the run's ruleset loaded and checked as `useRuleChecks` does.
- * Null while unknown; a ruleset that can't be loaded marks nothing. Shared by History's cards and the Battle page.
- */
-export function useRunRuleMarks(runId: string | null, version: number, battles: readonly Battle[] | null, units: readonly Unit[] | null, route: string | null | undefined): Map<string, BrokeRule[]> | null {
+/** A run's ruleset, loaded and checked against its battles as `useRuleChecks` does. Null while unknown, or when it can't be loaded. */
+export function useRunRules(runId: string | null, version: number, battles: readonly Battle[] | null, units: readonly Unit[] | null, route: string | null | undefined): { rules: Rule[]; checks: RuleCheck[] } | null {
   const [rules, setRules] = useState<Rule[] | null>(null);
   useEffect(() => {
     let cancelled = false;
@@ -124,12 +121,18 @@ export function useRunRuleMarks(runId: string | null, version: number, battles: 
     if (!runId) return () => { cancelled = true; };
     api.ruleset(runId).then(
       (r) => { if (!cancelled) setRules(sanitizeRules(r.rules)); },
-      () => { /* no marks */ },
+      () => { /* no rules */ },
     );
     return () => { cancelled = true; };
   }, [runId, version]);
   const checks = useRuleChecks(rules, battles, units, route);
-  return useMemo(() => (rules && checks ? brokenByBattle(rules, checks) : null), [rules, checks]);
+  return useMemo(() => (rules && checks ? { rules, checks } : null), [rules, checks]);
+}
+
+/** The rules each of a run's battles broke, by battle id (`useRunRules`). Shared by History's cards and the Battle page. */
+export function useRunRuleMarks(...run: Parameters<typeof useRunRules>): Map<string, BrokeRule[]> | null {
+  const ruled = useRunRules(...run);
+  return useMemo(() => ruled && brokenByBattle(ruled.rules, ruled.checks), [ruled]);
 }
 
 /** The Runs page's Ruleset section for one run. With its battles and roster, each rule Divine Pulse can see in them is

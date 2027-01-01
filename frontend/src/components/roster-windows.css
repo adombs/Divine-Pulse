@@ -1,8 +1,10 @@
 /* The Roster's windows as one family (rosterWindowParts.tsx): the Roster's row cards, with the headings kept in view
    while the window scrolls. */
 .window-table thead th { position: sticky; top: 0; z-index: 2; background: var(--paper); }
-/* The window's body has its padding above the headings only until it scrolls. */
+/* The window's body has its padding above the headings only until it scrolls: a heading sticks below the padding, so
+   it goes up by as much, or the rows would show above it. */
 .modal-body:has(> .window-table) { padding-top: 0.5rem; }
+.modal-body > .window-table thead th { top: -0.5rem; }
 .window-table th, .window-table td { padding-inline: 0.7rem; }
 .window-table th:not(.left) { padding-right: 0.7rem; }
 .window-table td { height: 2.9rem; padding-block: 0.25rem; vertical-align: middle; font-size: 1rem; }
